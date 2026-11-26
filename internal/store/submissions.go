@@ -511,16 +511,20 @@ func (s *Store) CommitSubmissionRead(ctx context.Context, org, id string, out pr
 	if err := lockProject(ctx, tx, org, project); err != nil {
 		return false, err
 	}
-	// The reading on arrival writes a held tender's figures (owner, D7).
-	if err := markReading(ctx, tx); err != nil {
-		return false, err
-	}
 	err = tx.QueryRow(ctx, `SELECT project_id::text, status FROM submissions WHERE org_id=$1::uuid AND id::text=$2 FOR UPDATE`, org, id).Scan(&project, &status)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return false, nil
 	}
 	if err != nil {
 		return false, err
+	}
+	// Only the reading on arrival writes a held tender's figures (owner,
+	// D7): the first read, or the automatic re-asks of its grey answers
+	// (DueSubmissionRechecks, at most three). Nothing a person starts.
+	if status == SubmissionReading || recheck {
+		if err := markReading(ctx, tx); err != nil {
+			return false, err
+		}
 	}
 	if !recheck && status != SubmissionReading {
 		return false, nil
@@ -822,14 +826,14 @@ func supersedeEarlier(ctx context.Context, tx pgx.Tx, org, project, id string) e
 FROM submissions n
 WHERE n.org_id=$1::uuid AND n.id=$3::uuid AND n.package_id IS NOT NULL AND n.firm_id IS NOT NULL AND n.status IN ('received','needs_review')
   AND o.org_id=n.org_id AND o.project_id=$2::uuid AND o.id<>n.id AND o.package_id=n.package_id AND o.firm_id=n.firm_id
-  AND o.status IN ('received','needs_review','unsuccessful') AND `+lateSQL("o")+` = `+lateSQL("n")+` AND `+submissionEarlier("o", "n"), org, project, id)
+  AND o.status IN ('received','needs_review','unsuccessful') AND `+afterClosingSQL("o")+` = `+afterClosingSQL("n")+` AND `+submissionEarlier("o", "n"), org, project, id)
 	if err != nil {
 		return err
 	}
 	_, err = tx.Exec(ctx, `UPDATE submissions n SET status='superseded', superseded_by=l.id, updated_at=now(), version=n.version+1
 FROM (SELECT l.id FROM submissions l JOIN submissions n ON n.org_id=l.org_id AND n.id=$3::uuid
   WHERE l.org_id=$1::uuid AND l.project_id=$2::uuid AND l.id<>n.id AND l.package_id=n.package_id AND l.firm_id=n.firm_id
-    AND l.status IN ('received','needs_review','awarded') AND `+lateSQL("l")+` = `+lateSQL("n")+` AND `+submissionEarlier("n", "l")+`
+    AND l.status IN ('received','needs_review','awarded') AND `+afterClosingSQL("l")+` = `+afterClosingSQL("n")+` AND `+submissionEarlier("n", "l")+`
   ORDER BY l.received_on DESC, l.created_at DESC LIMIT 1) l
 WHERE n.org_id=$1::uuid AND n.id=$3::uuid AND n.package_id IS NOT NULL AND n.firm_id IS NOT NULL AND n.status IN ('received','needs_review')`, org, project, id)
 	return err

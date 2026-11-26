@@ -193,6 +193,141 @@ SELECT org_id, project_id, id, now() + interval '1 hour', now() - interval '1 da
 	if !strings.HasPrefix(got[second], "tendered Tendered ") || !strings.HasPrefix(got[third], "late Late ") || got[first] != "" {
 		t.Fatalf("cells %v", got)
 	}
+	lateCount := func() int {
+		t.Helper()
+		sheet, err := f.a.store.ReadTenderSheet(ctx, f.m.orgID, f.project, f.pkg, time.Now())
+		if err != nil {
+			t.Fatal(err)
+		}
+		return sheet.Tender.Late
+	}
+	if n := lateCount(); n != 1 {
+		t.Fatalf("late firms %d", n)
+	}
+	// The late tender withdrawn: no firm has a late tender standing, though
+	// Acme's on-time one stands.
+	f.m.call(t, http.MethodPatch, "/api/projects/"+f.project+"/submissions/"+third, []byte(`{"status":"withdrawn"}`), http.StatusOK, nil)
+	if n := lateCount(); n != 0 {
+		t.Fatalf("late firms after withdrawing the late tender: %d", n)
+	}
+	// A PM's own drop after closing on Acme's cell is never late, and never
+	// replaces the tender Acme lodged on time.
+	pdf := psample.PDF(psample.Proposal{Firm: "Acme Planning", Lines: []psample.Line{{Label: "Fee", Cents: 104}}})
+	var up struct {
+		SubmissionID string `json:"submission_id"`
+	}
+	f.m.call(t, http.MethodPost, "/api/projects/"+f.project+"/procurement/packages/"+f.pkg+"/submissions?firm_id="+f.firmA+"&name=emailed.pdf", pdf, http.StatusCreated, &up)
+	f.waitRead(t, up.SubmissionID)
+	if status(second) == store.SubmissionSuperseded {
+		t.Fatalf("a PM drop after closing replaced the on-time tender")
+	}
+}
+
+// A held tender's document is sealed until closing (owner, 26 November
+// 2026): it shows in Documents with when it came, its size and whether it
+// could be read, and nothing opens, downloads, shares, deletes or reads it,
+// chat included. After closing, everything as before.
+func TestTenderDocumentSealedUntilClosing(t *testing.T) {
+	ctx := context.Background()
+	f := newGuestFixture(t)
+	if _, err := f.conn.Exec(ctx, `INSERT INTO package_tenders (org_id,project_id,package_id,closes_at,released_at,accept_late,closes_set)
+SELECT org_id, project_id, id, now() + interval '1 hour', now() - interval '1 day', true, true FROM packages WHERE org_id=$1::uuid AND id=$2::uuid`, f.m.orgID, f.pkg); err != nil {
+		t.Fatal(err)
+	}
+	_, token := f.share(t, map[string]any{"kind": "package", "package_id": f.pkg, "firm_id": f.firmA, "shared_with": "acme@example.test"})
+	acme := f.guest(t, token)
+	pdf := psample.PDF(psample.Proposal{Firm: "Acme Planning", Lines: []psample.Line{{Label: "Fee for the sealed study", Cents: 4242}}})
+	if code, body := acme.raw(t, http.MethodPost, "/api/guest/quote?name=sealed.pdf", pdf, true); code != http.StatusCreated {
+		t.Fatalf("lodge = %d %s", code, body)
+	}
+	var sub, doc string
+	if err := f.conn.QueryRow(ctx, `SELECT id::text, document_id::text FROM submissions WHERE org_id=$1::uuid AND filename='sealed.pdf'`, f.m.orgID).Scan(&sub, &doc); err != nil {
+		t.Fatal(err)
+	}
+	f.waitRead(t, sub)
+	project := "/api/projects/" + f.project
+	sealedWords := "This tender is sealed until closing at "
+	refused := func(method, path string, body []byte, why string) {
+		t.Helper()
+		if code, words := f.m.text(t, method, path, body); code != http.StatusConflict || !strings.HasPrefix(words, sealedWords) {
+			t.Fatalf("%s: %d %q", why, code, words)
+		}
+	}
+	refused(http.MethodGet, "/api/documents/"+doc+"/file", nil, "download")
+	refused(http.MethodGet, project+"/submissions/"+sub+"/file", nil, "submission file")
+	refused(http.MethodGet, "/api/documents/"+doc+"/visual-review", nil, "visual review")
+	refused(http.MethodPost, project+"/shares", []byte(`{"kind":"documents","document_ids":["`+doc+`"],"shared_with":"someone@example.test"}`), "share")
+	refused(http.MethodPost, project+"/documents/delete", []byte(`{"document_ids":["`+doc+`"]}`), "delete")
+	// Seen in Documents and on its own: its name, when it came, its size,
+	// whether read; no field read from it.
+	var one store.DocumentView
+	f.m.getJSON(t, "/api/documents/"+doc, &one)
+	var list struct {
+		Documents []store.DocumentView `json:"documents"`
+	}
+	f.m.getJSON(t, project+"/documents", &list)
+	var listed *store.DocumentView
+	for i := range list.Documents {
+		if list.Documents[i].ID == doc {
+			listed = &list.Documents[i]
+		}
+	}
+	for _, v := range []*store.DocumentView{&one, listed} {
+		if v == nil || v.Sealed == nil || v.Filename != "sealed.pdf" || len(v.Fields) != 0 || v.Sealed.Bytes == 0 || v.Sealed.Read == "" ||
+			!strings.HasPrefix(v.Sealed.Words(), "Tender received ") {
+			t.Fatalf("sealed view %+v", v)
+		}
+	}
+	// Chat's document tools never see it.
+	chatSees := func() bool {
+		t.Helper()
+		withText, err := f.a.store.ChatDocumentsWithText(ctx, f.m.orgID, f.project)
+		if err != nil {
+			t.Fatal(err)
+		}
+		hits, err := f.a.store.ChatSearchPassages(ctx, f.m.orgID, f.project, "sealed study", "", 20)
+		if err != nil {
+			t.Fatal(err)
+		}
+		read, err := f.a.store.ChatDocumentPassages(ctx, f.m.orgID, f.project, doc, 0, 0)
+		if err != nil {
+			t.Fatal(err)
+		}
+		counts, err := f.a.store.ChatDocumentHits(ctx, f.m.orgID, f.project, "sealed study", nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		found := withText[doc] || len(read) > 0 || counts[doc].Passages > 0
+		for _, h := range hits {
+			found = found || h.DocumentID == doc
+		}
+		return found
+	}
+	// A passage of its text, so the check below is not empty either way.
+	if _, err := f.conn.Exec(ctx, `INSERT INTO passages (org_id,id,document_id,ordinal,body) VALUES ($1::uuid,gen_random_uuid(),$2::uuid,9999,'Fee for the sealed study')`, f.m.orgID, doc); err != nil {
+		t.Fatal(err)
+	}
+	if chatSees() {
+		t.Fatal("chat sees a sealed tender")
+	}
+	// Closed: it opens, and chat reads it.
+	if _, err := f.conn.Exec(ctx, `UPDATE package_tenders SET closes_at=now() - interval '1 minute' WHERE org_id=$1::uuid AND package_id=$2::uuid`, f.m.orgID, f.pkg); err != nil {
+		t.Fatal(err)
+	}
+	if code, _ := f.m.text(t, http.MethodGet, "/api/documents/"+doc+"/file", nil); code != http.StatusOK {
+		t.Fatalf("download after closing: %d", code)
+	}
+	if code, _ := f.m.text(t, http.MethodGet, project+"/submissions/"+sub+"/file", nil); code != http.StatusOK {
+		t.Fatalf("submission file after closing: %d", code)
+	}
+	if !chatSees() {
+		t.Fatal("chat does not see the tender after closing")
+	}
+	one = store.DocumentView{}
+	f.m.getJSON(t, "/api/documents/"+doc, &one)
+	if one.Sealed != nil {
+		t.Fatalf("still sealed after closing: %+v", one.Sealed)
+	}
 }
 
 // Held until closing: a released package with a closing to come shows no
@@ -221,6 +356,16 @@ func TestTenderFiguresHeldUntilClosing(t *testing.T) {
 	ops := base + "/tender/ops"
 	var moved tenderTableBody
 	m.call(t, http.MethodPost, ops, opsBody(table.Tender.Version, map[string]any{"op": "move_line", "line": line, "row": to}), http.StatusOK, &moved)
+	// An add with this firm's amount, so every figure table has a row.
+	var added, amounted tenderTableBody
+	m.call(t, http.MethodPost, ops, opsBody(moved.Tender.Version, map[string]any{"op": "add_adjustment", "label": "Site shed"}), http.StatusOK, &added)
+	adj := ""
+	for _, a := range added.Tender.Adjustments {
+		if a.Label == "Site shed" {
+			adj = a.ID
+		}
+	}
+	m.call(t, http.MethodPost, ops, opsBody(added.Tender.Version, map[string]any{"op": "set_adjustment_amount", "adjustment": adj, "submission": sub, "amount": "500"}), http.StatusOK, &amounted)
 
 	conn, err := pgx.Connect(ctx, os.Getenv("SITEWISE_TEST_DATABASE_URL"))
 	if err != nil {
@@ -229,6 +374,14 @@ func TestTenderFiguresHeldUntilClosing(t *testing.T) {
 	defer conn.Close(ctx)
 	var org string
 	if err := conn.QueryRow(ctx, `SELECT org_id::text FROM packages WHERE id::text=$1`, pkg).Scan(&org); err != nil {
+		t.Fatal(err)
+	}
+	// An alignment record and a price decision, seeded before the hold.
+	if _, err := conn.Exec(ctx, `INSERT INTO comparison_alignment (org_id,submission_id,prices,decisions,version) VALUES ($1::uuid,$2::uuid,'[]','[]',1)
+ON CONFLICT DO NOTHING`, org, sub); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := conn.Exec(ctx, `INSERT INTO submission_decisions (org_id,project_id,submission_id,field,value,band,decided_by) VALUES ($1::uuid,$2::uuid,$3::uuid,'price:held-test','1','green','user')`, org, project, sub); err != nil {
 		t.Fatal(err)
 	}
 	// tender sets the package's closing and Release, "" for none, as
@@ -302,8 +455,13 @@ ON CONFLICT (org_id,package_id) DO UPDATE SET closes_at=EXCLUDED.closes_at, rele
 	}
 	refused(http.MethodGet, base+"/report", "", "comparison report")
 	refused(http.MethodGet, base+"/prices/export", "", "export")
-	refused(http.MethodPost, ops, string(opsBody(moved.Tender.Version, map[string]any{"op": "move_line", "line": line, "row": from})), "line move")
-	refused(http.MethodPost, ops, string(opsBody(moved.Tender.Version, map[string]any{"op": "check_column", "submission": sub, "checked": true})), "check")
+	v := amounted.Tender.Version
+	refused(http.MethodPost, ops, string(opsBody(v, map[string]any{"op": "move_line", "line": line, "row": from})), "line move")
+	refused(http.MethodPost, ops, string(opsBody(v, map[string]any{"op": "check_column", "submission": sub, "checked": true})), "check")
+	refused(http.MethodPost, ops, string(opsBody(v, map[string]any{"op": "add_adjustment", "label": "Scaffold"})), "add")
+	refused(http.MethodPost, ops, string(opsBody(v, map[string]any{"op": "set_adjustment_amount", "adjustment": adj, "submission": sub, "amount": "900"})), "sub amount")
+	refused(http.MethodPost, "/api/projects/"+project+"/submissions/"+sub+"/alignment", `{"target":"`+table.Items[0].Key+`","price_ids":["`+newUUID(t)+`"],"version":1}`, "alignment")
+	refused(http.MethodPost, "/api/projects/"+project+"/submissions/"+sub+"/tender-read", "", "read again")
 	refused(http.MethodPost, "/api/projects/"+project+"/changes/"+moved.Change+"/undo", "", "undo")
 	refused(http.MethodPut, "/api/projects/"+project+"/submissions/"+sub+"/cells/"+table.Items[0].Key, `{"state":"priced","amount":"1.00"}`, "cell")
 	award := `{"submission_id":"` + sub + `","lines":[{"label":"All","item_keys":["` + table.Items[0].Key + `"]}]}`
@@ -315,12 +473,13 @@ ON CONFLICT (org_id,package_id) DO UPDATE SET closes_at=EXCLUDED.closes_at, rele
 		`UPDATE tender_lines SET note='x' WHERE submission_id::text=$1`,
 		`DELETE FROM submission_prices WHERE submission_id::text=$1`,
 		`UPDATE tender_adjustment_amounts SET updated_at=now() WHERE submission_id::text=$1`,
+		`UPDATE comparison_alignment SET version=version+1 WHERE submission_id::text=$1`,
+		`UPDATE tender_adjustments SET note='x' WHERE package_id=(SELECT package_id FROM submissions WHERE id::text=$1)`,
+		`UPDATE submission_decisions SET value='2' WHERE submission_id::text=$1 AND field='price:held-test'`,
+		`UPDATE submissions SET stated_total_cents=COALESCE(stated_total_cents,0)+1 WHERE id::text=$1`,
 	} {
 		_, err := conn.Exec(ctx, sql, sub)
 		var pg *pgconn.PgError
-		if strings.HasPrefix(sql, "UPDATE tender_adjustment_amounts") && err == nil {
-			continue // no add or sub on this package: nothing to refuse
-		}
 		if !errors.As(err, &pg) || pg.Code != "SWH01" {
 			t.Fatalf("%s: %v", sql, err)
 		}
@@ -331,6 +490,13 @@ ON CONFLICT (org_id,package_id) DO UPDATE SET closes_at=EXCLUDED.closes_at, rele
 	if _, err := conn.Exec(ctx, `INSERT INTO awards (org_id,id,project_id,package_id,submission_id,parent_item_id,parent_created,created_by)
 SELECT org_id, gen_random_uuid(), project_id, package_id, id, gen_random_uuid(), true, gen_random_uuid() FROM submissions WHERE id::text=$1`, sub); !isHeld(err) {
 		t.Fatalf("award insert: %v", err)
+	}
+	// Every other edit of the held submission and its other decisions goes.
+	if _, err := conn.Exec(ctx, `UPDATE submissions SET updated_at=now() WHERE id::text=$1`, sub); err != nil {
+		t.Fatalf("a non-figure edit refused: %v", err)
+	}
+	if _, err := conn.Exec(ctx, `UPDATE submission_decisions SET updated_at=now() WHERE submission_id::text=$1 AND field NOT LIKE 'price:%'`, sub); err != nil {
+		t.Fatalf("a non-price decision refused: %v", err)
 	}
 	// The reading on arrival is let through, in its own transaction only.
 	tx, err := conn.Begin(ctx)
@@ -353,7 +519,31 @@ SELECT org_id, gen_random_uuid(), project_id, package_id, id, gen_random_uuid(),
 	// Past closing: everything shows and is editable again.
 	tender("-1 minute", "-1 day")
 	held(false, "closed")
-	m.call(t, http.MethodPost, "/api/projects/"+project+"/changes/"+moved.Change+"/undo", nil, http.StatusOK, nil)
+	m.call(t, http.MethodPost, "/api/projects/"+project+"/changes/"+amounted.Change+"/undo", nil, http.StatusOK, nil)
+
+	// Held again: a pass that never completed may be tried again, and it
+	// writes through the hold.
+	tender("2 days", "-1 day")
+	if _, err := conn.Exec(ctx, `UPDATE submissions SET tender_state='failed', tender_prompt='' WHERE id::text=$1`, sub); err != nil {
+		t.Fatal(err)
+	}
+	if code, words := m.text(t, http.MethodPost, "/api/projects/"+project+"/submissions/"+sub+"/tender-read", nil); code != http.StatusOK {
+		t.Fatalf("retry of a failed read while held: %d %q", code, words)
+	}
+	deadline := time.Now().Add(20 * time.Second)
+	for {
+		var state, prompt string
+		if err := conn.QueryRow(ctx, `SELECT tender_state, tender_prompt FROM submissions WHERE id::text=$1`, sub).Scan(&state, &prompt); err != nil {
+			t.Fatal(err)
+		}
+		if state == "read" && prompt != "" {
+			break
+		}
+		if state == "failed" || time.Now().After(deadline) {
+			t.Fatalf("retried read while held ended %q", state)
+		}
+		time.Sleep(50 * time.Millisecond)
+	}
 }
 
 func isHeld(err error) bool {

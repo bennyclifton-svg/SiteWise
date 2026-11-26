@@ -1,6 +1,7 @@
 package httpapi
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"io"
@@ -33,6 +34,9 @@ func downloadDocument(w http.ResponseWriter, r *http.Request, deps Deps) {
 	}
 	if err != nil || deps.Blobs == nil {
 		http.Error(w, "read failed", 500)
+		return
+	}
+	if sealedRefused(r.Context(), w, deps, session.OrgID, id) {
 		return
 	}
 	file, err := deps.Store.GetFile(r.Context(), session.OrgID, doc.FileID)
@@ -517,6 +521,9 @@ func deleteDocuments(w http.ResponseWriter, r *http.Request, deps Deps) {
 		}
 	}
 	res, err := deps.Store.DeleteDocuments(r.Context(), session.OrgID, projectID, body.DocumentIDs, session.UserID)
+	if err != nil && heldRefused(w, err) {
+		return
+	}
 	if errors.Is(err, store.ErrNotFound) {
 		http.Error(w, "not found", http.StatusNotFound)
 		return
@@ -533,4 +540,19 @@ func deleteDocuments(w http.ResponseWriter, r *http.Request, deps Deps) {
 		}
 	}
 	writeJSON(w, http.StatusOK, map[string][]string{"deleted": res.Deleted})
+}
+
+// sealedRefused answers a request for a tender document sealed until
+// closing (owner, 26 November 2026) with 409 and the closing; nobody
+// opens, downloads or reviews it before then.
+func sealedRefused(ctx context.Context, w http.ResponseWriter, deps Deps, org, document string) bool {
+	t, err := deps.Store.SealedDocument(ctx, org, document, time.Now())
+	if err != nil {
+		http.Error(w, "read failed", http.StatusInternalServerError)
+		return true
+	}
+	if t == nil {
+		return false
+	}
+	return heldRefused(w, store.FiguresHeldError{ClosesAt: t.ClosesAt, Document: true})
 }

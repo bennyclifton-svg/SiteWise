@@ -393,7 +393,7 @@ var forwards = []forward{
 		Fields: `document (id from documents); field (kind|discipline|title|number|revision); value`,
 		Route:  "PUT /documents/{id}/fields/{field}",
 		Send: func(ctx context.Context, d Deps, who opActor, project string, f map[string]any) (sent, error) {
-			views, err := d.Store.ProjectDocumentViews(ctx, who.OrgID, project)
+			views, err := chatDocumentViews(ctx, d, who.OrgID, project)
 			if err != nil {
 				return sent{}, err
 			}

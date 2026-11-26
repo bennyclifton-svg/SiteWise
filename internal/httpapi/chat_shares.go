@@ -103,7 +103,7 @@ func checkShareDialog(ctx context.Context, d Deps, who opActor, project string, 
 	var what string
 	switch f["kind"] {
 	case store.GuestDocuments:
-		views, err := d.Store.ProjectDocumentViews(ctx, who.OrgID, project)
+		views, err := chatDocumentViews(ctx, d, who.OrgID, project)
 		if err != nil {
 			return nil, "", "The documents could not be read."
 		}

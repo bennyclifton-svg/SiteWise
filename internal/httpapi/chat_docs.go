@@ -104,7 +104,7 @@ func (d docInfo) status() string {
 
 // projectDocs lists the project's filed documents, current ones first.
 func (b *chatBox) projectDocs(ctx context.Context) ([]docInfo, error) {
-	views, err := b.d.Store.ProjectDocumentViews(ctx, b.who.OrgID, b.project)
+	views, err := chatDocumentViews(ctx, b.d, b.who.OrgID, b.project)
 	if err != nil {
 		return nil, err
 	}
@@ -998,4 +998,21 @@ func (b *chatBox) find(ctx context.Context, input json.RawMessage) agent.Output 
 	}
 	out.Text = capped(strings.Join(lines, "\n")+"\n", "Use more words.")
 	return out
+}
+
+// chatDocumentViews is the project's documents as chat may see them: a
+// tender sealed until closing (owner, 26 November 2026) is left out of
+// every list, filter, screen line, share and read chat makes.
+func chatDocumentViews(ctx context.Context, d Deps, org, project string) ([]store.DocumentView, error) {
+	views, err := d.Store.ProjectDocumentViews(ctx, org, project)
+	if err != nil {
+		return nil, err
+	}
+	out := views[:0]
+	for _, v := range views {
+		if v.Sealed == nil {
+			out = append(out, v)
+		}
+	}
+	return out, nil
 }

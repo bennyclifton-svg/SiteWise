@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 )
@@ -45,6 +46,11 @@ WHERE org_id = $1::uuid AND project_id = $2::uuid AND id::text = ANY($3::text[])
 	}
 	if found != len(unique(ids)) {
 		return res, ErrNotFound
+	}
+	// A tender lodged and sealed until closing is not deleted: the cascade
+	// would wipe the record of its lodgement. Withdrawing it stays allowed.
+	if err := refuseSealed(ctx, tx, orgID, projectID, ids, time.Now()); err != nil {
+		return res, err
 	}
 	// Surviving containers need a refresh too: their separate-sheet count
 	// changes even though the source document itself was not deleted.

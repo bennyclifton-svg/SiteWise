@@ -153,15 +153,20 @@ func (s *Store) CommitTenderRead(ctx context.Context, org, id string, r tender.R
 	if err := lockProject(ctx, tx, org, project); err != nil {
 		return err
 	}
-	// The reading on arrival writes a held tender's figures (owner, D7).
-	if err := markReading(ctx, tx); err != nil {
-		return err
-	}
-	if err := tx.QueryRow(ctx, `SELECT COALESCE(package_id::text,'') FROM submissions WHERE org_id=$1::uuid AND id::text=$2 FOR UPDATE`, org, id).Scan(&pkg); err != nil || pkg == "" {
+	var readBefore bool
+	if err := tx.QueryRow(ctx, `SELECT COALESCE(package_id::text,''), tender_prompt <> '' FROM submissions WHERE org_id=$1::uuid AND id::text=$2 FOR UPDATE`, org, id).Scan(&pkg, &readBefore); err != nil || pkg == "" {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil
 		}
 		return err
+	}
+	// Only the pass on arrival, or a retry of one that never completed,
+	// writes a held tender's figures (owner, D7). A pass over a tender read
+	// before is not let through: the trigger refuses it while held.
+	if !readBefore {
+		if err := markReading(ctx, tx); err != nil {
+			return err
+		}
 	}
 	if err := s.ensureSchedule(ctx, tx, org, project, pkg); err != nil {
 		return err

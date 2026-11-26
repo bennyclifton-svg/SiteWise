@@ -139,7 +139,7 @@ func isSuperseded(_ Deps, v store.DocumentView, old map[string]string) bool { re
 // docFilter is a documents filter from one rule over the register's rows.
 func docFilter(keep func(d Deps, v store.DocumentView, old map[string]string) bool) func(context.Context, Deps, opActor, string) ([]string, error) {
 	return func(ctx context.Context, d Deps, who opActor, project string) ([]string, error) {
-		views, err := d.Store.ProjectDocumentViews(ctx, who.OrgID, project)
+		views, err := chatDocumentViews(ctx, d, who.OrgID, project)
 		if err != nil {
 			return nil, err
 		}

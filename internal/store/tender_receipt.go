@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"sort"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -20,19 +21,24 @@ import (
 
 // FiguresHeldError refuses a write to a held tender's figures, and is what
 // every figure read says instead of an amount. It is a conflict (409).
-type FiguresHeldError struct{ ClosesAt time.Time }
+// Document says it is a tender document that is sealed, not its figures.
+type FiguresHeldError struct {
+	ClosesAt time.Time
+	Document bool
+}
 
 func (e FiguresHeldError) Error() string {
-	return "Figures are held until closing at " + ClosingWords(e.ClosesAt) + "."
+	what := "Figures are held"
+	if e.Document {
+		what = "This tender is sealed"
+	}
+	if e.ClosesAt.IsZero() {
+		return what + " until closing."
+	}
+	return what + " until closing at " + ClosingWords(e.ClosesAt) + "."
 }
 
 func (e FiguresHeldError) Is(target error) bool { return target == ErrConflict }
-
-// HeldWords is "Received 3:46 pm, held until closing": a held tender's
-// place on the board, the sheet and in chat, with no figure.
-func HeldWords(lodged time.Time) string {
-	return "Received " + lodged.In(SydneyLocation()).Format("3:04 pm") + ", held until closing"
-}
 
 // AsFiguresHeld is err as a FiguresHeldError when it is one, including the
 // database's own refusal (migration 082's trigger, SQLSTATE SWH01, the
@@ -91,6 +97,12 @@ WHERE k.org_id=$1::uuid AND k.project_id=$2::uuid AND h.at IS NOT NULL`, org, pr
 	return out, rows.Err()
 }
 
+// FiguresHeldUntil is heldUntil for a caller outside the store: chat's
+// prepared cards ask it before offering what the route would refuse.
+func (s *Store) FiguresHeldUntil(ctx context.Context, org, pkg string, now time.Time) (*time.Time, error) {
+	return heldUntil(ctx, s.pool, org, pkg, now)
+}
+
 // refuseHeld is FiguresHeldError when pkg's figures are held now. Every
 // write to a tender's figures asks it first; the trigger backs it.
 func refuseHeld(ctx context.Context, q querier, org, pkg string) error {
@@ -138,6 +150,17 @@ func lodgedLate(lodged, closesAtReceipt *time.Time) bool {
 // lateSQL is lodgedLate in SQL over the submission alias x.
 func lateSQL(x string) string {
 	return `(` + x + `.closes_at_receipt IS NOT NULL AND ` + x + `.lodged_at >= ` + x + `.closes_at_receipt)`
+}
+
+// afterClosingSQL is which side of the closing submission x came, for the
+// supersede rule only: a link lodgement by the closing in force when it
+// came (lateSQL); a PM's own drop by its upload against its package's
+// closing now, so a drop after closing never replaces a tender lodged on
+// time. A PM's drop is still never marked Late.
+func afterClosingSQL(x string) string {
+	return `(CASE WHEN ` + x + `.lodged_at IS NOT NULL THEN ` + lateSQL(x) + `
+ ELSE COALESCE((SELECT ` + x + `.created_at >= t.closes_at FROM packages k JOIN package_tenders t ON t.org_id=k.org_id AND t.package_id=COALESCE(k.group_id, k.id)
+  WHERE k.org_id=` + x + `.org_id AND k.id=` + x + `.package_id AND t.released_at IS NOT NULL AND t.closes_at IS NOT NULL), false) END)`
 }
 
 // recordLodgementTx writes, on a tender just lodged by link, the time of
@@ -234,7 +257,7 @@ ORDER BY COALESCE(s.lodged_at, s.created_at), s.id`, org, project, pkg)
 // holdCards takes every figure off the cards of packages whose figures are
 // held: the board, the report, Attention and chat read the board, so none
 // of them sees an amount. The card says when the tender came instead.
-func holdCards(board map[string][]FirmCard, held map[string]time.Time) {
+func holdCards(board map[string][]FirmCard, held map[string]time.Time, sealed map[string]SealedTender) {
 	for pkg, until := range held {
 		cards := board[pkg]
 		for i := range cards {
@@ -246,6 +269,9 @@ func holdCards(board map[string][]FirmCard, held map[string]time.Time) {
 			c.PILimitCents = nil
 			u := until
 			c.HeldUntil = &u
+			if t, ok := sealed[c.SubmissionID]; ok {
+				c.HeldRead = t.Read
+			}
 		}
 	}
 }
@@ -253,9 +279,15 @@ func holdCards(board map[string][]FirmCard, held map[string]time.Time) {
 // holdTable takes every figure off a price table whose package's figures
 // are held: each firm keeps its column, its file and when it came, and
 // nothing priced. The comparison report, the export and chat read this.
-func holdTable(t *PriceTable, until time.Time) {
+func holdTable(t *PriceTable, until time.Time, sealed map[string]SealedTender) {
 	u := until
 	t.HeldUntil = &u
+	t.HeldRead = map[string]string{}
+	for _, c := range t.Columns {
+		if s, ok := sealed[c.Submission.ID]; ok {
+			t.HeldRead[c.Submission.ID] = s.Read
+		}
+	}
 	for i := range t.Columns {
 		c := &t.Columns[i]
 		c.Submission.StatedTotal, c.Submission.PILimitCents = nil, nil
@@ -267,4 +299,140 @@ func holdTable(t *PriceTable, until time.Time) {
 	if t.Tender != nil {
 		t.Tender.Columns, t.Tender.Adjustments, t.Tender.Suggested = []TenderColumn{}, []TenderAdjustment{}, 0
 	}
+}
+
+// SealedTender is what anyone may know of a tender document while its
+// package holds its figures (owner, 26 November 2026: a held tender's
+// document is sealed until closing): that it came, when, how big, and
+// whether it could be read. Never its text, its pages or its bytes.
+type SealedTender struct {
+	ClosesAt time.Time `json:"closes_at"`
+	LodgedAt time.Time `json:"lodged_at"`
+	Bytes    int64     `json:"bytes"`
+	// Read is "read", "reading" or "unreadable".
+	Read string `json:"read"`
+}
+
+// Words is "Tender received 3:46 pm, held until closing".
+func (t SealedTender) Words() string {
+	return "Tender received " + t.LodgedAt.In(SydneyLocation()).Format("3:04 pm") + ", held until closing"
+}
+
+// sealedSQL lists the documents of a project ($2) that are a tender on a
+// package whose figures are held at $3, with what may be said of each. A
+// document is sealed when any submission of it sits on a held package.
+const sealedSQL = `SELECT s.document_id::text, s.id::text, h.at, COALESCE(s.lodged_at, s.created_at), COALESCE(f.byte_size, 0),
+ CASE WHEN s.status='reading' OR d.status='pending' THEN 'reading'
+  WHEN d.status='not_filed' OR (ds.pages > 0 AND ds.pages = cardinality(ds.empty_pages)) THEN 'unreadable'
+  ELSE 'read' END
+FROM submissions s
+JOIN documents d ON d.org_id=s.org_id AND d.id=s.document_id
+LEFT JOIN document_sources ds ON ds.org_id=d.org_id AND ds.document_id=d.id
+LEFT JOIN files f ON f.org_id=d.org_id AND f.id=d.file_id
+CROSS JOIN LATERAL (SELECT tender_figures_held(s.org_id, s.package_id, $3) AS at) h
+WHERE s.org_id=$1::uuid AND s.project_id=$2::uuid AND s.package_id IS NOT NULL AND h.at IS NOT NULL`
+
+// SealedDocuments is every sealed tender document of the project at now:
+// the one rule the Documents list, the viewer, downloads, chat's document
+// tools, shares, sends and deletion all ask.
+func (s *Store) SealedDocuments(ctx context.Context, org, project string, now time.Time) (map[string]SealedTender, error) {
+	return sealedDocuments(ctx, s.pool, org, project, now)
+}
+
+func sealedDocuments(ctx context.Context, q querier, org, project string, now time.Time) (map[string]SealedTender, error) {
+	docs, _, err := sealedTenders(ctx, q, org, project, now)
+	return docs, err
+}
+
+// sealedTenders is the seal by document and by submission.
+func sealedTenders(ctx context.Context, q querier, org, project string, now time.Time) (map[string]SealedTender, map[string]SealedTender, error) {
+	docs, subs := map[string]SealedTender{}, map[string]SealedTender{}
+	if !validUUID(org) || !validUUID(project) {
+		return docs, subs, nil
+	}
+	rows, err := q.Query(ctx, sealedSQL+` ORDER BY s.document_id, s.created_at`, org, project, now)
+	if err != nil {
+		return nil, nil, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var doc, sub string
+		var t SealedTender
+		if err := rows.Scan(&doc, &sub, &t.ClosesAt, &t.LodgedAt, &t.Bytes, &t.Read); err != nil {
+			return nil, nil, err
+		}
+		docs[doc], subs[sub] = t, t
+	}
+	return docs, subs, rows.Err()
+}
+
+// SealedDocument is one document's seal at now, or nil.
+func (s *Store) SealedDocument(ctx context.Context, org, document string, now time.Time) (*SealedTender, error) {
+	return sealedDocument(ctx, s.pool, org, document, now)
+}
+
+func sealedDocument(ctx context.Context, q querier, org, document string, now time.Time) (*SealedTender, error) {
+	if !validUUID(org) || !validUUID(document) {
+		return nil, nil
+	}
+	var project string
+	err := q.QueryRow(ctx, `SELECT project_id::text FROM documents WHERE org_id=$1::uuid AND id=$2::uuid`, org, document).Scan(&project)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	all, err := sealedDocuments(ctx, q, org, project, now)
+	if err != nil {
+		return nil, err
+	}
+	if t, ok := all[document]; ok {
+		return &t, nil
+	}
+	return nil, nil
+}
+
+// refuseSealed is FiguresHeldError when any of the documents is sealed.
+func refuseSealed(ctx context.Context, q querier, org, project string, ids []string, now time.Time) error {
+	if len(ids) == 0 {
+		return nil
+	}
+	all, err := sealedDocuments(ctx, q, org, project, now)
+	if err != nil {
+		return err
+	}
+	for _, id := range ids {
+		if t, ok := all[strings.ToLower(id)]; ok {
+			return FiguresHeldError{ClosesAt: t.ClosesAt, Document: true}
+		}
+	}
+	return nil
+}
+
+// sealIDs is the sealed documents' ids, for a query's exclusion list.
+func sealIDs(m map[string]SealedTender) []string {
+	ids := make([]string, 0, len(m))
+	for id := range m {
+		ids = append(ids, id)
+	}
+	return ids
+}
+
+// sealViews marks the sealed documents of a list and takes everything off
+// them but their name and when they came: no fields read from them, no
+// title, number or revision, no text counts.
+func sealViews(views []DocumentView, sealed map[string]SealedTender) {
+	for i := range views {
+		t, ok := sealed[views[i].ID]
+		if !ok {
+			continue
+		}
+		sealView(&views[i], t)
+	}
+}
+
+func sealView(v *DocumentView, t SealedTender) {
+	*v = DocumentView{ID: v.ID, ProjectID: v.ProjectID, Filename: v.Filename, Status: v.Status, ProfileRead: v.ProfileRead, CreatedAt: v.CreatedAt,
+		Fields: []FieldView{}, Sealed: &t}
 }

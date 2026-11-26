@@ -59,7 +59,7 @@ func tableRows(ctx context.Context, d Deps, who opActor, project, table string) 
 	var ids []string
 	switch table {
 	case "documents":
-		views, err := d.Store.ProjectDocumentViews(ctx, who.OrgID, project)
+		views, err := chatDocumentViews(ctx, d, who.OrgID, project)
 		if err != nil {
 			return nil, err
 		}

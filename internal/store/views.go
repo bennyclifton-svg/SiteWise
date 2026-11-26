@@ -58,6 +58,9 @@ type DocumentView struct {
 	SheetPage      int               `json:"sheet_page,omitempty"`
 	SheetTotal     int               `json:"sheet_total,omitempty"`
 	Expansion      *DrawingExpansion `json:"expansion,omitempty"`
+	// Sealed is set on a tender document while its package holds its
+	// figures: the view then carries only its name and when it came.
+	Sealed *SealedTender `json:"sealed,omitempty"`
 }
 
 // PendingIntake is a filing to resume after a restart.
@@ -115,6 +118,11 @@ func (s *Store) ProjectDocumentViews(ctx context.Context, orgID, projectID strin
 	if err := s.visualTitles(ctx, orgID, out); err != nil {
 		return nil, err
 	}
+	sealed, err := sealedDocuments(ctx, s.pool, orgID, projectID, time.Now())
+	if err != nil {
+		return nil, err
+	}
+	sealViews(out, sealed)
 	byID := make(map[string]DocumentView, len(out))
 	for _, d := range out {
 		byID[d.ID] = d
@@ -171,6 +179,11 @@ func (s *Store) DocumentView(ctx context.Context, orgID, documentID string) (Doc
 	}
 	if err := s.visualTitles(ctx, orgID, views); err != nil {
 		return DocumentView{}, err
+	}
+	if t, err := sealedDocument(ctx, s.pool, orgID, documentID, time.Now()); err != nil {
+		return DocumentView{}, err
+	} else if t != nil {
+		sealView(&views[0], *t)
 	}
 	return views[0], nil
 }

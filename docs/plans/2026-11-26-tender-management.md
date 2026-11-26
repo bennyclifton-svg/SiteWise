@@ -630,3 +630,8 @@ field kind, whether `reports` issue logic assumes `rfp`/`rft` for package
 reports in ways an `addendum` kind breaks (the payment schedule precedent
 suggests not), the exact `transmittal_send` budget numbers, and the live
 server's state beyond `docs/deployment.md`.
+
+Slice 3 rule (from the slice 2 review): an addendum that extends the
+closing after the package has closed must not hold again the figures and
+tenders already opened at the first closing; held is decided against the
+closing in force, so the extension needs its own rule before it is built.

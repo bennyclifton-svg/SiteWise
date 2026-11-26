@@ -113,6 +113,21 @@ func (s *Store) QueueTenderRead(ctx context.Context, org, id string, again bool)
 		return false, err
 	}
 	defer tx.Rollback(ctx)
+	// Read again over a tender already read rewrites its figures: refused
+	// while they are held (owner, D7). A pass that failed or never finished
+	// may be tried again.
+	if again {
+		var pkg, state string
+		err := tx.QueryRow(ctx, `SELECT COALESCE(package_id::text,''), tender_state FROM submissions WHERE org_id=$1::uuid AND id::text=$2`, org, id).Scan(&pkg, &state)
+		if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+			return false, err
+		}
+		if state == TenderRead {
+			if err := refuseHeld(ctx, tx, org, pkg); err != nil {
+				return false, err
+			}
+		}
+	}
 	var project, pkg string
 	err = tx.QueryRow(ctx, `UPDATE submissions sub SET tender_state='pending', tender_attempts=0, tender_retry_after=NULL, tender_error='', updated_at=now()
 FROM orgs o WHERE o.id=sub.org_id AND o.model_enabled_at IS NOT NULL

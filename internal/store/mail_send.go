@@ -242,6 +242,10 @@ func queueOneTx(ctx context.Context, tx pgx.Tx, org string, in Outbound, pool st
 	if err != nil {
 		return "", err
 	}
+	// A tender sealed until closing is sent to nobody.
+	if err := refuseSealed(ctx, tx, org, in.ProjectID, in.DocumentIDs, now); err != nil {
+		return "", err
+	}
 	var total int64
 	if !in.Listed {
 		for _, d := range docs {

@@ -193,7 +193,7 @@ func readOneMessage(ctx context.Context, d Deps, who opActor, project, ref strin
 }
 
 func readDocumentSends(ctx context.Context, d Deps, who opActor, project, ref string, r *reader) error {
-	views, err := d.Store.ProjectDocumentViews(ctx, who.OrgID, project)
+	views, err := chatDocumentViews(ctx, d, who.OrgID, project)
 	if err != nil {
 		return err
 	}
@@ -278,7 +278,7 @@ func init() {
 // report. Nothing is sent: the PM presses Send.
 func checkSendDialog(ctx context.Context, d Deps, who opActor, project string, f map[string]string) (map[string]string, string, string) {
 	out := map[string]string{}
-	views, err := d.Store.ProjectDocumentViews(ctx, who.OrgID, project)
+	views, err := chatDocumentViews(ctx, d, who.OrgID, project)
 	if err != nil {
 		return nil, "", "The documents could not be read."
 	}

@@ -2,6 +2,7 @@ package store
 
 import (
 	"context"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 )
@@ -30,10 +31,14 @@ LEFT JOIN passage_sources ps ON ps.org_id=p.org_id AND ps.passage_id=p.id`
 // alternatives are joined with "or". Another org's or another project's
 // passages are never in the result.
 func (s *Store) ChatSearchPassages(ctx context.Context, org, project, query, document string, limit int) ([]ChatPassage, error) {
+	sealed, err := s.chatSealed(ctx, org, project)
+	if err != nil {
+		return nil, err
+	}
 	rows, err := s.pool.Query(ctx, `WITH q AS (SELECT websearch_to_tsquery('english',$3) AS tsq)
 SELECT `+chatPassageColumns+`,count(*) OVER (PARTITION BY p.document_id)`+chatPassageFrom+`, q
-WHERE p.org_id=$1::uuid AND d.project_id=$2::uuid AND ($4='' OR p.document_id::text=$4) AND p.body_tsv @@ q.tsq
-ORDER BY ts_rank(p.body_tsv,q.tsq) DESC, p.document_id, p.ordinal LIMIT $5`, org, project, query, document, limit)
+WHERE p.org_id=$1::uuid AND d.project_id=$2::uuid AND ($4='' OR p.document_id::text=$4) AND p.body_tsv @@ q.tsq AND NOT d.id::text=ANY($6::text[])
+ORDER BY ts_rank(p.body_tsv,q.tsq) DESC, p.document_id, p.ordinal LIMIT $5`, org, project, query, document, limit, sealed)
 	if err != nil {
 		return nil, err
 	}
@@ -83,6 +88,10 @@ func (s *Store) ChatDocumentHits(ctx context.Context, org, project, query string
 	if systems == nil {
 		systems = []string{}
 	}
+	sealed, err := s.chatSealed(ctx, org, project)
+	if err != nil {
+		return nil, err
+	}
 	rows, err := s.pool.Query(ctx, `WITH q AS (SELECT websearch_to_tsquery('english',$3) AS tsq),
 hit AS (
  SELECT p.document_id,count(*) AS n FROM passages p
@@ -99,7 +108,8 @@ lab AS (
  WHERE d.project_id=$2::uuid
  GROUP BY p.document_id)
 SELECT COALESCE(hit.document_id,lab.document_id)::text,COALESCE(hit.n,0),COALESCE(lab.n,0)
-FROM hit FULL JOIN lab ON lab.document_id=hit.document_id`, pgx.QueryExecModeExec, org, project, query, systems)
+FROM hit FULL JOIN lab ON lab.document_id=hit.document_id
+WHERE NOT COALESCE(hit.document_id,lab.document_id)::text=ANY($5::text[])`, pgx.QueryExecModeExec, org, project, query, systems, sealed)
 	if err != nil {
 		return nil, err
 	}
@@ -120,10 +130,14 @@ FROM hit FULL JOIN lab ON lab.document_id=hit.document_id`, pgx.QueryExecModeExe
 // page range it returns the passages on those pages; a document whose
 // passages carry no page numbers is read whole.
 func (s *Store) ChatDocumentPassages(ctx context.Context, org, project, document string, from, to int) ([]ChatPassage, error) {
+	sealed, err := s.chatSealed(ctx, org, project)
+	if err != nil {
+		return nil, err
+	}
 	rows, err := s.pool.Query(ctx, `SELECT `+chatPassageColumns+`,0`+chatPassageFrom+`
 WHERE p.org_id=$1::uuid AND d.project_id=$2::uuid AND p.document_id::text=$3
- AND ($4=0 OR COALESCE(ps.page,0)=0 OR COALESCE(ps.page,0) BETWEEN $4 AND $5)
-ORDER BY p.ordinal`, org, project, document, from, to)
+ AND ($4=0 OR COALESCE(ps.page,0)=0 OR COALESCE(ps.page,0) BETWEEN $4 AND $5) AND NOT d.id::text=ANY($6::text[])
+ORDER BY p.ordinal`, org, project, document, from, to, sealed)
 	if err != nil {
 		return nil, err
 	}
@@ -143,11 +157,15 @@ ORDER BY p.ordinal`, org, project, document, from, to)
 // of the given building systems (or a part of one: "mechanical" also finds
 // "mechanical.ventilation").
 func (s *Store) ChatSystemPassages(ctx context.Context, org, project string, systems []string, limit int) ([]ChatPassage, error) {
+	sealed, err := s.chatSealed(ctx, org, project)
+	if err != nil {
+		return nil, err
+	}
 	rows, err := s.pool.Query(ctx, `SELECT DISTINCT ON (p.document_id,p.ordinal) `+chatPassageColumns+`,0`+chatPassageFrom+`
 JOIN passage_systems x ON x.org_id=p.org_id AND x.passage_id=p.id
-WHERE p.org_id=$1::uuid AND d.project_id=$2::uuid
+WHERE p.org_id=$1::uuid AND d.project_id=$2::uuid AND NOT d.id::text=ANY($5::text[])
  AND EXISTS (SELECT 1 FROM unnest($3::text[]) want WHERE x.system_id=want OR x.system_id LIKE want||'.%' OR want LIKE x.system_id||'.%')
-ORDER BY p.document_id,p.ordinal LIMIT $4`, org, project, systems, limit)
+ORDER BY p.document_id,p.ordinal LIMIT $4`, org, project, systems, limit, sealed)
 	if err != nil {
 		return nil, err
 	}
@@ -200,9 +218,13 @@ WHERE s.org_id=$1::uuid AND s.project_id=$2::uuid AND s.document_id IS NOT NULL`
 // passage: on 200,000 passages the count took 100 ms and only "any or
 // none" was ever used.
 func (s *Store) ChatDocumentsWithText(ctx context.Context, org, project string) (map[string]bool, error) {
+	sealed, err := s.chatSealed(ctx, org, project)
+	if err != nil {
+		return nil, err
+	}
 	rows, err := s.pool.Query(ctx, `SELECT d.id::text FROM documents d
-WHERE d.org_id=$1::uuid AND d.project_id=$2::uuid
- AND EXISTS (SELECT 1 FROM passages p WHERE p.org_id=d.org_id AND p.document_id=d.id)`, org, project)
+WHERE d.org_id=$1::uuid AND d.project_id=$2::uuid AND NOT d.id::text=ANY($3::text[])
+ AND EXISTS (SELECT 1 FROM passages p WHERE p.org_id=d.org_id AND p.document_id=d.id)`, org, project, sealed)
 	if err != nil {
 		return nil, err
 	}
@@ -216,4 +238,14 @@ WHERE d.org_id=$1::uuid AND d.project_id=$2::uuid
 		out[id] = true
 	}
 	return out, rows.Err()
+}
+
+// chatSealed is the project's sealed tender documents (owner, 26 November
+// 2026): chat's document tools never search, list or read them.
+func (s *Store) chatSealed(ctx context.Context, org, project string) ([]string, error) {
+	sealed, err := sealedDocuments(ctx, s.pool, org, project, time.Now())
+	if err != nil {
+		return nil, err
+	}
+	return sealIDs(sealed), nil
 }

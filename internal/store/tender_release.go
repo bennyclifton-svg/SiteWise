@@ -219,8 +219,9 @@ type tenderState struct {
 }
 
 type lodgement struct {
-	at   time.Time
-	late bool
+	at           time.Time
+	late         bool
+	firm, status string
 }
 
 // DefaultClosingTime is the closing time Release fills in (owner, D2).
@@ -387,7 +388,7 @@ ORDER BY s.package_id, s.firm_id, COALESCE(s.lodged_at, s.created_at) DESC, s.id
 			continue
 		}
 		late := lodgedLate(lodged, closes)
-		st.lodged[t.SubmissionID] = lodgement{at: at, late: late}
+		st.lodged[t.SubmissionID] = lodgement{at: at, late: late, firm: t.FirmID, status: t.subStatus}
 		sub, subStatus := t.SubmissionID, t.subStatus
 		i, ok := index[p+"/"+t.FirmID]
 		if !ok {
@@ -514,12 +515,17 @@ func (st *tenderState) settle(now time.Time) {
 	}
 	// Late is judged on lodgement through the link only, against the
 	// closing in force when it came (migration 082), never today's.
-	t.Late = 0
+	// Late counts firms with a late tender standing, judged on that late
+	// tender's own status, not the firm's on-time one.
+	lateFirms := map[string]bool{}
+	for _, l := range st.lodged {
+		if l.late && l.status != SubmissionWithdrawn {
+			lateFirms[l.firm] = true
+		}
+	}
+	t.Late = len(lateFirms)
 	for i := range st.firms {
 		f := &st.firms[i]
-		if f.LateAt != nil && f.SubmissionID != "" && f.subStatus != SubmissionWithdrawn {
-			t.Late++
-		}
 		switch {
 		case f.Status == TendererTendered && f.late:
 			f.Status, f.Words = TendererLate, "Late "+sydneyMinute(*f.TenderedAt)

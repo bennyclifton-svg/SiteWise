@@ -60,6 +60,9 @@ type PriceTable struct {
 	// HeldUntil is set while the package's figures are held (owner, D7):
 	// the table then carries no figure (holdTable).
 	HeldUntil *time.Time `json:"held_until,omitempty"`
+	// HeldRead says of each held tender, by submission, only whether it
+	// could be read: "read", "reading" or "unreadable".
+	HeldRead map[string]string `json:"held_read,omitempty"`
 }
 
 // liveColumn is a submission that appears in the table.
@@ -71,15 +74,21 @@ func liveColumn(status string) bool {
 	return false
 }
 
-// ReadPriceTable is one package's price table in one read-only snapshot.
+// ReadPriceTable is one package's price table in one read-only snapshot,
+// its figures held or not as the clock has it now.
 func (s *Store) ReadPriceTable(ctx context.Context, org, project, pkg string) (PriceTable, error) {
+	return s.ReadPriceTableAt(ctx, org, project, pkg, time.Now())
+}
+
+// ReadPriceTableAt is ReadPriceTable with the caller's clock for the hold.
+func (s *Store) ReadPriceTableAt(ctx context.Context, org, project, pkg string, now time.Time) (PriceTable, error) {
 	// The read keeps the package's rows in step with its RFP as it goes, so
 	// it can meet a writer doing the same (a reading that has just landed).
 	// The snapshot then refuses to serialize; the read simply starts again.
 	var t PriceTable
 	var err error
 	for attempt := 0; attempt < 4; attempt++ {
-		if t, err = s.readPriceTableOnce(ctx, org, project, pkg); !serializationFailure(err) {
+		if t, err = s.readPriceTableOnce(ctx, org, project, pkg, now); !serializationFailure(err) {
 			return t, err
 		}
 	}
@@ -91,7 +100,7 @@ func serializationFailure(err error) bool {
 	return errors.As(err, &pg) && pg.Code == "40001"
 }
 
-func (s *Store) readPriceTableOnce(ctx context.Context, org, project, pkg string) (PriceTable, error) {
+func (s *Store) readPriceTableOnce(ctx context.Context, org, project, pkg string, now time.Time) (PriceTable, error) {
 	tx, err := s.pool.BeginTx(ctx, pgx.TxOptions{IsoLevel: pgx.RepeatableRead})
 	if err != nil {
 		return PriceTable{}, err
@@ -103,12 +112,16 @@ func (s *Store) readPriceTableOnce(ctx context.Context, org, project, pkg string
 	}
 	// Held figures are taken off here, the one door every price table
 	// read goes through: the screen, the report, the export and chat.
-	until, err := heldUntil(ctx, tx, org, pkg, time.Now())
+	until, err := heldUntil(ctx, tx, org, pkg, now)
 	if err != nil {
 		return t, err
 	}
 	if until != nil {
-		holdTable(&t, *until)
+		_, sealed, err := sealedTenders(ctx, tx, org, project, now)
+		if err != nil {
+			return t, err
+		}
+		holdTable(&t, *until, sealed)
 	}
 	return t, tx.Commit(ctx)
 }
@@ -454,6 +467,9 @@ type FirmCard struct {
 	// HeldUntil is set on a tender whose package holds its figures until
 	// closing (owner, D7): the card then carries no figure (holdCards).
 	HeldUntil *time.Time `json:"held_until,omitempty"`
+	// HeldRead is whether a held tender could be read ("read", "reading",
+	// "unreadable"): the PM sees it arrived and was legible, nothing more.
+	HeldRead string `json:"held_read,omitempty"`
 	// joined is when the card's firm took its place on the row.
 	joined time.Time
 }
@@ -506,7 +522,13 @@ func (s *Store) procurementBoardTendersTx(ctx context.Context, tx pgx.Tx, org, p
 	if err != nil {
 		return nil, nil, BoardTenders{}, err
 	}
-	holdCards(out, held)
+	var sealed map[string]SealedTender
+	if len(held) > 0 {
+		if _, sealed, err = sealedTenders(ctx, tx, org, project, now); err != nil {
+			return nil, nil, BoardTenders{}, err
+		}
+	}
+	holdCards(out, held, sealed)
 	var b BoardTenders
 	b.Tenders, b.Firms = tenderMaps(states)
 	return out, loose, b, nil
@@ -678,11 +700,11 @@ func (s *Store) SetSubmissionCell(ctx context.Context, org, project, id, key str
 	if err != nil {
 		return err
 	}
-	if err := refuseHeld(ctx, tx, org, initial.PackageID); err != nil {
-		return err
-	}
 	if initial.ProjectID != project {
 		return ErrNotFound
+	}
+	if err := refuseHeld(ctx, tx, org, initial.PackageID); err != nil {
+		return err
 	}
 	if err = lockComparison(ctx, tx, org, project, initial.PackageID); err != nil {
 		return err
@@ -929,6 +951,9 @@ func (s *Store) SubmissionFile(ctx context.Context, org, project, id string) (Fi
 	if err != nil {
 		return File{}, "", err
 	}
+	if err := refuseSealed(ctx, s.pool, org, project, []string{docID}, time.Now()); err != nil {
+		return File{}, "", err
+	}
 	doc, err := s.GetDocument(ctx, org, docID)
 	if err != nil {
 		return File{}, "", err
@@ -938,7 +963,15 @@ func (s *Store) SubmissionFile(ctx context.Context, org, project, id string) (Fi
 }
 
 // SubmissionPassages is the proposal's sections, for the non-price report.
+// A sealed tender's sections are not read out (refuseHeld on its package).
 func (s *Store) SubmissionPassages(ctx context.Context, org, project, id string) ([]proposals.Passage, error) {
+	var pkg string
+	if err := s.pool.QueryRow(ctx, `SELECT COALESCE(package_id::text,'') FROM submissions WHERE org_id=$1::uuid AND project_id=$2::uuid AND id::text=$3`, org, project, id).Scan(&pkg); err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return nil, err
+	}
+	if err := refuseHeld(ctx, s.pool, org, pkg); err != nil {
+		return nil, err
+	}
 	rows, err := s.pool.Query(ctx, `SELECT ordinal, heading, page, body FROM submission_passages WHERE org_id=$1::uuid AND project_id=$2::uuid AND submission_id::text=$3 ORDER BY ordinal`, org, project, id)
 	if err != nil {
 		return nil, err

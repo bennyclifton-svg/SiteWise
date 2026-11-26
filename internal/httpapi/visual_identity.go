@@ -1,6 +1,10 @@
 package httpapi
 
-import "net/http"
+import (
+	"net/http"
+
+	"sitewise/internal/store"
+)
 
 func visualIdentity(w http.ResponseWriter, r *http.Request, deps Deps) {
 	if r.Method == http.MethodPost && !originOK(r, deps.PublicOrigin) {
@@ -13,6 +17,10 @@ func visualIdentity(w http.ResponseWriter, r *http.Request, deps Deps) {
 	}
 	doc, ok := visibleDocument(w, r, deps, session.OrgID)
 	if !ok {
+		return
+	}
+	if doc.Sealed != nil {
+		heldRefused(w, store.FiguresHeldError{ClosesAt: doc.Sealed.ClosesAt, Document: true})
 		return
 	}
 	if r.Method == http.MethodPost {

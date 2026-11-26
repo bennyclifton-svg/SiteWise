@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"strings"
+	"time"
 
 	"sitewise/internal/store"
 )
@@ -192,6 +193,15 @@ var readForwards = []forward{
 			if state == store.TenderPending || state == store.TenderReading {
 				return sent{}, "", "", refuse("firm", "%s's quote on %s is already being read; nothing more is queued.", shown, p.Title)
 			}
+			// Held until closing (owner, D7): a tender already read is not read
+			// again; one whose read failed may be tried again.
+			if state == store.TenderRead {
+				if until, err := d.Store.FiguresHeldUntil(ctx, who.OrgID, p.ID, time.Now()); err != nil {
+					return sent{}, "", "", err
+				} else if until != nil {
+					return sent{}, "", "", refuse("firm", "%s", store.FiguresHeldError{ClosesAt: *until}.Error())
+				}
+			}
 			return sent{Path: map[string]string{"sub": sub}},
 				fmt.Sprintf("Read %s's quote on %s for prices again? Lines entered by hand are kept and the column goes back to to check. This sends the quote to the model and can't be undone.", shown, p.Title),
 				fmt.Sprintf("Queued: %s's quote on %s is read for prices again.", shown, p.Title), nil
@@ -231,7 +241,7 @@ var readForwards = []forward{
 			if len(refs) == 0 || len(refs) > maxScreenIDs {
 				return sent{}, "", "", refuse("documents", "Name between 1 and %d documents.", maxScreenIDs)
 			}
-			views, err := d.Store.ProjectDocumentViews(ctx, who.OrgID, project)
+			views, err := chatDocumentViews(ctx, d, who.OrgID, project)
 			if err != nil {
 				return sent{}, "", "", err
 			}
@@ -274,7 +284,7 @@ func projectDocument(ctx context.Context, d Deps, who opActor, project, ref stri
 	if ref == "" {
 		return store.DocumentView{}, "", refuse("document", "document is needed.")
 	}
-	views, err := d.Store.ProjectDocumentViews(ctx, who.OrgID, project)
+	views, err := chatDocumentViews(ctx, d, who.OrgID, project)
 	if err != nil {
 		return store.DocumentView{}, "", err
 	}

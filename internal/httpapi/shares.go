@@ -30,6 +30,9 @@ func init() {
 }
 
 func shareError(w http.ResponseWriter, deps Deps, err error) {
+	if heldRefused(w, err) {
+		return
+	}
 	switch {
 	case errors.Is(err, store.ErrNotFound):
 		http.Error(w, "not found", http.StatusNotFound)

@@ -597,6 +597,9 @@ func retryTransmittal(w http.ResponseWriter, r *http.Request, deps Deps, session
 func writeSendError(w http.ResponseWriter, deps Deps, err error) {
 	var se *sendError
 	var big store.MailTooLarge
+	if heldRefused(w, err) {
+		return
+	}
 	switch {
 	case errors.As(err, &se):
 		http.Error(w, se.msg, se.status)

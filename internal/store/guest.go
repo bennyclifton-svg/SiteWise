@@ -176,6 +176,12 @@ func (s *Store) CreateGuestGrant(ctx context.Context, org, project, actor string
 		var n int
 		err = tx.QueryRow(ctx, `SELECT count(*) FROM documents WHERE org_id=$1::uuid AND project_id=$2::uuid AND status='filed' AND id::text=ANY($3::text[])`, org, project, g.DocumentIDs).Scan(&n)
 		ok = n == len(g.DocumentIDs)
+		// A tender sealed until closing is shared with nobody.
+		if err == nil && ok {
+			if err := refuseSealed(ctx, tx, org, project, g.DocumentIDs, now); err != nil {
+				return GuestGrant{}, err
+			}
+		}
 	case GuestReport:
 		err = tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM reports r JOIN report_versions v ON v.org_id=r.org_id AND v.report_id=r.id AND v.status='issued'
 WHERE r.org_id=$1::uuid AND r.project_id=$2::uuid AND r.id=$3::uuid)`, org, project, g.ReportID).Scan(&ok)
