@@ -15,9 +15,14 @@ var ErrBadReadSetting = errors.New("reading setting must be auto, read or skip")
 // the placeholder holding the automatically read kinds; a NULL list applies
 // no kind filter, so only an explicit skip is excluded (tools and tests that
 // predate the setting). The kind is the document's filed kind decision.
+//
+// A tender sealed until closing (owner, 26 November 2026) is never read
+// into the profile, whatever its setting: its facts and excerpts would show
+// what nobody may see. The next Update after closing reads it as usual.
 func readableSQL(param string) string {
-	return fmt.Sprintf(`(d.profile_read = 'read' OR (d.profile_read = 'auto' AND (%[1]s::text[] IS NULL OR
-  COALESCE((SELECT k.value FROM decisions k WHERE k.org_id = d.org_id AND k.document_id = d.id AND k.field = 'kind'), '') = ANY(%[1]s::text[]))))`, param)
+	return fmt.Sprintf(`((d.profile_read = 'read' OR (d.profile_read = 'auto' AND (%[1]s::text[] IS NULL OR
+  COALESCE((SELECT k.value FROM decisions k WHERE k.org_id = d.org_id AND k.document_id = d.id AND k.field = 'kind'), '') = ANY(%[1]s::text[]))))
+ AND NOT `+sealedDocSQL("d")+`)`, param)
 }
 
 // SetProfileReading records the user's reading setting for documents in one

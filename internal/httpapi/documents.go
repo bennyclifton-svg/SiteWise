@@ -242,7 +242,7 @@ func retryFiling(w http.ResponseWriter, r *http.Request, deps Deps) {
 		return
 	}
 	view, ok := visibleDocument(w, r, deps, session.OrgID)
-	if !ok {
+	if !ok || sealedView(w, view) {
 		return
 	}
 	if view.Status == store.StatusNotFiled && (view.Reason == "no_text_layer" || strings.HasPrefix(view.Reason, "ocr_")) {
@@ -283,7 +283,7 @@ func splitDrawingSet(w http.ResponseWriter, r *http.Request, deps Deps) {
 		return
 	}
 	view, ok := visibleDocument(w, r, deps, session.OrgID)
-	if !ok {
+	if !ok || sealedView(w, view) {
 		return
 	}
 	switch err := deps.Store.SplitDrawingSet(r.Context(), session.OrgID, view.ID); {
@@ -313,7 +313,7 @@ func reprocessDetails(w http.ResponseWriter, r *http.Request, deps Deps) {
 		return
 	}
 	view, ok := visibleDocument(w, r, deps, session.OrgID)
-	if !ok {
+	if !ok || sealedView(w, view) {
 		return
 	}
 	if err := deps.Store.ReprocessOCRDetails(r.Context(), session.OrgID, view.ID); err != nil {
@@ -555,4 +555,13 @@ func sealedRefused(ctx context.Context, w http.ResponseWriter, deps Deps, org, d
 		return false
 	}
 	return heldRefused(w, store.FiguresHeldError{ClosesAt: t.ClosesAt, Document: true})
+}
+
+// sealedView refuses a filing action (retry, OCR, split, reprocess) on a
+// tender document sealed until closing, in the held words.
+func sealedView(w http.ResponseWriter, view store.DocumentView) bool {
+	if view.Sealed == nil {
+		return false
+	}
+	return heldRefused(w, store.FiguresHeldError{ClosesAt: view.Sealed.ClosesAt, Document: true})
 }

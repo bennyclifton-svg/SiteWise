@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	"sitewise/internal/db"
@@ -57,6 +58,13 @@ func (s *Store) RetryDrawingExpansion(ctx context.Context, orgID, sourceID strin
 // SplitDrawingSet queues a manual split of a set the automatic split stopped
 // on. The existing background worker does the reading.
 func (s *Store) SplitDrawingSet(ctx context.Context, orgID, sourceID string) error {
+	// A tender sealed until closing is not split: each sheet would be a
+	// new document to open.
+	if t, err := sealedDocument(ctx, s.pool, orgID, sourceID, time.Now()); err != nil {
+		return err
+	} else if t != nil {
+		return FiguresHeldError{ClosesAt: t.ClosesAt, Document: true}
+	}
 	tag, err := s.pool.Exec(ctx, `UPDATE drawing_expansions SET status='pending',reason='',manual=true
 	WHERE org_id=$1::uuid AND source_id=$2::uuid AND status='review' AND NOT manual AND right(reason,$3)=$4`,
 		orgID, sourceID, len(unconfirmedSuffix), unconfirmedSuffix)

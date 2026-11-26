@@ -245,6 +245,24 @@ SELECT org_id, project_id, id, now() + interval '1 hour', now() - interval '1 da
 		t.Fatal(err)
 	}
 	f.waitRead(t, sub)
+	setClosing := func(at string) {
+		t.Helper()
+		if _, err := f.conn.Exec(ctx, `UPDATE package_tenders SET closes_at=now() + $3::interval WHERE org_id=$1::uuid AND package_id=$2::uuid`, f.m.orgID, f.pkg, at); err != nil {
+			t.Fatal(err)
+		}
+	}
+	// A link to the document made while nothing was held, then held again.
+	setClosing("-1 minute")
+	docShare, docToken := f.share(t, map[string]any{"kind": "documents", "document_ids": []string{doc}, "shared_with": "someone@example.test"})
+	setClosing("1 hour")
+	// One sheet split from it: its own document, sealed with it.
+	sheet := f.document(t, f.m, f.project, "sealed sheet 1.pdf")
+	if _, err := f.conn.Exec(ctx, `INSERT INTO drawing_expansions (org_id,source_id,page_count,status,reason) VALUES ($1::uuid,$2::uuid,2,'review','')`, f.m.orgID, doc); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.conn.Exec(ctx, `INSERT INTO drawing_sheets (org_id,source_id,page_number,document_id) VALUES ($1::uuid,$2::uuid,1,$3::uuid)`, f.m.orgID, doc, sheet); err != nil {
+		t.Fatal(err)
+	}
 	project := "/api/projects/" + f.project
 	sealedWords := "This tender is sealed until closing at "
 	refused := func(method, path string, body []byte, why string) {
@@ -258,6 +276,21 @@ SELECT org_id, project_id, id, now() + interval '1 hour', now() - interval '1 da
 	refused(http.MethodGet, "/api/documents/"+doc+"/visual-review", nil, "visual review")
 	refused(http.MethodPost, project+"/shares", []byte(`{"kind":"documents","document_ids":["`+doc+`"],"shared_with":"someone@example.test"}`), "share")
 	refused(http.MethodPost, project+"/documents/delete", []byte(`{"document_ids":["`+doc+`"]}`), "delete")
+	refused(http.MethodPost, "/api/documents/"+doc+"/split", nil, "split")
+	refused(http.MethodPost, "/api/documents/"+doc+"/filing", nil, "retry filing")
+	refused(http.MethodPost, "/api/documents/"+doc+"/details/reprocess", nil, "reprocess")
+	refused(http.MethodGet, "/api/documents/"+sheet+"/file", nil, "a sheet's download")
+	// The guest link made before the seal neither lists nor gives it.
+	guest := f.guest(t, docToken)
+	if code, body := guest.raw(t, http.MethodGet, "/api/guest", nil, false); code != http.StatusOK || strings.Contains(body, doc) {
+		t.Fatalf("guest page while sealed: %d %s", code, body)
+	}
+	if code, _ := guest.raw(t, http.MethodGet, "/api/guest/documents/"+doc+"/file?share="+docShare.Share.ID, nil, false); code != http.StatusNotFound {
+		t.Fatalf("guest download while sealed: %d", code)
+	}
+	if code, _ := guest.raw(t, http.MethodGet, "/api/guest/documents.zip?share="+docShare.Share.ID, nil, false); code != http.StatusNotFound {
+		t.Fatalf("guest zip while sealed: %d", code)
+	}
 	// Seen in Documents and on its own: its name, when it came, its size,
 	// whether read; no field read from it.
 	var one store.DocumentView
@@ -271,6 +304,15 @@ SELECT org_id, project_id, id, now() + interval '1 hour', now() - interval '1 da
 		if list.Documents[i].ID == doc {
 			listed = &list.Documents[i]
 		}
+	}
+	var listedSheet *store.DocumentView
+	for i := range list.Documents {
+		if list.Documents[i].ID == sheet {
+			listedSheet = &list.Documents[i]
+		}
+	}
+	if listedSheet == nil || listedSheet.Sealed == nil {
+		t.Fatalf("a sheet of a sealed tender is not sealed: %+v", listedSheet)
 	}
 	for _, v := range []*store.DocumentView{&one, listed} {
 		if v == nil || v.Sealed == nil || v.Filename != "sealed.pdf" || len(v.Fields) != 0 || v.Sealed.Bytes == 0 || v.Sealed.Read == "" ||
@@ -310,6 +352,23 @@ SELECT org_id, project_id, id, now() + interval '1 hour', now() - interval '1 da
 	if chatSees() {
 		t.Fatal("chat sees a sealed tender")
 	}
+	// The profile never reads it while sealed, even set to read.
+	labels := func() int {
+		t.Helper()
+		if _, err := f.a.store.RequestProfileRead(ctx, f.m.orgID, f.project, nil); err != nil {
+			t.Fatal(err)
+		}
+		return f.count(t, `SELECT count(*) FROM jobs WHERE org_id=$1::uuid AND document_id=$2::uuid AND kind='label'`, f.m.orgID, doc)
+	}
+	if _, err := f.conn.Exec(ctx, `UPDATE documents SET profile_read='read' WHERE id=$1::uuid`, doc); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.conn.Exec(ctx, `INSERT INTO jobs (org_id,id,document_id,kind,status) VALUES ($1::uuid,gen_random_uuid(),$2::uuid,'full_text','done') ON CONFLICT DO NOTHING`, f.m.orgID, doc); err != nil {
+		t.Fatal(err)
+	}
+	if n := labels(); n != 0 {
+		t.Fatalf("profile reading queued for a sealed tender: %d", n)
+	}
 	// Closed: it opens, and chat reads it.
 	if _, err := f.conn.Exec(ctx, `UPDATE package_tenders SET closes_at=now() - interval '1 minute' WHERE org_id=$1::uuid AND package_id=$2::uuid`, f.m.orgID, f.pkg); err != nil {
 		t.Fatal(err)
@@ -317,11 +376,20 @@ SELECT org_id, project_id, id, now() + interval '1 hour', now() - interval '1 da
 	if code, _ := f.m.text(t, http.MethodGet, "/api/documents/"+doc+"/file", nil); code != http.StatusOK {
 		t.Fatalf("download after closing: %d", code)
 	}
+	if code, _ := f.m.text(t, http.MethodGet, "/api/documents/"+sheet+"/file", nil); code != http.StatusOK {
+		t.Fatalf("sheet download after closing: %d", code)
+	}
+	if code, _ := guest.raw(t, http.MethodGet, "/api/guest/documents/"+doc+"/file?share="+docShare.Share.ID, nil, false); code != http.StatusOK {
+		t.Fatalf("guest download after closing: %d", code)
+	}
 	if code, _ := f.m.text(t, http.MethodGet, project+"/submissions/"+sub+"/file", nil); code != http.StatusOK {
 		t.Fatalf("submission file after closing: %d", code)
 	}
 	if !chatSees() {
 		t.Fatal("chat does not see the tender after closing")
+	}
+	if n := labels(); n != 1 {
+		t.Fatalf("profile reading after closing: %d label jobs", n)
 	}
 	one = store.DocumentView{}
 	f.m.getJSON(t, "/api/documents/"+doc, &one)
@@ -591,5 +659,34 @@ SELECT org_id, project_id, id, now() + interval '2 days', now() - interval '1 da
 	got := read()
 	if strings.Contains(got, "quoted ") || strings.Contains(got, "[f") || strings.Count(got, "held until closing") < 2 {
 		t.Fatalf("held, chat read: %s", got)
+	}
+}
+
+// A transmittal that lists a sealed tender is refused, in the held words.
+func TestTransmittalRefusesSealedTender(t *testing.T) {
+	ctx := context.Background()
+	f := newSendFixture(t, withPaidBilling)
+	f.paid(t)
+	doc := f.doc(t, f.m, f.project, "Tender.pdf", "T-1", "A", []byte("%PDF sealed tender"))
+	var pkg struct {
+		ID string `json:"id"`
+	}
+	f.m.call(t, http.MethodPost, "/api/projects/"+f.project+"/procurement/rows", []byte(`{"discipline_id":"consultant.town_planner"}`), http.StatusCreated, &pkg)
+	if _, err := f.conn.Exec(ctx, `INSERT INTO submissions (org_id,id,project_id,package_id,document_id,filename,status,received_on)
+VALUES ($1::uuid,gen_random_uuid(),$2::uuid,$3::uuid,$4::uuid,'Tender.pdf','received',current_date)`, f.m.orgID, f.project, pkg.ID, doc); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.conn.Exec(ctx, `INSERT INTO package_tenders (org_id,project_id,package_id,closes_at,released_at,closes_set) VALUES ($1::uuid,$2::uuid,$3::uuid,now()+interval '1 day',now()-interval '1 day',true)`, f.m.orgID, f.project, pkg.ID); err != nil {
+		t.Fatal(err)
+	}
+	status, _, text := f.send(t, map[string]any{"to": []string{"eng@consult.example"}, "subject": "Tender", "document_ids": []string{doc}})
+	if status != http.StatusConflict || !strings.HasPrefix(text, "This tender is sealed until closing at ") {
+		t.Fatalf("send of a sealed tender = %d %s", status, text)
+	}
+	if _, err := f.conn.Exec(ctx, `UPDATE package_tenders SET closes_at=now()-interval '1 minute' WHERE package_id=$1::uuid`, pkg.ID); err != nil {
+		t.Fatal(err)
+	}
+	if status, _, text := f.send(t, map[string]any{"to": []string{"eng@consult.example"}, "subject": "Tender", "document_ids": []string{doc}}); status != http.StatusAccepted {
+		t.Fatalf("send after closing = %d %s", status, text)
 	}
 }

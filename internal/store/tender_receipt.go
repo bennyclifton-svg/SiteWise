@@ -363,7 +363,28 @@ func sealedTenders(ctx context.Context, q querier, org, project string, now time
 		}
 		docs[doc], subs[sub] = t, t
 	}
-	return docs, subs, rows.Err()
+	if err := rows.Err(); err != nil {
+		return nil, nil, err
+	}
+	rows.Close()
+	if len(docs) == 0 {
+		return docs, subs, nil
+	}
+	// A sealed tender split into sheets seals every sheet: each is its own
+	// document with its own bytes and text.
+	sheets, err := q.Query(ctx, `SELECT source_id::text, document_id::text FROM drawing_sheets WHERE org_id=$1::uuid AND source_id::text=ANY($2::text[])`, org, sealIDs(docs))
+	if err != nil {
+		return nil, nil, err
+	}
+	defer sheets.Close()
+	for sheets.Next() {
+		var source, sheet string
+		if err := sheets.Scan(&source, &sheet); err != nil {
+			return nil, nil, err
+		}
+		docs[sheet] = docs[source]
+	}
+	return docs, subs, sheets.Err()
 }
 
 // SealedDocument is one document's seal at now, or nil.
@@ -435,4 +456,12 @@ func sealViews(views []DocumentView, sealed map[string]SealedTender) {
 func sealView(v *DocumentView, t SealedTender) {
 	*v = DocumentView{ID: v.ID, ProjectID: v.ProjectID, Filename: v.Filename, Status: v.Status, ProfileRead: v.ProfileRead, CreatedAt: v.CreatedAt,
 		Fields: []FieldView{}, Sealed: &t}
+}
+
+// sealedDocSQL is SealedDocuments as a condition on the document alias x,
+// for the profile's reading queries (a sheet of a sealed set included).
+func sealedDocSQL(x string) string {
+	return `EXISTS(SELECT 1 FROM submissions hs WHERE hs.org_id=` + x + `.org_id AND hs.package_id IS NOT NULL
+ AND (hs.document_id=` + x + `.id OR hs.document_id IN (SELECT sh.source_id FROM drawing_sheets sh WHERE sh.org_id=` + x + `.org_id AND sh.document_id=` + x + `.id))
+ AND tender_figures_held(hs.org_id, hs.package_id, now()) IS NOT NULL)`
 }

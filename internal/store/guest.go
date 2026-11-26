@@ -532,6 +532,22 @@ WHERE p.org_id=$1::uuid AND p.id=$2::uuid`, g.OrgID, g.ProjectID, g.CreatedBy).S
 		}
 	}
 	if len(ids) > 0 {
+		// A sealed tender drops off a link's list until closing.
+		sealed, err := sealedDocuments(ctx, tx, g.OrgID, g.ProjectID, time.Now())
+		if err != nil {
+			return out, err
+		}
+		if len(sealed) > 0 {
+			kept := []string{}
+			for _, id := range ids {
+				if _, ok := sealed[strings.ToLower(id)]; !ok {
+					kept = append(kept, id)
+				}
+			}
+			ids = kept
+		}
+	}
+	if len(ids) > 0 {
 		values, err := reportDocumentScheduleSelection(ctx, tx, g.OrgID, g.ProjectID, ids)
 		if err != nil {
 			return out, err
@@ -726,6 +742,13 @@ func (s *Store) GuestDocumentFile(ctx context.Context, g GuestGrant, doc string)
 		}
 	}
 	if !allowed {
+		return GuestFile{}, ErrNotFound
+	}
+	// A tender sealed until closing is opened by nobody, a link made before
+	// the seal included: to the guest it is simply not there.
+	if t, err := sealedDocument(ctx, tx, g.OrgID, doc, time.Now()); err != nil {
+		return GuestFile{}, err
+	} else if t != nil {
 		return GuestFile{}, ErrNotFound
 	}
 	var f GuestFile
