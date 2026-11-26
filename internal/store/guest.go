@@ -236,10 +236,15 @@ ORDER BY r.created_at, r.id LIMIT 1`, org, project, pkg).Scan(&id)
 }
 
 // liveGrantSQL is what makes a grant work at time $2: not revoked, not
-// expired, its project not archived, a package link's package not retired.
+// expired, its project not archived, a package link's package not retired
+// and not awarded more than GuestAwardGraceDays ago (decision D5: a
+// package link lives from Release until award plus 30 days, read only
+// after the award as quotes are refused then).
 const liveGrantSQL = `g.revoked_at IS NULL AND g.expires_at > $2
  AND EXISTS(SELECT 1 FROM projects p WHERE p.org_id=g.org_id AND p.id=g.project_id AND p.archived_at IS NULL)
- AND (g.kind<>'package' OR EXISTS(SELECT 1 FROM packages k WHERE k.org_id=g.org_id AND k.project_id=g.project_id AND k.id=g.package_id AND k.retired_at IS NULL))`
+ AND (g.kind<>'package' OR EXISTS(SELECT 1 FROM packages k WHERE k.org_id=g.org_id AND k.project_id=g.project_id AND k.id=g.package_id AND k.retired_at IS NULL
+  AND NOT EXISTS(SELECT 1 FROM awards a WHERE a.org_id=k.org_id AND a.package_id IN (k.id, k.group_id) AND a.undone_at IS NULL
+   AND a.created_at < $2::timestamptz - interval '30 days')))`
 
 const grantColumns = `g.id::text,g.org_id::text,g.project_id::text,g.kind,g.shared_with,g.document_ids::text[],COALESCE(g.report_id::text,''),COALESCE(g.package_id::text,''),COALESCE(g.firm_id::text,''),g.created_by::text,g.expires_at,g.token_hash`
 
@@ -426,6 +431,13 @@ type GuestQuoteBox struct {
 	// Closed says why no quote is taken ("" when one is).
 	Closed   string          `json:"closed,omitempty"`
 	Received []GuestReceived `json:"received"`
+	// The tender this link was released in, when it was: the closing (nil
+	// for none), whether a late tender is taken, and whether the package is
+	// out to tender now, when the page takes several files of up to 200 MB.
+	Released    bool       `json:"released"`
+	ClosesAt    *time.Time `json:"closes_at,omitempty"`
+	AcceptLate  bool       `json:"accept_late"`
+	OutToTender bool       `json:"out_to_tender"`
 }
 
 type GuestReceived struct {
@@ -551,6 +563,19 @@ func guestQuoteBox(ctx context.Context, tx pgx.Tx, g GuestGrant) (GuestQuoteBox,
 	}
 	if awarded {
 		box.Closed = "This tender has been awarded."
+	}
+	var released *time.Time
+	err := tx.QueryRow(ctx, `SELECT released_at, closes_at, accept_late FROM package_tenders WHERE org_id=$1::uuid AND package_id=$2::uuid`, g.OrgID, g.PackageID).Scan(&released, &box.ClosesAt, &box.AcceptLate)
+	switch {
+	case errors.Is(err, pgx.ErrNoRows):
+		box.ClosesAt = nil
+	case err != nil:
+		return box, err
+	case released != nil:
+		box.Released = true
+		box.OutToTender = !awarded && (box.ClosesAt == nil || time.Now().Before(*box.ClosesAt))
+	default:
+		box.ClosesAt = nil // a closing set before Release is not the firm's yet
 	}
 	rows, err := tx.Query(ctx, `SELECT filename, received_on::text FROM submissions WHERE org_id=$1::uuid AND project_id=$2::uuid AND package_id=$3::uuid AND firm_id=$4::uuid AND document_id IS NOT NULL ORDER BY created_at DESC, id`, g.OrgID, g.ProjectID, g.PackageID, g.FirmID)
 	if err != nil {

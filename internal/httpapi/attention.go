@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"sync"
+	"time"
 
 	"sitewise/internal/costs"
 	"sitewise/internal/delivery"
@@ -90,13 +91,21 @@ func loadAttention(ctx context.Context, d Deps, who opActor, project string, par
 	})
 	run(attentionPackages, func() error {
 		pkgs, board, err := readPackageBoard(ctx, d, who, project)
+		if err != nil {
+			return err
+		}
+		tenders, firms, err := d.Store.PackageTenders(ctx, who.OrgID, project, time.Now())
 		for _, p := range pkgs {
 			if p.RetiredAt != nil {
 				continue
 			}
 			ap := reports.AttentionPackage{ID: p.ID, Title: p.Title}
-			for _, c := range board[p.ID] {
-				ap.Firms = append(ap.Firms, reports.AttentionFirm{Quoted: c.SubmissionID != "", NeedsReview: c.NeedsReview})
+			if t, ok := tenders[p.ID]; ok {
+				ap.Tender, ap.Firms = store.TenderAttention(t, firms[p.ID], board[p.ID])
+			} else {
+				for _, c := range board[p.ID] {
+					ap.Firms = append(ap.Firms, reports.AttentionFirm{Quoted: c.SubmissionID != "", NeedsReview: c.NeedsReview})
+				}
 			}
 			in.Packages = append(in.Packages, ap)
 		}

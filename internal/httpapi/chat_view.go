@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"time"
 
 	"sitewise/internal/agent"
 	"sitewise/internal/delivery"
@@ -64,7 +65,8 @@ var viewFilters = map[string]map[string]namedFilter{
 
 // viewDialogs are the dialogs chat may open, filled in. It opens them; the
 // PM presses the button inside.
-var viewDialogs = map[string]string{"award": "the award dialog", "share": "Share", "report": "the project report", "claim": "the claim's panel"}
+var viewDialogs = map[string]string{"award": "the award dialog", "share": "Share", "report": "the project report", "claim": "the claim's panel",
+	"tender": "the Tender sheet", "release": "the Release dialog"}
 
 // viewIn is the view tool's input.
 type viewIn struct {
@@ -166,7 +168,7 @@ func checkDialog(ctx context.Context, d Deps, who opActor, project string, in vi
 	}
 	what, ok := viewDialogs[in.Dialog]
 	if !ok {
-		return agent.View{}, "The dialogs chat can open are award (fields package and column), share (fields kind, then documents, report, or package and firm; shared_with and days if the PM said them), report (field issue yes to open its issue form), send (documents, to, cc, subject, note, reply_to, issue; or rfi with to, cc and subject to open that RFI's sheet) and claim (field claim: its id or number)."
+		return agent.View{}, "The dialogs chat can open are award (fields package and column), share (fields kind, then documents, report, or package and firm; shared_with and days if the PM said them), report (field issue yes to open its issue form), send (documents, to, cc, subject, note, reply_to, issue; or rfi with to, cc and subject to open that RFI's sheet), claim (field claim: its id or number), tender (field package: opens its Tender sheet) and release (field package: opens its Release dialog filled in; the PM presses Release)."
 	}
 	if in.Dialog == "share" {
 		fields, line, bad := checkShareDialog(ctx, d, who, project, in.Fields)
@@ -187,6 +189,9 @@ func checkDialog(ctx context.Context, d Deps, who opActor, project string, in vi
 	}
 	if in.Dialog == "claim" {
 		return checkClaimDialog(ctx, d, who, project, in)
+	}
+	if in.Dialog == "tender" || in.Dialog == "release" {
+		return checkTenderDialog(ctx, d, who, project, in)
 	}
 	pkgs, err := d.Store.ReadPackages(ctx, who.OrgID, project)
 	if err != nil {
@@ -332,4 +337,30 @@ func claimRowsUnassessed(ctx context.Context, d Deps, who opActor, project strin
 		}
 	}
 	return ids, nil
+}
+
+// checkTenderDialog opens a package's Tender sheet, or its Release dialog
+// filled in from the package's own closing and late switch. Release sends
+// mail, so the PM presses it; chat never does.
+func checkTenderDialog(ctx context.Context, d Deps, who opActor, project string, in viewIn) (agent.View, string) {
+	p, err := pkgOf(ctx, d, who, project, map[string]any{"package": in.Fields["package"]})
+	if err != nil {
+		return agent.View{}, "Name the package by its id from the outline. Nothing on screen was changed."
+	}
+	s, err := d.Store.ReadTenderSheet(ctx, who.OrgID, project, p.ID, time.Now())
+	if err != nil {
+		return agent.View{}, "The tender could not be read. Nothing on screen was changed."
+	}
+	fields := map[string]string{"package": s.PackageID}
+	if in.Dialog == "tender" {
+		return agent.View{Do: "open", Dialog: "tender", Fields: fields, Line: "Opened the Tender sheet for " + s.PackageTitle + "."}, ""
+	}
+	if s.Tender.ReleasedAt != nil {
+		return agent.View{}, s.PackageTitle + " was released already; Release goes once. Nothing on screen was changed."
+	}
+	line := "Opened Release for " + s.PackageTitle + ". Press Release there to send it to every invited firm."
+	if !s.Release.Ready {
+		line = "Opened Release for " + s.PackageTitle + ". It cannot go yet: " + strings.Join(s.Release.Blockers, " ")
+	}
+	return agent.View{Do: "open", Dialog: "release", Fields: fields, Line: line}, ""
 }

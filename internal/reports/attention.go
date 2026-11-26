@@ -35,14 +35,21 @@ const (
 	RuleCostNoBudget          = "cost.no_budget"
 	RulePackageInvitedNoQuote = "procurement.invited_no_quote"
 	RulePackageQuotesToCheck  = "procurement.quotes_to_check"
-	RuleInvoiceNeedsReview    = "invoices.needs_review"
-	RuleInvoiceUnallocated    = "invoices.unallocated"
-	RuleDocumentNotFiled      = "documents.not_filed"
-	RuleProgramNoDuration     = "program.no_duration"
-	RuleApprovalPastTarget    = "approvals.submitted_past_target"
-	RuleCompletionLater       = "program.completion_later_than_report"
-	RuleRFIOverdue            = "register.rfi_overdue"
-	RuleRegisterToCheck       = "register.to_check"
+	// The tender period (docs/plans/2026-11-26-tender-management.md, 5.6):
+	// a tender closing within two business days, a firm sent the RFT three
+	// business days ago that has not opened its link, and tenders whose
+	// validity ends within two business days with no award.
+	RuleTenderClosesSoon   = "procurement.tender_closes_soon"
+	RuleTenderLinkUnopened = "procurement.tender_link_unopened"
+	RuleTenderValidityEnds = "procurement.tender_validity_ends"
+	RuleInvoiceNeedsReview = "invoices.needs_review"
+	RuleInvoiceUnallocated = "invoices.unallocated"
+	RuleDocumentNotFiled   = "documents.not_filed"
+	RuleProgramNoDuration  = "program.no_duration"
+	RuleApprovalPastTarget = "approvals.submitted_past_target"
+	RuleCompletionLater    = "program.completion_later_than_report"
+	RuleRFIOverdue         = "register.rfi_overdue"
+	RuleRegisterToCheck    = "register.to_check"
 	// Correspondence between parties, first slice: an EOT claim or a letter
 	// past its response date, and an EOT claim due within two business
 	// days. Silence warns only: no rule here changes a figure.
@@ -124,6 +131,21 @@ type AttentionPackage struct {
 	ID    string
 	Title string
 	Firms []AttentionFirm
+	// Tender is the package's tender state; nil when it was not loaded.
+	Tender *AttentionTender
+}
+
+// AttentionTender is a package's tender as the store works it out.
+type AttentionTender struct {
+	// Status is the store's: draft, issued, out_to_tender, closed, awarded.
+	Status string
+	// ClosesOn is the Sydney closing date, "" when there is none.
+	ClosesOn string
+	// ValidUntil is the last day tenders stand (closing plus validity),
+	// "" when either is unknown.
+	ValidUntil string
+	// Firms is the invited firms not declined; Tenders those that tendered.
+	Firms, Tenders int
 }
 
 // AttentionFirm is one firm cell on the procurement board: a quote when
@@ -131,6 +153,11 @@ type AttentionPackage struct {
 type AttentionFirm struct {
 	Quoted      bool
 	NeedsReview bool
+	// SentOn is the Sydney date its Release message went, "" if none;
+	// Opened says it opened its link; Declined that it declined.
+	SentOn   string
+	Opened   bool
+	Declined bool
 }
 
 // AttentionLedger is the parts of the invoice ledger the rules read.
@@ -328,6 +355,7 @@ func Attention(in AttentionInput) []AttentionItem {
 		out = appendIf(out, lineClaimedOverItem(*in.Ledger))
 	}
 	out = append(out, packageItems(in.Packages)...)
+	out = append(out, tenderItems(in.Packages, in.Today)...)
 	if in.Ledger != nil {
 		out = appendIf(out, invoiceReviewItem(*in.Ledger))
 		out = appendIf(out, invoiceUnallocatedItem(*in.Ledger))
@@ -487,7 +515,9 @@ func packageItems(pkgs []AttentionPackage) []AttentionItem {
 	var out []AttentionItem
 	for _, p := range pkgs {
 		invited, quoted, review := PackageQuotes(p.Firms)
-		if invited > 0 && quoted == 0 {
+		// Out to tender and before closing, no quote yet is the normal state
+		// of a tender period, not something to chase.
+		if invited > 0 && quoted == 0 && (p.Tender == nil || p.Tender.Status != "out_to_tender") {
 			out = append(out, AttentionItem{Rule: RulePackageInvitedNoQuote, Source: "Procurement", Count: invited, IDs: []string{p.ID},
 				Words: esc(p.Title) + ": " + plural(invited, "firm", "firms") + " invited and no quote received"})
 		}
@@ -495,6 +525,66 @@ func packageItems(pkgs []AttentionPackage) []AttentionItem {
 			out = append(out, AttentionItem{Rule: RulePackageQuotesToCheck, Source: "Procurement", Count: review, IDs: []string{p.ID},
 				Words: esc(p.Title) + ": " + plural(review, "quote has", "quotes have") + " readings to check"})
 		}
+	}
+	return out
+}
+
+// tenderItems are the tender period's rules, one item per rule over every
+// package. Business days are Monday to Friday, as the register's are with
+// no Program.
+func tenderItems(pkgs []AttentionPackage, today string) []AttentionItem {
+	if today == "" {
+		return nil
+	}
+	soon, ok := program.BusinessDayAfter(program.Calendar{}, today, 2)
+	if !ok {
+		return nil
+	}
+	var closing, quiet, validity []string
+	var closingWords, quietWords, validityWords []string
+	quietFirms := 0
+	for _, p := range pkgs {
+		t := p.Tender
+		if t == nil {
+			continue
+		}
+		if t.Status == "out_to_tender" && t.ClosesOn != "" && t.ClosesOn >= today && t.ClosesOn <= soon {
+			closing = append(closing, p.ID)
+			closingWords = append(closingWords, fmt.Sprintf("%s closes %s, %d of %d tenders received", esc(p.Title), t.ClosesOn, t.Tenders, t.Firms))
+		}
+		if t.Status == "out_to_tender" {
+			n := 0
+			for _, f := range p.Firms {
+				if f.SentOn == "" || f.Opened || f.Declined || f.Quoted {
+					continue
+				}
+				if due, ok := program.BusinessDayAfter(program.Calendar{}, f.SentOn, 3); ok && due <= today {
+					n++
+				}
+			}
+			if n > 0 {
+				quiet = append(quiet, p.ID)
+				quietFirms += n
+				quietWords = append(quietWords, esc(p.Title)+": "+plural(n, "firm", "firms"))
+			}
+		}
+		if t.Status == "closed" && t.ValidUntil != "" && t.ValidUntil <= soon {
+			validity = append(validity, p.ID)
+			validityWords = append(validityWords, fmt.Sprintf("%s to %s", esc(p.Title), t.ValidUntil))
+		}
+	}
+	var out []AttentionItem
+	if len(closing) > 0 {
+		out = append(out, AttentionItem{Rule: RuleTenderClosesSoon, Source: "Procurement", Count: len(closing), IDs: closing,
+			Words: plural(len(closing), "tender closes", "tenders close") + " within two business days: " + strings.Join(closingWords, "; ")})
+	}
+	if len(quiet) > 0 {
+		out = append(out, AttentionItem{Rule: RuleTenderLinkUnopened, Source: "Procurement", Count: len(quiet), IDs: quiet,
+			Words: plural(quietFirms, "firm sent the tender three business days ago has", "firms sent the tender three business days ago have") + " not opened the link: " + strings.Join(quietWords, "; ")})
+	}
+	if len(validity) > 0 {
+		out = append(out, AttentionItem{Rule: RuleTenderValidityEnds, Source: "Procurement", Count: len(validity), IDs: validity,
+			Words: plural(len(validity), "closed tender is", "closed tenders are") + " not awarded and valid only to within two business days: " + strings.Join(validityWords, "; ")})
 	}
 	return out
 }

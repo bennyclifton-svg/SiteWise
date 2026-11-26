@@ -394,10 +394,18 @@ func getProcurementBoard(w http.ResponseWriter, r *http.Request, deps Deps) {
 		procurementError(w, deps, err)
 		return
 	}
+	// Each live package's tender state, for the RFP/RFT cell's words
+	// (tender plan 6.1). Its own read; no Jev, no model.
+	tenders, _, err := deps.Store.PackageTenders(r.Context(), session.OrgID, r.PathValue("id"), time.Now())
+	if err != nil {
+		procurementError(w, deps, err)
+		return
+	}
 	out := struct {
-		Packages   map[string][]cardJSON `json:"packages"`
-		Unassigned []cardJSON            `json:"unassigned"`
-	}{Packages: map[string][]cardJSON{}, Unassigned: []cardJSON{}}
+		Packages   map[string][]cardJSON          `json:"packages"`
+		Unassigned []cardJSON                     `json:"unassigned"`
+		Tenders    map[string]store.PackageTender `json:"tenders"`
+	}{Packages: map[string][]cardJSON{}, Unassigned: []cardJSON{}, Tenders: tenders}
 	conv := func(c store.FirmCard) cardJSON {
 		return cardJSON{FirmCard: c, BaseTotal: cents(c.BaseTotal), KnownBase: centsValue(c.KnownBase), StatedTotal: cents(c.StatedTotal)}
 	}

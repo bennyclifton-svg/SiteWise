@@ -28,7 +28,7 @@ type chatBox struct {
 	tags   atomic.Int64
 }
 
-var readAreas = []string{"cost_plan", "profile", "accommodation", "program", "procurement", "implications", "delivery", "gaps", "invoices", "specifications", "attention", "report", "shares", "variations"}
+var readAreas = []string{"cost_plan", "profile", "accommodation", "program", "procurement", "implications", "delivery", "gaps", "invoices", "specifications", "attention", "report", "shares", "variations", "tender"}
 
 func object(required []string, props map[string]any) map[string]any {
 	return map[string]any{"type": "object", "additionalProperties": false, "required": required, "properties": props}
@@ -49,7 +49,7 @@ func chatTools() []llm.Tool {
 		{Name: "read", Description: "Read one area of this project as SiteWise holds it, with ids. Figures carry a tag like [f3].",
 			Schema: object([]string{"area"}, map[string]any{
 				"area": str("the area", readAreas...),
-				"part": str("optional: a package id for its tender lines (procurement); for delivery (the register) a kind such as rfi, a top-level system id such as envelope, or overdue"),
+				"part": str("optional: a package id for its tender lines (procurement), or the package whose Tender sheet to read (tender: who was sent it, who opened it, who declined, the closing); for delivery (the register) a kind such as rfi, a top-level system id such as envelope, or overdue"),
 			})},
 		{Name: "find", Description: "Find firms, packages, cost lines, Program rows and documents by name.",
 			Schema: object([]string{"words"}, map[string]any{"words": str("words from the name")})},
@@ -94,8 +94,8 @@ func chatTools() []llm.Tool {
 				"table":  str("the table", viewTableNames...),
 				"ids":    map[string]any{"type": "array", "items": map[string]any{"type": "string"}, "description": "row ids, at most 200"},
 				"filter": str("with select or only, in place of ids: a set SiteWise computes by rule. " + filterList() + ". Any other set: pick ids from a read"),
-				"dialog": str("a dialog to open: award, share (a guest link to documents, an issued report, or an issued RFP or RFT for one invited firm), report (the project report), send (Send or Reply, filled in; the PM presses Send), or claim (a progress claim's panel)", "award", "share", "report", "send", "claim"),
-				"fields": map[string]any{"type": "object", "additionalProperties": map[string]any{"type": "string"}, "description": "award: package (a package id) and column (the firm's column id). share: kind (documents, report or package); documents (ids, comma separated), report (an id), or package (an id) and firm (the invited firm's name); shared_with and days only when the PM said them. report: issue (yes opens its issue form). send: documents (ids, comma separated), to and cc (addresses, or firm ids or names), subject, note (words you may draft), reply_to (a message id), issue (an issued report version id); for an RFI, rfi (its id or number) with to, cc and subject opens that RFI's sheet instead. claim: claim (its id or number)"},
+				"dialog": str("a dialog to open: award, share (a guest link to documents, an issued report, or an issued RFP or RFT for one invited firm), report (the project report), send (Send or Reply, filled in; the PM presses Send), claim (a progress claim's panel), tender (a package's Tender sheet) or release (a package's Release dialog, filled in; the PM presses Release)", "award", "share", "report", "send", "claim", "tender", "release"),
+				"fields": map[string]any{"type": "object", "additionalProperties": map[string]any{"type": "string"}, "description": "award: package (a package id) and column (the firm's column id). share: kind (documents, report or package); documents (ids, comma separated), report (an id), or package (an id) and firm (the invited firm's name); shared_with and days only when the PM said them. report: issue (yes opens its issue form). send: documents (ids, comma separated), to and cc (addresses, or firm ids or names), subject, note (words you may draft), reply_to (a message id), issue (an issued report version id); for an RFI, rfi (its id or number) with to, cc and subject opens that RFI's sheet instead. claim: claim (its id or number). tender and release: package (a package id)"},
 				"final":  map[string]any{"type": "boolean"},
 			})},
 	}
@@ -161,6 +161,8 @@ func (b *chatBox) read(ctx context.Context, input json.RawMessage) agent.Output 
 		err = readProgram(ctx, b.d, b.who, b.project, r, false)
 	case "delivery":
 		err = readRegister(ctx, b.d, b.who, b.project, in.Part, r)
+	case "tender":
+		err = readTenderSheet(ctx, b.d, b.who, b.project, in.Part, r)
 	case "procurement":
 		if in.Part != "" {
 			err = readTender(ctx, b.d, b.who, b.project, in.Part, r)

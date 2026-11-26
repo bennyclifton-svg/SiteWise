@@ -1,0 +1,316 @@
+package httpapi
+
+import (
+	"encoding/json"
+	"errors"
+	"fmt"
+	"net/http"
+	"strings"
+	"time"
+
+	"sitewise/internal/auth"
+	"sitewise/internal/store"
+)
+
+// The tender period, slice 1 (docs/plans/2026-11-26-tender-management.md):
+// the Tender sheet's read, the closing and the late switch before Release,
+// Release itself, and a firm's decline. None calls Jev or the model.
+// Release is the PM's press: chat opens its dialog filled in and never
+// presses it (ops_routes.go).
+
+const (
+	pathTenderSheet   = "tender_sheet"
+	pathTenderRelease = "tender_release"
+)
+
+var tenderRoutes = map[string]func(http.ResponseWriter, *http.Request, Deps){
+	"GET /projects/{id}/packages/{pkg}/tender":                           getTenderSheet,
+	"PATCH /projects/{id}/packages/{pkg}/tender":                         patchTender,
+	"POST /projects/{id}/packages/{pkg}/tender/release":                  postTenderRelease,
+	"PATCH /projects/{id}/procurement/packages/{pkg}/invitations/{firm}": patchInvitation,
+}
+
+func init() {
+	routePaths["GET /projects/{id}/packages/{pkg}/tender"] = pathTenderSheet
+	routePaths["PATCH /projects/{id}/packages/{pkg}/tender"] = pathSubmissionWrite
+	routePaths["POST /projects/{id}/packages/{pkg}/tender/release"] = pathTenderRelease
+	routePaths["PATCH /projects/{id}/procurement/packages/{pkg}/invitations/{firm}"] = pathSubmissionWrite
+}
+
+func tenderError(w http.ResponseWriter, deps Deps, err error) {
+	var noEmail store.TenderNoEmail
+	switch {
+	case errors.As(err, &noEmail):
+		http.Error(w, "Add an email for "+strings.Join(noEmail.Firms, ", ")+", or remove it.", http.StatusConflict)
+	case errors.Is(err, store.ErrTenderReleased):
+		http.Error(w, "This tender has been released. After Release the closing moves only through an addendum.", http.StatusConflict)
+	case errors.Is(err, store.ErrTenderNotIssued):
+		http.Error(w, "Issue the RFP or RFT before releasing it.", http.StatusConflict)
+	case errors.Is(err, store.ErrTenderAwarded):
+		http.Error(w, "This package is awarded.", http.StatusConflict)
+	case errors.Is(err, store.ErrTenderNoFirms):
+		http.Error(w, "Invite at least one firm before releasing.", http.StatusConflict)
+	case errors.Is(err, store.ErrTenderClosingPast):
+		http.Error(w, "The closing is in the past. Choose a later date and time, or no closing date.", http.StatusUnprocessableEntity)
+	case errors.Is(err, store.ErrProjectArchived), errors.Is(err, store.ErrMailCap), errors.Is(err, store.ErrMailGlobalCap):
+		writeSendError(w, deps, err)
+	default:
+		var se *sendError
+		var big store.MailTooLarge
+		if errors.As(err, &se) || errors.As(err, &big) {
+			writeSendError(w, deps, err)
+			return
+		}
+		procurementError(w, deps, err)
+	}
+}
+
+func getTenderSheet(w http.ResponseWriter, r *http.Request, deps Deps) {
+	if !pathIDs(w, r, "pkg") {
+		return
+	}
+	session, ok := deliverySession(w, r, deps, false)
+	if !ok {
+		return
+	}
+	sheet, err := deps.Store.ReadTenderSheet(r.Context(), session.OrgID, r.PathValue("id"), r.PathValue("pkg"), time.Now())
+	if err != nil {
+		tenderError(w, deps, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, sheet)
+}
+
+// closingBody is how the screen and chat name a closing: a date
+// (YYYY-MM-DD, null or "" for none) and a time ("17:00" when left out),
+// Sydney time.
+type closingBody struct {
+	ClosesOn   *string `json:"closes_on"`
+	ClosesTime string  `json:"closes_time"`
+	AcceptLate *bool   `json:"accept_late"`
+	Version    int64   `json:"version"`
+}
+
+// closing reads the body's closing; set says the body named one (or none).
+func (b closingBody) closing(raw map[string]json.RawMessage) (closes *time.Time, set bool, err error) {
+	_, named := raw["closes_on"]
+	_, timed := raw["closes_time"]
+	if !named && !timed {
+		return nil, false, nil
+	}
+	if b.ClosesOn == nil || strings.TrimSpace(*b.ClosesOn) == "" {
+		return nil, true, nil
+	}
+	t, err := store.SydneyClosing(strings.TrimSpace(*b.ClosesOn), strings.TrimSpace(b.ClosesTime))
+	if err != nil {
+		return nil, true, err
+	}
+	return &t, true, nil
+}
+
+func readClosing(w http.ResponseWriter, r *http.Request, deps Deps) (closingBody, map[string]json.RawMessage, bool) {
+	var raw map[string]json.RawMessage
+	var body closingBody
+	if err := readJSON(w, r, deps.MaxBodyBytes, &raw); err != nil {
+		http.Error(w, "bad request", http.StatusBadRequest)
+		return body, nil, false
+	}
+	whole, _ := json.Marshal(raw)
+	if err := json.Unmarshal(whole, &body); err != nil {
+		http.Error(w, "Give closes_on as a date, closes_time as 17:00 and accept_late as true or false.", http.StatusBadRequest)
+		return body, nil, false
+	}
+	return body, raw, true
+}
+
+// patchTender sets the closing and the late switch before Release.
+func patchTender(w http.ResponseWriter, r *http.Request, deps Deps) {
+	if !pathIDs(w, r, "pkg") {
+		return
+	}
+	session, ok := deliverySession(w, r, deps, true)
+	if !ok {
+		return
+	}
+	body, raw, ok := readClosing(w, r, deps)
+	if !ok {
+		return
+	}
+	closes, set, err := body.closing(raw)
+	if err != nil {
+		tenderError(w, deps, err)
+		return
+	}
+	t, err := deps.Store.SetTender(r.Context(), session.OrgID, r.PathValue("id"), r.PathValue("pkg"),
+		store.TenderSettings{SetCloses: set, ClosesAt: closes, AcceptLate: body.AcceptLate, Version: body.Version}, time.Now())
+	if err != nil {
+		tenderError(w, deps, err)
+		return
+	}
+	if deps.Broker != nil {
+		deps.Broker.Wake(session.OrgID)
+	}
+	writeJSON(w, http.StatusOK, t)
+}
+
+// releaseBody is the Release dialog: the closing and the late switch as
+// the PM leaves them. Left out, the package's own (set by PATCH) stand.
+type releaseResult struct {
+	Tender   store.PackageTender `json:"tender"`
+	Messages []store.MailMessage `json:"messages"`
+}
+
+// postTenderRelease is the PM's press of Release: one message per firm,
+// To that firm alone and Cc the PM, carrying the transmittal sheet (the
+// documents listed, not attached) and the firm's own new link, all queued
+// in one transaction with the links and the release, or none.
+func postTenderRelease(w http.ResponseWriter, r *http.Request, deps Deps) {
+	if !pathIDs(w, r, "pkg") {
+		return
+	}
+	session, ok := deliverySession(w, r, deps, true)
+	if !ok {
+		return
+	}
+	body, raw, ok := readClosing(w, r, deps)
+	if !ok {
+		return
+	}
+	project, pkg := r.PathValue("id"), r.PathValue("pkg")
+	now := time.Now()
+	sheet, targets, err := deps.Store.ReleaseTargets(r.Context(), session.OrgID, project, pkg, now)
+	if err != nil {
+		tenderError(w, deps, err)
+		return
+	}
+	if !sheet.Release.Ready {
+		http.Error(w, sheet.Release.Blockers[0], http.StatusConflict)
+		return
+	}
+	closes, set, err := body.closing(raw)
+	if err != nil {
+		tenderError(w, deps, err)
+		return
+	}
+	if !set {
+		closes = sheet.Tender.ClosesAt
+	}
+	late := sheet.Tender.AcceptLate
+	if body.AcceptLate != nil {
+		late = *body.AcceptLate
+	}
+	sender, err := newOutboundSender(r.Context(), deps, session, project)
+	if err != nil {
+		tenderError(w, deps, err)
+		return
+	}
+	in := store.ReleaseInput{ClosesAt: closes, AcceptLate: late}
+	title := oneLine(sheet.PackageTitle)
+	for _, t := range targets {
+		token, hash, err := auth.NewToken()
+		if err != nil {
+			tenderError(w, deps, err)
+			return
+		}
+		in.Firms = append(in.Firms, store.ReleaseFirm{FirmID: t.FirmID, TokenHash: hash})
+		msg := store.Outbound{To: []string{t.Email}, Subject: "Invitation to tender: " + title, PackageID: sheet.PackageID, FirmID: t.FirmID,
+			DocumentIDs: sheet.Particulars.DocumentIDs, Listed: true,
+			Body: releaseBody(sender.who.ProjectName, title, t.FirmName, sheet.Particulars, closes, late, deps.PublicOrigin+"/g#t="+token)}
+		note := "Issued for tender. The documents are on your link page; none is attached."
+		if msg, err = sender.prepare(msg, true, note); err != nil {
+			tenderError(w, deps, err)
+			return
+		}
+		in.Messages = append(in.Messages, msg)
+	}
+	ms, err := deps.Store.ReleaseTender(r.Context(), session.OrgID, project, sheet.PackageID, session.UserID, in, now)
+	sender.finish()
+	if err != nil {
+		tenderError(w, deps, err)
+		return
+	}
+	sender.start(ms)
+	// Each body holds that firm's own link; the answer carries none.
+	for i := range ms {
+		ms[i].Body = ""
+	}
+	if deps.Broker != nil {
+		deps.Broker.Wake(session.OrgID)
+	}
+	after, err := deps.Store.ReadTenderSheet(r.Context(), session.OrgID, project, sheet.PackageID, time.Now())
+	if err != nil {
+		tenderError(w, deps, err)
+		return
+	}
+	w.Header().Set("Cache-Control", "no-store")
+	writeJSON(w, http.StatusAccepted, releaseResult{Tender: after.Tender, Messages: ms})
+}
+
+// oneLine keeps an org's words on one line for a subject or a sentence.
+func oneLine(s string) string {
+	return strings.Join(strings.Fields(strings.Map(func(r rune) rune {
+		if r < 0x20 || r == 0x7f {
+			return ' '
+		}
+		return r
+	}, s)), " ")
+}
+
+// releaseBody is one firm's invitation: its own name and link, the
+// closing and the late rule. It names no other firm.
+func releaseBody(project, pkg, firm string, p store.TenderParticulars, closes *time.Time, late bool, link string) string {
+	var b strings.Builder
+	fmt.Fprintf(&b, "%s,\n\nYou are invited to tender for %s on %s.\n\n", oneLine(firm), pkg, oneLine(project))
+	if closes != nil {
+		fmt.Fprintf(&b, "Tenders close: %s (Sydney time).\n", store.ClosingWords(*closes))
+	} else {
+		b.WriteString("Tenders close: no closing date is set yet. You will be told of one in writing.\n")
+	}
+	if late {
+		b.WriteString("Late tenders: may be considered.\n")
+	} else {
+		b.WriteString("Late tenders: will not be accepted.\n")
+	}
+	if p.QuestionsClose != "" && closes != nil {
+		fmt.Fprintf(&b, "Questions close: %s.\n", p.QuestionsClose)
+	}
+	if p.Contact != "" {
+		fmt.Fprintf(&b, "Contact: %s.\n", oneLine(p.Contact))
+	}
+	fmt.Fprintf(&b, "\nDownload the documents and lodge your tender through your own link:\n%s\n\n", link)
+	b.WriteString("The link is for your firm alone; please do not forward it. You may lodge at any time before closing; a later lodgement replaces an earlier one. The attached transmittal lists the documents issued; they are on your link page, not attached to this email.\n")
+	return b.String()
+}
+
+// patchInvitation marks an invited firm declined with its reason, or takes
+// the mark off ({"declined": false}). Undo puts it back.
+func patchInvitation(w http.ResponseWriter, r *http.Request, deps Deps) {
+	if !pathIDs(w, r, "pkg", "firm") {
+		return
+	}
+	session, ok := deliverySession(w, r, deps, true)
+	if !ok {
+		return
+	}
+	var body struct {
+		Declined *bool  `json:"declined"`
+		Reason   string `json:"reason"`
+	}
+	if err := readJSON(w, r, deps.MaxBodyBytes, &body); err != nil || body.Declined == nil {
+		http.Error(w, "declined (true or false) is required", http.StatusBadRequest)
+		return
+	}
+	if len([]rune(strings.TrimSpace(body.Reason))) > store.DeclinedReasonMax {
+		http.Error(w, fmt.Sprintf("Keep the reason to %d characters.", store.DeclinedReasonMax), http.StatusUnprocessableEntity)
+		return
+	}
+	t, err := deps.Store.DeclineInvitation(r.Context(), session.OrgID, r.PathValue("id"), r.PathValue("pkg"), r.PathValue("firm"), *body.Declined, body.Reason, time.Now())
+	if err != nil {
+		tenderError(w, deps, err)
+		return
+	}
+	if deps.Broker != nil {
+		deps.Broker.Wake(session.OrgID)
+	}
+	writeJSON(w, http.StatusOK, t)
+}

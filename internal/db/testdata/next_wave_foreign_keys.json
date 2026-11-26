@@ -57,6 +57,7 @@
   "invoices_settles_claim_fk": "FOREIGN KEY (org_id, project_id, settles_claim_id) REFERENCES invoices(org_id, project_id, id) DEFERRABLE INITIALLY DEFERRED",
   "package_invitations_org_id_firm_id_fkey": "FOREIGN KEY (org_id, firm_id) REFERENCES firms(org_id, id) ON DELETE CASCADE",
   "package_invitations_org_id_project_id_package_id_fkey": "FOREIGN KEY (org_id, project_id, package_id) REFERENCES packages(org_id, project_id, id) ON DELETE CASCADE",
+  "package_tenders_org_id_project_id_package_id_fkey": "FOREIGN KEY (org_id, project_id, package_id) REFERENCES packages(org_id, project_id, id) ON DELETE CASCADE",
   "package_scope_items_org_id_project_id_fkey": "FOREIGN KEY (org_id, project_id) REFERENCES projects(org_id, id) ON DELETE CASCADE",
   "package_scope_items_org_id_project_id_package_id_fkey": "FOREIGN KEY (org_id, project_id, package_id) REFERENCES packages(org_id, project_id, id) DEFERRABLE INITIALLY DEFERRED",
   "package_scope_items_org_id_project_id_package_id_stage_id_fkey": "FOREIGN KEY (org_id, project_id, package_id, stage_id) REFERENCES package_stages(org_id, project_id, package_id, id) DEFERRABLE INITIALLY DEFERRED",

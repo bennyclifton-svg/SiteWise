@@ -1,6 +1,7 @@
 package httpapi
 
 import (
+	"archive/zip"
 	"context"
 	"errors"
 	"fmt"
@@ -45,6 +46,13 @@ const (
 	// store.GuestQuoteLifetime).
 	guestQuoteHour = 5
 	guestMaxQuote  = 50 << 20
+	// On a package out to tender a firm drops a whole tender, often several
+	// large files (tender plan 3.3 item 5a, D11): 200 MB a file and more
+	// files an hour. The lifetime cap stays store.GuestQuoteLifetime.
+	guestTenderQuoteHour = 20
+	guestMaxTender       = 200 << 20
+	// guestZipMax is the most documents one Download all streams.
+	guestZipMax = store.GuestMaxDocuments
 )
 
 var guestRoutes = map[string]func(http.ResponseWriter, *http.Request, Deps){
@@ -52,6 +60,7 @@ var guestRoutes = map[string]func(http.ResponseWriter, *http.Request, Deps){
 	"GET /guest":                       getGuestPage,
 	"GET /guest/documents/{doc}/file":  getGuestDocument,
 	"GET /guest/issues/{version}/file": getGuestIssue,
+	"GET /guest/documents.zip":         getGuestDocumentsZip,
 	"POST /guest/quote":                postGuestQuote,
 }
 
@@ -317,7 +326,19 @@ func postGuestQuote(w http.ResponseWriter, r *http.Request, deps Deps) {
 		http.Error(w, "Send a PDF, Word or Excel file.", http.StatusBadRequest)
 		return
 	}
-	if !deps.limits.allow("guest-quote:"+g.ID, guestQuoteHour, time.Hour) {
+	// A package out to tender takes a whole tender: larger files, more of
+	// them an hour.
+	tender, err := deps.Store.GuestTenderOpen(r.Context(), g, time.Now())
+	if err != nil {
+		deps.Log.Printf("guest quote tender share=%s: %v", g.ID, err)
+		http.Error(w, "upload failed", http.StatusInternalServerError)
+		return
+	}
+	perHour, maxFile := guestQuoteHour, int64(guestMaxQuote)
+	if tender {
+		perHour, maxFile = guestTenderQuoteHour, guestMaxTender
+	}
+	if !deps.limits.allow("guest-quote:"+g.ID, perHour, time.Hour) {
 		w.Header().Set("Retry-After", "3600")
 		http.Error(w, "That is a lot of files for one link. Wait an hour and try again.", http.StatusTooManyRequests)
 		return
@@ -335,7 +356,7 @@ func postGuestQuote(w http.ResponseWriter, r *http.Request, deps Deps) {
 	if !orgUploadAllowed(w, r, deps, g.OrgID, guestReserve, "The project team's upload allowance is used up. Let the person who sent this link know.") {
 		return
 	}
-	limit := int64(guestMaxQuote)
+	limit := maxFile
 	if deps.MaxUploadBytes < limit {
 		limit = deps.MaxUploadBytes
 	}
@@ -429,4 +450,91 @@ func dropGuestUpload(deps Deps, g store.GuestGrant, document string) {
 			deps.Log.Printf("guest quote: stored file kept: %v", err)
 		}
 	}
+}
+
+// getGuestDocumentsZip is Download all: every document the link's page
+// lists, in one zip streamed by the standard library. Each file passes the
+// same grant check as its own download; a report link, or a link whose page
+// lists nothing, is 404. The files are stored, not compressed: drawings and
+// PDFs are compressed already, and the stream starts at once.
+func getGuestDocumentsZip(w http.ResponseWriter, r *http.Request, deps Deps) {
+	g, ok := guestGrant(w, r, deps, false)
+	if !ok || !sameShare(w, r, g) {
+		return
+	}
+	if deps.Blobs == nil {
+		http.Error(w, "file unavailable", http.StatusServiceUnavailable)
+		return
+	}
+	page, err := deps.Store.GuestPage(r.Context(), g)
+	if errors.Is(err, store.ErrGuestGone) {
+		guestGone(w, deps)
+		return
+	}
+	if err != nil {
+		deps.Log.Printf("guest zip share=%s: %v", g.ID, err)
+		http.Error(w, "read failed", http.StatusInternalServerError)
+		return
+	}
+	var list []store.GuestFile
+	for _, d := range page.Documents {
+		if len(list) == guestZipMax {
+			break
+		}
+		f, err := deps.Store.GuestDocumentFile(r.Context(), g, d.ID)
+		if errors.Is(err, store.ErrNotFound) {
+			continue // deleted since: it drops off, as its own download does
+		}
+		if err != nil {
+			deps.Log.Printf("guest zip share=%s: %v", g.ID, err)
+			http.Error(w, "read failed", http.StatusInternalServerError)
+			return
+		}
+		list = append(list, f)
+	}
+	if len(list) == 0 {
+		http.NotFound(w, r)
+		return
+	}
+	w.Header().Set("Content-Type", "application/zip")
+	w.Header().Set("Content-Disposition", mime.FormatMediaType("attachment", map[string]string{"filename": zipName(page.Title)}))
+	w.Header().Set("Cache-Control", "private, no-store")
+	zw := zip.NewWriter(w)
+	used := map[string]bool{}
+	for _, f := range list {
+		body, err := deps.Blobs.Open(f.SHA256)
+		if err != nil {
+			// Headers are sent: the archive ends short, and the log says why.
+			deps.Log.Printf("guest zip share=%s: a stored file is missing", g.ID)
+			continue
+		}
+		part, err := zw.CreateHeader(&zip.FileHeader{Name: uniqueZipName(path.Base(cleanFileTitle(f.Filename)), used), Method: zip.Store, Modified: time.Now()})
+		if err == nil {
+			_, err = io.Copy(part, body)
+		}
+		body.Close()
+		if err != nil {
+			return // the guest went away
+		}
+	}
+	_ = zw.Close()
+}
+
+// zipName is the archive's file name, from the page's title.
+func zipName(title string) string {
+	return cleanFileTitle(title) + " documents.zip"
+}
+
+// uniqueZipName keeps two files of one name apart: "plan.pdf", "plan (2).pdf".
+func uniqueZipName(name string, used map[string]bool) string {
+	if name == "" || name == "." || name == "/" {
+		name = "document"
+	}
+	candidate := name
+	ext := path.Ext(name)
+	for n := 2; used[strings.ToLower(candidate)]; n++ {
+		candidate = fmt.Sprintf("%s (%d)%s", strings.TrimSuffix(name, ext), n, ext)
+	}
+	used[strings.ToLower(candidate)] = true
+	return candidate
 }

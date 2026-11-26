@@ -1,6 +1,7 @@
 package httpapi_test
 
 import (
+	"archive/zip"
 	"bytes"
 	"context"
 	"encoding/json"
@@ -13,6 +14,7 @@ import (
 	"net/url"
 	"os"
 	"reflect"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -455,6 +457,8 @@ func TestGuestReachesOnlyItsGrant(t *testing.T) {
 		{"GET /guest/issues/{version}/file", "/api/guest/issues/" + f.rftDraft + "/file", 404},
 		{"GET /guest/issues/{version}/file", "/api/guest/issues/" + f.pmpIssue + "/file", 404},
 		{"GET /guest/issues/{version}/file", "/api/guest/issues/" + newUUID(t) + "/file", 404},
+		// Download all: the grant's own transmittal, d1 alone (checked below).
+		{"GET /guest/documents.zip", "/api/guest/documents.zip", 200},
 	}
 	for _, p := range probes {
 		covered[p.pattern] = true
@@ -464,6 +468,11 @@ func TestGuestReachesOnlyItsGrant(t *testing.T) {
 		}
 		if !strings.HasPrefix(body, "%PDF") {
 			quiet(t, p.path, body)
+		}
+		if p.pattern == "GET /guest/documents.zip" {
+			if names := zipNames(t, body); len(names) != 1 || names[0] != "A-101 Transmitted plan.pdf" {
+				t.Fatalf("package link zip holds %v", names)
+			}
 		}
 	}
 	for _, pattern := range httpapi.RoutePatterns() {
@@ -485,6 +494,9 @@ func TestGuestReachesOnlyItsGrant(t *testing.T) {
 	client := f.guest(t, tokenDocs)
 	if code, _ := client.raw(t, http.MethodPost, "/api/guest/quote?name=quote.pdf", []byte("%PDF-1.4"), true); code != 404 {
 		t.Fatalf("documents link took a quote: %d", code)
+	}
+	if code, body := client.raw(t, http.MethodGet, "/api/guest/documents.zip", nil, false); code != 200 || len(zipNames(t, body)) != 2 || !slices.Contains(zipNames(t, body), "A-101 Transmitted plan.pdf") || !slices.Contains(zipNames(t, body), "A-102 Shared section.pdf") {
+		t.Fatalf("documents link zip = %d %v", code, zipNames(t, body))
 	}
 	for path, want := range map[string]int{"/api/guest/documents/" + f.d1 + "/file": 200, "/api/guest/documents/" + f.d3 + "/file": 200, "/api/guest/documents/" + f.d2 + "/file": 404, "/api/guest/issues/" + f.rftIssue + "/file": 404} {
 		if code, body := client.raw(t, http.MethodGet, path, nil, false); code != want {
@@ -1082,5 +1094,54 @@ func TestGuestUploadIsHeldUntilTheRecheck(t *testing.T) {
 	}
 	if err := f.conn.QueryRow(ctx, `SELECT status FROM documents WHERE org_id=$1::uuid AND id=$2::uuid`, f.m.orgID, doc).Scan(&status); err != nil || status != store.StatusPending || claimable(t, doc) != 101 {
 		t.Fatalf("released upload: %s %v, jobs %d", status, err, claimable(t, doc))
+	}
+}
+
+// zipNames lists a zip's files; a body that is not a zip lists none.
+func zipNames(t *testing.T, body string) []string {
+	t.Helper()
+	zr, err := zip.NewReader(strings.NewReader(body), int64(len(body)))
+	if err != nil {
+		return nil
+	}
+	var out []string
+	for _, f := range zr.File {
+		out = append(out, f.Name)
+	}
+	return out
+}
+
+// TestGuestTenderUploadLimits: on a package out to tender a firm's link
+// takes files above 50 MB (up to 200) and more of them an hour; before
+// Release and after closing the plain limits hold (tender plan 3.3 item 5a).
+func TestGuestTenderUploadLimits(t *testing.T) {
+	f := newGuestFixture(t)
+	_, token := f.share(t, map[string]any{"kind": "package", "package_id": f.pkg, "firm_id": f.firmA, "shared_with": "acme@example.test"})
+	acme := f.guest(t, token)
+	big := append([]byte("%PDF-1.4 tender "), bytes.Repeat([]byte("x"), 51<<20)...)
+	if code, _ := acme.raw(t, http.MethodPost, "/api/guest/quote?name=tender.pdf", big, true); code != 413 {
+		t.Fatalf("51 MB before Release = %d", code)
+	}
+	ctx := context.Background()
+	if _, err := f.conn.Exec(ctx, `INSERT INTO package_tenders (org_id,project_id,package_id,closes_at,released_at) VALUES ($1::uuid,$2::uuid,$3::uuid,now()+interval '9 days',now())`, f.m.orgID, f.project, f.pkg); err != nil {
+		t.Fatal(err)
+	}
+	if code, body := acme.raw(t, http.MethodPost, "/api/guest/quote?name=tender.pdf", big, true); code != http.StatusCreated {
+		t.Fatalf("51 MB out to tender = %d %s", code, body)
+	}
+	quote := psample.PDF(psample.Proposal{Firm: "Acme Planning", Lines: []psample.Line{{Label: "Fee", Cents: 100}}})
+	for i := 0; i < 6; i++ {
+		if code, body := acme.raw(t, http.MethodPost, "/api/guest/quote?name=quote.pdf", quote, true); code != http.StatusCreated {
+			t.Fatalf("upload %d out to tender = %d %s", i, code, body)
+		}
+	}
+	if _, err := f.conn.Exec(ctx, `UPDATE package_tenders SET closes_at=now()-interval '1 minute' WHERE org_id=$1::uuid AND package_id=$2::uuid`, f.m.orgID, f.pkg); err != nil {
+		t.Fatal(err)
+	}
+	// A fresh link, so the hour's count starts again.
+	_, again := f.share(t, map[string]any{"kind": "package", "package_id": f.pkg, "firm_id": f.firmA, "shared_with": "acme@example.test"})
+	acme = f.guest(t, again)
+	if code, body := acme.raw(t, http.MethodPost, "/api/guest/quote?name=late.pdf", big, true); code != 413 || !strings.Contains(body, "50 MB") {
+		t.Fatalf("51 MB after closing = %d %s", code, body)
 	}
 }

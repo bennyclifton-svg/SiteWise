@@ -1,0 +1,1044 @@
+package store
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"net/mail"
+	"sort"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+	"sitewise/internal/program"
+	"sitewise/internal/reports"
+)
+
+// The tender period on one package (docs/plans/2026-11-26-tender-
+// management.md, slice 1): Release to every invited firm at once, the
+// closing and the late switch, declined firms, and the statuses the sheet,
+// the board, chat and Attention read. Every status is worked out here at
+// read from records; none is stored or typed. Nothing here calls Jev or the
+// model.
+
+// Package tender statuses (plan section 4).
+const (
+	TenderDraft   = "draft"         // the RFT is not issued
+	TenderIssued  = "issued"        // issued, not released
+	TenderOut     = "out_to_tender" // released, before closing
+	TenderClosed  = "closed"        // past closing, not awarded
+	TenderAwarded = "awarded"       // a live award, as awardedSQL says
+)
+
+// Tenderer statuses.
+const (
+	TendererInvited      = "invited"
+	TendererSent         = "sent"
+	TendererOpened       = "opened"
+	TendererTendered     = "tendered"
+	TendererLate         = "late"
+	TendererDeclined     = "declined"
+	TendererWithdrawn    = "withdrawn"
+	TendererSuccessful   = "successful"
+	TendererUnsuccessful = "unsuccessful"
+)
+
+// GuestTenderDays is the backstop life of a link Release makes. Its real
+// end is the award plus GuestAwardGraceDays (decision D5), which
+// liveGrantSQL applies to every package link; the backstop only stops a
+// tender that is never awarded from leaving its links open for good.
+const (
+	GuestTenderDays     = 365
+	GuestAwardGraceDays = 30
+)
+
+// DeclinedReasonMax is the longest reason a decline keeps.
+const DeclinedReasonMax = 300
+
+var (
+	// ErrTenderReleased: the tender went out already; Release is once, and
+	// the closing moves after it only through an addendum.
+	ErrTenderReleased = errors.New("this tender has been released")
+	// ErrTenderNotIssued: there is no issued RFP or RFT to release.
+	ErrTenderNotIssued = errors.New("the RFP or RFT is not issued")
+	// ErrTenderAwarded: the package is awarded.
+	ErrTenderAwarded = errors.New("this package is awarded")
+	// ErrTenderNoFirms: no firm is invited, or every one declined.
+	ErrTenderNoFirms = errors.New("no firm to release to")
+	// ErrTenderClosingPast: a closing nominated in the past.
+	ErrTenderClosingPast = errors.New("the closing is in the past")
+)
+
+// TenderNoEmail names the firms Release cannot reach.
+type TenderNoEmail struct{ Firms []string }
+
+func (e TenderNoEmail) Error() string {
+	return "no email for " + strings.Join(e.Firms, ", ")
+}
+
+// PackageTender is one package's tender state.
+type PackageTender struct {
+	PackageID  string     `json:"package_id"`
+	Status     string     `json:"status"`
+	Words      string     `json:"words"`
+	ReleasedAt *time.Time `json:"released_at"`
+	ClosesAt   *time.Time `json:"closes_at"`
+	AcceptLate bool       `json:"accept_late"`
+	// Version is the tender row's version, 0 before anything is set.
+	Version int64 `json:"version"`
+	// Firms is the invited firms not declined; Tenders the firms with a
+	// tender lodged.
+	Firms   int `json:"firms"`
+	Tenders int `json:"tenders"`
+	// ValidUntil is the closing date plus the issued validity, the last
+	// day an offer stands; "" when either is unknown.
+	ValidUntil string `json:"valid_until,omitempty"`
+}
+
+// Tenderer is one firm on the package as the Tender sheet lists it.
+type Tenderer struct {
+	FirmID   string `json:"firm_id"`
+	FirmName string `json:"firm_name"`
+	Contact  string `json:"contact"`
+	Email    string `json:"email"`
+	Phone    string `json:"phone"`
+	// Invited: named on the row; a firm that tendered unasked is listed too.
+	Invited        bool       `json:"invited"`
+	Status         string     `json:"status"`
+	Words          string     `json:"words"`
+	SentAt         *time.Time `json:"sent_at,omitempty"`
+	SendStatus     string     `json:"send_status,omitempty"`
+	MessageID      string     `json:"message_id,omitempty"`
+	Transmittal    int        `json:"transmittal,omitempty"`
+	Linked         bool       `json:"linked"`
+	OpenedAt       *time.Time `json:"opened_at,omitempty"`
+	TenderedAt     *time.Time `json:"tendered_at,omitempty"`
+	SubmissionID   string     `json:"submission_id,omitempty"`
+	DeclinedAt     *time.Time `json:"declined_at,omitempty"`
+	DeclinedReason string     `json:"declined_reason,omitempty"`
+	FirmVersion    int64      `json:"firm_version"`
+	invitedAt      time.Time
+	subStatus      string
+}
+
+// TenderParticulars is the sheet's particulars: the issued request and the
+// terms the period runs on.
+type TenderParticulars struct {
+	ReportID    string     `json:"report_id,omitempty"`
+	ReportTitle string     `json:"report_title,omitempty"`
+	IssueID     string     `json:"issue_id,omitempty"`
+	IssueNumber int        `json:"issue_number,omitempty"`
+	IssuedAt    *time.Time `json:"issued_at,omitempty"`
+	// DocumentIDs are the issue's transmittal: what each firm's link lists.
+	DocumentIDs []string `json:"document_ids"`
+	Contact     string   `json:"contact,omitempty"`
+	// QuestionsClose is a date; Default says SiteWise worked it out (7
+	// working days before closing) rather than the PM setting it.
+	QuestionsClose        string `json:"questions_close,omitempty"`
+	QuestionsCloseDefault bool   `json:"questions_close_default,omitempty"`
+	ValidityDays          int    `json:"validity_days,omitempty"`
+	// ValidUntil is the closing date plus the validity, the last day an
+	// offer stands; "" without a closing or a validity.
+	ValidUntil string `json:"valid_until,omitempty"`
+	// RFTCloses is the issued document's own closing date, if it printed one.
+	RFTCloses string `json:"rft_closes,omitempty"`
+	// ProposedClosesOn and ProposedClosesTime are what Release fills in:
+	// the closing already set, else the RFT's date and 5:00 pm.
+	ProposedClosesOn   string `json:"proposed_closes_on,omitempty"`
+	ProposedClosesTime string `json:"proposed_closes_time"`
+	TimeZone           string `json:"time_zone"`
+}
+
+// TenderEvent is one line of the sheet's history.
+type TenderEvent struct {
+	At     time.Time `json:"at"`
+	Kind   string    `json:"kind"`
+	Words  string    `json:"words"`
+	FirmID string    `json:"firm_id,omitempty"`
+}
+
+// TenderReleaseCheck says whether Release can go, and what stops it.
+type TenderReleaseCheck struct {
+	Ready    bool     `json:"ready"`
+	Blockers []string `json:"blockers"`
+	// NoEmail are the firms (ids) with no email, which block Release.
+	NoEmail []string `json:"no_email"`
+}
+
+// TenderSheet is the Tender sheet's read.
+type TenderSheet struct {
+	PackageID    string             `json:"package_id"`
+	PackageTitle string             `json:"package_title"`
+	Tender       PackageTender      `json:"tender"`
+	Particulars  TenderParticulars  `json:"particulars"`
+	Tenderers    []Tenderer         `json:"tenderers"`
+	Addenda      []any              `json:"addenda"`
+	Queries      []any              `json:"queries"`
+	History      []TenderEvent      `json:"history"`
+	Release      TenderReleaseCheck `json:"release"`
+}
+
+// tenderState is everything one package's statuses are worked out from.
+type tenderState struct {
+	pkg, title  string
+	tender      PackageTender
+	issued      bool
+	awarded     bool
+	awardFirm   string
+	firms       []Tenderer
+	report      TenderParticulars
+	fields      map[string]string
+	fieldSource map[string]string
+}
+
+// DefaultClosingTime is the closing time Release fills in (owner, D2).
+const DefaultClosingTime = "17:00"
+
+// SydneyLocation is every tender time's zone (decision D9).
+func SydneyLocation() *time.Location {
+	if loc, err := time.LoadLocation("Australia/Sydney"); err == nil {
+		return loc
+	}
+	return time.FixedZone("AEST", 10*3600)
+}
+
+// SydneyClosing is a closing date and time ("17:00", "" for 5:00 pm) as an
+// instant in Sydney.
+func SydneyClosing(date, clock string) (time.Time, error) {
+	if clock == "" {
+		clock = DefaultClosingTime
+	}
+	t, err := time.ParseInLocation("2006-01-02 15:04", date+" "+clock, SydneyLocation())
+	if err != nil || t.Format("2006-01-02") != date {
+		return time.Time{}, fmt.Errorf("%w: give the closing as a date and a time such as 17:00", ErrInvalidInput)
+	}
+	return t, nil
+}
+
+// ClosingWords is a closing as a firm reads it: "Friday 12 December 2026,
+// 5:00 pm AEDT".
+func ClosingWords(t time.Time) string {
+	s := t.In(SydneyLocation())
+	return s.Format("Monday 2 January 2006, 3:04 pm MST")
+}
+
+func sydneyMinute(t time.Time) string {
+	return t.In(SydneyLocation()).Format("2 Jan 2006, 3:04 pm")
+}
+
+// tenderStates reads the tender state of one package, or of every live
+// package when pkg is "", on the caller's snapshot.
+func tenderStates(ctx context.Context, tx pgx.Tx, org, project, pkg string, now time.Time) (map[string]*tenderState, []string, error) {
+	out := map[string]*tenderState{}
+	var order []string
+	rows, err := tx.Query(ctx, `SELECT p.id::text, p.title, t.closes_at, t.released_at, COALESCE(t.accept_late, true), COALESCE(t.version, 0),
+ EXISTS(SELECT 1 FROM awards a JOIN packages k ON k.org_id=a.org_id WHERE a.org_id=p.org_id AND k.id=p.id AND a.package_id IN (k.id, k.group_id) AND a.undone_at IS NULL),
+ COALESCE((SELECT s.firm_id::text FROM awards a JOIN submissions s ON s.org_id=a.org_id AND s.id=a.submission_id
+   WHERE a.org_id=p.org_id AND a.package_id IN (p.id, p.group_id) AND a.undone_at IS NULL LIMIT 1), '')
+FROM packages p LEFT JOIN package_tenders t ON t.org_id=p.org_id AND t.package_id=p.id
+WHERE p.org_id=$1::uuid AND p.project_id=$2::uuid AND p.retired_at IS NULL AND ($3='' OR p.id::text=$3)
+ORDER BY p.id`, org, project, pkg)
+	if err != nil {
+		return nil, nil, err
+	}
+	for rows.Next() {
+		st := &tenderState{fields: map[string]string{}, fieldSource: map[string]string{}}
+		if err := rows.Scan(&st.pkg, &st.title, &st.tender.ClosesAt, &st.tender.ReleasedAt, &st.tender.AcceptLate, &st.tender.Version, &st.awarded, &st.awardFirm); err != nil {
+			rows.Close()
+			return nil, nil, err
+		}
+		st.tender.PackageID = st.pkg
+		st.report.DocumentIDs = []string{}
+		out[st.pkg] = st
+		order = append(order, st.pkg)
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return nil, nil, err
+	}
+	if len(out) == 0 {
+		return out, order, nil
+	}
+	// The newest issue of each package's RFP or RFT, as the guest page
+	// shows it: its fields and its transmittal.
+	rows, err = tx.Query(ctx, `SELECT DISTINCT ON (r.package_id) r.package_id::text, r.id::text, r.title, v.id::text, v.number, v.issued_at,
+ COALESCE(jsonb_path_query_first(v.sections, '$[*].blocks[*] ? (@.id == "rfp:header").basis.fields'), '{}'::jsonb),
+ COALESCE(jsonb_path_query_first(v.sections, '$[*].blocks[*] ? (@.id == "rfp:project:information").basis.document_ids'), '[]'::jsonb)
+FROM reports r JOIN report_versions v ON v.org_id=r.org_id AND v.report_id=r.id AND v.status='issued'
+WHERE r.org_id=$1::uuid AND r.project_id=$2::uuid AND r.kind IN ('rfp','rft') AND r.package_id IS NOT NULL AND ($3='' OR r.package_id::text=$3)
+ORDER BY r.package_id, r.created_at, r.id, v.number DESC`, org, project, pkg)
+	if err != nil {
+		return nil, nil, err
+	}
+	for rows.Next() {
+		var p string
+		var rep TenderParticulars
+		var fields, docs []byte
+		if err := rows.Scan(&p, &rep.ReportID, &rep.ReportTitle, &rep.IssueID, &rep.IssueNumber, &rep.IssuedAt, &fields, &docs); err != nil {
+			rows.Close()
+			return nil, nil, err
+		}
+		st := out[p]
+		if st == nil {
+			continue
+		}
+		st.issued = true
+		var fv map[string]struct{ Value, Source string }
+		_ = json.Unmarshal(fields, &fv)
+		for k, v := range fv {
+			st.fields[k], st.fieldSource[k] = strings.TrimSpace(v.Value), v.Source
+		}
+		var ids []string
+		if json.Unmarshal(docs, &ids) == nil {
+			rep.DocumentIDs = unique(ids)
+		}
+		if rep.DocumentIDs == nil {
+			rep.DocumentIDs = []string{}
+		}
+		st.report = rep
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return nil, nil, err
+	}
+	// The invited firms, in the order they were named.
+	rows, err = tx.Query(ctx, `SELECT i.package_id::text, i.firm_id::text, f.name, f.contact, f.email, f.phone, f.version, i.created_at, i.declined_at, i.declined_reason
+FROM package_invitations i JOIN firms f ON f.org_id=i.org_id AND f.id=i.firm_id
+WHERE i.org_id=$1::uuid AND i.project_id=$2::uuid AND ($3='' OR i.package_id::text=$3)
+ORDER BY i.created_at, i.firm_id`, org, project, pkg)
+	if err != nil {
+		return nil, nil, err
+	}
+	index := map[string]int{} // pkg/firm -> position in its state's firms
+	for rows.Next() {
+		var p string
+		t := Tenderer{Invited: true}
+		if err := rows.Scan(&p, &t.FirmID, &t.FirmName, &t.Contact, &t.Email, &t.Phone, &t.FirmVersion, &t.invitedAt, &t.DeclinedAt, &t.DeclinedReason); err != nil {
+			rows.Close()
+			return nil, nil, err
+		}
+		if st := out[p]; st != nil {
+			index[p+"/"+t.FirmID] = len(st.firms)
+			st.firms = append(st.firms, t)
+		}
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return nil, nil, err
+	}
+	// Each firm's newest lodged tender; a firm that tendered unasked joins.
+	rows, err = tx.Query(ctx, `SELECT DISTINCT ON (s.package_id, s.firm_id) s.package_id::text, s.firm_id::text, f.name, f.contact, f.email, f.phone, f.version, s.id::text, s.status, s.created_at
+FROM submissions s JOIN firms f ON f.org_id=s.org_id AND f.id=s.firm_id
+WHERE s.org_id=$1::uuid AND s.project_id=$2::uuid AND s.package_id IS NOT NULL AND s.firm_id IS NOT NULL AND ($3='' OR s.package_id::text=$3)
+  AND s.status NOT IN ('superseded','not_proposal')
+ORDER BY s.package_id, s.firm_id, s.created_at DESC, s.id`, org, project, pkg)
+	if err != nil {
+		return nil, nil, err
+	}
+	for rows.Next() {
+		var p string
+		var t Tenderer
+		var at time.Time
+		if err := rows.Scan(&p, &t.FirmID, &t.FirmName, &t.Contact, &t.Email, &t.Phone, &t.FirmVersion, &t.SubmissionID, &t.subStatus, &at); err != nil {
+			rows.Close()
+			return nil, nil, err
+		}
+		st := out[p]
+		if st == nil {
+			continue
+		}
+		i, ok := index[p+"/"+t.FirmID]
+		if !ok {
+			t.invitedAt = at
+			i = len(st.firms)
+			index[p+"/"+t.FirmID] = i
+			st.firms = append(st.firms, t)
+		}
+		f := &st.firms[i]
+		f.SubmissionID, f.subStatus, f.TenderedAt = t.SubmissionID, t.subStatus, &at
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return nil, nil, err
+	}
+	// Links: whether a firm holds a live one, and when it last opened any.
+	rows, err = tx.Query(ctx, `SELECT g.package_id::text, g.firm_id::text, max(g.last_opened_at), bool_or(`+liveGrantSQL+`)
+FROM guest_grants g WHERE g.org_id=$1::uuid AND g.project_id=$3::uuid AND g.kind='package' AND ($4='' OR g.package_id::text=$4)
+GROUP BY 1,2`, org, now, project, pkg)
+	if err != nil {
+		return nil, nil, err
+	}
+	for rows.Next() {
+		var p, firm string
+		var opened *time.Time
+		var live bool
+		if err := rows.Scan(&p, &firm, &opened, &live); err != nil {
+			rows.Close()
+			return nil, nil, err
+		}
+		if i, ok := index[p+"/"+firm]; ok {
+			f := &out[p].firms[i]
+			f.OpenedAt, f.Linked = opened, live
+		}
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return nil, nil, err
+	}
+	// The Release message each firm was sent.
+	rows, err = tx.Query(ctx, `SELECT DISTINCT ON (m.package_id, m.firm_id) m.package_id::text, m.firm_id::text, m.id::text, m.number, m.received_at, m.send_status
+FROM mail_messages m JOIN package_tenders t ON t.org_id=m.org_id AND t.package_id=m.package_id AND t.released_at IS NOT NULL
+WHERE m.org_id=$1::uuid AND m.project_id=$2::uuid AND m.direction='out' AND m.number IS NOT NULL AND m.firm_id IS NOT NULL
+  AND m.received_at >= t.released_at AND ($3='' OR m.package_id::text=$3)
+ORDER BY m.package_id, m.firm_id, m.received_at, m.id`, org, project, pkg)
+	if err != nil {
+		return nil, nil, err
+	}
+	for rows.Next() {
+		var p, firm, id, status string
+		var number int
+		var at time.Time
+		if err := rows.Scan(&p, &firm, &id, &number, &at, &status); err != nil {
+			rows.Close()
+			return nil, nil, err
+		}
+		if i, ok := index[p+"/"+firm]; ok {
+			f := &out[p].firms[i]
+			f.MessageID, f.Transmittal, f.SentAt, f.SendStatus = id, number, &at, status
+		}
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return nil, nil, err
+	}
+	for _, st := range out {
+		st.settle(now)
+	}
+	return out, order, nil
+}
+
+// settle works out every status from the records read.
+func (st *tenderState) settle(now time.Time) {
+	t := &st.tender
+	t.Firms, t.Tenders = 0, 0
+	for i := range st.firms {
+		f := &st.firms[i]
+		f.Status, f.Words = st.firmStatus(*f)
+		if f.Invited && f.DeclinedAt == nil {
+			t.Firms++
+		}
+		if f.SubmissionID != "" && f.subStatus != SubmissionWithdrawn {
+			t.Tenders++
+		}
+	}
+	switch {
+	case st.awarded:
+		t.Status, t.Words = TenderAwarded, "Awarded"
+	case !st.issued:
+		t.Status, t.Words = TenderDraft, "Draft"
+	case t.ReleasedAt == nil:
+		t.Status, t.Words = TenderIssued, "Issued"
+	case t.ClosesAt != nil && !now.Before(*t.ClosesAt):
+		t.Status, t.Words = TenderClosed, "Closed · "+countWords(t.Tenders, "tender")
+	default:
+		t.Status, t.Words = TenderOut, "Out to tender"
+		if t.ClosesAt != nil {
+			t.Words += " · " + closesInWords(*t.ClosesAt, now)
+		}
+	}
+	if n, err := strconv.Atoi(st.fields["validity_days"]); err == nil && n > 0 && t.ClosesAt != nil {
+		t.ValidUntil = t.ClosesAt.In(SydneyLocation()).AddDate(0, 0, n).Format("2006-01-02")
+	}
+	// Every firm status before the package's is the firm's own; Late needs
+	// the closing, so it is checked here once the package is known.
+	for i := range st.firms {
+		f := &st.firms[i]
+		if f.Status == TendererTendered && t.ClosesAt != nil && f.TenderedAt != nil && f.TenderedAt.After(*t.ClosesAt) {
+			f.Status, f.Words = TendererLate, "Late "+sydneyMinute(*f.TenderedAt)
+		}
+	}
+}
+
+// closesInWords is "closes in 9 days", "closes tomorrow" or "closes today",
+// in Sydney calendar days.
+func closesInWords(closes, now time.Time) string {
+	loc := SydneyLocation()
+	a, _ := time.ParseInLocation("2006-01-02", now.In(loc).Format("2006-01-02"), loc)
+	b, _ := time.ParseInLocation("2006-01-02", closes.In(loc).Format("2006-01-02"), loc)
+	days := int(b.Sub(a).Hours()/24 + 0.5)
+	switch days {
+	case 0:
+		return "closes today"
+	case 1:
+		return "closes tomorrow"
+	}
+	return "closes in " + strconv.Itoa(days) + " days"
+}
+
+func (st *tenderState) firmStatus(f Tenderer) (string, string) {
+	switch {
+	case st.awarded && st.awardFirm != "" && f.FirmID == st.awardFirm:
+		return TendererSuccessful, "Successful"
+	case f.DeclinedAt != nil:
+		return TendererDeclined, "Declined"
+	case st.awarded:
+		return TendererUnsuccessful, "Unsuccessful"
+	case f.SubmissionID != "" && f.subStatus == SubmissionWithdrawn:
+		return TendererWithdrawn, "Withdrawn"
+	case f.SubmissionID != "":
+		return TendererTendered, "Tendered " + sydneyMinute(*f.TenderedAt)
+	case f.OpenedAt != nil:
+		return TendererOpened, "Opened " + SydneyDate(*f.OpenedAt)
+	case f.SentAt != nil:
+		return TendererSent, "Sent " + SydneyDate(*f.SentAt)
+	}
+	return TendererInvited, "Invited"
+}
+
+// particulars fills the sheet's particulars from the issued request and
+// the tender row.
+func (st *tenderState) particulars() TenderParticulars {
+	p := st.report
+	p.TimeZone = "Australia/Sydney"
+	p.Contact = st.fields["contact"]
+	p.RFTCloses = st.fields["closes"]
+	if n, err := strconv.Atoi(st.fields["validity_days"]); err == nil && n > 0 {
+		p.ValidityDays = n
+	}
+	p.ProposedClosesTime = DefaultClosingTime
+	if c := st.tender.ClosesAt; c != nil {
+		local := c.In(SydneyLocation())
+		p.ProposedClosesOn, p.ProposedClosesTime = local.Format("2006-01-02"), local.Format("15:04")
+	} else if st.tender.ReleasedAt == nil && validDate(p.RFTCloses) {
+		p.ProposedClosesOn = p.RFTCloses
+	}
+	if q := st.fields["questions_close"]; q != "" && st.fieldSource["questions_close"] == "user" {
+		p.QuestionsClose = q
+	} else if validDate(p.ProposedClosesOn) {
+		if d, ok := program.BusinessDayBefore(program.Calendar{}, p.ProposedClosesOn, 7); ok {
+			p.QuestionsClose, p.QuestionsCloseDefault = d, true
+		}
+	}
+	if st.tender.ClosesAt != nil && p.ValidityDays > 0 {
+		p.ValidUntil = st.tender.ClosesAt.In(SydneyLocation()).AddDate(0, 0, p.ValidityDays).Format("2006-01-02")
+	}
+	return p
+}
+
+// releaseCheck says what stops Release now.
+func (st *tenderState) releaseCheck(archived bool) TenderReleaseCheck {
+	c := TenderReleaseCheck{Blockers: []string{}, NoEmail: []string{}}
+	switch {
+	case archived:
+		c.Blockers = append(c.Blockers, "This project is archived.")
+	case st.awarded:
+		c.Blockers = append(c.Blockers, "This package is awarded.")
+	case !st.issued:
+		c.Blockers = append(c.Blockers, "Issue the RFP or RFT first.")
+	case st.tender.ReleasedAt != nil:
+		c.Blockers = append(c.Blockers, "Released "+sydneyMinute(*st.tender.ReleasedAt)+".")
+	}
+	live := 0
+	for _, f := range st.firms {
+		if !f.Invited || f.DeclinedAt != nil {
+			continue
+		}
+		live++
+		if _, err := mail.ParseAddress(f.Email); f.Email == "" || err != nil {
+			c.NoEmail = append(c.NoEmail, f.FirmID)
+			c.Blockers = append(c.Blockers, "Add an email for "+f.FirmName+", or remove it.")
+		}
+	}
+	if live == 0 {
+		c.Blockers = append(c.Blockers, "Invite at least one firm.")
+	}
+	c.Ready = len(c.Blockers) == 0
+	return c
+}
+
+func (st *tenderState) history(now time.Time) []TenderEvent {
+	h := []TenderEvent{}
+	if r := st.report.IssuedAt; r != nil {
+		h = append(h, TenderEvent{At: *r, Kind: "issued", Words: fmt.Sprintf("%s issue %d issued", st.report.ReportTitle, st.report.IssueNumber)})
+	}
+	if r := st.tender.ReleasedAt; r != nil {
+		var numbers []string
+		for _, f := range st.firms {
+			if f.Transmittal > 0 {
+				numbers = append(numbers, fmt.Sprintf("TR-%03d", f.Transmittal))
+			}
+		}
+		sort.Strings(numbers)
+		words := "Released to " + countWords(len(numbers), "firm")
+		if len(numbers) > 0 {
+			words += " (" + strings.Join(numbers, ", ") + ")"
+		}
+		h = append(h, TenderEvent{At: *r, Kind: "released", Words: words})
+	}
+	for _, f := range st.firms {
+		if f.DeclinedAt != nil {
+			w := f.FirmName + " declined"
+			if f.DeclinedReason != "" {
+				w += ": " + f.DeclinedReason
+			}
+			h = append(h, TenderEvent{At: *f.DeclinedAt, Kind: "declined", Words: w, FirmID: f.FirmID})
+		}
+		if f.TenderedAt != nil {
+			h = append(h, TenderEvent{At: *f.TenderedAt, Kind: "tendered", Words: "Tender received from " + f.FirmName + ", " + sydneyMinute(*f.TenderedAt), FirmID: f.FirmID})
+		}
+	}
+	if c, r := st.tender.ClosesAt, st.tender.ReleasedAt; c != nil && r != nil && !now.Before(*c) {
+		h = append(h, TenderEvent{At: *c, Kind: "closed", Words: "Closed with " + countWords(st.tender.Tenders, "tender")})
+	}
+	sort.SliceStable(h, func(i, j int) bool { return h[i].At.Before(h[j].At) })
+	return h
+}
+
+// PackageTenders is every live package's tender state, for the board and
+// Attention, in one read-only snapshot.
+func (s *Store) PackageTenders(ctx context.Context, org, project string, now time.Time) (map[string]PackageTender, map[string][]Tenderer, error) {
+	if !validUUID(org) || !validUUID(project) {
+		return nil, nil, ErrNotFound
+	}
+	tx, err := s.pool.BeginTx(ctx, pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly})
+	if err != nil {
+		return nil, nil, err
+	}
+	defer tx.Rollback(ctx)
+	return packageTendersTx(ctx, tx, org, project, now)
+}
+
+func packageTendersTx(ctx context.Context, tx pgx.Tx, org, project string, now time.Time) (map[string]PackageTender, map[string][]Tenderer, error) {
+	states, _, err := tenderStates(ctx, tx, org, project, "", now)
+	if err != nil {
+		return nil, nil, err
+	}
+	tenders, firms := map[string]PackageTender{}, map[string][]Tenderer{}
+	for id, st := range states {
+		tenders[id], firms[id] = st.tender, st.firms
+	}
+	return tenders, firms, nil
+}
+
+// ReadTenderSheet is the Tender sheet of one package, in one read-only
+// snapshot. A member of a combined engagement reads its group's.
+func (s *Store) ReadTenderSheet(ctx context.Context, org, project, pkg string, now time.Time) (TenderSheet, error) {
+	if !validUUID(org) || !validUUID(project) || !validUUID(pkg) {
+		return TenderSheet{}, ErrNotFound
+	}
+	tx, err := s.pool.BeginTx(ctx, pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly})
+	if err != nil {
+		return TenderSheet{}, err
+	}
+	defer tx.Rollback(ctx)
+	if pkg, err = routeToGroup(ctx, tx, org, project, pkg); err != nil {
+		return TenderSheet{}, err
+	}
+	var archived bool
+	err = tx.QueryRow(ctx, `SELECT archived_at IS NOT NULL FROM projects WHERE org_id=$1::uuid AND id=$2::uuid`, org, project).Scan(&archived)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return TenderSheet{}, ErrNotFound
+	}
+	if err != nil {
+		return TenderSheet{}, err
+	}
+	states, _, err := tenderStates(ctx, tx, org, project, pkg, now)
+	if err != nil {
+		return TenderSheet{}, err
+	}
+	st := states[pkg]
+	if st == nil {
+		return TenderSheet{}, ErrNotFound
+	}
+	firms := st.firms
+	if firms == nil {
+		firms = []Tenderer{}
+	}
+	return TenderSheet{PackageID: st.pkg, PackageTitle: st.title, Tender: st.tender, Particulars: st.particulars(), Tenderers: firms,
+		Addenda: []any{}, Queries: []any{}, History: st.history(now), Release: st.releaseCheck(archived)}, nil
+}
+
+// TenderSettings is the PM's closing and late switch before Release.
+type TenderSettings struct {
+	// SetCloses: ClosesAt is the closing to keep (nil clears it).
+	SetCloses  bool
+	ClosesAt   *time.Time
+	AcceptLate *bool
+	// Version, when above zero, is the tender row's version the PM saw.
+	Version int64
+}
+
+// SetTender writes the closing and the late switch before Release. After
+// Release the closing moves only through an addendum (slice 3), so a
+// released tender refuses.
+func (s *Store) SetTender(ctx context.Context, org, project, pkg string, in TenderSettings, now time.Time) (PackageTender, error) {
+	if !validUUID(org) || !validUUID(project) || !validUUID(pkg) {
+		return PackageTender{}, ErrNotFound
+	}
+	if in.SetCloses && in.ClosesAt != nil && !in.ClosesAt.After(now) {
+		return PackageTender{}, ErrTenderClosingPast
+	}
+	tx, err := s.pool.Begin(ctx)
+	if err != nil {
+		return PackageTender{}, err
+	}
+	defer tx.Rollback(ctx)
+	if err := lockProject(ctx, tx, org, project); err != nil {
+		return PackageTender{}, err
+	}
+	if pkg, err = routeToGroup(ctx, tx, org, project, pkg); err != nil {
+		return PackageTender{}, err
+	}
+	states, _, err := tenderStates(ctx, tx, org, project, pkg, now)
+	if err != nil {
+		return PackageTender{}, err
+	}
+	st := states[pkg]
+	if st == nil {
+		return PackageTender{}, ErrNotFound
+	}
+	if st.tender.ReleasedAt != nil {
+		return PackageTender{}, ErrTenderReleased
+	}
+	if in.Version > 0 && in.Version != st.tender.Version {
+		return PackageTender{}, ErrConflict
+	}
+	closes, late := st.tender.ClosesAt, st.tender.AcceptLate
+	if in.SetCloses {
+		closes = in.ClosesAt
+	}
+	if in.AcceptLate != nil {
+		late = *in.AcceptLate
+	}
+	if _, err := tx.Exec(ctx, `INSERT INTO package_tenders (org_id,project_id,package_id,closes_at,accept_late,updated_at) VALUES ($1::uuid,$2::uuid,$3::uuid,$4,$5,$6)
+ON CONFLICT (org_id,package_id) DO UPDATE SET closes_at=EXCLUDED.closes_at, accept_late=EXCLUDED.accept_late, version=package_tenders.version+1, updated_at=EXCLUDED.updated_at`,
+		org, project, pkg, closes, late, now); err != nil {
+		return PackageTender{}, err
+	}
+	if err := invitationEvent(ctx, tx, s, org, project, pkg, "tender"); err != nil {
+		return PackageTender{}, err
+	}
+	states, _, err = tenderStates(ctx, tx, org, project, pkg, now)
+	if err != nil {
+		return PackageTender{}, err
+	}
+	return states[pkg].tender, tx.Commit(ctx)
+}
+
+// DeclineInvitation marks an invited firm declined, with its reason, or
+// takes the mark off. A firm that has tendered is not declined: its tender
+// is withdrawn on the price table instead.
+func (s *Store) DeclineInvitation(ctx context.Context, org, project, pkg, firm string, declined bool, reason string, now time.Time) (Tenderer, error) {
+	reason = strings.Join(strings.Fields(reason), " ")
+	if len([]rune(reason)) > DeclinedReasonMax || !declined && reason != "" {
+		return Tenderer{}, ErrInvalidInput
+	}
+	if !validUUID(org) || !validUUID(project) || !validUUID(pkg) || !validUUID(firm) {
+		return Tenderer{}, ErrNotFound
+	}
+	tx, err := s.pool.Begin(ctx)
+	if err != nil {
+		return Tenderer{}, err
+	}
+	defer tx.Rollback(ctx)
+	if err := lockProject(ctx, tx, org, project); err != nil {
+		return Tenderer{}, err
+	}
+	if pkg, err = routeToGroup(ctx, tx, org, project, pkg); err != nil {
+		return Tenderer{}, err
+	}
+	states, _, err := tenderStates(ctx, tx, org, project, pkg, now)
+	if err != nil {
+		return Tenderer{}, err
+	}
+	st := states[pkg]
+	if st == nil {
+		return Tenderer{}, ErrNotFound
+	}
+	var f *Tenderer
+	for i := range st.firms {
+		if st.firms[i].FirmID == strings.ToLower(firm) && st.firms[i].Invited {
+			f = &st.firms[i]
+		}
+	}
+	if f == nil {
+		return Tenderer{}, ErrNotFound
+	}
+	if declined && f.SubmissionID != "" && f.subStatus != SubmissionWithdrawn {
+		return Tenderer{}, fmt.Errorf("%w: %s has tendered", ErrConflict, f.FirmName)
+	}
+	var at *time.Time
+	if declined {
+		at = &now
+		if f.DeclinedAt != nil {
+			at = f.DeclinedAt // a second decline only changes the reason
+		}
+	}
+	if _, err := tx.Exec(ctx, `UPDATE package_invitations SET declined_at=$5, declined_reason=$6 WHERE org_id=$1::uuid AND project_id=$2::uuid AND package_id=$3::uuid AND firm_id=$4::uuid`,
+		org, project, pkg, f.FirmID, at, reason); err != nil {
+		return Tenderer{}, err
+	}
+	if err := invitationEvent(ctx, tx, s, org, project, pkg, "declined"); err != nil {
+		return Tenderer{}, err
+	}
+	states, _, err = tenderStates(ctx, tx, org, project, pkg, now)
+	if err != nil {
+		return Tenderer{}, err
+	}
+	for _, t := range states[pkg].firms {
+		if t.FirmID == f.FirmID {
+			return t, tx.Commit(ctx)
+		}
+	}
+	return Tenderer{}, ErrNotFound
+}
+
+// ReleaseFirm is one firm's part of a Release: the hash of its new link's
+// token. The caller keeps the token only to write it into that firm's
+// message.
+type ReleaseFirm struct {
+	FirmID    string
+	TokenHash []byte
+}
+
+// ReleaseInput is the PM's press of Release: the closing (nil: none), the
+// late switch, and one link and one message per firm.
+type ReleaseInput struct {
+	ClosesAt   *time.Time
+	AcceptLate bool
+	Firms      []ReleaseFirm
+	Messages   []Outbound
+}
+
+// ReleaseTarget is one firm Release goes to, for the caller to write its
+// message: read in the snapshot Release then checks again under its lock.
+type ReleaseTarget struct {
+	FirmID, FirmName, Email string
+}
+
+// ReleaseTargets are the firms a Release now would go to, every invited
+// firm not declined, with its address. TenderNoEmail when one has none.
+func (s *Store) ReleaseTargets(ctx context.Context, org, project, pkg string, now time.Time) (TenderSheet, []ReleaseTarget, error) {
+	sheet, err := s.ReadTenderSheet(ctx, org, project, pkg, now)
+	if err != nil {
+		return sheet, nil, err
+	}
+	var out []ReleaseTarget
+	for _, f := range sheet.Tenderers {
+		if f.Invited && f.DeclinedAt == nil {
+			out = append(out, ReleaseTarget{FirmID: f.FirmID, FirmName: f.FirmName, Email: f.Email})
+		}
+	}
+	return sheet, out, nil
+}
+
+// ReleaseTender sends the tender to every invited firm not declined, all
+// or nothing, in one transaction under the project lock: it records the
+// release and the closing, makes each firm's link and queues one message
+// per firm (QueueOutboundSet's body). Each message must be To that firm's
+// own address only and must not name another firm's address anywhere, or
+// nothing is sent (ErrConflict). It refuses an archived project, a package
+// with no issue, an awarded or already released package, and a firm with
+// no email.
+func (s *Store) ReleaseTender(ctx context.Context, org, project, pkg, actor string, in ReleaseInput, now time.Time) ([]MailMessage, error) {
+	if !validUUID(org) || !validUUID(project) || !validUUID(pkg) || !validUUID(actor) {
+		return nil, ErrNotFound
+	}
+	if in.ClosesAt != nil && !in.ClosesAt.After(now) {
+		return nil, ErrTenderClosingPast
+	}
+	tx, err := s.pool.Begin(ctx)
+	if err != nil {
+		return nil, err
+	}
+	defer tx.Rollback(ctx)
+	if err := lockProject(ctx, tx, org, project); err != nil {
+		return nil, err
+	}
+	var archived bool
+	err = tx.QueryRow(ctx, `SELECT archived_at IS NOT NULL FROM projects WHERE org_id=$1::uuid AND id=$2::uuid`, org, project).Scan(&archived)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, ErrNotFound
+	}
+	if err != nil {
+		return nil, err
+	}
+	if archived {
+		return nil, ErrProjectArchived
+	}
+	if pkg, err = routeToGroup(ctx, tx, org, project, pkg); err != nil {
+		return nil, err
+	}
+	states, _, err := tenderStates(ctx, tx, org, project, pkg, now)
+	if err != nil {
+		return nil, err
+	}
+	st := states[pkg]
+	switch {
+	case st == nil:
+		return nil, ErrNotFound
+	case st.awarded:
+		return nil, ErrTenderAwarded
+	case !st.issued:
+		return nil, ErrTenderNotIssued
+	case st.tender.ReleasedAt != nil:
+		return nil, ErrTenderReleased
+	}
+	emails := map[string]string{} // firm -> its address, lower case
+	var missing []string
+	for _, f := range st.firms {
+		if !f.Invited || f.DeclinedAt != nil {
+			continue
+		}
+		a, err := mail.ParseAddress(f.Email)
+		if f.Email == "" || err != nil {
+			missing = append(missing, f.FirmName)
+			continue
+		}
+		emails[f.FirmID] = strings.ToLower(a.Address)
+	}
+	if len(missing) > 0 {
+		return nil, TenderNoEmail{Firms: missing}
+	}
+	if len(emails) == 0 {
+		return nil, ErrTenderNoFirms
+	}
+	if err := checkReleaseSet(emails, in); err != nil {
+		return nil, err
+	}
+	expires := now.Add(GuestTenderDays * 24 * time.Hour)
+	for _, f := range in.Firms {
+		if _, err := tx.Exec(ctx, `INSERT INTO guest_grants (org_id,id,project_id,token_hash,kind,shared_with,package_id,firm_id,created_by,created_at,expires_at)
+VALUES ($1::uuid,$2::uuid,$3::uuid,$4,'package',$5,$6::uuid,$7::uuid,$8::uuid,$9,$10)`,
+			org, newID(), project, f.TokenHash, emails[f.FirmID], pkg, f.FirmID, actor, now, expires); err != nil {
+			return nil, err
+		}
+	}
+	if _, err := tx.Exec(ctx, `INSERT INTO package_tenders (org_id,project_id,package_id,closes_at,released_at,accept_late,updated_at) VALUES ($1::uuid,$2::uuid,$3::uuid,$4,$5,$6,$5)
+ON CONFLICT (org_id,package_id) DO UPDATE SET closes_at=EXCLUDED.closes_at, released_at=EXCLUDED.released_at, accept_late=EXCLUDED.accept_late,
+ version=package_tenders.version+1, updated_at=EXCLUDED.updated_at`, org, project, pkg, in.ClosesAt, now, in.AcceptLate); err != nil {
+		return nil, err
+	}
+	ids, err := queueOutboundSetTx(ctx, tx, org, in.Messages, now)
+	if err != nil {
+		return nil, err
+	}
+	if err := invitationEvent(ctx, tx, s, org, project, pkg, "released"); err != nil {
+		return nil, err
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return nil, err
+	}
+	return s.mailMessagesByID(ctx, org, project, ids)
+}
+
+// checkReleaseSet holds Release's one promise about addresses: one link
+// and one message per live firm, each message To that firm's own address
+// and nothing else, its package this one, and no other firm's address in
+// its To, Cc or body.
+func checkReleaseSet(emails map[string]string, in ReleaseInput) error {
+	if len(in.Firms) != len(emails) || len(in.Messages) != len(emails) {
+		return fmt.Errorf("%w: the firms changed while Release was open", ErrConflict)
+	}
+	linked := map[string]bool{}
+	for _, f := range in.Firms {
+		if _, ok := emails[f.FirmID]; !ok || linked[f.FirmID] || len(f.TokenHash) != 32 {
+			return fmt.Errorf("%w: the firms changed while Release was open", ErrConflict)
+		}
+		linked[f.FirmID] = true
+	}
+	sent := map[string]bool{}
+	for _, m := range in.Messages {
+		own, ok := emails[m.FirmID]
+		if !ok || sent[m.FirmID] || len(m.To) != 1 {
+			return fmt.Errorf("%w: the firms changed while Release was open", ErrConflict)
+		}
+		sent[m.FirmID] = true
+		to, err := mail.ParseAddress(m.To[0])
+		if err != nil || strings.ToLower(to.Address) != own {
+			return fmt.Errorf("%w: the firms changed while Release was open", ErrConflict)
+		}
+		text := strings.ToLower(strings.Join(m.Cc, ",") + "\n" + m.Subject + "\n" + m.Body)
+		for firm, addr := range emails {
+			if firm != m.FirmID && addr != own && strings.Contains(text, addr) {
+				return fmt.Errorf("%w: a message names another firm's address", ErrConflict)
+			}
+		}
+	}
+	return nil
+}
+
+// GuestTenderOpen says whether a package link's package is out to tender
+// now (released, before closing, not awarded): its page takes larger
+// uploads, several at once.
+func (s *Store) GuestTenderOpen(ctx context.Context, g GuestGrant, now time.Time) (bool, error) {
+	if g.Kind != GuestPackage {
+		return false, nil
+	}
+	tx, err := s.pool.BeginTx(ctx, pgx.TxOptions{AccessMode: pgx.ReadOnly})
+	if err != nil {
+		return false, err
+	}
+	defer tx.Rollback(ctx)
+	return guestTenderOpenTx(ctx, tx, g, now)
+}
+
+func guestTenderOpenTx(ctx context.Context, tx pgx.Tx, g GuestGrant, now time.Time) (bool, error) {
+	var open bool
+	err := tx.QueryRow(ctx, `SELECT t.released_at IS NOT NULL AND (t.closes_at IS NULL OR t.closes_at > $3) AND NOT (`+awardedSQL[len("SELECT "):]+`)
+FROM package_tenders t WHERE t.org_id=$1::uuid AND t.package_id=$2::uuid`, g.OrgID, g.PackageID, now).Scan(&open)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return false, nil
+	}
+	return open, err
+}
+
+// markTenderStatus gives each firm card its tender status. A card on a
+// group's row reads the group's tender.
+func markTenderStatus(ctx context.Context, tx pgx.Tx, org, project string, board map[string][]FirmCard) error {
+	states, _, err := tenderStates(ctx, tx, org, project, "", time.Now())
+	if err != nil {
+		return err
+	}
+	for pkg, cards := range board {
+		st := states[pkg]
+		if st == nil {
+			continue
+		}
+		for i := range cards {
+			for _, f := range st.firms {
+				if f.FirmID != "" && f.FirmID == cards[i].FirmID {
+					cards[i].TenderStatus, cards[i].TenderWords = f.Status, f.Words
+				}
+			}
+		}
+	}
+	return nil
+}
+
+// TenderAttention is a package's tender as reports.Attention reads it, and
+// the board's firm cells with each one's Release and link state.
+func TenderAttention(t PackageTender, firms []Tenderer, cards []FirmCard) (*reports.AttentionTender, []reports.AttentionFirm) {
+	at := &reports.AttentionTender{Status: t.Status, ValidUntil: t.ValidUntil, Firms: t.Firms, Tenders: t.Tenders}
+	if t.ClosesAt != nil {
+		at.ClosesOn = SydneyDate(*t.ClosesAt)
+	}
+	byFirm := map[string]Tenderer{}
+	for _, f := range firms {
+		byFirm[f.FirmID] = f
+	}
+	out := make([]reports.AttentionFirm, 0, len(cards))
+	for _, c := range cards {
+		af := reports.AttentionFirm{Quoted: c.SubmissionID != "", NeedsReview: c.NeedsReview}
+		if f, ok := byFirm[c.FirmID]; ok && c.FirmID != "" {
+			if f.SentAt != nil {
+				af.SentOn = SydneyDate(*f.SentAt)
+			}
+			af.Opened, af.Declined = f.OpenedAt != nil, f.DeclinedAt != nil
+		}
+		out = append(out, af)
+	}
+	return at, out
+}

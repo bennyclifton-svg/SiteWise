@@ -180,6 +180,10 @@ func (s *Store) monthlyPackagesTx(ctx context.Context, tx pgx.Tx, org, project s
 	if err != nil {
 		return err
 	}
+	tenders, tenderFirms, err := packageTendersTx(ctx, tx, org, project, time.Now())
+	if err != nil {
+		return err
+	}
 	type award struct{ firm, on string }
 	awards := map[string]award{}
 	rows, err := tx.Query(ctx, `SELECT a.package_id::text, COALESCE(f.name, s.filename), a.created_at
@@ -226,8 +230,12 @@ WHERE r.org_id=$1::uuid AND r.project_id=$2::uuid AND r.kind IN ('rfp','rft') AN
 		}
 		// The attention rules read every live package, as chat's read does.
 		ap := reports.AttentionPackage{ID: p.ID, Title: p.Title}
-		for _, c := range board[p.ID] {
-			ap.Firms = append(ap.Firms, reports.AttentionFirm{Quoted: c.SubmissionID != "", NeedsReview: c.NeedsReview})
+		if t, ok := tenders[p.ID]; ok {
+			ap.Tender, ap.Firms = TenderAttention(t, tenderFirms[p.ID], board[p.ID])
+		} else {
+			for _, c := range board[p.ID] {
+				ap.Firms = append(ap.Firms, reports.AttentionFirm{Quoted: c.SubmissionID != "", NeedsReview: c.NeedsReview})
+			}
 		}
 		in.Attention.Packages = append(in.Attention.Packages, ap)
 		// The report's table shows a combined engagement once, as its group

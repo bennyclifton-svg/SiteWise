@@ -30,6 +30,7 @@ var captured = map[string]capturedTable{
 	"cost_plans":                 {Key: []string{"org_id", "project_id"}, Area: "costs"},
 	"profile_user_values":        {Key: []string{"org_id", "id"}, Ignore: []string{"version", "updated_at"}, Area: "profile"},
 	"package_invitations":        {Key: []string{"org_id", "package_id", "firm_id"}, Area: "procurement"},
+	"package_tenders":            {Key: []string{"org_id", "package_id"}, Ignore: []string{"version", "updated_at"}, Area: "procurement"},
 	"accommodation_lines":        {Key: []string{"org_id", "id"}, Ignore: []string{"version", "updated_at"}, Area: "profile"},
 	"tender_lines":               {Key: []string{"org_id", "id"}, Ignore: []string{"updated_at"}, Area: "procurement"},
 	"tender_adjustments":         {Key: []string{"org_id", "id"}, Ignore: []string{"updated_at"}, Area: "procurement"},
@@ -395,7 +396,7 @@ func (s *Store) touchProfileAfterUndo(ctx context.Context, tx pgx.Tx, org, proje
 func (s *Store) refreshTenderAfterUndo(ctx context.Context, tx pgx.Tx, org, project string, log []changeRow) error {
 	// An invitation put back or taken away shows on the Procurement table.
 	for _, r := range log {
-		if r.Table == "package_invitations" {
+		if r.Table == "package_invitations" || r.Table == "package_tenders" {
 			payload, _ := json.Marshal(map[string]any{"project_id": project})
 			if _, err := appendEvent(ctx, s.q.WithTx(tx), org, "packages", "", string(payload)); err != nil {
 				return err

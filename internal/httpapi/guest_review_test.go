@@ -341,6 +341,10 @@ func TestGuestSeesTheProjectReportsIssuesOnly(t *testing.T) {
 	if page.Kind != "report" || len(page.Issues) != 2 || page.Issues[0].ID != second || page.Issues[1].ID != first || len(page.Documents) != 0 || page.Quote != nil {
 		t.Fatalf("project report page %+v", page)
 	}
+	// A report link lists no documents, so Download all has nothing to give.
+	if code, _ := client.raw(t, http.MethodGet, "/api/guest/documents.zip", nil, false); code != http.StatusNotFound {
+		t.Fatalf("report link zip = %d", code)
+	}
 	if strings.Contains(raw, "Unissued draft remark") || strings.Contains(raw, view.Draft.ID) {
 		t.Fatalf("the page shows the draft: %s", raw)
 	}

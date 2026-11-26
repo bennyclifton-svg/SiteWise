@@ -1,0 +1,137 @@
+package httpapi
+
+import (
+	"context"
+	"fmt"
+	"strings"
+	"time"
+
+	"sitewise/internal/store"
+)
+
+// The tender period in chat (tender plan 5.5): the sheet as a read, a
+// decline and the closing and late switch before Release as operations with
+// Undo, and Release opened filled in for the PM's press. A closing date in
+// an operation must be in the PM's own words (the date figure check).
+
+var tenderForwards = []forward{
+	{Name: "procurement.decline_firm", Undo: true, About: "Mark an invited firm as declined to tender, with its reason; or take the mark off.",
+		Fields: `package (id); firm (its name); reason (the firm's own words, optional); declined (false takes the mark off; default true)`,
+		Route:  "PATCH /projects/{id}/procurement/packages/{pkg}/invitations/{firm}",
+		Send: func(ctx context.Context, d Deps, who opActor, project string, f map[string]any) (sent, error) {
+			p, err := pkgOf(ctx, d, who, project, f)
+			if err != nil {
+				return sent{}, err
+			}
+			id, _, shown, err := firmOn(ctx, d, who, project, p.ID, fieldText(f, "firm"))
+			if err != nil {
+				return sent{}, err
+			}
+			declined := true
+			if v, ok := f["declined"].(bool); ok {
+				declined = v
+			}
+			body := map[string]any{"declined": declined}
+			if declined {
+				body["reason"] = fieldText(f, "reason")
+			}
+			f["_title"], f["firm"], f["_declined"] = p.Title, shown, declined
+			return sent{Path: map[string]string{"pkg": p.ID, "firm": id}, Body: body}, nil
+		},
+		Done: func(f map[string]any) string {
+			if d, _ := f["_declined"].(bool); !d {
+				return fmt.Sprintf("%s is no longer marked declined on %s.", fieldText(f, "firm"), fieldText(f, "_title"))
+			}
+			return fmt.Sprintf("Marked %s declined on %s.", fieldText(f, "firm"), fieldText(f, "_title"))
+		}},
+	{Name: "procurement.set_tender", Undo: true, About: "Before Release: set a package's tender closing date and time, clear it, or switch late tenders on or off.",
+		Fields:  `package (id); closes_on (YYYY-MM-DD as the PM said it, or null for no closing date); closes_time (HH:MM, 24-hour, Sydney; 17:00 when the PM gave none); accept_late (true or false)`,
+		Figures: map[string]string{"closes_on": "date"},
+		Route:   "PATCH /projects/{id}/packages/{pkg}/tender",
+		Send: func(ctx context.Context, d Deps, who opActor, project string, f map[string]any) (sent, error) {
+			p, err := pkgOf(ctx, d, who, project, f)
+			if err != nil {
+				return sent{}, err
+			}
+			body := map[string]any{}
+			if v, ok := f["closes_on"]; ok {
+				on := strings.TrimSpace(fmt.Sprint(v))
+				if v == nil || strings.EqualFold(on, "none") || on == "" {
+					body["closes_on"] = nil
+				} else {
+					body["closes_on"] = on
+					body["closes_time"] = fieldText(f, "closes_time")
+				}
+			}
+			if v, ok := f["accept_late"].(bool); ok {
+				body["accept_late"] = v
+			}
+			if len(body) == 0 {
+				return sent{}, refuse("closes_on", "Name the closing (closes_on) or the late switch (accept_late).")
+			}
+			f["_title"] = p.Title
+			return sent{Path: map[string]string{"pkg": p.ID}, Body: body}, nil
+		},
+		Done: func(f map[string]any) string { return "Set the tender terms for " + fieldText(f, "_title") + "." }},
+}
+
+// readTenderSheet prints one package's Tender sheet for chat: the status,
+// the closing, each firm with its status and contact, and the history. It
+// names no figure: a tender's prices are read on the price table.
+func readTenderSheet(ctx context.Context, d Deps, who opActor, project, ref string, r *reader) error {
+	if strings.TrimSpace(ref) == "" {
+		return refuse("part", "Name the package (part) whose tender to read.")
+	}
+	p, err := pkgOf(ctx, d, who, project, map[string]any{"package": ref})
+	if err != nil {
+		return err
+	}
+	s, err := d.Store.ReadTenderSheet(ctx, who.OrgID, project, p.ID, time.Now())
+	if err != nil {
+		return err
+	}
+	r.outside = "the tender sheet, which holds firms' names and a decline reason they gave"
+	r.line("Tender for %s%s: %s.", r.id(s.PackageID), s.PackageTitle, s.Tender.Words)
+	switch {
+	case s.Tender.ClosesAt != nil:
+		r.line("Closes %s (Sydney time). Late tenders %s.", store.ClosingWords(*s.Tender.ClosesAt), map[bool]string{true: "are taken and marked late", false: "are refused"}[s.Tender.AcceptLate])
+	case s.Tender.ReleasedAt != nil:
+		r.line("No closing date is set, so nothing is late.")
+	case s.Particulars.ProposedClosesOn != "":
+		r.line("Not released. Release would fill in closing %s at %s.", s.Particulars.ProposedClosesOn, s.Particulars.ProposedClosesTime)
+	default:
+		r.line("Not released, and no closing date is set.")
+	}
+	if s.Particulars.IssueNumber > 0 {
+		r.line("Issued: %s issue %d, %d documents on the transmittal.", s.Particulars.ReportTitle, s.Particulars.IssueNumber, len(s.Particulars.DocumentIDs))
+	}
+	if s.Particulars.QuestionsClose != "" {
+		r.line("Questions close %s%s.", s.Particulars.QuestionsClose, map[bool]string{true: " (SiteWise's default, 7 working days before closing)", false: ""}[s.Particulars.QuestionsCloseDefault])
+	}
+	if s.Particulars.ValidUntil != "" {
+		r.line("Tenders are valid to %s.", s.Particulars.ValidUntil)
+	}
+	r.line("Tenderers (firm | status | email | link):")
+	for _, f := range s.Tenderers {
+		email := f.Email
+		if email == "" {
+			email = "no email"
+		}
+		link := "no link"
+		if f.Linked {
+			link = "link not opened"
+			if f.OpenedAt != nil {
+				link = "link opened " + store.SydneyDate(*f.OpenedAt)
+			}
+		}
+		words := f.Words
+		if f.DeclinedReason != "" {
+			words += " (" + f.DeclinedReason + ")"
+		}
+		r.line("%s%s | %s | %s | %s", r.id(f.FirmID), f.FirmName, words, email, link)
+	}
+	if !s.Release.Ready && s.Tender.ReleasedAt == nil {
+		r.line("Release cannot go yet: %s", strings.Join(s.Release.Blockers, " "))
+	}
+	return nil
+}

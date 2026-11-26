@@ -433,6 +433,12 @@ type FirmCard struct {
 	// TenderIssued: the row's RFP or RFT has an issue, so the firm can be
 	// sent a link to it.
 	TenderIssued bool `json:"tender_issued,omitempty"`
+	// TenderStatus is the firm's status in its package's tender (invited,
+	// sent, opened, tendered, late, declined, withdrawn, successful,
+	// unsuccessful) and TenderWords the same in words, worked out at read
+	// (docs/plans/2026-11-26-tender-management.md, section 4).
+	TenderStatus string `json:"tender_status,omitempty"`
+	TenderWords  string `json:"tender_words,omitempty"`
 	// joined is when the card's firm took its place on the row.
 	joined time.Time
 }
@@ -524,6 +530,9 @@ func (s *Store) procurementBoardTx(ctx context.Context, tx pgx.Tx, org, project 
 		out[pkg] = placeFirms(pkg, cards, invited[pkg], joined)
 	}
 	if err := markGuestLinks(ctx, tx, org, project, out); err != nil {
+		return nil, nil, err
+	}
+	if err := markTenderStatus(ctx, tx, org, project, out); err != nil {
 		return nil, nil, err
 	}
 	loose := []FirmCard{}

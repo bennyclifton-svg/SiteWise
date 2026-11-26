@@ -355,6 +355,10 @@ func apiRoutes() map[string]func(http.ResponseWriter, *http.Request, Deps) {
 	for pattern, h := range transmittalRoutes {
 		routes[pattern] = h
 	}
+	// The tender period: the sheet, the closing, Release and decline.
+	for pattern, h := range tenderRoutes {
+		routes[pattern] = h
+	}
 	return routes
 }
 
