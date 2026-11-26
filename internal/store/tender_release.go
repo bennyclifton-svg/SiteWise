@@ -34,8 +34,11 @@ const (
 
 // Tenderer statuses.
 const (
-	TendererInvited      = "invited"
-	TendererSent         = "sent"
+	TendererInvited = "invited"
+	TendererSent    = "sent"
+	// TendererSendFailed: its Release message was not sent after every
+	// attempt; the PM retries it from Messages.
+	TendererSendFailed   = "send_failed"
 	TendererOpened       = "opened"
 	TendererTendered     = "tendered"
 	TendererLate         = "late"
@@ -491,6 +494,8 @@ func (st *tenderState) firmStatus(f Tenderer) (string, string) {
 		return TendererTendered, "Tendered " + sydneyMinute(*f.TenderedAt)
 	case f.OpenedAt != nil:
 		return TendererOpened, "Opened " + SydneyDate(*f.OpenedAt)
+	case f.SentAt != nil && f.SendStatus == "failed":
+		return TendererSendFailed, "Not sent: retry it from Messages"
 	case f.SentAt != nil:
 		return TendererSent, "Sent " + SydneyDate(*f.SentAt)
 	}
@@ -567,7 +572,7 @@ func (st *tenderState) history(now time.Time) []TenderEvent {
 		var numbers []string
 		for _, f := range st.firms {
 			if f.Transmittal > 0 {
-				numbers = append(numbers, fmt.Sprintf("TR-%03d", f.Transmittal))
+				numbers = append(numbers, TransmittalNumber(f.Transmittal))
 			}
 		}
 		sort.Strings(numbers)
@@ -698,6 +703,9 @@ func (s *Store) SetTender(ctx context.Context, org, project, pkg string, in Tend
 	st := states[pkg]
 	if st == nil {
 		return PackageTender{}, ErrNotFound
+	}
+	if st.awarded {
+		return PackageTender{}, ErrTenderAwarded
 	}
 	if st.tender.ReleasedAt != nil {
 		return PackageTender{}, ErrTenderReleased

@@ -40,6 +40,17 @@ func TestTenderPeriodBudgets(t *testing.T) {
 			}
 		})
 	}
+	invitation := "/api/projects/" + f.project + "/procurement/packages/" + f.pkg + "/invitations/" + f.firms[7]
+	for i := 0; i < n; i++ {
+		late := map[bool]string{true: "true", false: "false"}[i%2 == 0]
+		timed("tender_edit_record", func() {
+			f.m.call(t, http.MethodPatch, f.base(), []byte(`{"closes_on":"2099-12-11","closes_time":"16:00","accept_late":`+late+`}`), http.StatusOK, nil)
+		})
+		timed("tender_edit_record", func() {
+			f.m.call(t, http.MethodPatch, invitation, []byte(`{"declined":`+late+`,"reason":""}`), http.StatusOK, nil)
+		})
+	}
+	f.m.call(t, http.MethodPatch, invitation, []byte(`{"declined":false}`), http.StatusOK, nil)
 	reset := func() {
 		tx, err := f.conn.Begin(ctx)
 		if err != nil {

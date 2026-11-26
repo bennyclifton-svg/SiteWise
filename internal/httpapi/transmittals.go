@@ -505,7 +505,7 @@ func transmittalSheet(ctx context.Context, deps Deps, who store.MailSender, numb
 }
 
 // TransmittalNumber is "TR-001": one series per project, never reused.
-func TransmittalNumber(n int) string { return fmt.Sprintf("TR-%03d", n) }
+func TransmittalNumber(n int) string { return store.TransmittalNumber(n) }
 
 func sydneyLocation() *time.Location {
 	if loc, err := time.LoadLocation("Australia/Sydney"); err == nil {

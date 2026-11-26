@@ -238,6 +238,7 @@ func TestCommittedBudgets(t *testing.T) {
 		"transmittal_send":          {100000, 250000},
 		"tender_sheet":              {100000, 250000},
 		"tender_release":            {200000, 500000},
+		"tender_edit_record":        {100000, 250000},
 		"mail_send":                 {3000000, 10000000},
 		"claim_intake":              {1_000_000, 2_000_000},
 		"variations_read":           {100_000, 250_000},

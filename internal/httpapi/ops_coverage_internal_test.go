@@ -69,7 +69,7 @@ func TestOperationsAreWellFormed(t *testing.T) {
 		}
 		for field, kind := range op.Figures {
 			switch kind {
-			case "money", "duration", "date", "number", "value":
+			case "money", "duration", "date", "number", "value", "time":
 			default:
 				t.Errorf("%s.%s: unknown figure kind %q", op.Name, field, kind)
 			}

@@ -22,7 +22,7 @@ type operation struct {
 	// Fields lists the fields in plain words for the agent's prompt.
 	Fields string
 	// Figures names the fields that hold an amount ("money"), a duration
-	// ("duration"), a date ("date") or a typed value that may hold a number
+	// ("duration"), a date ("date"), a clock time ("time", HH:MM) or a typed value that may hold a number
 	// ("value"). Chat refuses a figure the PM did not give (review change 2).
 	Figures map[string]string
 	Routes  []string // the write routes this stands for

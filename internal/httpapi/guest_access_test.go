@@ -457,7 +457,7 @@ func TestGuestReachesOnlyItsGrant(t *testing.T) {
 		{"GET /guest/issues/{version}/file", "/api/guest/issues/" + f.rftDraft + "/file", 404},
 		{"GET /guest/issues/{version}/file", "/api/guest/issues/" + f.pmpIssue + "/file", 404},
 		{"GET /guest/issues/{version}/file", "/api/guest/issues/" + newUUID(t) + "/file", 404},
-		// Download all: the grant's own transmittal, d1 alone (checked below).
+		// Download all: the issue and the grant's own transmittal (checked below).
 		{"GET /guest/documents.zip", "/api/guest/documents.zip", 200},
 	}
 	for _, p := range probes {
@@ -470,7 +470,8 @@ func TestGuestReachesOnlyItsGrant(t *testing.T) {
 			quiet(t, p.path, body)
 		}
 		if p.pattern == "GET /guest/documents.zip" {
-			if names := zipNames(t, body); len(names) != 1 || names[0] != "A-101 Transmitted plan.pdf" {
+			// The issue the link serves, then its transmittal: d1 alone.
+			if names := zipNames(t, body); len(names) != 2 || !strings.HasSuffix(names[0], " issue 1.pdf") || names[1] != "A-101 Transmitted plan.pdf" {
 				t.Fatalf("package link zip holds %v", names)
 			}
 		}

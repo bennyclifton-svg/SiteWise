@@ -223,6 +223,8 @@ func figureCheck(op operation, fields json.RawMessage, st *agent.State) *opError
 			given = st.Book.HasNumber(fmt.Sprint(n)) || strings.Contains(strings.ToLower(value), "fortnight")
 		case "date":
 			given = st.Book.HasDate(value, st.Today)
+		case "time":
+			given = timeGiven(&st.Book, value)
 		case "number":
 			given = st.Book.HasNumber(value)
 		default:

@@ -21,6 +21,9 @@ import (
 const (
 	pathTenderSheet   = "tender_sheet"
 	pathTenderRelease = "tender_release"
+	// pathTenderEditRecord: the closing and late switch before Release, and
+	// a decline (plan 5.7; addenda drafts and acknowledgements join later).
+	pathTenderEditRecord = "tender_edit_record"
 )
 
 var tenderRoutes = map[string]func(http.ResponseWriter, *http.Request, Deps){
@@ -32,9 +35,9 @@ var tenderRoutes = map[string]func(http.ResponseWriter, *http.Request, Deps){
 
 func init() {
 	routePaths["GET /projects/{id}/packages/{pkg}/tender"] = pathTenderSheet
-	routePaths["PATCH /projects/{id}/packages/{pkg}/tender"] = pathSubmissionWrite
+	routePaths["PATCH /projects/{id}/packages/{pkg}/tender"] = pathTenderEditRecord
 	routePaths["POST /projects/{id}/packages/{pkg}/tender/release"] = pathTenderRelease
-	routePaths["PATCH /projects/{id}/procurement/packages/{pkg}/invitations/{firm}"] = pathSubmissionWrite
+	routePaths["PATCH /projects/{id}/procurement/packages/{pkg}/invitations/{firm}"] = pathTenderEditRecord
 }
 
 func tenderError(w http.ResponseWriter, deps Deps, err error) {

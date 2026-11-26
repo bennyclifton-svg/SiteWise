@@ -363,6 +363,9 @@ VALUES ($1::uuid,$2::uuid,$3,$4,$5,$6,$7,$8::uuid,$9,$10,$11,$12)`,
 	return id, nil
 }
 
+// TransmittalNumber is "TR-001": one series per project, never reused.
+func TransmittalNumber(n int) string { return fmt.Sprintf("TR-%03d", n) }
+
 func cut(s string, max int) string {
 	r := []rune(s)
 	if len(r) > max {

@@ -452,9 +452,10 @@ func dropGuestUpload(deps Deps, g store.GuestGrant, document string) {
 	}
 }
 
-// getGuestDocumentsZip is Download all: every document the link's page
-// lists, in one zip streamed by the standard library. Each file passes the
-// same grant check as its own download; a report link, or a link whose page
+// getGuestDocumentsZip is Download all: a package link's issued request
+// and every document the link's page lists, in one zip streamed by the
+// standard library. Each file passes the same grant check as its own
+// download; a report link, or a link whose page
 // lists nothing, is 404. The files are stored, not compressed: drawings and
 // PDFs are compressed already, and the stream starts at once.
 func getGuestDocumentsZip(w http.ResponseWriter, r *http.Request, deps Deps) {
@@ -477,8 +478,21 @@ func getGuestDocumentsZip(w http.ResponseWriter, r *http.Request, deps Deps) {
 		return
 	}
 	var list []store.GuestFile
+	// A package link's request itself first: the newest issue of its RFP
+	// or RFT, the issue the page serves, as its frozen PDF.
+	if g.Kind == store.GuestPackage && len(page.Issues) > 0 {
+		issue, err := deps.Store.GuestIssueFile(r.Context(), g, page.Issues[0].ID)
+		switch {
+		case err == nil && issue.ExportSHA256 != nil:
+			list = append(list, store.GuestFile{Filename: fmt.Sprintf("%s issue %d.pdf", cleanFileTitle(page.Title), issue.Number), MediaType: "application/pdf", SHA256: issue.ExportSHA256})
+		case err != nil && !errors.Is(err, store.ErrNotFound):
+			deps.Log.Printf("guest zip share=%s: %v", g.ID, err)
+			http.Error(w, "read failed", http.StatusInternalServerError)
+			return
+		}
+	}
 	for _, d := range page.Documents {
-		if len(list) == guestZipMax {
+		if len(list) > guestZipMax {
 			break
 		}
 		f, err := deps.Store.GuestDocumentFile(r.Context(), g, d.ID)

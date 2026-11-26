@@ -5,6 +5,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -13,6 +14,7 @@ import (
 	"testing"
 	"time"
 
+	"sitewise/internal/llm"
 	"sitewise/internal/store"
 )
 
@@ -90,7 +92,9 @@ VALUES ($1::uuid,$2::uuid,$3::uuid,$4::uuid,1,'issued','2026-11-24','{}'::jsonb,
 	}
 }
 
-func (f *tenderFixture) base() string { return "/api/projects/" + f.project + "/packages/" + f.pkg + "/tender" }
+func (f *tenderFixture) base() string {
+	return "/api/projects/" + f.project + "/packages/" + f.pkg + "/tender"
+}
 
 func (f *tenderFixture) sheet(t *testing.T) store.TenderSheet {
 	t.Helper()
@@ -229,7 +233,7 @@ func TestTenderReleaseSendsEachFirmOnlyItsOwn(t *testing.T) {
 	}
 	// The board says the same.
 	var board struct {
-		Packages map[string][]map[string]any   `json:"packages"`
+		Packages map[string][]map[string]any    `json:"packages"`
 		Tenders  map[string]store.PackageTender `json:"tenders"`
 	}
 	f.m.getJSON(t, "/api/projects/"+f.project+"/procurement/board", &board)
@@ -260,7 +264,7 @@ func TestTenderReleaseSendsEachFirmOnlyItsOwn(t *testing.T) {
 		t.Fatalf("zip = %d %s", resp.StatusCode, body)
 	}
 	zr, err := zip.NewReader(bytes.NewReader(body), int64(len(body)))
-	if err != nil || len(zr.File) != 2 || zr.File[0].Name != "A-101 Plan.pdf" || zr.File[1].Name != "A-201 Section.pdf" {
+	if err != nil || len(zr.File) != 3 || zr.File[0].Name != "Town planner RFP issue 1.pdf" || zr.File[1].Name != "A-101 Plan.pdf" || zr.File[2].Name != "A-201 Section.pdf" {
 		t.Fatalf("zip %v %v", err, zr)
 	}
 
@@ -358,4 +362,108 @@ func TestTenderOperationsUndo(t *testing.T) {
 		t.Fatalf("chat read:\n%s", text)
 	}
 	_ = time.Now
+}
+
+// Release is refused for a package whose RFP is not issued, and for an
+// awarded one; SetTender refuses an awarded package too.
+func TestTenderReleaseRefusedUnissuedOrAwarded(t *testing.T) {
+	ctx := context.Background()
+	f := newTenderFixture(t, 1)
+	issued := f.pkg
+	// A second package, its firm invited with an email, and no RFP at all.
+	var other struct {
+		ID string `json:"id"`
+	}
+	f.m.call(t, http.MethodPost, "/api/projects/"+f.project+"/procurement/rows", []byte(`{"discipline_id":"consultant.architect"}`), http.StatusCreated, &other)
+	f.pkg = other.ID
+	var inv struct {
+		FirmID string `json:"firm_id"`
+	}
+	f.m.call(t, http.MethodPost, "/api/projects/"+f.project+"/procurement/packages/"+f.pkg+"/invitations", []byte(`{"name":"Unissued Architects"}`), http.StatusCreated, &inv)
+	if _, err := f.conn.Exec(ctx, `UPDATE firms SET email='arch@unissued.example' WHERE org_id=$1::uuid AND id=$2::uuid`, f.m.orgID, inv.FirmID); err != nil {
+		t.Fatal(err)
+	}
+	if s := f.sheet(t); s.Tender.Status != store.TenderDraft || s.Release.Ready {
+		t.Fatalf("unissued sheet %+v %+v", s.Tender, s.Release)
+	}
+	if code, text := f.release(t, map[string]any{}); code != http.StatusConflict || !strings.Contains(text, "Issue") {
+		t.Fatalf("unissued release = %d %s", code, text)
+	}
+	f.nothingReleased(t, "unissued")
+
+	// Award the issued package, as the award tests store one.
+	f.pkg = issued
+	sub := newUUID(t)
+	if _, err := f.conn.Exec(ctx, `INSERT INTO submissions (org_id,id,project_id,package_id,firm_id,filename,status,received_on) VALUES ($1::uuid,$2::uuid,$3::uuid,$4::uuid,$5::uuid,'fee.pdf','received','2026-11-20')`,
+		f.m.orgID, sub, f.project, f.pkg, f.firms[0]); err != nil {
+		t.Fatal(err)
+	}
+	prep := f.m.do(t, http.MethodPost, "/api/projects/"+f.project+"/cost-plan/prepare", []byte(`{}`))
+	prep.Body.Close()
+	if _, err := f.conn.Exec(ctx, `WITH item AS (INSERT INTO cost_items (org_id,project_id,id,created_in_version_id)
+ SELECT org_id, project_id, gen_random_uuid(), draft_version_id FROM cost_plans WHERE org_id=$1::uuid AND project_id=$2::uuid RETURNING id)
+INSERT INTO awards (org_id,id,project_id,package_id,submission_id,parent_item_id,parent_created,created_by) SELECT $1::uuid,gen_random_uuid(),$2::uuid,$3::uuid,$4::uuid,item.id,false,$5::uuid FROM item`, f.m.orgID, f.project, f.pkg, sub, f.user); err != nil {
+		t.Fatal(err)
+	}
+	if s := f.sheet(t); s.Tender.Status != store.TenderAwarded || s.Tenderers[0].Status != store.TendererSuccessful || s.Release.Ready {
+		t.Fatalf("awarded sheet %+v %+v", s.Tender, s.Tenderers)
+	}
+	if code, text := f.release(t, map[string]any{}); code != http.StatusConflict || !strings.Contains(text, "awarded") {
+		t.Fatalf("awarded release = %d %s", code, text)
+	}
+	if code := f.m.status(t, http.MethodPatch, f.base(), []byte(`{"accept_late":false}`)); code != http.StatusConflict {
+		t.Fatalf("patch on an awarded package = %d", code)
+	}
+	f.nothingReleased(t, "awarded")
+}
+
+// A firm whose Release message failed every attempt shows not sent.
+func TestTenderReleaseFailedSendShows(t *testing.T) {
+	f := newTenderFixture(t, 1)
+	f.sink.Fail = errors.New("mail service down")
+	if code, text := f.release(t, map[string]any{"closes_on": "2099-12-11"}); code != http.StatusAccepted {
+		t.Fatalf("release = %d %s", code, text)
+	}
+	f.waitStatus(t, f.released(t)[0].id, "failed")
+	if s := f.sheet(t); s.Tenderers[0].Status != store.TendererSendFailed || s.Tenderers[0].SendStatus != "failed" {
+		t.Fatalf("after a failed send %+v", s.Tenderers[0])
+	}
+}
+
+// A closing time the PM did not give is refused by the figure check, as
+// a date is; the 17:00 default needs no words.
+func TestChatRefusesAClosingTimeNobodyGave(t *testing.T) {
+	var pkg string
+	_, m, project, model := chatApp(t, func(n int, conv llm.Conversation) llm.Turn {
+		switch n {
+		case 1:
+			return applyCall("procurement", true, op("procurement.set_tender", map[string]any{"package": pkg, "closes_on": "2099-12-11", "closes_time": "14:00"}))
+		case 2:
+			if last := string(conv.History[len(conv.History)-1]); !strings.Contains(last, "Say the figure") || !strings.Contains(last, "14:00") {
+				t.Errorf("the refusal was not fed back: %s", last)
+			}
+			return llm.Turn{Text: "What time should it close?"}
+		case 3:
+			return applyCall("procurement", true, op("procurement.set_tender", map[string]any{"package": pkg, "closes_on": "2099-12-11", "closes_time": "14:00"}))
+		}
+		return llm.Turn{Text: "Done."}
+	})
+	var row struct {
+		ID string `json:"id"`
+	}
+	m.call(t, http.MethodPost, "/api/projects/"+project+"/procurement/rows", []byte(`{"discipline_id":"consultant.town_planner"}`), http.StatusCreated, &row)
+	pkg = row.ID
+	sheet := func() store.TenderSheet {
+		var s store.TenderSheet
+		m.getJSON(t, "/api/projects/"+project+"/packages/"+pkg+"/tender", &s)
+		return s
+	}
+	m.chat(t, project, "", "Set the planner tender to close on 11 December 2099")
+	if s := sheet(); s.Tender.ClosesAt != nil || model.calls() != 2 {
+		t.Fatalf("a closing time nobody gave was set (%d calls): %+v", model.calls(), s.Tender)
+	}
+	m.chat(t, project, "", "Set the planner tender to close on 11 December 2099 at 2 pm")
+	if s := sheet(); s.Tender.ClosesAt == nil || s.Tender.ClosesAt.In(store.SydneyLocation()).Format("15:04") != "14:00" {
+		t.Fatalf("the PM's own time was not set: %+v", s.Tender)
+	}
 }

@@ -3,9 +3,11 @@ package httpapi
 import (
 	"context"
 	"fmt"
+	"strconv"
 	"strings"
 	"time"
 
+	"sitewise/internal/figures"
 	"sitewise/internal/store"
 )
 
@@ -45,8 +47,8 @@ var tenderForwards = []forward{
 			return fmt.Sprintf("Marked %s declined on %s.", fieldText(f, "firm"), fieldText(f, "_title"))
 		}},
 	{Name: "procurement.set_tender", Undo: true, About: "Before Release: set a package's tender closing date and time, clear it, or switch late tenders on or off.",
-		Fields:  `package (id); closes_on (YYYY-MM-DD as the PM said it, or null for no closing date); closes_time (HH:MM, 24-hour, Sydney; 17:00 when the PM gave none); accept_late (true or false)`,
-		Figures: map[string]string{"closes_on": "date"},
+		Fields:  `package (id); closes_on (YYYY-MM-DD as the PM said it, or null for no closing date); closes_time (HH:MM, 24-hour, Sydney; leave it out when the PM gave no time: 5:00 pm is the default); accept_late (true or false)`,
+		Figures: map[string]string{"closes_on": "date", "closes_time": "time"},
 		Route:   "PATCH /projects/{id}/packages/{pkg}/tender",
 		Send: func(ctx context.Context, d Deps, who opActor, project string, f map[string]any) (sent, error) {
 			p, err := pkgOf(ctx, d, who, project, f)
@@ -134,4 +136,21 @@ func readTenderSheet(ctx context.Context, d Deps, who opActor, project, ref stri
 		r.line("Release cannot go yet: %s", strings.Join(s.Release.Blockers, " "))
 	}
 	return nil
+}
+
+// timeGiven reports whether a clock time (HH:MM) is the PM's: 17:00 is
+// SiteWise's own default closing time; any other must have its hour in the
+// PM's words or a tool result, as 24-hour or 12-hour ("2 pm" gives 14:00),
+// and its minutes too unless they are 00.
+func timeGiven(b *figures.Book, value string) bool {
+	if value == store.DefaultClosingTime {
+		return true
+	}
+	t, err := time.Parse("15:04", value)
+	if err != nil {
+		return false // not a time: the route refuses it
+	}
+	h, m := t.Hour(), t.Minute()
+	hour := b.HasNumber(strconv.Itoa(h)) || h > 12 && b.HasNumber(strconv.Itoa(h-12)) || h == 12 && b.HasNumber("12")
+	return hour && (m == 0 || b.HasNumber(strconv.Itoa(m)))
 }
