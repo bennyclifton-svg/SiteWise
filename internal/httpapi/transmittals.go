@@ -264,15 +264,49 @@ func (e *sendError) Error() string { return e.msg }
 // lock, the number, the sheet, the record, queued; then the send starts.
 // Callers keep the returned message's id on their own record.
 func queueOutbound(ctx context.Context, deps Deps, session store.Session, project string, in store.Outbound, sheet bool, note string) (store.MailMessage, error) {
-	if deps.Outbox == nil {
-		return store.MailMessage{}, &sendError{http.StatusServiceUnavailable, msgSendingOff}
-	}
-	who, err := deps.Store.MailSenderContext(ctx, session.OrgID, project, session.UserID)
+	sender, err := newOutboundSender(ctx, deps, session, project)
 	if err != nil {
 		return store.MailMessage{}, err
 	}
+	if in, err = sender.prepare(in, sheet, note); err != nil {
+		return store.MailMessage{}, err
+	}
+	m, err := deps.Store.QueueOutbound(ctx, session.OrgID, in, time.Now())
+	sender.finish()
+	if err != nil {
+		return m, err
+	}
+	sender.start([]store.MailMessage{m})
+	return m, nil
+}
+
+// outboundSender prepares messages from one member on one project: the
+// checks every send passes, done once for a set (Release sends one message
+// per firm in one transaction).
+type outboundSender struct {
+	ctx     context.Context
+	deps    Deps
+	session store.Session
+	project string
+	who     store.MailSender
+	paid    bool
+	replyTo []mail.Address
+	from    mail.Address
+	request string
+	sums    [][]byte
+	mu      sync.Mutex
+}
+
+func newOutboundSender(ctx context.Context, deps Deps, session store.Session, project string) (*outboundSender, error) {
+	if deps.Outbox == nil {
+		return nil, &sendError{http.StatusServiceUnavailable, msgSendingOff}
+	}
+	who, err := deps.Store.MailSenderContext(ctx, session.OrgID, project, session.UserID)
+	if err != nil {
+		return nil, err
+	}
 	if !who.Verified {
-		return store.MailMessage{}, &sendError{http.StatusForbidden, "Confirm your email address to send mail. Use the link we emailed you, or send a new one from the Account page."}
+		return nil, &sendError{http.StatusForbidden, "Confirm your email address to send mail. Use the link we emailed you, or send a new one from the Account page."}
 	}
 	// A free plan sends only from an account a week old, and less a day
 	// (security review H3; the owner's numbers to change).
@@ -282,76 +316,90 @@ func queueOutbound(ctx context.Context, deps Deps, session store.Session, projec
 	if deps.Billing != nil {
 		b, err := deps.Store.OrgBilling(ctx, session.OrgID)
 		if err != nil {
-			return store.MailMessage{}, err
+			return nil, err
 		}
 		paid = b.Effective().MonthlyCents > 0
 	}
-	if paid {
-		in.Pool, in.Global = "paid", deps.Outbox.GlobalPerDay
-	} else {
-		if time.Since(who.UserSince) < mailFreeAccountAge {
-			return store.MailMessage{}, &sendError{http.StatusForbidden, "Sending mail needs a paid plan, or an account at least 7 days old. Upgrade on the Account page, or send from your own email for now."}
-		}
-		in.Pool, in.Global = "free", deps.Outbox.FreeGlobalPerDay
-		in.PerDay, in.RecipientsPerDay = store.MailFreeSendPerDay, store.MailFreeRecipientsPerDay
+	if !paid && time.Since(who.UserSince) < mailFreeAccountAge {
+		return nil, &sendError{http.StatusForbidden, "Sending mail needs a paid plan, or an account at least 7 days old. Upgrade on the Account page, or send from your own email for now."}
 	}
-	for _, v := range append([]string{in.Subject}, append(in.To, in.Cc...)...) {
-		if correspondence.CleanHeader(v) != nil {
-			return store.MailMessage{}, &sendError{http.StatusBadRequest, "A line break is not allowed in an address or the subject."}
-		}
-	}
-	to, err := correspondence.ParseRecipients(in.To)
-	if err != nil {
-		return store.MailMessage{}, &sendError{http.StatusBadRequest, err.Error()}
-	}
-	cc, err := correspondence.ParseRecipients(in.Cc)
-	if err != nil {
-		return store.MailMessage{}, &sendError{http.StatusBadRequest, err.Error()}
-	}
-	// Decision 2: Cc the PM, Reply-To the PM and the project's address.
 	pm := mail.Address{Address: strings.ToLower(who.Email)}
-	if !containsAddress(to, pm.Address) && !containsAddress(cc, pm.Address) {
-		cc = append(cc, pm)
-	}
-	if len(to) == 0 || len(to)+len(cc) > store.MailMaxRecipients+1 {
-		return store.MailMessage{}, &sendError{http.StatusBadRequest, fmt.Sprintf("Send to between 1 and %d addresses.", store.MailMaxRecipients)}
-	}
 	replyTo := []mail.Address{pm}
 	if address, err := mailAddress(ctx, deps, session.OrgID, project); err == nil && address != "" {
 		replyTo = append(replyTo, mail.Address{Address: address})
 	}
-	from := fromAddress(deps.Outbox.From)
-	in.ProjectID, in.SentBy, in.From = project, session.UserID, from.String()
-	// Who sent it is said in a fixed footer, never in From's name.
-	in.Body = strings.TrimRight(in.Body, "\n") + "\n\n--\n" + sentByLine(who) + "\n"
-	in.To, in.Cc, in.ReplyTo = formatAll(to), formatAll(cc), formatAll(replyTo)
-	in.MessageIDDomain = messageDomain(deps)
 	// One id for this send's staged bytes (review LOW-5).
-	request := store.NewChangeID()
-	if sheet {
-		in.Sheet = func(number int, docs []store.SentDocument) (store.OutboundFile, error) {
-			return transmittalSheet(ctx, deps, who, number, from, to, cc, in.Subject, note, docs, request)
+	return &outboundSender{ctx: ctx, deps: deps, session: session, project: project, who: who, paid: paid, replyTo: replyTo,
+		from: fromAddress(deps.Outbox.From), request: store.NewChangeID()}, nil
+}
+
+// pm is the sending member's address, copied in on every message.
+func (o *outboundSender) pm() mail.Address {
+	return mail.Address{Address: strings.ToLower(o.who.Email)}
+}
+
+// prepare checks one message's addresses and subject and fills in what
+// every send carries: From, Cc and Reply-To the PM, the footer, the pool
+// and the sheet.
+func (o *outboundSender) prepare(in store.Outbound, sheet bool, note string) (store.Outbound, error) {
+	if o.paid {
+		in.Pool, in.Global = "paid", o.deps.Outbox.GlobalPerDay
+	} else {
+		in.Pool, in.Global = "free", o.deps.Outbox.FreeGlobalPerDay
+		in.PerDay, in.RecipientsPerDay = store.MailFreeSendPerDay, store.MailFreeRecipientsPerDay
+	}
+	for _, v := range append([]string{in.Subject}, append(in.To, in.Cc...)...) {
+		if correspondence.CleanHeader(v) != nil {
+			return in, &sendError{http.StatusBadRequest, "A line break is not allowed in an address or the subject."}
 		}
 	}
-	var sheetSum []byte
-	if in.Sheet != nil {
-		render := in.Sheet
+	to, err := correspondence.ParseRecipients(in.To)
+	if err != nil {
+		return in, &sendError{http.StatusBadRequest, err.Error()}
+	}
+	cc, err := correspondence.ParseRecipients(in.Cc)
+	if err != nil {
+		return in, &sendError{http.StatusBadRequest, err.Error()}
+	}
+	// Decision 2: Cc the PM, Reply-To the PM and the project's address.
+	pm := o.pm()
+	if !containsAddress(to, pm.Address) && !containsAddress(cc, pm.Address) {
+		cc = append(cc, pm)
+	}
+	if len(to) == 0 || len(to)+len(cc) > store.MailMaxRecipients+1 {
+		return in, &sendError{http.StatusBadRequest, fmt.Sprintf("Send to between 1 and %d addresses.", store.MailMaxRecipients)}
+	}
+	in.ProjectID, in.SentBy, in.From = o.project, o.session.UserID, o.from.String()
+	// Who sent it is said in a fixed footer, never in From's name.
+	in.Body = strings.TrimRight(in.Body, "\n") + "\n\n--\n" + sentByLine(o.who) + "\n"
+	in.To, in.Cc, in.ReplyTo = formatAll(to), formatAll(cc), formatAll(o.replyTo)
+	in.MessageIDDomain = messageDomain(o.deps)
+	if sheet {
+		subject := in.Subject
 		in.Sheet = func(number int, docs []store.SentDocument) (store.OutboundFile, error) {
-			f, err := render(number, docs)
-			sheetSum = f.SHA256
+			f, err := transmittalSheet(o.ctx, o.deps, o.who, number, o.from, to, cc, subject, note, docs, o.request)
+			if f.SHA256 != nil {
+				o.mu.Lock()
+				o.sums = append(o.sums, f.SHA256)
+				o.mu.Unlock()
+			}
 			return f, err
 		}
 	}
-	m, err := deps.Store.QueueOutbound(ctx, session.OrgID, in, time.Now())
-	if sheetSum != nil {
-		finishStaged(deps, [][]byte{sheetSum}, request)
+	return in, nil
+}
+
+// finish settles the sheets this sender staged, queued or not.
+func (o *outboundSender) finish() {
+	finishStaged(o.deps, o.sums, o.request)
+}
+
+// start hands queued messages to the outbox.
+func (o *outboundSender) start(ms []store.MailMessage) {
+	for _, m := range ms {
+		mailEvent(o.deps, o.session.OrgID, o.project, m.ID)
+		o.deps.Outbox.Start(o.session.OrgID, o.project, m.ID)
 	}
-	if err != nil {
-		return m, err
-	}
-	mailEvent(deps, session.OrgID, project, m.ID)
-	deps.Outbox.Start(session.OrgID, project, m.ID)
-	return m, nil
 }
 
 // fromAddress is always "SiteWise" at SITEWISE_MAIL_FROM: an org's own

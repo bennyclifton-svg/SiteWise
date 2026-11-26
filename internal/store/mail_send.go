@@ -79,7 +79,16 @@ type Outbound struct {
 	Files             []OutboundFile
 	InReplyTo         string // a message of this project, by its id
 	PackageID         string
-	MessageIDDomain   string
+	// FirmID is the firm the message is to, when the caller knows it (a
+	// Release message is to one invited firm). "" lets the record link a
+	// firm by its address, as every other send does.
+	FirmID string
+	// Listed: the documents are listed on the transmittal sheet and recorded
+	// as sent to the recipients (mail_holders), but their bytes are not
+	// attached; the recipient downloads them from its link. The 10 MB limit
+	// counts only what is attached.
+	Listed          bool
+	MessageIDDomain string
 	// Limits for this org's day; zero values are MailSendPerDay and
 	// MailRecipientsPerDay. Global caps the sends of every org in Pool
 	// ("free" or "paid") together (review MEDIUM-3).
@@ -96,42 +105,92 @@ type Outbound struct {
 // most 10 MB, the reply is to a message of this project. The number is
 // max+1, backed by a unique index.
 func (s *Store) QueueOutbound(ctx context.Context, org string, in Outbound, now time.Time) (MailMessage, error) {
-	if !validUUID(org) || !validUUID(in.ProjectID) {
-		return MailMessage{}, ErrNotFound
+	out, err := s.QueueOutboundSet(ctx, org, []Outbound{in}, now)
+	if err != nil {
+		return MailMessage{}, err
 	}
-	if n := len(in.To) + len(in.Cc); len(in.To) == 0 || n > MailMaxRecipients+1 { // the PM is copied in beside the 20
-		return MailMessage{}, fmt.Errorf("%w: send to between 1 and %d addresses", ErrInvalidInput, MailMaxRecipients)
+	return out[0], nil
+}
+
+// QueueOutboundSet records several messages of one project in one
+// transaction under one project lock: every message is queued, or none is.
+// The daily caps are checked against the whole set, so a set that would
+// cross a cap on its fourth message queues nothing (tender plan 5.3).
+func (s *Store) QueueOutboundSet(ctx context.Context, org string, set []Outbound, now time.Time) ([]MailMessage, error) {
+	if len(set) == 0 || !validUUID(org) || !validUUID(set[0].ProjectID) {
+		return nil, ErrNotFound
 	}
 	tx, err := s.pool.Begin(ctx)
 	if err != nil {
-		return MailMessage{}, err
+		return nil, err
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
-	if err := lockProject(ctx, tx, org, in.ProjectID); err != nil {
-		return MailMessage{}, err
+	if err := lockProject(ctx, tx, org, set[0].ProjectID); err != nil {
+		return nil, err
+	}
+	ids, err := queueOutboundSetTx(ctx, tx, org, set, now)
+	if err != nil {
+		return nil, err
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return nil, err
+	}
+	return s.mailMessagesByID(ctx, org, set[0].ProjectID, ids)
+}
+
+func (s *Store) mailMessagesByID(ctx context.Context, org, project string, ids []string) ([]MailMessage, error) {
+	out := make([]MailMessage, 0, len(ids))
+	for _, id := range ids {
+		m, err := s.MailMessageByID(ctx, org, project, id)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, m)
+	}
+	return out, nil
+}
+
+// queueOutboundSetTx is QueueOutboundSet's body on the caller's
+// transaction, which already holds the project lock. Release calls it in
+// the transaction that also makes the firms' links.
+func queueOutboundSetTx(ctx context.Context, tx pgx.Tx, org string, set []Outbound, now time.Time) ([]string, error) {
+	if len(set) == 0 {
+		return nil, ErrNotFound
+	}
+	project := set[0].ProjectID
+	addresses := 0
+	for _, in := range set {
+		if in.ProjectID != project || !validUUID(in.ProjectID) {
+			return nil, ErrNotFound
+		}
+		if n := len(in.To) + len(in.Cc); len(in.To) == 0 || n > MailMaxRecipients+1 { // the PM is copied in beside the 20
+			return nil, fmt.Errorf("%w: send to between 1 and %d addresses", ErrInvalidInput, MailMaxRecipients)
+		}
+		addresses += len(in.To) + len(in.Cc)
 	}
 	var archived bool
-	err = tx.QueryRow(ctx, `SELECT archived_at IS NOT NULL FROM projects WHERE org_id=$1::uuid AND id=$2::uuid`, org, in.ProjectID).Scan(&archived)
+	err := tx.QueryRow(ctx, `SELECT archived_at IS NOT NULL FROM projects WHERE org_id=$1::uuid AND id=$2::uuid`, org, project).Scan(&archived)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return MailMessage{}, ErrNotFound
+		return nil, ErrNotFound
 	}
 	if err != nil {
-		return MailMessage{}, err
+		return nil, err
 	}
 	if archived {
-		return MailMessage{}, ErrProjectArchived
+		return nil, ErrProjectArchived
 	}
 	// The cap is per org: take the org's own lock so two projects cannot
 	// both pass at the limit.
 	if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended('mail-send/' || $1, 0))`, org); err != nil {
-		return MailMessage{}, err
+		return nil, err
 	}
 	var sentToday, recipientsToday int
 	if err := tx.QueryRow(ctx, `SELECT count(*), COALESCE(sum(cardinality(string_to_array(NULLIF(to_addrs,''),',')) + COALESCE(cardinality(string_to_array(NULLIF(cc_addrs,''),',')),0)),0)
 FROM mail_messages WHERE org_id=$1::uuid AND number IS NOT NULL AND received_at > $2::timestamptz - interval '1 day'`, org, now).Scan(&sentToday, &recipientsToday); err != nil {
-		return MailMessage{}, err
+		return nil, err
 	}
-	perDay, recipients, global := in.PerDay, in.RecipientsPerDay, in.Global
+	first := set[0]
+	perDay, recipients, global := first.PerDay, first.RecipientsPerDay, first.Global
 	if perDay <= 0 {
 		perDay = MailSendPerDay
 	}
@@ -140,55 +199,74 @@ FROM mail_messages WHERE org_id=$1::uuid AND number IS NOT NULL AND received_at 
 	}
 	if global <= 0 {
 		global = MailGlobalPerDay
-		if in.Pool != "paid" {
+		if first.Pool != "paid" {
 			global = MailFreeGlobalPerDay
 		}
 	}
-	if sentToday >= perDay || recipientsToday+len(in.To)+len(in.Cc) > recipients {
-		return MailMessage{}, ErrMailCap
+	// The whole set against the day: five firms are five messages.
+	if sentToday+len(set) > perDay || recipientsToday+addresses > recipients {
+		return nil, ErrMailCap
 	}
 	// Every org together: SiteWise is one sending domain (review H3).
-	pool := in.Pool
+	pool := first.Pool
 	if pool != "paid" {
 		pool = "free"
 	}
 	if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended('mail-send/' || $1, 0))`, pool); err != nil {
-		return MailMessage{}, err
+		return nil, err
 	}
 	var all int
 	if err := tx.QueryRow(ctx, `SELECT count(*) FROM mail_messages WHERE number IS NOT NULL AND send_pool=$2 AND received_at > $1::timestamptz - interval '1 day'`, now, pool).Scan(&all); err != nil {
-		return MailMessage{}, err
+		return nil, err
 	}
-	if all >= global {
-		return MailMessage{}, ErrMailGlobalCap
+	if all+len(set) > global {
+		return nil, ErrMailGlobalCap
 	}
+	ids := make([]string, 0, len(set))
+	for _, in := range set {
+		id, err := queueOneTx(ctx, tx, org, in, pool, now)
+		if err != nil {
+			return nil, err
+		}
+		ids = append(ids, id)
+	}
+	return ids, nil
+}
+
+// queueOneTx checks and records one message of a set whose caps were
+// checked together: every document a filed document of this project, at
+// most 10 MB attached, the reply, the package and the firm this project's
+// or this org's. The number is max+1, backed by a unique index.
+func queueOneTx(ctx context.Context, tx pgx.Tx, org string, in Outbound, pool string, now time.Time) (string, error) {
 	docs, err := sentDocuments(ctx, tx, org, in.ProjectID, in.DocumentIDs)
 	if err != nil {
-		return MailMessage{}, err
+		return "", err
 	}
 	var total int64
-	for _, d := range docs {
-		total += d.Size
+	if !in.Listed {
+		for _, d := range docs {
+			total += d.Size
+		}
 	}
 	for _, f := range in.Files {
 		total += f.Size
 	}
 	if total > MailSendMaxBytes {
-		return MailMessage{}, MailTooLarge{Bytes: total}
+		return "", MailTooLarge{Bytes: total}
 	}
 	inReplyTo, refs := "", ""
 	if in.InReplyTo != "" {
 		if !validUUID(in.InReplyTo) {
-			return MailMessage{}, ErrNotFound
+			return "", ErrNotFound
 		}
 		var parentID, parentRefs string
 		err := tx.QueryRow(ctx, `SELECT message_id, refs FROM mail_messages WHERE org_id=$1::uuid AND project_id=$2::uuid AND id=$3::uuid AND status='filed'`,
 			org, in.ProjectID, in.InReplyTo).Scan(&parentID, &parentRefs)
 		if errors.Is(err, pgx.ErrNoRows) {
-			return MailMessage{}, ErrNotFound
+			return "", ErrNotFound
 		}
 		if err != nil {
-			return MailMessage{}, err
+			return "", err
 		}
 		inReplyTo = parentID
 		refs = strings.TrimSpace(parentRefs + " " + parentID)
@@ -199,24 +277,36 @@ FROM mail_messages WHERE org_id=$1::uuid AND number IS NOT NULL AND received_at 
 	if in.PackageID != "" {
 		var ok bool
 		if !validUUID(in.PackageID) {
-			return MailMessage{}, ErrNotFound
+			return "", ErrNotFound
 		}
 		if err := tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM packages WHERE org_id=$1::uuid AND project_id=$2::uuid AND id=$3::uuid)`, org, in.ProjectID, in.PackageID).Scan(&ok); err != nil {
-			return MailMessage{}, err
+			return "", err
 		}
 		if !ok {
-			return MailMessage{}, ErrNotFound
+			return "", ErrNotFound
+		}
+	}
+	if in.FirmID != "" {
+		var ok bool
+		if !validUUID(in.FirmID) {
+			return "", ErrNotFound
+		}
+		if err := tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM firms WHERE org_id=$1::uuid AND id=$2::uuid)`, org, in.FirmID).Scan(&ok); err != nil {
+			return "", err
+		}
+		if !ok {
+			return "", ErrNotFound
 		}
 	}
 	var number int
 	if err := tx.QueryRow(ctx, `SELECT COALESCE(max(number),0)+1 FROM mail_messages WHERE org_id=$1::uuid AND project_id=$2::uuid`, org, in.ProjectID).Scan(&number); err != nil {
-		return MailMessage{}, err
+		return "", err
 	}
 	files := in.Files
 	if in.Sheet != nil {
 		sheet, err := in.Sheet(number, docs)
 		if err != nil {
-			return MailMessage{}, err
+			return "", err
 		}
 		files = append([]OutboundFile{sheet}, files...)
 	}
@@ -229,24 +319,27 @@ FROM mail_messages WHERE org_id=$1::uuid AND number IS NOT NULL AND received_at 
 	to, cc := strings.Join(in.To, ", "), strings.Join(in.Cc, ", ")
 	link, err := recordLinks(ctx, tx, org, in.ProjectID, id, "out", in.From, to+","+cc, inReplyTo, refs)
 	if err != nil {
-		return MailMessage{}, err
+		return "", err
 	}
-	pkg, by := link.Package, link.By
+	pkg, by, firm := link.Package, link.By, link.Firm
 	if in.PackageID != "" {
 		pkg, by = in.PackageID, "user"
+	}
+	if in.FirmID != "" {
+		firm = in.FirmID
 	}
 	if _, err := tx.Exec(ctx, `INSERT INTO mail_messages(org_id,id,project_id,message_id,webhook_token,sender,subject,to_addrs,cc_addrs,in_reply_to,refs,body,received_at,status,
  direction,thread_id,firm_id,package_id,linked_by,number,send_status,decided_by,send_tried_at,reply_to,send_pool)
 VALUES ($1::uuid,$2::uuid,$3::uuid,$4,NULL,$5,$6,$7,$8,$9,$10,$11,$12,'filed','out',$13::uuid,NULLIF($14,'')::uuid,NULLIF($15,'')::uuid,$16,$17,'queued',NULLIF($18,'')::uuid,$12,$19,$20)`,
 		org, id, in.ProjectID, messageID, in.From, in.Subject, to, cc, inReplyTo, refs, in.Body, now,
-		link.Thread, link.Firm, pkg, by, number, in.SentBy, strings.Join(in.ReplyTo, ", "), pool); err != nil {
-		return MailMessage{}, err
+		link.Thread, firm, pkg, by, number, in.SentBy, strings.Join(in.ReplyTo, ", "), pool); err != nil {
+		return "", err
 	}
 	n := 0
 	for _, f := range files {
 		if _, err := tx.Exec(ctx, `INSERT INTO mail_parts(org_id,message_id,n,filename,content_type,sha256,byte_size) VALUES ($1::uuid,$2::uuid,$3,$4,$5,$6,$7)`,
 			org, id, n, f.Name, f.ContentType, f.SHA256, f.Size); err != nil {
-			return MailMessage{}, err
+			return "", err
 		}
 		n++
 	}
@@ -254,17 +347,20 @@ VALUES ($1::uuid,$2::uuid,$3::uuid,$4,NULL,$5,$6,$7,$8,$9,$10,$11,$12,'filed','o
 		n = 1 // part 0 is the sheet's place even when a caller sends none
 	}
 	for _, d := range docs {
-		if _, err := tx.Exec(ctx, `INSERT INTO mail_parts(org_id,message_id,n,filename,content_type,sha256,byte_size,document_id,doc_number,doc_revision,doc_title)
-VALUES ($1::uuid,$2::uuid,$3,$4,$5,$6,$7,$8::uuid,$9,$10,$11)`,
-			org, id, n, d.Filename, d.MediaType, d.SHA256, d.Size, d.ID, cut(d.Number, 200), cut(d.Revision, 50), cut(d.Title, 500)); err != nil {
-			return MailMessage{}, err
+		// A listed document keeps its identity and size, not its bytes: the
+		// outbox attaches only parts with a hash.
+		sum, skipped := d.SHA256, ""
+		if in.Listed {
+			sum, skipped = nil, "listed"
+		}
+		if _, err := tx.Exec(ctx, `INSERT INTO mail_parts(org_id,message_id,n,filename,content_type,sha256,byte_size,document_id,doc_number,doc_revision,doc_title,skipped)
+VALUES ($1::uuid,$2::uuid,$3,$4,$5,$6,$7,$8::uuid,$9,$10,$11,$12)`,
+			org, id, n, d.Filename, d.MediaType, sum, d.Size, d.ID, cut(d.Number, 200), cut(d.Revision, 50), cut(d.Title, 500), skipped); err != nil {
+			return "", err
 		}
 		n++
 	}
-	if err := tx.Commit(ctx); err != nil {
-		return MailMessage{}, err
-	}
-	return s.MailMessageByID(ctx, org, in.ProjectID, id)
+	return id, nil
 }
 
 func cut(s string, max int) string {
