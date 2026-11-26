@@ -428,6 +428,9 @@ func (s *Store) SetAppointmentRow(ctx context.Context, org, project, id string, 
 	if err = lockComparison(ctx, tx, org, project, sub.PackageID); err != nil {
 		return err
 	}
+	if err = refuseHeld(ctx, tx, org, sub.PackageID); err != nil {
+		return err
+	}
 	sub, err = lockSubmission(ctx, tx, org, project, id)
 	if err != nil {
 		return err

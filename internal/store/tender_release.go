@@ -102,6 +102,11 @@ type PackageTender struct {
 	// nothing to pre-fill).
 	ClosesState string `json:"closes_state"`
 	closesSet   bool
+	// Held: out to tender with a closing still to come, so its figures are
+	// held until then (owner, D7). The same rule as tender_figures_held.
+	Held bool `json:"held"`
+	// Late is how many firms have a tender lodged late standing.
+	Late int `json:"late"`
 }
 
 // Tenderer is one firm on the package as the Tender sheet lists it.
@@ -128,10 +133,13 @@ type Tenderer struct {
 	FirmVersion    int64      `json:"firm_version"`
 	invitedAt      time.Time
 	subStatus      string
-	// guestLodged: the tender came through the firm's link, so its time is
-	// the time of lodgement. A PM's own drop of an emailed tender has an
-	// unknown lodgement time and is never judged late automatically.
-	guestLodged bool
+	// late: the firm's tender (SubmissionID) was lodged late, judged only
+	// on a lodgement through the link in a released tender (lodged_at,
+	// migration 082). A PM's own drop of an emailed tender has an unknown
+	// lodgement time and is never judged late automatically. LateAt is
+	// when its newest late tender came, also when an on-time one stands.
+	late   bool
+	LateAt *time.Time `json:"late_at,omitempty"`
 }
 
 // TenderParticulars is the sheet's particulars: the issued request and the
@@ -189,6 +197,9 @@ type TenderSheet struct {
 	Queries      []any              `json:"queries"`
 	History      []TenderEvent      `json:"history"`
 	Release      TenderReleaseCheck `json:"release"`
+	// Receipt is the receipt record at closing: every tender the package
+	// holds, by firm and side of the closing. Empty until it closes.
+	Receipt []TenderReceipt `json:"receipt"`
 }
 
 // tenderState is everything one package's statuses are worked out from.
@@ -202,6 +213,14 @@ type tenderState struct {
 	report      TenderParticulars
 	fields      map[string]string
 	fieldSource map[string]string
+	// lodged is each standing tender by submission: when it came, and
+	// whether late.
+	lodged map[string]lodgement
+}
+
+type lodgement struct {
+	at   time.Time
+	late bool
 }
 
 // DefaultClosingTime is the closing time Release fills in (owner, D2).
@@ -256,7 +275,7 @@ ORDER BY p.id`, org, project, pkg)
 		return nil, nil, err
 	}
 	for rows.Next() {
-		st := &tenderState{fields: map[string]string{}, fieldSource: map[string]string{}}
+		st := &tenderState{fields: map[string]string{}, fieldSource: map[string]string{}, lodged: map[string]lodgement{}}
 		if err := rows.Scan(&st.pkg, &st.title, &st.tender.ClosesAt, &st.tender.ReleasedAt, &st.tender.AcceptLate, &st.tender.Version, &st.tender.closesSet, &st.awarded, &st.awardFirm); err != nil {
 			rows.Close()
 			return nil, nil, err
@@ -340,14 +359,17 @@ ORDER BY i.created_at, i.firm_id`, org, project, pkg)
 	if err := rows.Err(); err != nil {
 		return nil, nil, err
 	}
-	// Each firm's newest lodged tender; a firm that tendered unasked joins.
-	rows, err = tx.Query(ctx, `SELECT DISTINCT ON (s.package_id, s.firm_id) s.package_id::text, s.firm_id::text, f.name, f.contact, f.email, f.phone, f.version, s.id::text, s.status, s.created_at,
- EXISTS(SELECT 1 FROM project_changes c WHERE c.org_id=s.org_id AND c.project_id=s.project_id AND c.via='guest'
-  AND c.ops @> jsonb_build_array(jsonb_build_object('op','guest_quote','submission_id',s.id::text)))
+	// Each firm's standing tenders, newest first; a firm that tendered
+	// unasked joins. A tender lodged by link keeps its lodgement time and
+	// the closing in force then (migration 082), so late is judged against
+	// that closing and a later extension changes nothing. One on time and
+	// one late both stand (supersedeEarlier): the firm's tender is its
+	// newest on time, and the late one is marked on its own cell.
+	rows, err = tx.Query(ctx, `SELECT s.package_id::text, s.firm_id::text, f.name, f.contact, f.email, f.phone, f.version, s.id::text, s.status, COALESCE(s.lodged_at, s.created_at), s.lodged_at, s.closes_at_receipt
 FROM submissions s JOIN firms f ON f.org_id=s.org_id AND f.id=s.firm_id
 WHERE s.org_id=$1::uuid AND s.project_id=$2::uuid AND s.package_id IS NOT NULL AND s.firm_id IS NOT NULL AND ($3='' OR s.package_id::text=$3)
   AND s.status NOT IN ('superseded','not_proposal')
-ORDER BY s.package_id, s.firm_id, s.created_at DESC, s.id`, org, project, pkg)
+ORDER BY s.package_id, s.firm_id, COALESCE(s.lodged_at, s.created_at) DESC, s.id`, org, project, pkg)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -355,7 +377,8 @@ ORDER BY s.package_id, s.firm_id, s.created_at DESC, s.id`, org, project, pkg)
 		var p string
 		var t Tenderer
 		var at time.Time
-		if err := rows.Scan(&p, &t.FirmID, &t.FirmName, &t.Contact, &t.Email, &t.Phone, &t.FirmVersion, &t.SubmissionID, &t.subStatus, &at, &t.guestLodged); err != nil {
+		var lodged, closes *time.Time
+		if err := rows.Scan(&p, &t.FirmID, &t.FirmName, &t.Contact, &t.Email, &t.Phone, &t.FirmVersion, &t.SubmissionID, &t.subStatus, &at, &lodged, &closes); err != nil {
 			rows.Close()
 			return nil, nil, err
 		}
@@ -363,15 +386,28 @@ ORDER BY s.package_id, s.firm_id, s.created_at DESC, s.id`, org, project, pkg)
 		if st == nil {
 			continue
 		}
+		late := lodgedLate(lodged, closes)
+		st.lodged[t.SubmissionID] = lodgement{at: at, late: late}
+		sub, subStatus := t.SubmissionID, t.subStatus
 		i, ok := index[p+"/"+t.FirmID]
 		if !ok {
-			t.invitedAt = at
+			t.invitedAt, t.SubmissionID, t.subStatus = at, "", ""
 			i = len(st.firms)
 			index[p+"/"+t.FirmID] = i
 			st.firms = append(st.firms, t)
 		}
 		f := &st.firms[i]
-		f.SubmissionID, f.subStatus, f.TenderedAt, f.guestLodged = t.SubmissionID, t.subStatus, &at, t.guestLodged
+		switch {
+		// The newest first; an on-time tender is the firm's, though a late
+		// one came after it.
+		case f.SubmissionID == "" || f.late && !late:
+			f.SubmissionID, f.subStatus, f.TenderedAt, f.late = sub, subStatus, &at, late
+			if late && f.LateAt == nil {
+				f.LateAt = &at
+			}
+		case late && f.LateAt == nil:
+			f.LateAt = &at
+		}
 	}
 	rows.Close()
 	if err := rows.Err(); err != nil {
@@ -460,6 +496,7 @@ func (st *tenderState) settle(now time.Time) {
 		t.Status, t.Words = TenderOut, "Out to tender"
 		if t.ClosesAt != nil {
 			t.Words += " · " + closesInWords(*t.ClosesAt, now)
+			t.Held = true
 		}
 	}
 	switch {
@@ -475,13 +512,19 @@ func (st *tenderState) settle(now time.Time) {
 	if n, err := strconv.Atoi(st.fields["validity_days"]); err == nil && n > 0 && t.ClosesAt != nil {
 		t.ValidUntil = t.ClosesAt.In(SydneyLocation()).AddDate(0, 0, n).Format("2006-01-02")
 	}
-	// Every firm status before the package's is the firm's own; Late needs
-	// the closing, so it is checked here once the package is known.
+	// Late is judged on lodgement through the link only, against the
+	// closing in force when it came (migration 082), never today's.
+	t.Late = 0
 	for i := range st.firms {
 		f := &st.firms[i]
-		// Late is judged on lodgement through the link only (see guestLodged).
-		if f.Status == TendererTendered && f.guestLodged && t.ClosesAt != nil && f.TenderedAt != nil && f.TenderedAt.After(*t.ClosesAt) {
+		if f.LateAt != nil && f.SubmissionID != "" && f.subStatus != SubmissionWithdrawn {
+			t.Late++
+		}
+		switch {
+		case f.Status == TendererTendered && f.late:
 			f.Status, f.Words = TendererLate, "Late "+sydneyMinute(*f.TenderedAt)
+		case f.Status == TendererTendered && f.LateAt != nil:
+			f.Words += "; late tender " + sydneyMinute(*f.LateAt)
 		}
 	}
 }
@@ -611,7 +654,14 @@ func (st *tenderState) history(now time.Time) []TenderEvent {
 			h = append(h, TenderEvent{At: *f.DeclinedAt, Kind: "declined", Words: w, FirmID: f.FirmID})
 		}
 		if f.TenderedAt != nil {
-			h = append(h, TenderEvent{At: *f.TenderedAt, Kind: "tendered", Words: "Tender received from " + f.FirmName + ", " + sydneyMinute(*f.TenderedAt), FirmID: f.FirmID})
+			w := "Tender received from "
+			if f.late {
+				w = "Late tender received from "
+			}
+			h = append(h, TenderEvent{At: *f.TenderedAt, Kind: "tendered", Words: w + f.FirmName + ", " + sydneyMinute(*f.TenderedAt), FirmID: f.FirmID})
+		}
+		if f.LateAt != nil && !f.late {
+			h = append(h, TenderEvent{At: *f.LateAt, Kind: "tendered", Words: "Late tender received from " + f.FirmName + ", " + sydneyMinute(*f.LateAt), FirmID: f.FirmID})
 		}
 	}
 	if c, r := st.tender.ClosesAt, st.tender.ReleasedAt; c != nil && r != nil && !now.Before(*c) {
@@ -678,8 +728,18 @@ func (s *Store) ReadTenderSheet(ctx context.Context, org, project, pkg string, n
 	if firms == nil {
 		firms = []Tenderer{}
 	}
-	return TenderSheet{PackageID: st.pkg, PackageTitle: st.title, Tender: st.tender, Particulars: st.particulars(), Tenderers: firms,
-		Addenda: []any{}, Queries: []any{}, History: st.history(now), Release: st.releaseCheck(archived)}, nil
+	sheet := TenderSheet{PackageID: st.pkg, PackageTitle: st.title, Tender: st.tender, Particulars: st.particulars(), Tenderers: firms,
+		Addenda: []any{}, Queries: []any{}, History: st.history(now), Release: st.releaseCheck(archived), Receipt: []TenderReceipt{}}
+	// The receipt record is the closing's: shown once the package closes.
+	if c := st.tender.ClosesAt; c != nil && st.tender.ReleasedAt != nil && !now.Before(*c) {
+		if sheet.Receipt, err = tenderReceipts(ctx, tx, org, project, pkg); err != nil {
+			return TenderSheet{}, err
+		}
+		if sheet.Receipt == nil {
+			sheet.Receipt = []TenderReceipt{}
+		}
+	}
+	return sheet, nil
 }
 
 // TenderSettings is the PM's closing and late switch before Release.
@@ -1087,6 +1147,17 @@ func markTenderStatus(states map[string]*tenderState, board map[string][]FirmCar
 					cards[i].TenderStatus, cards[i].TenderWords = f.Status, f.Words
 				}
 			}
+			// Each tender's own cell: a late one reads Late, beside an on-time
+			// one from the same firm that reads Tendered.
+			l, ok := st.lodged[cards[i].SubmissionID]
+			if !ok || cards[i].SubmissionID == "" || (cards[i].TenderStatus != TendererTendered && cards[i].TenderStatus != TendererLate) {
+				continue
+			}
+			if l.late {
+				cards[i].TenderStatus, cards[i].TenderWords = TendererLate, "Late "+sydneyMinute(l.at)
+			} else {
+				cards[i].TenderStatus, cards[i].TenderWords = TendererTendered, "Tendered "+sydneyMinute(l.at)
+			}
 		}
 	}
 }
@@ -1103,7 +1174,7 @@ func tenderMaps(states map[string]*tenderState) (map[string]PackageTender, map[s
 // TenderAttention is a package's tender as reports.Attention reads it, and
 // the board's firm cells with each one's Release and link state.
 func TenderAttention(t PackageTender, firms []Tenderer, cards []FirmCard) (*reports.AttentionTender, []reports.AttentionFirm) {
-	at := &reports.AttentionTender{Status: t.Status, ValidUntil: t.ValidUntil, Firms: t.Firms, Tenders: t.Tenders}
+	at := &reports.AttentionTender{Status: t.Status, ValidUntil: t.ValidUntil, Firms: t.Firms, Tenders: t.Tenders, Late: t.Late}
 	if t.ClosesAt != nil {
 		at.ClosesOn = SydneyDate(*t.ClosesAt)
 	}

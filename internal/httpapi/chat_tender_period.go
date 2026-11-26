@@ -104,6 +104,12 @@ func readTenderSheet(ctx context.Context, d Deps, who opActor, project, ref stri
 	default:
 		r.line("Not released, and no closing date is set.")
 	}
+	if s.Tender.Held {
+		r.line("Every tender's figures are held until closing: nobody sees or changes them before then.")
+	}
+	if s.Tender.Late > 0 {
+		r.line("%s lodged late: taken, compared and marked late.", countOf(s.Tender.Late, "firm"))
+	}
 	if s.Particulars.IssueNumber > 0 {
 		r.line("Issued: %s issue %d, %d documents on the transmittal.", s.Particulars.ReportTitle, s.Particulars.IssueNumber, len(s.Particulars.DocumentIDs))
 	}
@@ -131,6 +137,23 @@ func readTenderSheet(ctx context.Context, d Deps, who opActor, project, ref stri
 			words += " (" + f.DeclinedReason + ")"
 		}
 		r.line("%s%s | %s | %s | %s", r.id(f.FirmID), f.FirmName, words, email, link)
+	}
+	if len(s.Receipt) > 0 {
+		r.line("Received at closing (firm | lodged | on time or late | files):")
+		for _, rec := range s.Receipt {
+			when := "on time"
+			switch {
+			case rec.Late:
+				when = "late"
+			case !rec.ByLink:
+				when = "filed by the project team"
+			}
+			names := make([]string, len(rec.Files))
+			for i, f := range rec.Files {
+				names[i] = f.Filename
+			}
+			r.line("%s | %s | %s | %s", rec.FirmName, rec.LodgedAt.In(store.SydneyLocation()).Format("2 Jan 2006, 3:04 pm"), when, strings.Join(names, ", "))
+		}
 	}
 	if !s.Release.Ready && s.Tender.ReleasedAt == nil {
 		r.line("Release cannot go yet: %s", strings.Join(s.Release.Blockers, " "))

@@ -30,6 +30,11 @@ func writeProcurementReport(w http.ResponseWriter, r *http.Request, deps Deps, s
 		procurementError(w, deps, err)
 		return
 	}
+	// A comparison of figures nobody may see yet is not drafted (D7).
+	if t.HeldUntil != nil {
+		heldRefused(w, store.FiguresHeldError{ClosesAt: *t.HeldUntil})
+		return
+	}
 	rep, err := deps.Store.ReadComparisonReport(r.Context(), session.OrgID, r.PathValue("id"), r.PathValue("pkg"), t, "")
 	if err != nil {
 		procurementError(w, deps, err)

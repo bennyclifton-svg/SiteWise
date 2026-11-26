@@ -57,6 +57,9 @@ type PriceTable struct {
 	Earlier []Submission `json:"earlier"`
 	// Tender is the two tender tables (contract C5).
 	Tender *TenderTable `json:"-"`
+	// HeldUntil is set while the package's figures are held (owner, D7):
+	// the table then carries no figure (holdTable).
+	HeldUntil *time.Time `json:"held_until,omitempty"`
 }
 
 // liveColumn is a submission that appears in the table.
@@ -97,6 +100,15 @@ func (s *Store) readPriceTableOnce(ctx context.Context, org, project, pkg string
 	t, err := s.priceTable(ctx, tx, org, project, pkg)
 	if err != nil {
 		return t, err
+	}
+	// Held figures are taken off here, the one door every price table
+	// read goes through: the screen, the report, the export and chat.
+	until, err := heldUntil(ctx, tx, org, pkg, time.Now())
+	if err != nil {
+		return t, err
+	}
+	if until != nil {
+		holdTable(&t, *until)
 	}
 	return t, tx.Commit(ctx)
 }
@@ -439,6 +451,9 @@ type FirmCard struct {
 	// (docs/plans/2026-11-26-tender-management.md, section 4).
 	TenderStatus string `json:"tender_status,omitempty"`
 	TenderWords  string `json:"tender_words,omitempty"`
+	// HeldUntil is set on a tender whose package holds its figures until
+	// closing (owner, D7): the card then carries no figure (holdCards).
+	HeldUntil *time.Time `json:"held_until,omitempty"`
 	// joined is when the card's firm took its place on the row.
 	joined time.Time
 }
@@ -487,6 +502,11 @@ func (s *Store) procurementBoardTendersTx(ctx context.Context, tx pgx.Tx, org, p
 		return nil, nil, BoardTenders{}, err
 	}
 	markTenderStatus(states, out)
+	held, err := heldPackages(ctx, tx, org, project, now)
+	if err != nil {
+		return nil, nil, BoardTenders{}, err
+	}
+	holdCards(out, held)
 	var b BoardTenders
 	b.Tenders, b.Firms = tenderMaps(states)
 	return out, loose, b, nil
@@ -658,6 +678,9 @@ func (s *Store) SetSubmissionCell(ctx context.Context, org, project, id, key str
 	if err != nil {
 		return err
 	}
+	if err := refuseHeld(ctx, tx, org, initial.PackageID); err != nil {
+		return err
+	}
 	if initial.ProjectID != project {
 		return ErrNotFound
 	}
@@ -760,6 +783,13 @@ func (s *Store) EditSubmission(ctx context.Context, org, project, id string, e S
 	sub, err := lockSubmission(ctx, tx, org, project, id)
 	if err != nil {
 		return err
+	}
+	// A held tender stays on its package until closing: moved off it, its
+	// figures would show on another row.
+	if e.PackageID != nil && *e.PackageID != sub.PackageID {
+		if err := refuseHeld(ctx, tx, org, sub.PackageID); err != nil {
+			return err
+		}
 	}
 	if e.PackageID != nil {
 		if err := placeSubmission(ctx, tx, org, project, sub, *e.PackageID); err != nil {

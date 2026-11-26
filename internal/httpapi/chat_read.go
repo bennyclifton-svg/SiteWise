@@ -504,6 +504,13 @@ func readProcurement(ctx context.Context, d Deps, who opActor, project string, r
 				if words := linkWords(c); words != "" {
 					parts = append(parts, words)
 				}
+			case c.HeldUntil != nil:
+				// Held until closing (owner, D7): chat reads no figure either.
+				words := "tendered"
+				if c.TenderWords != "" {
+					words = strings.ToLower(c.TenderWords[:1]) + c.TenderWords[1:]
+				}
+				parts = append(parts, words, store.FiguresHeldError{ClosesAt: *c.HeldUntil}.Error())
 			default:
 				total := c.BaseTotal
 				if total == nil {

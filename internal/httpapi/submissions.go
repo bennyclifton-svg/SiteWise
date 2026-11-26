@@ -244,7 +244,20 @@ type ProposalReader interface {
 	Start(orgID, id string, began time.Time, recheck bool)
 }
 
+// heldRefused answers a write to figures held until closing (owner, D7):
+// the Go check's refusal or the database trigger's, in the same words.
+func heldRefused(w http.ResponseWriter, err error) bool {
+	held, ok := store.AsFiguresHeld(err)
+	if ok {
+		http.Error(w, held.Error(), http.StatusConflict)
+	}
+	return ok
+}
+
 func procurementError(w http.ResponseWriter, deps Deps, err error) {
+	if heldRefused(w, err) {
+		return
+	}
 	switch {
 	case errors.Is(err, store.ErrNotFound):
 		http.Error(w, "not found", http.StatusNotFound)
@@ -341,6 +354,11 @@ func tableBody(t store.PriceTable, award *store.AwardView, modelAvailable bool) 
 			}
 		}
 		tt := c.Totals
+		if t.HeldUntil != nil {
+			// Held until closing: no figure at all, not even a zero.
+			out.Columns = append(out.Columns, col)
+			continue
+		}
 		col.Totals = totalsJSON{BaseTotal: cents(tt.BaseTotal), KnownBase: centsValue(tt.KnownBase), NotPriced: tt.NotPriced, Unread: tt.Unread,
 			OptionsTotal: centsValue(tt.OptionsTotal), OthersTotal: centsValue(tt.OthersTotal), StatedTotal: cents(c.Submission.StatedTotal), Gap: cents(tt.Gap), Lowest: tt.Lowest}
 		out.Columns = append(out.Columns, col)
@@ -403,6 +421,9 @@ func getProcurementBoard(w http.ResponseWriter, r *http.Request, deps Deps) {
 		Tenders    map[string]store.PackageTender `json:"tenders"`
 	}{Packages: map[string][]cardJSON{}, Unassigned: []cardJSON{}, Tenders: tenders}
 	conv := func(c store.FirmCard) cardJSON {
+		if c.HeldUntil != nil {
+			return cardJSON{FirmCard: c} // held until closing: no figure, not even a zero
+		}
 		return cardJSON{FirmCard: c, BaseTotal: cents(c.BaseTotal), KnownBase: centsValue(c.KnownBase), StatedTotal: cents(c.StatedTotal)}
 	}
 	for pkg, cards := range board {
@@ -795,6 +816,10 @@ func exportPriceTable(w http.ResponseWriter, r *http.Request, deps Deps) {
 	t, err := deps.Store.ReadPriceTable(r.Context(), session.OrgID, r.PathValue("id"), r.PathValue("pkg"))
 	if err != nil {
 		procurementError(w, deps, err)
+		return
+	}
+	if t.HeldUntil != nil {
+		heldRefused(w, store.FiguresHeldError{ClosesAt: *t.HeldUntil})
 		return
 	}
 	// A package in tender mode exports its two tables and every line; any

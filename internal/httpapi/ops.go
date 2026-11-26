@@ -260,6 +260,9 @@ func applyOps(ctx context.Context, d Deps, who opActor, project string, in opBat
 func asOpError(index int, err error) *opError {
 	var own *opError
 	var prog *store.ProgramOpError
+	if held, ok := store.AsFiguresHeld(err); ok {
+		return &opError{Index: index, Message: held.Error(), status: http.StatusConflict}
+	}
 	switch {
 	case errors.As(err, &own):
 		out := *own

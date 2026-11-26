@@ -77,12 +77,19 @@ ON CONFLICT (org_id,package_id) DO UPDATE SET closes_at=EXCLUDED.closes_at, acce
 	}
 	var sheet store.TenderSheet
 	f.m.getJSON(t, "/api/projects/"+f.project+"/packages/"+f.pkg+"/tender", &sheet)
-	status := map[string]string{}
+	status := map[string]store.Tenderer{}
 	for _, firm := range sheet.Tenderers {
-		status[firm.FirmID] = firm.Status
+		status[firm.FirmID] = firm
 	}
-	if status[f.firmA] != store.TendererLate || status[f.firmB] != store.TendererTendered {
-		t.Fatalf("statuses %v (A %s, B %s)", status, f.firmA, f.firmB)
+	// Acme lodged on time, then late: the on-time tender is its tender and
+	// stands beside the late one (slice 2: a late lodgement never replaces
+	// an on-time one); the firm's words name the late one too. The closing
+	// moved after receipt changes neither: each was judged at its receipt.
+	if a := status[f.firmA]; a.Status != store.TendererTendered || a.LateAt == nil || !strings.Contains(a.Words, "late tender") || status[f.firmB].Status != store.TendererTendered {
+		t.Fatalf("statuses %+v (A %s, B %s)", status, f.firmA, f.firmB)
+	}
+	if sheet.Tender.Late != 1 {
+		t.Fatalf("late count %d", sheet.Tender.Late)
 	}
 }
 

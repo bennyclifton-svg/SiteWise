@@ -172,6 +172,9 @@ func undoChangeCard(ctx context.Context, d Deps, who opActor, project string, c 
 	case errors.Is(err, store.ErrChangedSince):
 		return cantUndo
 	}
+	if held, ok := store.AsFiguresHeld(err); ok {
+		return "Can't undo: " + held.Error()
+	}
 	d.Log.Printf("chat: undo failed: %v", err)
 	return "Undo didn't go through. Try again."
 }

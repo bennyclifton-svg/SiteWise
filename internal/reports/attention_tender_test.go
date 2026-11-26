@@ -40,3 +40,25 @@ func TestTenderAttention(t *testing.T) {
 		t.Fatalf("invited no quote %+v", it)
 	}
 }
+
+// Slice 2's rules (5.6, rules 4 and 7): a late tender is a line, not a
+// block, until award; a closed tender with fewer than two tenders is a line.
+func TestTenderAttentionLateAndThin(t *testing.T) {
+	pkgs := []AttentionPackage{
+		{ID: "late", Title: "Roofing", Tender: &AttentionTender{Status: "closed", Firms: 3, Tenders: 3, Late: 1}},
+		{ID: "out", Title: "Glazing", Tender: &AttentionTender{Status: "out_to_tender", Firms: 2, Tenders: 0}},
+		{ID: "thin", Title: "Lifts", Tender: &AttentionTender{Status: "closed", Firms: 3, Tenders: 1}},
+		{ID: "none", Title: "Joinery", Tender: &AttentionTender{Status: "closed", Firms: 2}},
+		{ID: "done", Title: "Piling", Tender: &AttentionTender{Status: "awarded", Firms: 2, Tenders: 1, Late: 1}},
+	}
+	got := map[string]AttentionItem{}
+	for _, it := range Attention(AttentionInput{Today: "2026-12-09", Packages: pkgs}) {
+		got[it.Rule] = it
+	}
+	if it := got[RuleTenderLate]; strings.Join(it.IDs, ",") != "late" || !strings.Contains(it.Words, "Roofing: 1 late tender") {
+		t.Fatalf("late %+v", it)
+	}
+	if it := got[RuleTenderFewerThanTwo]; strings.Join(it.IDs, ",") != "thin,none" || !strings.Contains(it.Words, "Lifts: 1 tender") || !strings.Contains(it.Words, "Joinery: 0 tenders") {
+		t.Fatalf("fewer than two %+v", it)
+	}
+}

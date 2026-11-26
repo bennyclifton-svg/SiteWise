@@ -53,6 +53,9 @@ type Submission struct {
 	// limit and the last day of its period (Walsh review, 2026-10-27).
 	PILimitCents *int64 `json:"pi_limit_cents,omitempty"`
 	PIExpiresOn  string `json:"pi_expires_on,omitempty"`
+	// LodgedAt is the server's time a tender was lodged by link in a
+	// released tender (migration 082); nil for any other submission.
+	LodgedAt *time.Time `json:"lodged_at,omitempty"`
 }
 
 // Firm is one firm in the organisation's directory.
@@ -436,10 +439,10 @@ func readSubmission(ctx context.Context, q querier, org, id string) (Submission,
 	var flags []byte
 	err := q.QueryRow(ctx, `SELECT id::text, project_id::text, COALESCE(package_id::text,''), COALESCE(firm_id::text,''), COALESCE(document_id::text,''), filename,
  COALESCE(kind,''), status, received_on::text, COALESCE(superseded_by::text,''), stated_total_cents, gst_basis, flags, created_at, version,
- pi_limit_cents, COALESCE(pi_expires_on::text,'')
+ pi_limit_cents, COALESCE(pi_expires_on::text,''), lodged_at
 FROM submissions WHERE org_id=$1::uuid AND id::text=$2`, org, id).Scan(&sub.ID, &sub.ProjectID, &sub.PackageID, &sub.FirmID, &sub.DocumentID, &sub.Filename,
 		&sub.Kind, &sub.Status, &sub.ReceivedOn, &sub.SupersededBy, &sub.StatedTotal, &sub.GSTBasis, &flags, &sub.CreatedAt, &sub.Version,
-		&sub.PILimitCents, &sub.PIExpiresOn)
+		&sub.PILimitCents, &sub.PIExpiresOn, &sub.LodgedAt)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return sub, ErrNotFound
 	}
@@ -506,6 +509,10 @@ func (s *Store) CommitSubmissionRead(ctx context.Context, org, id string, out pr
 		return false, err
 	}
 	if err := lockProject(ctx, tx, org, project); err != nil {
+		return false, err
+	}
+	// The reading on arrival writes a held tender's figures (owner, D7).
+	if err := markReading(ctx, tx); err != nil {
 		return false, err
 	}
 	err = tx.QueryRow(ctx, `SELECT project_id::text, status FROM submissions WHERE org_id=$1::uuid AND id::text=$2 FOR UPDATE`, org, id).Scan(&project, &status)
@@ -801,6 +808,10 @@ WHERE NOT EXISTS (SELECT 1 FROM submission_prices WHERE org_id=$1::uuid AND subm
 
 // supersedeEarlier marks an earlier live submission from the same firm for
 // the same package superseded by this one. An awarded one is never moved.
+// A tender never crosses its closing (tender plan 3.3 item 4): one lodged
+// late by link neither replaces nor is replaced by one on time; both stand
+// and the later reads Late. On the same side of the closing the newer
+// lodgement stands, as before.
 func supersedeEarlier(ctx context.Context, tx pgx.Tx, org, project, id string) error {
 	// Earlier is by the documents' own dates when they differ, else by
 	// upload: an engagement letter supersedes the fee proposal it accepts
@@ -811,23 +822,26 @@ func supersedeEarlier(ctx context.Context, tx pgx.Tx, org, project, id string) e
 FROM submissions n
 WHERE n.org_id=$1::uuid AND n.id=$3::uuid AND n.package_id IS NOT NULL AND n.firm_id IS NOT NULL AND n.status IN ('received','needs_review')
   AND o.org_id=n.org_id AND o.project_id=$2::uuid AND o.id<>n.id AND o.package_id=n.package_id AND o.firm_id=n.firm_id
-  AND o.status IN ('received','needs_review','unsuccessful') AND `+submissionEarlier("o", "n"), org, project, id)
+  AND o.status IN ('received','needs_review','unsuccessful') AND `+lateSQL("o")+` = `+lateSQL("n")+` AND `+submissionEarlier("o", "n"), org, project, id)
 	if err != nil {
 		return err
 	}
 	_, err = tx.Exec(ctx, `UPDATE submissions n SET status='superseded', superseded_by=l.id, updated_at=now(), version=n.version+1
 FROM (SELECT l.id FROM submissions l JOIN submissions n ON n.org_id=l.org_id AND n.id=$3::uuid
   WHERE l.org_id=$1::uuid AND l.project_id=$2::uuid AND l.id<>n.id AND l.package_id=n.package_id AND l.firm_id=n.firm_id
-    AND l.status IN ('received','needs_review','awarded') AND `+submissionEarlier("n", "l")+`
+    AND l.status IN ('received','needs_review','awarded') AND `+lateSQL("l")+` = `+lateSQL("n")+` AND `+submissionEarlier("n", "l")+`
   ORDER BY l.received_on DESC, l.created_at DESC LIMIT 1) l
 WHERE n.org_id=$1::uuid AND n.id=$3::uuid AND n.package_id IS NOT NULL AND n.firm_id IS NOT NULL AND n.status IN ('received','needs_review')`, org, project, id)
 	return err
 }
 
-// submissionEarlier is SQL for "a is earlier than b": by printed date when
-// the two differ, else by upload.
+// submissionEarlier is SQL for "a is earlier than b": two tenders lodged by
+// link in a released tender by their lodgement (a firm lodging again
+// before closing replaces its tender, whatever date it prints); otherwise
+// by printed date when the two differ, else by upload.
 func submissionEarlier(a, b string) string {
-	return `(CASE WHEN ` + a + `.received_on <> ` + b + `.received_on THEN ` + a + `.received_on < ` + b + `.received_on ELSE ` + a + `.created_at < ` + b + `.created_at END)`
+	return `(CASE WHEN ` + a + `.lodged_at IS NOT NULL AND ` + b + `.lodged_at IS NOT NULL THEN ` + a + `.lodged_at < ` + b + `.lodged_at
+ WHEN ` + a + `.received_on <> ` + b + `.received_on THEN ` + a + `.received_on < ` + b + `.received_on ELSE ` + a + `.created_at < ` + b + `.created_at END)`
 }
 
 // PendingSubmissionReads are submissions still reading, for a restart.

@@ -153,6 +153,10 @@ func (s *Store) CommitTenderRead(ctx context.Context, org, id string, r tender.R
 	if err := lockProject(ctx, tx, org, project); err != nil {
 		return err
 	}
+	// The reading on arrival writes a held tender's figures (owner, D7).
+	if err := markReading(ctx, tx); err != nil {
+		return err
+	}
 	if err := tx.QueryRow(ctx, `SELECT COALESCE(package_id::text,'') FROM submissions WHERE org_id=$1::uuid AND id::text=$2 FOR UPDATE`, org, id).Scan(&pkg); err != nil || pkg == "" {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil

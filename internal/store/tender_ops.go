@@ -77,6 +77,11 @@ func (s *Store) ApplyTenderOps(ctx context.Context, org, project, pkg, actor str
 	if current != version {
 		return "", ErrVersionConflict
 	}
+	// Held until closing: no line move, split, correction, add or sub, and
+	// no check either, on figures nobody may see yet (owner, D7).
+	if err := refuseHeld(ctx, tx, org, pkg); err != nil {
+		return "", err
+	}
 	b := &tenderBatch{s: s, tx: tx, org: org, project: project, pkg: pkg, actor: actor, lines: map[string][]tender.Line{}, before: map[string][]tender.Line{}}
 	if err := b.load(ctx); err != nil {
 		return "", err

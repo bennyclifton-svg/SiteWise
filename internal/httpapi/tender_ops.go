@@ -75,6 +75,8 @@ func postChangeUndo(w http.ResponseWriter, r *http.Request, deps Deps) {
 	case errors.Is(err, store.ErrChangedSince):
 		writeJSON(w, http.StatusUnprocessableEntity, map[string]string{"error": "changed_since", "message": store.MsgUndoChanged})
 		return
+	case err != nil && heldRefused(w, err):
+		return
 	case err != nil:
 		deps.Log.Printf("change undo failed: %v", err)
 		http.Error(w, "undo failed", http.StatusInternalServerError)

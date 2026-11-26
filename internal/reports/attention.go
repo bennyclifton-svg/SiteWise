@@ -42,6 +42,11 @@ const (
 	RuleTenderClosesSoon   = "procurement.tender_closes_soon"
 	RuleTenderLinkUnopened = "procurement.tender_link_unopened"
 	RuleTenderValidityEnds = "procurement.tender_validity_ends"
+	// Slice 2 (5.6 rules 4 and 7): a late tender received, a line and not
+	// a block (it is already compared), and a tender closed with fewer
+	// than two tenders.
+	RuleTenderLate         = "procurement.tender_late"
+	RuleTenderFewerThanTwo = "procurement.tender_fewer_than_two"
 	RuleInvoiceNeedsReview = "invoices.needs_review"
 	RuleInvoiceUnallocated = "invoices.unallocated"
 	RuleDocumentNotFiled   = "documents.not_filed"
@@ -146,6 +151,8 @@ type AttentionTender struct {
 	ValidUntil string
 	// Firms is the invited firms not declined; Tenders those that tendered.
 	Firms, Tenders int
+	// Late is how many firms have a late tender standing.
+	Late int
 }
 
 // AttentionFirm is one firm cell on the procurement board: a quote when
@@ -540,8 +547,8 @@ func tenderItems(pkgs []AttentionPackage, today string) []AttentionItem {
 	if !ok {
 		return nil
 	}
-	var closing, quiet, validity []string
-	var closingWords, quietWords, validityWords []string
+	var closing, quiet, validity, late, thin []string
+	var closingWords, quietWords, validityWords, lateWords, thinWords []string
 	quietFirms := 0
 	for _, p := range pkgs {
 		t := p.Tender
@@ -570,6 +577,15 @@ func tenderItems(pkgs []AttentionPackage, today string) []AttentionItem {
 		}
 		// Once validity has passed the offers have lapsed; the rule is about
 		// the days left to accept, so it stops then.
+		// A late tender is taken and compared; the line says it is there.
+		if t.Late > 0 && t.Status != "awarded" {
+			late = append(late, p.ID)
+			lateWords = append(lateWords, esc(p.Title)+": "+plural(t.Late, "late tender", "late tenders"))
+		}
+		if t.Status == "closed" && t.Tenders < 2 {
+			thin = append(thin, p.ID)
+			thinWords = append(thinWords, esc(p.Title)+": "+plural(t.Tenders, "tender", "tenders"))
+		}
 		if t.Status == "closed" && t.ValidUntil != "" && t.ValidUntil >= today && t.ValidUntil <= soon {
 			validity = append(validity, p.ID)
 			validityWords = append(validityWords, fmt.Sprintf("%s to %s", esc(p.Title), t.ValidUntil))
@@ -583,6 +599,14 @@ func tenderItems(pkgs []AttentionPackage, today string) []AttentionItem {
 	if len(quiet) > 0 {
 		out = append(out, AttentionItem{Rule: RuleTenderLinkUnopened, Source: "Procurement", Count: len(quiet), IDs: quiet,
 			Words: plural(quietFirms, "firm sent the tender three business days ago has", "firms sent the tender three business days ago have") + " not opened the link: " + strings.Join(quietWords, "; ")})
+	}
+	if len(late) > 0 {
+		out = append(out, AttentionItem{Rule: RuleTenderLate, Source: "Procurement", Count: len(late), IDs: late,
+			Words: plural(len(late), "tender period has", "tender periods have") + " a late tender, compared and marked late: " + strings.Join(lateWords, "; ")})
+	}
+	if len(thin) > 0 {
+		out = append(out, AttentionItem{Rule: RuleTenderFewerThanTwo, Source: "Procurement", Count: len(thin), IDs: thin,
+			Words: plural(len(thin), "tender closed", "tenders closed") + " with fewer than two tenders: " + strings.Join(thinWords, "; ")})
 	}
 	if len(validity) > 0 {
 		out = append(out, AttentionItem{Rule: RuleTenderValidityEnds, Source: "Procurement", Count: len(validity), IDs: validity,

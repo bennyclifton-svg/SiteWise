@@ -115,6 +115,9 @@ func (s *Store) AlignSubmission(ctx context.Context, org, project, id string, in
 	if err = lockComparison(ctx, tx, org, project, sub.PackageID); err != nil {
 		return err
 	}
+	if err = refuseHeld(ctx, tx, org, sub.PackageID); err != nil {
+		return err
+	}
 	sub, err = lockSubmission(ctx, tx, org, project, id)
 	if err != nil {
 		return err

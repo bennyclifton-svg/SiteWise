@@ -860,6 +860,11 @@ WHERE d.org_id=$1::uuid AND d.project_id=$2::uuid AND d.id::text=$3`, g.OrgID, g
 		if q.SubmissionID, err = s.openSubmissionTx(ctx, tx, g.OrgID, g.ProjectID, documentID, g.PackageID, g.FirmID, now); err != nil {
 			return GuestQuote{}, err
 		}
+		// The closing in force now is the one this tender is judged by, in
+		// the transaction that takes it, so a later extension changes nothing.
+		if err := recordLodgementTx(ctx, tx, g, q.SubmissionID, now); err != nil {
+			return GuestQuote{}, err
+		}
 		// Release a held upload to filing only now, after the recheck and in
 		// this transaction: a link revoked before here leaves no job.
 		tag, err := tx.Exec(ctx, `UPDATE documents SET status='pending', reason='' WHERE org_id=$1::uuid AND project_id=$2::uuid AND id::text=$3 AND status='not_filed' AND reason=$4`, g.OrgID, g.ProjectID, documentID, GuestHoldReason)

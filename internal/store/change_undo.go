@@ -109,6 +109,16 @@ func (s *Store) UndoChange(ctx context.Context, org, project, actor, id string) 
 	if err := rows.Err(); err != nil {
 		return nil, err
 	}
+	// Undo is a figure write too: a change to a tender whose figures are
+	// held until closing is not put back until then (owner, D7).
+	if err := refuseHeldSubmissions(ctx, tx, org, rowField(log, map[string]string{"tender_lines": "submission_id", "tender_adjustment_amounts": "submission_id"})); err != nil {
+		return nil, err
+	}
+	for _, pkg := range rowField(log, map[string]string{"tender_adjustments": "package_id"}) {
+		if err := refuseHeld(ctx, tx, org, pkg); err != nil {
+			return nil, err
+		}
+	}
 	// Changed-since check: the last image of each record must be what is there now.
 	last := map[string]changeRow{}
 	var order []string

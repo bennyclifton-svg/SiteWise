@@ -206,6 +206,11 @@ func readTender(ctx context.Context, d Deps, who opActor, project, ref string, r
 	if err != nil {
 		return err
 	}
+	if t.HeldUntil != nil {
+		// Held until closing (owner, D7): no figure reaches the model.
+		r.line("%s (package %s): %s %s.", pkg.Title, shortID(pkg.ID), store.FiguresHeldError{ClosesAt: *t.HeldUntil}.Error(), countOf(len(t.Columns), "tender")+" received so far")
+		return nil
+	}
 	firm := map[string]string{}
 	var names []string
 	for _, c := range t.Columns {

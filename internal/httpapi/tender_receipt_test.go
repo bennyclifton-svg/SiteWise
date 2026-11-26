@@ -1,0 +1,405 @@
+package httpapi_test
+
+import (
+	"context"
+	"errors"
+	"net/http"
+	"os"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
+	"sitewise/internal/auth"
+	psample "sitewise/internal/proposals/sample"
+	"sitewise/internal/store"
+	tsample "sitewise/internal/tender/sample"
+)
+
+// Tender management, slice 2 (docs/plans/2026-11-26-tender-management.md):
+// receipt judged at the closing in force then, supersede before closing
+// only, figures held until closing. Every firm and figure is invented.
+
+const heldWords = "Figures are held until closing at "
+
+// The server's clock decides on time and late, either side of the
+// closing, with late tenders taken and refused; an extension (or a closing
+// brought forward) after receipt changes neither.
+func TestTenderLateJudgedAtReceipt(t *testing.T) {
+	ctx := context.Background()
+	f := newGuestFixture(t)
+	closes := time.Now().Add(72 * time.Hour).Truncate(time.Second)
+	set := func(sql string, args ...any) {
+		t.Helper()
+		if _, err := f.conn.Exec(ctx, sql, append([]any{f.m.orgID, f.pkg}, args...)...); err != nil {
+			t.Fatal(err)
+		}
+	}
+	set(`INSERT INTO package_tenders (org_id,project_id,package_id,closes_at,released_at,accept_late,closes_set)
+SELECT $1::uuid, project_id, $2::uuid, $3, $3::timestamptz - interval '10 days', true, true FROM packages WHERE org_id=$1::uuid AND id=$2::uuid`, closes)
+	grant := func(firm, email string) store.GuestGrant {
+		_, token := f.share(t, map[string]any{"kind": "package", "package_id": f.pkg, "firm_id": firm, "shared_with": email})
+		g, err := f.a.store.GuestGrantByToken(ctx, auth.HashToken(token), time.Now())
+		if err != nil {
+			t.Fatal(err)
+		}
+		return g
+	}
+	// Coastal is invited with no quote of its own; Bravo has the PM's drop.
+	var inv struct {
+		FirmID string `json:"firm_id"`
+	}
+	f.m.call(t, http.MethodPost, "/api/projects/"+f.project+"/procurement/packages/"+f.pkg+"/invitations", []byte(`{"name":"Coastal Planning"}`), http.StatusCreated, &inv)
+	firmC := inv.FirmID
+	acme, coastal := grant(f.firmA, "acme@example.test"), grant(firmC, "coastal@example.test")
+	lodge := func(g store.GuestGrant, name string, at time.Time) (store.GuestQuote, error) {
+		return f.a.store.OpenGuestQuote(ctx, g, f.document(t, f.m, f.project, name), true, at)
+	}
+	onTime, err := lodge(acme, "Acme tender.pdf", closes.Add(-time.Second))
+	if err != nil {
+		t.Fatal(err)
+	}
+	late, err := lodge(coastal, "Coastal tender.pdf", closes.Add(time.Second))
+	if err != nil {
+		t.Fatalf("late, late tenders taken: %v", err)
+	}
+	// Refused when the switch is off, from the closing itself.
+	set(`UPDATE package_tenders SET accept_late=false WHERE org_id=$1::uuid AND package_id=$2::uuid`)
+	var closed store.TendersClosedError
+	for _, at := range []time.Time{closes, closes.Add(time.Second)} {
+		if _, err := lodge(acme, "Acme refused "+at.Format("150405")+".pdf", at); !errors.As(err, &closed) || !strings.HasPrefix(closed.Words, "Tenders closed at ") {
+			t.Fatalf("late at %s, late tenders refused: %v", at, err)
+		}
+	}
+	if _, err := lodge(acme, "Acme second.pdf", closes.Add(-time.Second)); err != nil {
+		t.Fatalf("on time, late tenders refused: %v", err)
+	}
+	// What was recorded is the closing in force at receipt.
+	var lodged, atReceipt time.Time
+	if err := f.conn.QueryRow(ctx, `SELECT lodged_at, closes_at_receipt FROM submissions WHERE org_id=$1::uuid AND id::text=$2`, f.m.orgID, onTime.SubmissionID).Scan(&lodged, &atReceipt); err != nil {
+		t.Fatal(err)
+	}
+	if !lodged.Equal(closes.Add(-time.Second)) || !atReceipt.Equal(closes) {
+		t.Fatalf("lodged %s, closing at receipt %s", lodged, atReceipt)
+	}
+	statuses := func(now time.Time) store.TenderSheet {
+		t.Helper()
+		sheet, err := f.a.store.ReadTenderSheet(ctx, f.m.orgID, f.project, f.pkg, now)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return sheet
+	}
+	check := func(sheet store.TenderSheet, why string) {
+		t.Helper()
+		got := map[string]string{}
+		for _, firm := range sheet.Tenderers {
+			got[firm.FirmID] = firm.Status
+		}
+		if got[f.firmA] != store.TendererTendered || got[firmC] != store.TendererLate || got[f.firmB] != store.TendererTendered {
+			t.Fatalf("%s: %v", why, got)
+		}
+	}
+	check(statuses(closes.Add(time.Minute)), "at closing")
+	// Extended by ten days: Coastal's tender was late when it came.
+	set(`UPDATE package_tenders SET closes_at=closes_at + interval '10 days' WHERE org_id=$1::uuid AND package_id=$2::uuid`)
+	ext := statuses(closes.Add(time.Minute))
+	check(ext, "after an extension")
+	if len(ext.Receipt) != 0 {
+		t.Fatalf("a receipt record before closing: %+v", ext.Receipt)
+	}
+	// Brought forward an hour: Acme's tender was on time when it came.
+	set(`UPDATE package_tenders SET closes_at=$3 WHERE org_id=$1::uuid AND package_id=$2::uuid`, closes.Add(-time.Hour))
+	sheet := statuses(closes.Add(time.Minute))
+	check(sheet, "after a closing brought forward")
+	// The receipt record at closing: Acme on time by link with both its
+	// files, Coastal's late tender by link, and Bravo's quote the PM filed,
+	// which has no lodgement time and is never judged.
+	var acmeRow, coastalRow, bravoPM *store.TenderReceipt
+	for i, r := range sheet.Receipt {
+		switch r.FirmID {
+		case f.firmA:
+			acmeRow = &sheet.Receipt[i]
+		case firmC:
+			coastalRow = &sheet.Receipt[i]
+		case f.firmB:
+			bravoPM = &sheet.Receipt[i]
+		}
+	}
+	if len(sheet.Receipt) != 3 || acmeRow == nil || acmeRow.Late || !acmeRow.ByLink || len(acmeRow.Files) != 2 || coastalRow == nil || !coastalRow.Late || !coastalRow.ByLink ||
+		len(coastalRow.Files) != 1 || coastalRow.Files[0].SubmissionID != late.SubmissionID || bravoPM == nil || bravoPM.ByLink || bravoPM.Late {
+		t.Fatalf("receipt %+v", sheet.Receipt)
+	}
+}
+
+// A firm lodging again before closing replaces its tender; after closing a
+// second lodgement is late and both stand.
+func TestTenderSupersedeBeforeClosingOnly(t *testing.T) {
+	ctx := context.Background()
+	f := newGuestFixture(t)
+	if _, err := f.conn.Exec(ctx, `INSERT INTO package_tenders (org_id,project_id,package_id,closes_at,released_at,accept_late,closes_set)
+SELECT org_id, project_id, id, now() + interval '1 hour', now() - interval '1 day', true, true FROM packages WHERE org_id=$1::uuid AND id=$2::uuid`, f.m.orgID, f.pkg); err != nil {
+		t.Fatal(err)
+	}
+	_, token := f.share(t, map[string]any{"kind": "package", "package_id": f.pkg, "firm_id": f.firmA, "shared_with": "acme@example.test"})
+	acme := f.guest(t, token)
+	lodge := func(name string, cents int64) string {
+		t.Helper()
+		pdf := psample.PDF(psample.Proposal{Firm: "Acme Planning", Lines: []psample.Line{{Label: "Fee", Cents: cents}}})
+		if code, body := acme.raw(t, http.MethodPost, "/api/guest/quote?name="+name, pdf, true); code != http.StatusCreated {
+			t.Fatalf("%s = %d %s", name, code, body)
+		}
+		var id string
+		if err := f.conn.QueryRow(ctx, `SELECT id::text FROM submissions WHERE org_id=$1::uuid AND filename=$2`, f.m.orgID, name).Scan(&id); err != nil {
+			t.Fatal(err)
+		}
+		f.waitRead(t, id) // read on arrival though the figures are held
+		return id
+	}
+	status := func(id string) string {
+		t.Helper()
+		var s string
+		if err := f.conn.QueryRow(ctx, `SELECT status FROM submissions WHERE org_id=$1::uuid AND id::text=$2`, f.m.orgID, id).Scan(&s); err != nil {
+			t.Fatal(err)
+		}
+		return s
+	}
+	first := lodge("first.pdf", 101)
+	second := lodge("second.pdf", 102)
+	if status(first) != store.SubmissionSuperseded || status(second) == store.SubmissionSuperseded {
+		t.Fatalf("before closing: first %s, second %s", status(first), status(second))
+	}
+	if _, err := f.conn.Exec(ctx, `UPDATE package_tenders SET closes_at=now() - interval '1 minute' WHERE org_id=$1::uuid AND package_id=$2::uuid`, f.m.orgID, f.pkg); err != nil {
+		t.Fatal(err)
+	}
+	third := lodge("third.pdf", 103)
+	if status(second) == store.SubmissionSuperseded || status(third) == store.SubmissionSuperseded {
+		t.Fatalf("after closing: second %s, third %s", status(second), status(third))
+	}
+	var board struct {
+		Packages map[string][]struct {
+			SubmissionID string  `json:"submission_id"`
+			TenderStatus string  `json:"tender_status"`
+			TenderWords  string  `json:"tender_words"`
+			BaseTotal    *string `json:"base_total"`
+		} `json:"packages"`
+	}
+	f.m.getJSON(t, "/api/projects/"+f.project+"/procurement/board", &board)
+	got := map[string]string{}
+	for _, c := range board.Packages[f.pkg] {
+		got[c.SubmissionID] = c.TenderStatus + " " + c.TenderWords
+	}
+	if !strings.HasPrefix(got[second], "tendered Tendered ") || !strings.HasPrefix(got[third], "late Late ") || got[first] != "" {
+		t.Fatalf("cells %v", got)
+	}
+}
+
+// Held until closing: a released package with a closing to come shows no
+// figure on the board, the price table, the report or the export, and
+// every write to its figures is refused, by the Go check with a 409 and by
+// the database itself; the reading on arrival is let through. No closing,
+// not released, or past closing: nothing is held.
+func TestTenderFiguresHeldUntilClosing(t *testing.T) {
+	ctx := context.Background()
+	_, m, project, base, labels := tenderSetup(t, withTender(tsample.Model{}, tinyRender))
+	m.modelSwitch(t, true, http.StatusOK)
+	sub := m.dropTender(t, base, "Invented Planning Pty Ltd", labels, psample.Line{Label: "Zebra crossing study", Cents: 50000})
+	table := m.waitTender(t, base, sub, "read")
+	pkg := table.PackageID
+	var line, from, to string
+	for _, l := range table.column(sub).Lines {
+		if l.Counted && l.Row != "" && line == "" {
+			line, from = l.ID, l.Row
+		}
+	}
+	for _, r := range table.Tender.Rows {
+		if !r.System && r.Key != from && to == "" {
+			to = r.Key
+		}
+	}
+	ops := base + "/tender/ops"
+	var moved tenderTableBody
+	m.call(t, http.MethodPost, ops, opsBody(table.Tender.Version, map[string]any{"op": "move_line", "line": line, "row": to}), http.StatusOK, &moved)
+
+	conn, err := pgx.Connect(ctx, os.Getenv("SITEWISE_TEST_DATABASE_URL"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer conn.Close(ctx)
+	var org string
+	if err := conn.QueryRow(ctx, `SELECT org_id::text FROM packages WHERE id::text=$1`, pkg).Scan(&org); err != nil {
+		t.Fatal(err)
+	}
+	// tender sets the package's closing and Release, "" for none, as
+	// intervals from now.
+	tender := func(closes, released string) {
+		t.Helper()
+		if _, err := conn.Exec(ctx, `INSERT INTO package_tenders (org_id,project_id,package_id,closes_at,released_at,closes_set)
+VALUES ($1::uuid,$2::uuid,$3::uuid,now()+NULLIF($4,'')::interval,now()+NULLIF($5,'')::interval,true)
+ON CONFLICT (org_id,package_id) DO UPDATE SET closes_at=EXCLUDED.closes_at, released_at=EXCLUDED.released_at`, org, project, pkg, closes, released); err != nil {
+			t.Fatal(err)
+		}
+	}
+	held := func(want bool, why string) {
+		t.Helper()
+		var body struct {
+			tenderTableBody
+			HeldUntil *time.Time `json:"held_until"`
+		}
+		m.getJSON(t, base+"/prices", &body)
+		// The firm keeps its column, held or not.
+		listed := false
+		for _, c := range body.Columns {
+			listed = listed || c.Submission.ID == sub
+		}
+		if want != (body.HeldUntil != nil) || !listed {
+			t.Fatalf("%s: held_until %v, column listed %v", why, body.HeldUntil, listed)
+		}
+		for _, c := range body.Columns {
+			if want && (c.Totals.BaseTotal != nil || len(c.Cells) > 0) {
+				t.Fatalf("%s: a held column shows a figure %+v", why, c)
+			}
+		}
+		if want && body.Tender != nil && len(body.Tender.Columns) > 0 {
+			t.Fatalf("%s: held tender columns %+v", why, body.Tender.Columns)
+		}
+		if !want && body.Tender != nil && len(body.Tender.Columns) == 0 {
+			t.Fatalf("%s: no tender columns", why)
+		}
+	}
+
+	// Not released, with a closing to come: the PM's own drops show.
+	tender("2 days", "")
+	held(false, "not released")
+	// Released with no closing: nothing to hold until.
+	tender("", "-1 day")
+	held(false, "no closing")
+
+	// Released, closing in two days: held.
+	tender("2 days", "-1 day")
+	held(true, "held")
+	var board struct {
+		Packages map[string][]struct {
+			SubmissionID string     `json:"submission_id"`
+			BaseTotal    *string    `json:"base_total"`
+			KnownBase    *string    `json:"known_base"`
+			StatedTotal  *string    `json:"stated_total"`
+			HeldUntil    *time.Time `json:"held_until"`
+		} `json:"packages"`
+	}
+	m.getJSON(t, "/api/projects/"+project+"/procurement/board", &board)
+	for _, c := range board.Packages[pkg] {
+		if c.SubmissionID == sub && (c.HeldUntil == nil || c.BaseTotal != nil || c.KnownBase != nil || c.StatedTotal != nil) {
+			t.Fatalf("board card %+v", c)
+		}
+	}
+	refused := func(method, path, body, why string) {
+		t.Helper()
+		if code, words := m.text(t, method, path, []byte(body)); code != http.StatusConflict || !strings.HasPrefix(words, heldWords) {
+			t.Fatalf("%s: %d %q", why, code, words)
+		}
+	}
+	refused(http.MethodGet, base+"/report", "", "comparison report")
+	refused(http.MethodGet, base+"/prices/export", "", "export")
+	refused(http.MethodPost, ops, string(opsBody(moved.Tender.Version, map[string]any{"op": "move_line", "line": line, "row": from})), "line move")
+	refused(http.MethodPost, ops, string(opsBody(moved.Tender.Version, map[string]any{"op": "check_column", "submission": sub, "checked": true})), "check")
+	refused(http.MethodPost, "/api/projects/"+project+"/changes/"+moved.Change+"/undo", "", "undo")
+	refused(http.MethodPut, "/api/projects/"+project+"/submissions/"+sub+"/cells/"+table.Items[0].Key, `{"state":"priced","amount":"1.00"}`, "cell")
+	award := `{"submission_id":"` + sub + `","lines":[{"label":"All","item_keys":["` + table.Items[0].Key + `"]}]}`
+	refused(http.MethodPost, base+"/award/preview", award, "award preview")
+	refused(http.MethodPost, base+"/award", award, "award")
+
+	// The database refuses what no Go check stopped.
+	for _, sql := range []string{
+		`UPDATE tender_lines SET note='x' WHERE submission_id::text=$1`,
+		`DELETE FROM submission_prices WHERE submission_id::text=$1`,
+		`UPDATE tender_adjustment_amounts SET updated_at=now() WHERE submission_id::text=$1`,
+	} {
+		_, err := conn.Exec(ctx, sql, sub)
+		var pg *pgconn.PgError
+		if strings.HasPrefix(sql, "UPDATE tender_adjustment_amounts") && err == nil {
+			continue // no add or sub on this package: nothing to refuse
+		}
+		if !errors.As(err, &pg) || pg.Code != "SWH01" {
+			t.Fatalf("%s: %v", sql, err)
+		}
+		if h, ok := store.AsFiguresHeld(err); !ok || h.ClosesAt.Before(time.Now().Add(47*time.Hour)) {
+			t.Fatalf("%s: held error %+v", sql, h)
+		}
+	}
+	if _, err := conn.Exec(ctx, `INSERT INTO awards (org_id,id,project_id,package_id,submission_id,parent_item_id,parent_created,created_by)
+SELECT org_id, gen_random_uuid(), project_id, package_id, id, gen_random_uuid(), true, gen_random_uuid() FROM submissions WHERE id::text=$1`, sub); !isHeld(err) {
+		t.Fatalf("award insert: %v", err)
+	}
+	// The reading on arrival is let through, in its own transaction only.
+	tx, err := conn.Begin(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := tx.Exec(ctx, `SELECT set_config('sitewise.tender_reading','on',true)`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := tx.Exec(ctx, `UPDATE tender_lines SET updated_at=now() WHERE submission_id::text=$1`, sub); err != nil {
+		t.Fatalf("the reading refused: %v", err)
+	}
+	if err := tx.Rollback(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := conn.Exec(ctx, `UPDATE tender_lines SET note='x' WHERE submission_id::text=$1`, sub); !isHeld(err) {
+		t.Fatalf("the reading's switch outlived its transaction: %v", err)
+	}
+
+	// Past closing: everything shows and is editable again.
+	tender("-1 minute", "-1 day")
+	held(false, "closed")
+	m.call(t, http.MethodPost, "/api/projects/"+project+"/changes/"+moved.Change+"/undo", nil, http.StatusOK, nil)
+}
+
+func isHeld(err error) bool {
+	var pg *pgconn.PgError
+	return errors.As(err, &pg) && pg.Code == "SWH01"
+}
+
+// Chat reads the board and the tender as the screens do: no figure of a
+// held tender reaches the model, and the read says why.
+func TestChatReadsNoHeldFigure(t *testing.T) {
+	ctx := context.Background()
+	ta := newToolApp(t, greenProposals)
+	var pkg struct {
+		ID string `json:"id"`
+	}
+	ta.m.call(t, http.MethodPost, "/api/projects/"+ta.project+"/procurement/rows", []byte(`{"discipline_id":"consultant.town_planner"}`), http.StatusCreated, &pkg)
+	base := "/api/projects/" + ta.project + "/procurement/packages/" + pkg.ID
+	var table priceTableBody
+	ta.m.getJSON(t, base+"/prices", &table)
+	var lines []psample.Line
+	for _, it := range table.Items {
+		if it.Base {
+			lines = append(lines, psample.Line{Label: it.Label, Cents: 7654300})
+		}
+	}
+	sub := ta.m.dropTender(t, base, "Invented Planning Pty Ltd", nil, lines...)
+	ta.m.waitTender(t, base, sub, "", "none", "read", "failed", "off")
+	conn, err := pgx.Connect(ctx, os.Getenv("SITEWISE_TEST_DATABASE_URL"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer conn.Close(ctx)
+	read := func() string {
+		t.Helper()
+		ta.run(t, "What did the planners quote?", tool("read", map[string]any{"area": "procurement"}), tool("read", map[string]any{"area": "procurement", "part": pkg.ID}))
+		return strings.Join(ta.results, "\n")
+	}
+	if got := read(); !strings.Contains(got, "Invented Planning Pty Ltd | quoted ") {
+		t.Fatalf("before release the figure should read: %s", got)
+	}
+	if _, err := conn.Exec(ctx, `INSERT INTO package_tenders (org_id,project_id,package_id,closes_at,released_at,closes_set)
+SELECT org_id, project_id, id, now() + interval '2 days', now() - interval '1 day', true FROM packages WHERE id=$1::uuid`, pkg.ID); err != nil {
+		t.Fatal(err)
+	}
+	got := read()
+	if strings.Contains(got, "quoted ") || strings.Contains(got, "[f") || strings.Count(got, "held until closing") < 2 {
+		t.Fatalf("held, chat read: %s", got)
+	}
+}

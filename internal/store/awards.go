@@ -360,6 +360,10 @@ func (s *Store) PreviewAward(ctx context.Context, org, project, pkg string, in A
 		return AwardView{}, err
 	}
 	defer tx.Rollback(ctx)
+	// The preview shows the contract sum: a held tender has none to show.
+	if err := refuseHeld(ctx, tx, org, pkg); err != nil {
+		return AwardView{}, err
+	}
 	if group, err := groupPackage(ctx, tx, org, project, pkg); err != nil || group {
 		if err != nil {
 			return AwardView{}, err
@@ -483,6 +487,9 @@ func (s *Store) Award(ctx context.Context, org, project, pkg, actor string, in A
 	}
 	defer tx.Rollback(ctx)
 	if err := lockComparison(ctx, tx, org, project, pkg); err != nil {
+		return AwardView{}, err
+	}
+	if err := refuseHeld(ctx, tx, org, pkg); err != nil {
 		return AwardView{}, err
 	}
 	var live bool
@@ -664,6 +671,9 @@ func (s *Store) UndoAward(ctx context.Context, org, project, pkg, actor string) 
 		return err
 	}
 	defer tx.Rollback(ctx)
+	if err := refuseHeld(ctx, tx, org, pkg); err != nil {
+		return err
+	}
 	if group, err := groupPackage(ctx, tx, org, project, pkg); err != nil || group {
 		if err != nil {
 			return err
