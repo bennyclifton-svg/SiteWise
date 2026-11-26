@@ -16,6 +16,7 @@ func TestTenderAttention(t *testing.T) {
 			Tender: &AttentionTender{Status: "out_to_tender", ClosesOn: "2026-12-20", Firms: 2}},
 		{ID: "valid", Title: "Lifts", Firms: []AttentionFirm{{Quoted: true}},
 			Tender: &AttentionTender{Status: "closed", ClosesOn: "2026-09-10", ValidUntil: "2026-12-10", Firms: 1, Tenders: 1}},
+		{ID: "lapsed", Title: "Joinery", Tender: &AttentionTender{Status: "closed", ValidUntil: "2026-12-08", Firms: 1, Tenders: 1}},
 		{ID: "awarded", Title: "Piling", Tender: &AttentionTender{Status: "awarded", ValidUntil: "2026-12-10"}},
 		{ID: "plain", Title: "Paint", Firms: []AttentionFirm{{}}},
 	}

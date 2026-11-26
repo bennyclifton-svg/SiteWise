@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"regexp"
 	"strings"
 	"time"
 
@@ -227,7 +228,19 @@ func getMailMessage(w http.ResponseWriter, r *http.Request, deps Deps) {
 	if !ok {
 		return
 	}
+	m.Body = redactLinks(m.Body)
 	writeJSON(w, http.StatusOK, m)
+}
+
+// linkToken is a guest link's token in a sent body ("/g#t=" and 64 hex).
+var linkToken = regexp.MustCompile(`/g#t=[0-9a-f]{64}`)
+
+// redactLinks hides every guest link token in a message body on the way to
+// a screen or chat: a Release message holds each firm's own link, which is
+// that firm's key, not the record's. The outbox reads the stored body and
+// sends it whole.
+func redactLinks(body string) string {
+	return linkToken.ReplaceAllString(body, "/g#t=…")
 }
 
 // acceptMail files a held message as the webhook would have, with the

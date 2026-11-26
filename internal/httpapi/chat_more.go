@@ -316,7 +316,12 @@ func getChatRead(w http.ResponseWriter, r *http.Request, d Deps) {
 	case "shares":
 		err = readShares(r.Context(), d, who, project, rd)
 	case "mail":
-		err = readMessages(r.Context(), d, who, project, "", rd)
+		// part names one message, as the messages tool's id does.
+		if id := r.URL.Query().Get("part"); id != "" {
+			err = readOneMessage(r.Context(), d, who, project, id, rd)
+		} else {
+			err = readMessages(r.Context(), d, who, project, "", rd)
+		}
 	case "variations":
 		err = readVariationsArea(r.Context(), d, who, project, rd)
 	case "tender":

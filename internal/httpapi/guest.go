@@ -51,8 +51,11 @@ const (
 	// files an hour. The lifetime cap stays store.GuestQuoteLifetime.
 	guestTenderQuoteHour = 20
 	guestMaxTender       = 200 << 20
-	// guestZipMax is the most documents one Download all streams.
-	guestZipMax = store.GuestMaxDocuments
+	// guestZipMax is the most documents one Download all streams, and
+	// guestZipHour how many a link may take an hour: each streams every
+	// file the page lists.
+	guestZipMax  = store.GuestMaxDocuments
+	guestZipHour = 20
 )
 
 var guestRoutes = map[string]func(http.ResponseWriter, *http.Request, Deps){
@@ -343,6 +346,17 @@ func postGuestQuote(w http.ResponseWriter, r *http.Request, deps Deps) {
 		http.Error(w, "That is a lot of files for one link. Wait an hour and try again.", http.StatusTooManyRequests)
 		return
 	}
+	// A package that takes no late tender refuses one after closing, with
+	// the closing in words, before a byte is read (decision D1).
+	var closed store.TendersClosedError
+	if err := deps.Store.GuestRefuseLate(r.Context(), g, time.Now()); errors.As(err, &closed) {
+		http.Error(w, closed.Words, http.StatusConflict)
+		return
+	} else if err != nil {
+		deps.Log.Printf("guest quote closing share=%s: %v", g.ID, err)
+		http.Error(w, "upload failed", http.StatusInternalServerError)
+		return
+	}
 	if placed, err := deps.Store.GuestQuotesPlaced(r.Context(), g); err != nil {
 		deps.Log.Printf("guest quote count share=%s: %v", g.ID, err)
 		http.Error(w, "upload failed", http.StatusInternalServerError)
@@ -408,6 +422,8 @@ func postGuestQuote(w http.ResponseWriter, r *http.Request, deps Deps) {
 			http.Error(w, msgQuoteLimit, http.StatusConflict)
 		case errors.Is(err, store.ErrGuestAwarded):
 			http.Error(w, "This tender has been awarded.", http.StatusConflict)
+		case errors.As(err, &closed):
+			http.Error(w, closed.Words, http.StatusConflict)
 		case errors.Is(err, store.ErrConflict):
 			http.Error(w, "The project team already has this file.", http.StatusConflict)
 		default:
@@ -463,6 +479,10 @@ func getGuestDocumentsZip(w http.ResponseWriter, r *http.Request, deps Deps) {
 	if !ok || !sameShare(w, r, g) {
 		return
 	}
+	if !deps.limits.allow("guest-zip:"+g.ID, guestZipHour, time.Hour) {
+		tooMany(w)
+		return
+	}
 	if deps.Blobs == nil {
 		http.Error(w, "file unavailable", http.StatusServiceUnavailable)
 		return
@@ -491,8 +511,9 @@ func getGuestDocumentsZip(w http.ResponseWriter, r *http.Request, deps Deps) {
 			return
 		}
 	}
+	docs := 0
 	for _, d := range page.Documents {
-		if len(list) > guestZipMax {
+		if docs >= guestZipMax {
 			break
 		}
 		f, err := deps.Store.GuestDocumentFile(r.Context(), g, d.ID)
@@ -505,28 +526,39 @@ func getGuestDocumentsZip(w http.ResponseWriter, r *http.Request, deps Deps) {
 			return
 		}
 		list = append(list, f)
+		docs++
 	}
 	if len(list) == 0 {
 		http.NotFound(w, r)
 		return
+	}
+	// Every file is opened before a header is written, so a missing blob
+	// fails the request cleanly instead of shipping a short archive.
+	opened := make([]io.ReadCloser, 0, len(list))
+	defer func() {
+		for _, f := range opened {
+			f.Close()
+		}
+	}()
+	for _, f := range list {
+		body, err := deps.Blobs.Open(f.SHA256)
+		if err != nil {
+			deps.Log.Printf("guest zip share=%s: a stored file is missing: %v", g.ID, err)
+			http.Error(w, "A file is unavailable. Download the documents one by one, or tell the person who sent the link.", http.StatusInternalServerError)
+			return
+		}
+		opened = append(opened, body)
 	}
 	w.Header().Set("Content-Type", "application/zip")
 	w.Header().Set("Content-Disposition", mime.FormatMediaType("attachment", map[string]string{"filename": zipName(page.Title)}))
 	w.Header().Set("Cache-Control", "private, no-store")
 	zw := zip.NewWriter(w)
 	used := map[string]bool{}
-	for _, f := range list {
-		body, err := deps.Blobs.Open(f.SHA256)
-		if err != nil {
-			// Headers are sent: the archive ends short, and the log says why.
-			deps.Log.Printf("guest zip share=%s: a stored file is missing", g.ID)
-			continue
-		}
+	for i, f := range list {
 		part, err := zw.CreateHeader(&zip.FileHeader{Name: uniqueZipName(path.Base(cleanFileTitle(f.Filename)), used), Method: zip.Store, Modified: time.Now()})
 		if err == nil {
-			_, err = io.Copy(part, body)
+			_, err = io.Copy(part, opened[i])
 		}
-		body.Close()
 		if err != nil {
 			return // the guest went away
 		}

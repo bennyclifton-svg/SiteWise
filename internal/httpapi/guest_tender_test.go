@@ -1,0 +1,72 @@
+package httpapi_test
+
+import (
+	"context"
+	"encoding/json"
+	"net/http"
+	"strings"
+	"testing"
+
+	psample "sitewise/internal/proposals/sample"
+	"sitewise/internal/store"
+)
+
+// The late switch (decision D1), either side of closing: off, the link
+// refuses a tender after closing with the closing in words; on, it takes
+// it. Late is judged on lodgement through the link only: the PM's own drop
+// of an emailed quote is never marked late.
+func TestGuestLateTenders(t *testing.T) {
+	ctx := context.Background()
+	f := newGuestFixture(t)
+	_, token := f.share(t, map[string]any{"kind": "package", "package_id": f.pkg, "firm_id": f.firmA, "shared_with": "acme@example.test"})
+	acme := f.guest(t, token)
+	set := func(closes string, late bool) {
+		t.Helper()
+		if _, err := f.conn.Exec(ctx, `INSERT INTO package_tenders (org_id,project_id,package_id,closes_at,released_at,accept_late) VALUES ($1::uuid,$2::uuid,$3::uuid,now()+$4::interval,now()-interval '20 days',$5)
+ON CONFLICT (org_id,package_id) DO UPDATE SET closes_at=EXCLUDED.closes_at, accept_late=EXCLUDED.accept_late`, f.m.orgID, f.project, f.pkg, closes, late); err != nil {
+			t.Fatal(err)
+		}
+	}
+	quote := func(firm string, cents int64) []byte {
+		return psample.PDF(psample.Proposal{Firm: firm, Lines: []psample.Line{{Label: "Fee", Cents: cents}}})
+	}
+	// Off, before closing: taken.
+	set("2 days", false)
+	if code, body := acme.raw(t, http.MethodPost, "/api/guest/quote?name=early.pdf", quote("Acme Planning", 101), true); code != http.StatusCreated {
+		t.Fatalf("on time, late off = %d %s", code, body)
+	}
+	// Off, after closing: refused in words, before a byte lands.
+	set("-1 hour", false)
+	files := f.count(t, `SELECT count(*) FROM files WHERE org_id=$1::uuid`, f.m.orgID)
+	code, body := acme.raw(t, http.MethodPost, "/api/guest/quote?name=late.pdf", quote("Acme Planning", 102), true)
+	if code != http.StatusConflict || !strings.HasPrefix(body, "Tenders closed at ") || !strings.Contains(body, " pm on ") && !strings.Contains(body, " am on ") {
+		t.Fatalf("late, late off = %d %s", code, body)
+	}
+	if f.count(t, `SELECT count(*) FROM files WHERE org_id=$1::uuid`, f.m.orgID) != files {
+		t.Fatal("a refused late tender stored a file")
+	}
+	var page store.GuestPageView
+	_, raw := acme.raw(t, http.MethodGet, "/api/guest", nil, false)
+	if err := json.Unmarshal([]byte(raw), &page); err != nil || page.Quote == nil || !strings.HasPrefix(page.Quote.Closed, "Tenders closed at ") || page.Quote.OutToTender {
+		t.Fatalf("page after closing, late off: %s", raw)
+	}
+	// On, after closing: taken, and marked Late on the sheet. Firm B's quote
+	// was the PM's own drop: it stays Tendered, though it came in after the
+	// closing in the record.
+	set("-1 hour", true)
+	if code, body := acme.raw(t, http.MethodPost, "/api/guest/quote?name=late.pdf", quote("Acme Planning", 103), true); code != http.StatusCreated {
+		t.Fatalf("late, late on = %d %s", code, body)
+	}
+	if _, err := f.conn.Exec(ctx, `UPDATE package_tenders SET closes_at=now()-interval '10 days' WHERE org_id=$1::uuid AND package_id=$2::uuid`, f.m.orgID, f.pkg); err != nil {
+		t.Fatal(err)
+	}
+	var sheet store.TenderSheet
+	f.m.getJSON(t, "/api/projects/"+f.project+"/packages/"+f.pkg+"/tender", &sheet)
+	status := map[string]string{}
+	for _, firm := range sheet.Tenderers {
+		status[firm.FirmID] = firm.Status
+	}
+	if status[f.firmA] != store.TendererLate || status[f.firmB] != store.TendererTendered {
+		t.Fatalf("statuses %v (A %s, B %s)", status, f.firmA, f.firmB)
+	}
+}

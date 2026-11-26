@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"strconv"
 	"strings"
 	"time"
 
@@ -106,7 +107,7 @@ type ShareView struct {
 // or RFT is ErrNotFound, without saying which, and nothing is written.
 func (s *Store) CreateGuestGrant(ctx context.Context, org, project, actor string, in GuestGrantInput, tokenHash []byte, now time.Time) (GuestGrant, error) {
 	in.SharedWith = strings.TrimSpace(in.SharedWith)
-	if len(tokenHash) != 32 || in.SharedWith == "" || len(in.SharedWith) > 254 || strings.ContainsAny(in.SharedWith, "\r\n") {
+	if len(tokenHash) != 32 || !validSharedWith(in.SharedWith) {
 		return GuestGrant{}, ErrInvalidInput
 	}
 	days := in.Days
@@ -205,10 +206,7 @@ WHERE i.org_id=$1::uuid AND i.project_id=$2::uuid AND i.package_id=$3::uuid AND 
 			return GuestGrant{}, ErrNotFound
 		}
 	}
-	_, err = tx.Exec(ctx, `INSERT INTO guest_grants (org_id,id,project_id,token_hash,kind,shared_with,document_ids,report_id,package_id,firm_id,created_by,created_at,expires_at)
-VALUES ($1::uuid,$2::uuid,$3::uuid,$4,$5,$6,$7::uuid[],NULLIF($8,'')::uuid,NULLIF($9,'')::uuid,NULLIF($10,'')::uuid,$11::uuid,$12,$13)`,
-		org, g.ID, project, tokenHash, g.Kind, g.SharedWith, g.DocumentIDs, g.ReportID, g.PackageID, g.FirmID, actor, now, g.ExpiresAt)
-	if err != nil {
+	if err := insertGuestGrantTx(ctx, tx, g, tokenHash, now); err != nil {
 		return GuestGrant{}, err
 	}
 	if g.Kind == GuestPackage {
@@ -218,6 +216,28 @@ VALUES ($1::uuid,$2::uuid,$3::uuid,$4,$5,$6,$7::uuid[],NULLIF($8,'')::uuid,NULLI
 		}
 	}
 	return g, tx.Commit(ctx)
+}
+
+// validSharedWith is who a link is shared with: one line, 1 to 254 bytes.
+func validSharedWith(s string) bool {
+	return s != "" && len(s) <= 254 && !strings.ContainsAny(s, "\r\n")
+}
+
+// insertGuestGrantTx writes one link, the one insert Share and Release
+// both use. The caller has checked the target; this checks what every link
+// must be: a 32-byte hash, a valid shared_with, a life of at most
+// GuestMaxDays.
+func insertGuestGrantTx(ctx context.Context, tx pgx.Tx, g GuestGrant, tokenHash []byte, now time.Time) error {
+	if len(tokenHash) != 32 || !validSharedWith(g.SharedWith) || !g.ExpiresAt.After(now) || g.ExpiresAt.After(now.Add(GuestMaxDays*24*time.Hour+time.Minute)) {
+		return ErrInvalidInput
+	}
+	if g.DocumentIDs == nil {
+		g.DocumentIDs = []string{}
+	}
+	_, err := tx.Exec(ctx, `INSERT INTO guest_grants (org_id,id,project_id,token_hash,kind,shared_with,document_ids,report_id,package_id,firm_id,created_by,created_at,expires_at)
+VALUES ($1::uuid,$2::uuid,$3::uuid,$4,$5,$6,$7::uuid[],NULLIF($8,'')::uuid,NULLIF($9,'')::uuid,NULLIF($10,'')::uuid,$11::uuid,$12,$13)`,
+		g.OrgID, g.ID, g.ProjectID, tokenHash, g.Kind, g.SharedWith, g.DocumentIDs, g.ReportID, g.PackageID, g.FirmID, g.CreatedBy, now, g.ExpiresAt)
+	return err
 }
 
 // packageTenderReport is the id of a package's RFP or RFT report that has an
@@ -240,11 +260,11 @@ ORDER BY r.created_at, r.id LIMIT 1`, org, project, pkg).Scan(&id)
 // and not awarded more than GuestAwardGraceDays ago (decision D5: a
 // package link lives from Release until award plus 30 days, read only
 // after the award as quotes are refused then).
-const liveGrantSQL = `g.revoked_at IS NULL AND g.expires_at > $2
+var liveGrantSQL = `g.revoked_at IS NULL AND g.expires_at > $2
  AND EXISTS(SELECT 1 FROM projects p WHERE p.org_id=g.org_id AND p.id=g.project_id AND p.archived_at IS NULL)
  AND (g.kind<>'package' OR EXISTS(SELECT 1 FROM packages k WHERE k.org_id=g.org_id AND k.project_id=g.project_id AND k.id=g.package_id AND k.retired_at IS NULL
   AND NOT EXISTS(SELECT 1 FROM awards a WHERE a.org_id=k.org_id AND a.package_id IN (k.id, k.group_id) AND a.undone_at IS NULL
-   AND a.created_at < $2::timestamptz - interval '30 days')))`
+   AND a.created_at < $2::timestamptz - interval '` + strconv.Itoa(GuestAwardGraceDays) + ` days')))`
 
 const grantColumns = `g.id::text,g.org_id::text,g.project_id::text,g.kind,g.shared_with,g.document_ids::text[],COALESCE(g.report_id::text,''),COALESCE(g.package_id::text,''),COALESCE(g.firm_id::text,''),g.created_by::text,g.expires_at,g.token_hash`
 
@@ -577,6 +597,9 @@ func guestQuoteBox(ctx context.Context, tx pgx.Tx, g GuestGrant) (GuestQuoteBox,
 	default:
 		box.ClosesAt = nil // a closing set before Release is not the firm's yet
 	}
+	if box.Released && box.Closed == "" && box.ClosesAt != nil && !box.AcceptLate && !time.Now().Before(*box.ClosesAt) {
+		box.Closed = TendersClosedWords(*box.ClosesAt)
+	}
 	rows, err := tx.Query(ctx, `SELECT filename, received_on::text FROM submissions WHERE org_id=$1::uuid AND project_id=$2::uuid AND package_id=$3::uuid AND firm_id=$4::uuid AND document_id IS NOT NULL ORDER BY created_at DESC, id`, g.OrgID, g.ProjectID, g.PackageID, g.FirmID)
 	if err != nil {
 		return box, err
@@ -677,8 +700,10 @@ func (s *Store) GuestIssueFile(ctx context.Context, g GuestGrant, version string
 // awardedSQL: the package, or the group it was combined into, has a live
 // award. A firm invited on a member before the consultants were combined
 // holds a link to the member; the award is stored on the group.
-const awardedSQL = `SELECT EXISTS(SELECT 1 FROM awards a JOIN packages k ON k.org_id=a.org_id
+const awardedExistsSQL = `EXISTS(SELECT 1 FROM awards a JOIN packages k ON k.org_id=a.org_id
  WHERE a.org_id=$1::uuid AND k.id=$2::uuid AND a.package_id IN (k.id, k.group_id) AND a.undone_at IS NULL)`
+
+const awardedSQL = `SELECT ` + awardedExistsSQL
 
 // GuestQuoteLifetime is how many quotes one link may place, ever (security
 // review M3): each starts filing and the proposal read, and counts toward
@@ -744,6 +769,9 @@ func (s *Store) OpenGuestQuote(ctx context.Context, g GuestGrant, documentID str
 	}
 	if awarded {
 		return GuestQuote{}, ErrGuestAwarded
+	}
+	if err := refuseLateTx(ctx, tx, g, now); err != nil {
+		return GuestQuote{}, err
 	}
 	var q GuestQuote
 	var subPkg, subFirm string

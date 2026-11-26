@@ -77,12 +77,16 @@ func procurementEvent(ctx context.Context, tx pgx.Tx, s *Store, org, project, su
 // SydneyDate is the calendar date in Australia/Sydney: a proposal's
 // received date and an award's date are the PM's date, not the server's.
 func SydneyDate(t time.Time) string {
-	loc, err := time.LoadLocation("Australia/Sydney")
-	if err != nil {
-		return t.UTC().Format("2006-01-02")
-	}
-	return t.In(loc).Format("2006-01-02")
+	return t.In(sydney).Format("2006-01-02")
 }
+
+// sydney is every date's zone, loaded once (tender plan D9).
+var sydney = func() *time.Location {
+	if loc, err := time.LoadLocation("Australia/Sydney"); err == nil {
+		return loc
+	}
+	return time.FixedZone("AEST", 10*3600)
+}()
 
 // OpenSubmission makes the submission for a filed document. packageID is
 // set when the user dropped the file on a package row: that settles the

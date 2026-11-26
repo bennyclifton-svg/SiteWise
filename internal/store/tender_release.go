@@ -48,14 +48,11 @@ const (
 	TendererUnsuccessful = "unsuccessful"
 )
 
-// GuestTenderDays is the backstop life of a link Release makes. Its real
-// end is the award plus GuestAwardGraceDays (decision D5), which
-// liveGrantSQL applies to every package link; the backstop only stops a
-// tender that is never awarded from leaving its links open for good.
-const (
-	GuestTenderDays     = 365
-	GuestAwardGraceDays = 30
-)
+// GuestAwardGraceDays is how long a package link lives after its award
+// (decision D5), which liveGrantSQL applies to every package link. A link
+// Release makes also carries the longest life any link has, GuestMaxDays,
+// so a tender never awarded does not leave its links open for good.
+const GuestAwardGraceDays = 30
 
 // DeclinedReasonMax is the longest reason a decline keeps.
 const DeclinedReasonMax = 300
@@ -124,6 +121,10 @@ type Tenderer struct {
 	FirmVersion    int64      `json:"firm_version"`
 	invitedAt      time.Time
 	subStatus      string
+	// guestLodged: the tender came through the firm's link, so its time is
+	// the time of lodgement. A PM's own drop of an emailed tender has an
+	// unknown lodgement time and is never judged late automatically.
+	guestLodged bool
 }
 
 // TenderParticulars is the sheet's particulars: the issued request and the
@@ -199,13 +200,9 @@ type tenderState struct {
 // DefaultClosingTime is the closing time Release fills in (owner, D2).
 const DefaultClosingTime = "17:00"
 
-// SydneyLocation is every tender time's zone (decision D9).
-func SydneyLocation() *time.Location {
-	if loc, err := time.LoadLocation("Australia/Sydney"); err == nil {
-		return loc
-	}
-	return time.FixedZone("AEST", 10*3600)
-}
+// SydneyLocation is every tender time's zone (decision D9), the one
+// SydneyDate uses.
+func SydneyLocation() *time.Location { return sydney }
 
 // SydneyClosing is a closing date and time ("17:00", "" for 5:00 pm) as an
 // instant in Sydney.
@@ -332,7 +329,9 @@ ORDER BY i.created_at, i.firm_id`, org, project, pkg)
 		return nil, nil, err
 	}
 	// Each firm's newest lodged tender; a firm that tendered unasked joins.
-	rows, err = tx.Query(ctx, `SELECT DISTINCT ON (s.package_id, s.firm_id) s.package_id::text, s.firm_id::text, f.name, f.contact, f.email, f.phone, f.version, s.id::text, s.status, s.created_at
+	rows, err = tx.Query(ctx, `SELECT DISTINCT ON (s.package_id, s.firm_id) s.package_id::text, s.firm_id::text, f.name, f.contact, f.email, f.phone, f.version, s.id::text, s.status, s.created_at,
+ EXISTS(SELECT 1 FROM project_changes c WHERE c.org_id=s.org_id AND c.project_id=s.project_id AND c.via='guest'
+  AND c.ops @> jsonb_build_array(jsonb_build_object('op','guest_quote','submission_id',s.id::text)))
 FROM submissions s JOIN firms f ON f.org_id=s.org_id AND f.id=s.firm_id
 WHERE s.org_id=$1::uuid AND s.project_id=$2::uuid AND s.package_id IS NOT NULL AND s.firm_id IS NOT NULL AND ($3='' OR s.package_id::text=$3)
   AND s.status NOT IN ('superseded','not_proposal')
@@ -344,7 +343,7 @@ ORDER BY s.package_id, s.firm_id, s.created_at DESC, s.id`, org, project, pkg)
 		var p string
 		var t Tenderer
 		var at time.Time
-		if err := rows.Scan(&p, &t.FirmID, &t.FirmName, &t.Contact, &t.Email, &t.Phone, &t.FirmVersion, &t.SubmissionID, &t.subStatus, &at); err != nil {
+		if err := rows.Scan(&p, &t.FirmID, &t.FirmName, &t.Contact, &t.Email, &t.Phone, &t.FirmVersion, &t.SubmissionID, &t.subStatus, &at, &t.guestLodged); err != nil {
 			rows.Close()
 			return nil, nil, err
 		}
@@ -360,7 +359,7 @@ ORDER BY s.package_id, s.firm_id, s.created_at DESC, s.id`, org, project, pkg)
 			st.firms = append(st.firms, t)
 		}
 		f := &st.firms[i]
-		f.SubmissionID, f.subStatus, f.TenderedAt = t.SubmissionID, t.subStatus, &at
+		f.SubmissionID, f.subStatus, f.TenderedAt, f.guestLodged = t.SubmissionID, t.subStatus, &at, t.guestLodged
 	}
 	rows.Close()
 	if err := rows.Err(); err != nil {
@@ -458,7 +457,8 @@ func (st *tenderState) settle(now time.Time) {
 	// the closing, so it is checked here once the package is known.
 	for i := range st.firms {
 		f := &st.firms[i]
-		if f.Status == TendererTendered && t.ClosesAt != nil && f.TenderedAt != nil && f.TenderedAt.After(*t.ClosesAt) {
+		// Late is judged on lodgement through the link only (see guestLodged).
+		if f.Status == TendererTendered && f.guestLodged && t.ClosesAt != nil && f.TenderedAt != nil && f.TenderedAt.After(*t.ClosesAt) {
 			f.Status, f.Words = TendererLate, "Late "+sydneyMinute(*f.TenderedAt)
 		}
 	}
@@ -526,9 +526,7 @@ func (st *tenderState) particulars() TenderParticulars {
 			p.QuestionsClose, p.QuestionsCloseDefault = d, true
 		}
 	}
-	if st.tender.ClosesAt != nil && p.ValidityDays > 0 {
-		p.ValidUntil = st.tender.ClosesAt.In(SydneyLocation()).AddDate(0, 0, p.ValidityDays).Format("2006-01-02")
-	}
+	p.ValidUntil = st.tender.ValidUntil
 	return p
 }
 
@@ -620,10 +618,7 @@ func packageTendersTx(ctx context.Context, tx pgx.Tx, org, project string, now t
 	if err != nil {
 		return nil, nil, err
 	}
-	tenders, firms := map[string]PackageTender{}, map[string][]Tenderer{}
-	for id, st := range states {
-		tenders[id], firms[id] = st.tender, st.firms
-	}
+	tenders, firms := tenderMaps(states)
 	return tenders, firms, nil
 }
 
@@ -737,7 +732,11 @@ ON CONFLICT (org_id,package_id) DO UPDATE SET closes_at=EXCLUDED.closes_at, acce
 
 // DeclineInvitation marks an invited firm declined, with its reason, or
 // takes the mark off. A firm that has tendered is not declined: its tender
-// is withdrawn on the price table instead.
+// is withdrawn on the price table instead. A decline leaves the firm's link
+// live: Undo puts the firm back as it was, link and all, and the PM revokes
+// a link on Share. A tender a declined firm lodges still lands on its cell;
+// it changes no decline, and the sheet shows the firm Declined until the PM
+// takes the mark off.
 func (s *Store) DeclineInvitation(ctx context.Context, org, project, pkg, firm string, declined bool, reason string, now time.Time) (Tenderer, error) {
 	reason = strings.Join(strings.Fields(reason), " ")
 	if len([]rune(reason)) > DeclinedReasonMax || !declined && reason != "" {
@@ -913,14 +912,13 @@ func (s *Store) ReleaseTender(ctx context.Context, org, project, pkg, actor stri
 	if len(emails) == 0 {
 		return nil, ErrTenderNoFirms
 	}
-	if err := checkReleaseSet(emails, in); err != nil {
+	if err := checkReleaseSet(project, pkg, emails, in); err != nil {
 		return nil, err
 	}
-	expires := now.Add(GuestTenderDays * 24 * time.Hour)
+	expires := now.Add(GuestMaxDays * 24 * time.Hour)
 	for _, f := range in.Firms {
-		if _, err := tx.Exec(ctx, `INSERT INTO guest_grants (org_id,id,project_id,token_hash,kind,shared_with,package_id,firm_id,created_by,created_at,expires_at)
-VALUES ($1::uuid,$2::uuid,$3::uuid,$4,'package',$5,$6::uuid,$7::uuid,$8::uuid,$9,$10)`,
-			org, newID(), project, f.TokenHash, emails[f.FirmID], pkg, f.FirmID, actor, now, expires); err != nil {
+		g := GuestGrant{ID: newID(), OrgID: org, ProjectID: project, Kind: GuestPackage, SharedWith: emails[f.FirmID], PackageID: pkg, FirmID: f.FirmID, CreatedBy: actor, ExpiresAt: expires}
+		if err := insertGuestGrantTx(ctx, tx, g, f.TokenHash, now); err != nil {
 			return nil, err
 		}
 	}
@@ -944,9 +942,10 @@ ON CONFLICT (org_id,package_id) DO UPDATE SET closes_at=EXCLUDED.closes_at, rele
 
 // checkReleaseSet holds Release's one promise about addresses: one link
 // and one message per live firm, each message To that firm's own address
-// and nothing else, its package this one, and no other firm's address in
-// its To, Cc or body.
-func checkReleaseSet(emails map[string]string, in ReleaseInput) error {
+// and nothing else, its project and package this one, and no other firm's
+// address in its To, Cc or body. The handler built the messages; the store
+// trusts none of it.
+func checkReleaseSet(project, pkg string, emails map[string]string, in ReleaseInput) error {
 	if len(in.Firms) != len(emails) || len(in.Messages) != len(emails) {
 		return fmt.Errorf("%w: the firms changed while Release was open", ErrConflict)
 	}
@@ -960,7 +959,7 @@ func checkReleaseSet(emails map[string]string, in ReleaseInput) error {
 	sent := map[string]bool{}
 	for _, m := range in.Messages {
 		own, ok := emails[m.FirmID]
-		if !ok || sent[m.FirmID] || len(m.To) != 1 {
+		if !ok || sent[m.FirmID] || len(m.To) != 1 || m.ProjectID != project || m.PackageID != pkg {
 			return fmt.Errorf("%w: the firms changed while Release was open", ErrConflict)
 		}
 		sent[m.FirmID] = true
@@ -995,7 +994,7 @@ func (s *Store) GuestTenderOpen(ctx context.Context, g GuestGrant, now time.Time
 
 func guestTenderOpenTx(ctx context.Context, tx pgx.Tx, g GuestGrant, now time.Time) (bool, error) {
 	var open bool
-	err := tx.QueryRow(ctx, `SELECT t.released_at IS NOT NULL AND (t.closes_at IS NULL OR t.closes_at > $3) AND NOT (`+awardedSQL[len("SELECT "):]+`)
+	err := tx.QueryRow(ctx, `SELECT t.released_at IS NOT NULL AND (t.closes_at IS NULL OR t.closes_at > $3) AND NOT `+awardedExistsSQL+`
 FROM package_tenders t WHERE t.org_id=$1::uuid AND t.package_id=$2::uuid`, g.OrgID, g.PackageID, now).Scan(&open)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return false, nil
@@ -1003,13 +1002,51 @@ FROM package_tenders t WHERE t.org_id=$1::uuid AND t.package_id=$2::uuid`, g.Org
 	return open, err
 }
 
-// markTenderStatus gives each firm card its tender status. A card on a
-// group's row reads the group's tender.
-func markTenderStatus(ctx context.Context, tx pgx.Tx, org, project string, board map[string][]FirmCard) error {
-	states, _, err := tenderStates(ctx, tx, org, project, "", time.Now())
+// TendersClosedError refuses a tender after closing on a package that does not
+// take late tenders (decision D1). Words is what the firm is told.
+type TendersClosedError struct{ Words string }
+
+func (e TendersClosedError) Error() string { return e.Words }
+
+// TendersClosedWords is "Tenders closed at 5:00 pm on 12 December."
+func TendersClosedWords(closes time.Time) string {
+	return "Tenders closed at " + closes.In(sydney).Format("3:04 pm on 2 January") + "."
+}
+
+// refuseLateTx is TendersClosedError when the link's package was released, has
+// closed and does not take late tenders; nil otherwise.
+func refuseLateTx(ctx context.Context, tx pgx.Tx, g GuestGrant, now time.Time) error {
+	var closes *time.Time
+	err := tx.QueryRow(ctx, `SELECT closes_at FROM package_tenders WHERE org_id=$1::uuid AND package_id=$2::uuid
+ AND released_at IS NOT NULL AND NOT accept_late AND closes_at IS NOT NULL AND closes_at <= $3`, g.OrgID, g.PackageID, now).Scan(&closes)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil
+	}
 	if err != nil {
 		return err
 	}
+	return TendersClosedError{Words: TendersClosedWords(*closes)}
+}
+
+// GuestRefuseLate is refuseLateTx for the upload route, so a refused
+// tender is refused before its bytes are read. OpenGuestQuote checks again
+// under the project lock.
+func (s *Store) GuestRefuseLate(ctx context.Context, g GuestGrant, now time.Time) error {
+	if g.Kind != GuestPackage {
+		return nil
+	}
+	tx, err := s.pool.BeginTx(ctx, pgx.TxOptions{AccessMode: pgx.ReadOnly})
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx)
+	return refuseLateTx(ctx, tx, g, now)
+}
+
+// markTenderStatus gives each firm card its tender status from the states
+// read in the board's own snapshot. A card on a group's row reads the
+// group's tender.
+func markTenderStatus(states map[string]*tenderState, board map[string][]FirmCard) {
 	for pkg, cards := range board {
 		st := states[pkg]
 		if st == nil {
@@ -1023,7 +1060,15 @@ func markTenderStatus(ctx context.Context, tx pgx.Tx, org, project string, board
 			}
 		}
 	}
-	return nil
+}
+
+// tenderMaps splits states into what the board and Attention read.
+func tenderMaps(states map[string]*tenderState) (map[string]PackageTender, map[string][]Tenderer) {
+	tenders, firms := map[string]PackageTender{}, map[string][]Tenderer{}
+	for id, st := range states {
+		tenders[id], firms[id] = st.tender, st.firms
+	}
+	return tenders, firms
 }
 
 // TenderAttention is a package's tender as reports.Attention reads it, and

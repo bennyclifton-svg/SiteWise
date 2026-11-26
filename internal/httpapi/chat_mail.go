@@ -175,14 +175,16 @@ func readOneMessage(ctx context.Context, d Deps, who opActor, project, ref strin
 			continue
 		}
 		what := p.Filename
-		if p.Skipped != "" {
+		if p.Skipped == "listed" {
+			what += " (listed, download from link)"
+		} else if p.Skipped != "" {
 			what += " (not kept)"
 		} else if p.DocumentID != "" {
 			what += " (document " + shortID(p.DocumentID) + ")"
 		}
 		r.line("File %d: %s", p.N, what)
 	}
-	body := m.Body
+	body := redactLinks(m.Body)
 	if len([]rune(body)) > 6000 {
 		body = string([]rune(body)[:6000]) + "\n[cut]"
 	}

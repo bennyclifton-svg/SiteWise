@@ -568,7 +568,9 @@ func tenderItems(pkgs []AttentionPackage, today string) []AttentionItem {
 				quietWords = append(quietWords, esc(p.Title)+": "+plural(n, "firm", "firms"))
 			}
 		}
-		if t.Status == "closed" && t.ValidUntil != "" && t.ValidUntil <= soon {
+		// Once validity has passed the offers have lapsed; the rule is about
+		// the days left to accept, so it stops then.
+		if t.Status == "closed" && t.ValidUntil != "" && t.ValidUntil >= today && t.ValidUntil <= soon {
 			validity = append(validity, p.ID)
 			validityWords = append(validityWords, fmt.Sprintf("%s to %s", esc(p.Title), t.ValidUntil))
 		}
@@ -584,7 +586,7 @@ func tenderItems(pkgs []AttentionPackage, today string) []AttentionItem {
 	}
 	if len(validity) > 0 {
 		out = append(out, AttentionItem{Rule: RuleTenderValidityEnds, Source: "Procurement", Count: len(validity), IDs: validity,
-			Words: plural(len(validity), "closed tender is", "closed tenders are") + " not awarded and valid only to within two business days: " + strings.Join(validityWords, "; ")})
+			Words: plural(len(validity), "closed tender is", "closed tenders are") + " not awarded, with validity ending within two business days: " + strings.Join(validityWords, "; ")})
 	}
 	return out
 }

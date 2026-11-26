@@ -88,42 +88,51 @@ func getTenderSheet(w http.ResponseWriter, r *http.Request, deps Deps) {
 // (YYYY-MM-DD, null or "" for none) and a time ("17:00" when left out),
 // Sydney time.
 type closingBody struct {
-	ClosesOn   *string `json:"closes_on"`
-	ClosesTime string  `json:"closes_time"`
-	AcceptLate *bool   `json:"accept_late"`
-	Version    int64   `json:"version"`
+	ClosesOn   presentString `json:"closes_on"`
+	ClosesTime presentString `json:"closes_time"`
+	AcceptLate *bool         `json:"accept_late"`
+	Version    int64         `json:"version"`
+}
+
+// presentString is a JSON string that may be null, and says whether the
+// body named it at all.
+type presentString struct {
+	Set   bool
+	Value string
+}
+
+func (p *presentString) UnmarshalJSON(b []byte) error {
+	p.Set = true
+	if string(b) == "null" {
+		p.Value = ""
+		return nil
+	}
+	return json.Unmarshal(b, &p.Value)
 }
 
 // closing reads the body's closing; set says the body named one (or none).
-func (b closingBody) closing(raw map[string]json.RawMessage) (closes *time.Time, set bool, err error) {
-	_, named := raw["closes_on"]
-	_, timed := raw["closes_time"]
-	if !named && !timed {
+func (b closingBody) closing() (closes *time.Time, set bool, err error) {
+	if !b.ClosesOn.Set && !b.ClosesTime.Set {
 		return nil, false, nil
 	}
-	if b.ClosesOn == nil || strings.TrimSpace(*b.ClosesOn) == "" {
+	on := strings.TrimSpace(b.ClosesOn.Value)
+	if on == "" {
 		return nil, true, nil
 	}
-	t, err := store.SydneyClosing(strings.TrimSpace(*b.ClosesOn), strings.TrimSpace(b.ClosesTime))
+	t, err := store.SydneyClosing(on, strings.TrimSpace(b.ClosesTime.Value))
 	if err != nil {
 		return nil, true, err
 	}
 	return &t, true, nil
 }
 
-func readClosing(w http.ResponseWriter, r *http.Request, deps Deps) (closingBody, map[string]json.RawMessage, bool) {
-	var raw map[string]json.RawMessage
+func readClosing(w http.ResponseWriter, r *http.Request, deps Deps) (closingBody, bool) {
 	var body closingBody
-	if err := readJSON(w, r, deps.MaxBodyBytes, &raw); err != nil {
-		http.Error(w, "bad request", http.StatusBadRequest)
-		return body, nil, false
-	}
-	whole, _ := json.Marshal(raw)
-	if err := json.Unmarshal(whole, &body); err != nil {
+	if err := readJSON(w, r, deps.MaxBodyBytes, &body); err != nil {
 		http.Error(w, "Give closes_on as a date, closes_time as 17:00 and accept_late as true or false.", http.StatusBadRequest)
-		return body, nil, false
+		return body, false
 	}
-	return body, raw, true
+	return body, true
 }
 
 // patchTender sets the closing and the late switch before Release.
@@ -135,11 +144,11 @@ func patchTender(w http.ResponseWriter, r *http.Request, deps Deps) {
 	if !ok {
 		return
 	}
-	body, raw, ok := readClosing(w, r, deps)
+	body, ok := readClosing(w, r, deps)
 	if !ok {
 		return
 	}
-	closes, set, err := body.closing(raw)
+	closes, set, err := body.closing()
 	if err != nil {
 		tenderError(w, deps, err)
 		return
@@ -156,14 +165,16 @@ func patchTender(w http.ResponseWriter, r *http.Request, deps Deps) {
 	writeJSON(w, http.StatusOK, t)
 }
 
-// releaseBody is the Release dialog: the closing and the late switch as
-// the PM leaves them. Left out, the package's own (set by PATCH) stand.
+// releaseResult is Release's answer: the tender after it, and the queued
+// messages with their bodies left out (each holds a firm's link).
 type releaseResult struct {
 	Tender   store.PackageTender `json:"tender"`
 	Messages []store.MailMessage `json:"messages"`
 }
 
-// postTenderRelease is the PM's press of Release: one message per firm,
+// postTenderRelease is the PM's press of Release. Its body is the Release
+// dialog's closing and late switch (closingBody); left out, the package's
+// own (set by PATCH) stand. The press: one message per firm,
 // To that firm alone and Cc the PM, carrying the transmittal sheet (the
 // documents listed, not attached) and the firm's own new link, all queued
 // in one transaction with the links and the release, or none.
@@ -175,7 +186,7 @@ func postTenderRelease(w http.ResponseWriter, r *http.Request, deps Deps) {
 	if !ok {
 		return
 	}
-	body, raw, ok := readClosing(w, r, deps)
+	body, ok := readClosing(w, r, deps)
 	if !ok {
 		return
 	}
@@ -190,7 +201,7 @@ func postTenderRelease(w http.ResponseWriter, r *http.Request, deps Deps) {
 		http.Error(w, sheet.Release.Blockers[0], http.StatusConflict)
 		return
 	}
-	closes, set, err := body.closing(raw)
+	closes, set, err := body.closing()
 	if err != nil {
 		tenderError(w, deps, err)
 		return
@@ -208,6 +219,8 @@ func postTenderRelease(w http.ResponseWriter, r *http.Request, deps Deps) {
 		return
 	}
 	in := store.ReleaseInput{ClosesAt: closes, AcceptLate: late}
+	// Each sheet is rendered inside the store's transaction, under the
+	// project lock, as every send's sheet is (its number is known there).
 	title := oneLine(sheet.PackageTitle)
 	for _, t := range targets {
 		token, hash, err := auth.NewToken()

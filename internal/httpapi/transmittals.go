@@ -507,12 +507,7 @@ func transmittalSheet(ctx context.Context, deps Deps, who store.MailSender, numb
 // TransmittalNumber is "TR-001": one series per project, never reused.
 func TransmittalNumber(n int) string { return store.TransmittalNumber(n) }
 
-func sydneyLocation() *time.Location {
-	if loc, err := time.LoadLocation("Australia/Sydney"); err == nil {
-		return loc
-	}
-	return time.FixedZone("AEST", 10*3600)
-}
+func sydneyLocation() *time.Location { return store.SydneyLocation() }
 
 // postTransmittal is the PM's press of Send (or Retry). It answers 202 once
 // the message is queued; "Sent" arrives as a mail event.

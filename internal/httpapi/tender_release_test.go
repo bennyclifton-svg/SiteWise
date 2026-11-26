@@ -208,17 +208,31 @@ func TestTenderReleaseSendsEachFirmOnlyItsOwn(t *testing.T) {
 			t.Fatalf("parts %+v", m.parts)
 		}
 	}
-	if n := f.count(t, `SELECT count(*) FROM guest_grants WHERE org_id=$1::uuid AND kind='package' AND package_id=$2::uuid AND expires_at > now() + interval '300 days'`, f.m.orgID, f.pkg); n != 3 {
+	if n := f.count(t, `SELECT count(*) FROM guest_grants WHERE org_id=$1::uuid AND kind='package' AND package_id=$2::uuid AND expires_at BETWEEN now() + interval '179 days' AND now() + interval '181 days'`, f.m.orgID, f.pkg); n != 3 {
 		t.Fatalf("%d links made, want 3", n)
 	}
 	if n := f.count(t, `SELECT count(*) FROM guest_grants WHERE org_id=$1::uuid AND firm_id=$2::uuid`, f.m.orgID, f.firms[3]); n != 0 {
 		t.Fatal("the declined firm got a link")
+	}
+	// The record and chat show each body with its link token hidden; the
+	// outbox sends it whole (the token is read from the stored body above).
+	for _, m := range ms {
+		token := m.body[strings.Index(m.body, "/g#t=")+5:][:64]
+		var read store.MailMessage
+		f.m.getJSON(t, "/api/projects/"+f.project+"/mail/"+m.id, &read)
+		chat := f.m.plainRead(t, f.project, "mail&part="+m.id)
+		if strings.Contains(read.Body, token) || !strings.Contains(read.Body, "/g#t=…") || strings.Contains(chat, token) || !strings.Contains(chat, "listed, download from link") {
+			t.Fatalf("a read shows the link token: %s | %s", read.Body, chat)
+		}
 	}
 	// Every message goes; none attaches a document's bytes.
 	for _, m := range ms {
 		f.waitStatus(t, m.id, "sent")
 	}
 	for _, k := range f.sink.Kept() {
+		if !bytes.Contains(k.Msg, []byte("/g#t=")) || bytes.Contains(k.Msg, []byte("/g#t=…")) {
+			t.Fatal("the sent message lost its link")
+		}
 		if len(k.To) != 2 || bytes.Contains(k.Msg, []byte("tender plan")) || bytes.Contains(k.Msg, []byte("tender section")) {
 			t.Fatalf("sent to %v, or with a document attached", k.To)
 		}

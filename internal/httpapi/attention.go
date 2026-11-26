@@ -90,11 +90,8 @@ func loadAttention(ctx context.Context, d Deps, who opActor, project string, par
 		return err
 	})
 	run(attentionPackages, func() error {
-		pkgs, board, err := readPackageBoard(ctx, d, who, project)
-		if err != nil {
-			return err
-		}
-		tenders, firms, err := d.Store.PackageTenders(ctx, who.OrgID, project, time.Now())
+		pkgs, board, bt, err := readPackageBoard(ctx, d, who, project)
+		tenders, firms := bt.Tenders, bt.Firms
 		for _, p := range pkgs {
 			if p.RetiredAt != nil {
 				continue
@@ -169,22 +166,23 @@ func loadAttention(ctx context.Context, d Deps, who opActor, project string, par
 
 // readPackageBoard reads the packages and the procurement board at the
 // same time.
-func readPackageBoard(ctx context.Context, d Deps, who opActor, project string) ([]procurement.Package, map[string][]store.FirmCard, error) {
+func readPackageBoard(ctx context.Context, d Deps, who opActor, project string) ([]procurement.Package, map[string][]store.FirmCard, store.BoardTenders, error) {
 	var (
 		board    map[string][]store.FirmCard
+		tenders  store.BoardTenders
 		boardErr error
 		done     = make(chan struct{})
 	)
 	go func() {
 		defer close(done)
-		board, _, boardErr = d.Store.ProcurementBoard(ctx, who.OrgID, project)
+		board, _, tenders, boardErr = d.Store.ProcurementBoardAt(ctx, who.OrgID, project, time.Now())
 	}()
 	pkgs, err := d.Store.ReadPackages(ctx, who.OrgID, project)
 	<-done
 	if err == nil {
 		err = boardErr
 	}
-	return pkgs, board, err
+	return pkgs, board, tenders, err
 }
 
 // attentionRule is the rows of one single-item rule: the named filter that

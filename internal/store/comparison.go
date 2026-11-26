@@ -449,16 +449,47 @@ const CardInvited = "invited"
 // ProcurementBoard is every package's live firm cards, and the submissions
 // read but not yet tied to a package, in one snapshot.
 func (s *Store) ProcurementBoard(ctx context.Context, org, project string) (map[string][]FirmCard, []FirmCard, error) {
+	out, loose, _, err := s.ProcurementBoardAt(ctx, org, project, time.Now())
+	return out, loose, err
+}
+
+// BoardTenders is each live package's tender state and firms, read in the
+// board's own snapshot so the cards, the RFP/RFT cell and Attention agree.
+type BoardTenders struct {
+	Tenders map[string]PackageTender
+	Firms   map[string][]Tenderer
+}
+
+// ProcurementBoardAt is the board with its tender states, worked out once
+// at now.
+func (s *Store) ProcurementBoardAt(ctx context.Context, org, project string, now time.Time) (map[string][]FirmCard, []FirmCard, BoardTenders, error) {
 	tx, err := s.pool.BeginTx(ctx, pgx.TxOptions{IsoLevel: pgx.RepeatableRead})
 	if err != nil {
-		return nil, nil, err
+		return nil, nil, BoardTenders{}, err
 	}
 	defer tx.Rollback(ctx)
+	out, loose, tenders, err := s.procurementBoardTendersTx(ctx, tx, org, project, now)
+	if err != nil {
+		return nil, nil, BoardTenders{}, err
+	}
+	return out, loose, tenders, tx.Commit(ctx)
+}
+
+// procurementBoardTendersTx is the board and its tender states on the
+// caller's snapshot, each card marked with its firm's tender status.
+func (s *Store) procurementBoardTendersTx(ctx context.Context, tx pgx.Tx, org, project string, now time.Time) (map[string][]FirmCard, []FirmCard, BoardTenders, error) {
 	out, loose, err := s.procurementBoardTx(ctx, tx, org, project)
 	if err != nil {
-		return nil, nil, err
+		return nil, nil, BoardTenders{}, err
 	}
-	return out, loose, tx.Commit(ctx)
+	states, _, err := tenderStates(ctx, tx, org, project, "", now)
+	if err != nil {
+		return nil, nil, BoardTenders{}, err
+	}
+	markTenderStatus(states, out)
+	var b BoardTenders
+	b.Tenders, b.Firms = tenderMaps(states)
+	return out, loose, b, nil
 }
 
 // procurementBoardTx is the board on the caller's snapshot, so the project
@@ -530,9 +561,6 @@ func (s *Store) procurementBoardTx(ctx context.Context, tx pgx.Tx, org, project 
 		out[pkg] = placeFirms(pkg, cards, invited[pkg], joined)
 	}
 	if err := markGuestLinks(ctx, tx, org, project, out); err != nil {
-		return nil, nil, err
-	}
-	if err := markTenderStatus(ctx, tx, org, project, out); err != nil {
 		return nil, nil, err
 	}
 	loose := []FirmCard{}

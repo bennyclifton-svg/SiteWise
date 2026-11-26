@@ -176,14 +176,11 @@ func (s *Store) monthlyPackagesTx(ctx context.Context, tx pgx.Tx, org, project s
 	if err != nil {
 		return err
 	}
-	board, _, err := s.procurementBoardTx(ctx, tx, org, project)
+	board, _, bt, err := s.procurementBoardTendersTx(ctx, tx, org, project, time.Now())
 	if err != nil {
 		return err
 	}
-	tenders, tenderFirms, err := packageTendersTx(ctx, tx, org, project, time.Now())
-	if err != nil {
-		return err
-	}
+	tenders, tenderFirms := bt.Tenders, bt.Firms
 	type award struct{ firm, on string }
 	awards := map[string]award{}
 	rows, err := tx.Query(ctx, `SELECT a.package_id::text, COALESCE(f.name, s.filename), a.created_at
