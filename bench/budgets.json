@@ -148,6 +148,18 @@
       "note": "the PM's press of Send to the 202: checks, the sheet rendered, stored and queued; the send runs after (docs/plans/2026-11-17-correspondence-transmittals.md); no Jev, no model"
     },
     {
+      "name": "tender_sheet",
+      "p50_us": 100000,
+      "p90_us": 250000,
+      "note": "the Tender sheet read with 8 firms: particulars, tenderers and statuses, history; no Jev, no model (docs/plans/2026-11-26-tender-management.md 5.7). Held by TestTenderPeriodBudgets"
+    },
+    {
+      "name": "tender_release",
+      "p50_us": 200000,
+      "p90_us": 500000,
+      "note": "Release to 8 firms, press to the 202: 8 links, 8 sheets rendered and 8 messages queued in one transaction; twice transmittal_send (plan 5.7); the sends run after; no Jev, no model. Held by TestTenderPeriodBudgets"
+    },
+    {
       "name": "mail_send",
       "p50_us": 3000000,
       "p90_us": 10000000,
