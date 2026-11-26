@@ -457,6 +457,12 @@ func TestGuestReachesOnlyItsGrant(t *testing.T) {
 		{"GET /guest/issues/{version}/file", "/api/guest/issues/" + f.rftDraft + "/file", 404},
 		{"GET /guest/issues/{version}/file", "/api/guest/issues/" + f.pmpIssue + "/file", 404},
 		{"GET /guest/issues/{version}/file", "/api/guest/issues/" + newUUID(t) + "/file", 404},
+		// An addendum's notice: the RFP's issue, a draft and an unknown id
+		// are none (TestAddendumOnTheLinkPage serves a real one).
+		{"GET /guest/addenda/{version}/file", "/api/guest/addenda/" + f.rftIssue + "/file", 404},
+		{"GET /guest/addenda/{version}/file", "/api/guest/addenda/" + f.rftDraft + "/file", 404},
+		{"GET /guest/addenda/{version}/file", "/api/guest/addenda/" + newUUID(t) + "/file", 404},
+		{"GET /guest/addenda/{version}/file", "/api/guest/addenda/not-a-uuid/file", 404},
 		// Download all: the issue and the grant's own transmittal (checked below).
 		{"GET /guest/documents.zip", "/api/guest/documents.zip", 200},
 	}

@@ -157,13 +157,19 @@
       "name": "tender_edit_record",
       "p50_us": 100000,
       "p90_us": 250000,
-      "note": "the closing and late switch before Release (PATCH tender) and a firm's decline, to the 200; no Jev, no model (plan 5.7). Held by TestTenderPeriodBudgets"
+      "note": "the closing and late switch before Release (PATCH tender), a firm's decline, a draft addendum's edit and the PM's tick of an acknowledgement, to the 200; no Jev, no model (plan 5.7). Held by TestTenderPeriodBudgets"
     },
     {
       "name": "tender_release",
       "p50_us": 200000,
       "p90_us": 500000,
       "note": "Release to 8 firms, press to the 202: 8 links, 8 sheets rendered and 8 messages queued in one transaction; twice transmittal_send (plan 5.7); the sends run after; no Jev, no model. Held by TestTenderPeriodBudgets"
+    },
+    {
+      "name": "tender_addendum",
+      "p50_us": 200000,
+      "p90_us": 500000,
+      "note": "an addendum issued to 8 firms, press to the 202: the notice frozen and rendered, 8 sheets rendered and 8 messages queued in one transaction; twice transmittal_send, as tender_release (plan 5.7); the sends run after; no Jev, no model. Held by TestTenderPeriodBudgets"
     },
     {
       "name": "mail_send",

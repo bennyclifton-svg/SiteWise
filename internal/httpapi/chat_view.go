@@ -66,7 +66,7 @@ var viewFilters = map[string]map[string]namedFilter{
 // viewDialogs are the dialogs chat may open, filled in. It opens them; the
 // PM presses the button inside.
 var viewDialogs = map[string]string{"award": "the award dialog", "share": "Share", "report": "the project report", "claim": "the claim's panel",
-	"tender": "the Tender sheet", "release": "the Release dialog"}
+	"tender": "the Tender sheet", "release": "the Release dialog", "addendum": "the Add addendum dialog"}
 
 // viewIn is the view tool's input.
 type viewIn struct {
@@ -190,7 +190,7 @@ func checkDialog(ctx context.Context, d Deps, who opActor, project string, in vi
 	if in.Dialog == "claim" {
 		return checkClaimDialog(ctx, d, who, project, in)
 	}
-	if in.Dialog == "tender" || in.Dialog == "release" {
+	if in.Dialog == "tender" || in.Dialog == "release" || in.Dialog == "addendum" {
 		return checkTenderDialog(ctx, d, who, project, in)
 	}
 	pkgs, err := d.Store.ReadPackages(ctx, who.OrgID, project)
@@ -354,6 +354,21 @@ func checkTenderDialog(ctx context.Context, d Deps, who opActor, project string,
 	fields := map[string]string{"package": s.PackageID}
 	if in.Dialog == "tender" {
 		return agent.View{Do: "open", Dialog: "tender", Fields: fields, Line: "Opened the Tender sheet for " + s.PackageTitle + "."}, ""
+	}
+	if in.Dialog == "addendum" {
+		// Issue sends mail to every firm, so the PM presses it; chat opens
+		// the dialog with the draft in it.
+		if s.Tender.Status != "out_to_tender" {
+			return agent.View{}, s.PackageTitle + " is not out to tender (" + s.Tender.Words + "): an addendum goes only after Release and before closing. Nothing on screen was changed."
+		}
+		line := "Opened Add addendum for " + s.PackageTitle + ". Press Issue there to send it to every firm not declined."
+		if s.AddendumDraft != nil {
+			line = "Opened Add addendum for " + s.PackageTitle + " with the draft (" + s.AddendumDraft.Contents + "). Press Issue there to send it to every firm not declined."
+		}
+		if w := s.AddendumWindow; w != nil {
+			line += " Closing is " + countOf(w.WorkingDaysLeft, "working day") + " away; the dialog offers to extend it."
+		}
+		return agent.View{Do: "open", Dialog: "addendum", Fields: fields, Line: line}, ""
 	}
 	if s.Tender.ReleasedAt != nil {
 		return agent.View{}, s.PackageTitle + " was released already; Release goes once. Nothing on screen was changed."

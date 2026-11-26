@@ -75,6 +75,113 @@ var tenderForwards = []forward{
 			return sent{Path: map[string]string{"pkg": p.ID}, Body: body}, nil
 		},
 		Done: func(f map[string]any) string { return "Set the tender terms for " + fieldText(f, "_title") + "." }},
+	{Name: "procurement.draft_addendum", Undo: true,
+		About:   "While a package is out to tender: draft its addendum, or add to the draft already open: answers to questions, documents to issue, a new (later) closing. It stays a draft: the PM presses Issue in the Add addendum dialog, which chat may open.",
+		Fields:  `package (id); answers (list of {question, answer}: the question as asked, never naming who asked, and the answer as the PM gave it); documents (list of document ids from documents); closes_on (YYYY-MM-DD as the PM said it, for a new closing); closes_time (HH:MM, 24-hour, Sydney; leave it out when the PM gave no time)`,
+		Figures: map[string]string{"closes_on": "date", "closes_time": "time"},
+		Route:   "POST /projects/{id}/packages/{pkg}/tender/addenda",
+		Send: func(ctx context.Context, d Deps, who opActor, project string, f map[string]any) (sent, error) {
+			p, err := pkgOf(ctx, d, who, project, f)
+			if err != nil {
+				return sent{}, err
+			}
+			body := map[string]any{}
+			if list, ok := f["answers"].([]any); ok && len(list) > 0 {
+				answers := make([]map[string]string, 0, len(list))
+				for _, v := range list {
+					m, _ := v.(map[string]any)
+					q, a := fieldText(m, "question"), fieldText(m, "answer")
+					if q == "" || a == "" {
+						return sent{}, refuse("answers", "Give each answer its question and its answer.")
+					}
+					answers = append(answers, map[string]string{"question": q, "answer": a})
+				}
+				body["answers"] = answers
+			}
+			if refs, ok := f["documents"].([]any); ok && len(refs) > 0 {
+				views, err := chatDocumentViews(ctx, d, who.OrgID, project)
+				if err != nil {
+					return sent{}, err
+				}
+				ids := make([]string, 0, len(refs))
+				for _, r := range refs {
+					ref, _ := r.(string)
+					v, err := byRef(views, func(v store.DocumentView) string { return v.ID }, ref, "document")
+					if err != nil {
+						return sent{}, err
+					}
+					ids = append(ids, v.ID)
+				}
+				body["document_ids"] = ids
+			}
+			if on := fieldText(f, "closes_on"); on != "" {
+				body["closes_on"], body["closes_time"] = on, fieldText(f, "closes_time")
+			}
+			if len(body) == 0 {
+				return sent{}, refuse("answers", "Name an answer, a document or a new closing for the addendum.")
+			}
+			f["_title"] = p.Title
+			return sent{Path: map[string]string{"pkg": p.ID}, Body: body}, nil
+		},
+		Done: func(f map[string]any) string {
+			return "Drafted the addendum for " + fieldText(f, "_title") + ". It is not issued: press Issue in the Add addendum dialog."
+		}},
+	{Name: "procurement.acknowledge_addendum", Undo: true, About: "Mark whether a firm's tender acknowledges an issued addendum, or take the mark off (the PM's tick).",
+		Fields: `package (id); firm (its name); addendum (its number, as 2); acknowledged (false: the tender does not acknowledge it; default true)`,
+		Route:  "PUT /projects/{id}/submissions/{sub}/acknowledgements",
+		Send: func(ctx context.Context, d Deps, who opActor, project string, f map[string]any) (sent, error) {
+			p, err := pkgOf(ctx, d, who, project, f)
+			if err != nil {
+				return sent{}, err
+			}
+			s, err := d.Store.ReadTenderSheet(ctx, who.OrgID, project, p.ID, time.Now())
+			if err != nil {
+				return sent{}, err
+			}
+			n := addendumNumber(f["addendum"])
+			rep := ""
+			for _, a := range s.Addenda {
+				if a.Number == n {
+					rep = a.ReportID
+				}
+			}
+			if rep == "" {
+				return sent{}, refuse("addendum", "Name an issued addendum of %s by its number.", s.PackageTitle)
+			}
+			name := strings.ToLower(fieldText(f, "firm"))
+			var firm *store.Tenderer
+			for i, t := range s.Tenderers {
+				if strings.ToLower(t.FirmName) == name || t.FirmID == name {
+					firm = &s.Tenderers[i]
+				}
+			}
+			if firm == nil || firm.SubmissionID == "" {
+				return sent{}, refuse("firm", "Name a firm on %s that has tendered.", s.PackageTitle)
+			}
+			acknowledged := true
+			if v, ok := f["acknowledged"].(bool); ok {
+				acknowledged = v
+			}
+			f["firm"], f["_n"], f["_ack"] = firm.FirmName, n, acknowledged
+			return sent{Path: map[string]string{"sub": firm.SubmissionID}, Body: map[string]any{"addendum": rep, "acknowledged": acknowledged}}, nil
+		},
+		Done: func(f map[string]any) string {
+			if a, _ := f["_ack"].(bool); !a {
+				return fmt.Sprintf("Marked %s's tender as not acknowledging Addendum %v.", fieldText(f, "firm"), f["_n"])
+			}
+			return fmt.Sprintf("Marked %s's tender as acknowledging Addendum %v.", fieldText(f, "firm"), f["_n"])
+		}},
+}
+
+// addendumNumber reads an addendum named as 2, "2", "A2" or "Addendum 2".
+func addendumNumber(v any) int {
+	if n, ok := v.(float64); ok {
+		return int(n)
+	}
+	s := strings.ToLower(strings.TrimSpace(fmt.Sprint(v)))
+	s = strings.TrimSpace(strings.TrimPrefix(strings.TrimPrefix(s, "addendum"), "a"))
+	n, _ := strconv.Atoi(s)
+	return n
 }
 
 // readTenderSheet prints one package's Tender sheet for chat: the status,
@@ -137,6 +244,36 @@ func readTenderSheet(ctx context.Context, d Deps, who opActor, project, ref stri
 			words += " (" + f.DeclinedReason + ")"
 		}
 		r.line("%s%s | %s | %s | %s", r.id(f.FirmID), f.FirmName, words, email, link)
+	}
+	if len(s.Addenda) > 0 {
+		r.line("Addenda (number | issued | contents | closing | opened by):")
+		for _, a := range s.Addenda {
+			closing := "closing unchanged"
+			if a.ClosesAt != nil {
+				closing = "closing extended to " + store.ClosingWords(*a.ClosesAt)
+			}
+			r.line("%s%s | %s | %s | %s | %d of %d", r.id(a.ReportID), a.Title, a.IssuedAt.In(store.SydneyLocation()).Format("2 Jan 2006, 3:04 pm"), a.Contents, closing, a.OpenedBy, a.Recipients)
+		}
+		r.line("Acknowledgements (firm | each addendum):")
+		for _, f := range s.Tenderers {
+			if len(f.Addenda) == 0 {
+				continue
+			}
+			parts := make([]string, len(f.Addenda))
+			for i, a := range f.Addenda {
+				parts[i] = fmt.Sprintf("A%d %s", a.Number, strings.ReplaceAll(a.State, "_", " "))
+			}
+			r.line("%s | %s", f.FirmName, strings.Join(parts, ", "))
+		}
+	}
+	if d := s.AddendumDraft; d != nil {
+		r.line("A draft addendum is open (%s%s); it is not issued.", r.id(d.ReportID), d.Contents)
+		for i, a := range d.Answers {
+			r.line("Draft answer %d. Q: %s A: %s", i+1, a.Question, a.Answer)
+		}
+	}
+	if w := s.AddendumWindow; w != nil {
+		r.line("Closing is %s away: an addendum now should extend it (to %s, 5 working days later, is SiteWise's suggestion).", countOf(w.WorkingDaysLeft, "working day"), store.ClosingWords(w.ExtendTo))
 	}
 	if len(s.Receipt) > 0 {
 		r.line("Received at closing (firm | lodged | on time or late | files):")

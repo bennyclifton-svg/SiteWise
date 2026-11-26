@@ -81,6 +81,48 @@ func TestTenderPeriodBudgets(t *testing.T) {
 			}
 		})
 	}
+	// Addenda on the released package (slice 3): each draft written is a
+	// record edit; each issue to the 8 firms is timed to the 202, the day's
+	// messages cleared before it as Release's reset does.
+	clearMail := func() {
+		tx, err := f.conn.Begin(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer tx.Rollback(ctx)
+		for _, sql := range []string{`SET LOCAL sitewise.deleting_project = '1'`, `DELETE FROM mail_messages WHERE org_id=$1::uuid`} {
+			args := []any{f.m.orgID}
+			if sql[0] == 'S' {
+				args = nil
+			}
+			if _, err := tx.Exec(ctx, sql, args...); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if err := tx.Commit(ctx); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for i := 0; i < n; i++ {
+		clearMail()
+		var d struct {
+			ReportID string `json:"report_id"`
+		}
+		timed("tender_edit_record", func() {
+			f.m.call(t, http.MethodPost, f.base()+"/addenda", []byte(`{"answers":[{"question":"Is scaffold by others?","answer":"No."}],"document_ids":["`+f.docs[0]+`"]}`), http.StatusOK, &d)
+		})
+		timed("tender_addendum", func() {
+			f.m.call(t, http.MethodPost, f.base()+"/addenda/"+d.ReportID+"/issue", []byte(`{}`), http.StatusAccepted, nil)
+		})
+	}
+	// The sheet again, now with every addendum on it (plan 5.7: 6 or more).
+	for i := 0; i < n; i++ {
+		timed("tender_sheet", func() {
+			if s := f.sheet(t); len(s.Addenda) != n {
+				t.Fatalf("sheet lists %d addenda", len(s.Addenda))
+			}
+		})
+	}
 	if f.a.jevHits.Load() != hits {
 		t.Fatal("the tender period called Jev")
 	}
