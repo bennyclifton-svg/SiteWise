@@ -95,6 +95,13 @@ type PackageTender struct {
 	// ValidUntil is the closing date plus the issued validity, the last
 	// day an offer stands; "" when either is unknown.
 	ValidUntil string `json:"valid_until,omitempty"`
+	// ClosesState says where the closing stands: "set" (a closing is in
+	// force or nominated), "cleared" (the PM chose no closing date before
+	// Release, or Release went with none), "proposed" (nothing named yet;
+	// the issued RFT's date pre-fills Release) or "none" (nothing named and
+	// nothing to pre-fill).
+	ClosesState string `json:"closes_state"`
+	closesSet   bool
 }
 
 // Tenderer is one firm on the package as the Tender sheet lists it.
@@ -238,7 +245,7 @@ func sydneyMinute(t time.Time) string {
 func tenderStates(ctx context.Context, tx pgx.Tx, org, project, pkg string, now time.Time) (map[string]*tenderState, []string, error) {
 	out := map[string]*tenderState{}
 	var order []string
-	rows, err := tx.Query(ctx, `SELECT p.id::text, p.title, t.closes_at, t.released_at, COALESCE(t.accept_late, true), COALESCE(t.version, 0),
+	rows, err := tx.Query(ctx, `SELECT p.id::text, p.title, t.closes_at, t.released_at, COALESCE(t.accept_late, true), COALESCE(t.version, 0), COALESCE(t.closes_set, false),
  EXISTS(SELECT 1 FROM awards a JOIN packages k ON k.org_id=a.org_id WHERE a.org_id=p.org_id AND k.id=p.id AND a.package_id IN (k.id, k.group_id) AND a.undone_at IS NULL),
  COALESCE((SELECT s.firm_id::text FROM awards a JOIN submissions s ON s.org_id=a.org_id AND s.id=a.submission_id
    WHERE a.org_id=p.org_id AND a.package_id IN (p.id, p.group_id) AND a.undone_at IS NULL LIMIT 1), '')
@@ -250,7 +257,7 @@ ORDER BY p.id`, org, project, pkg)
 	}
 	for rows.Next() {
 		st := &tenderState{fields: map[string]string{}, fieldSource: map[string]string{}}
-		if err := rows.Scan(&st.pkg, &st.title, &st.tender.ClosesAt, &st.tender.ReleasedAt, &st.tender.AcceptLate, &st.tender.Version, &st.awarded, &st.awardFirm); err != nil {
+		if err := rows.Scan(&st.pkg, &st.title, &st.tender.ClosesAt, &st.tender.ReleasedAt, &st.tender.AcceptLate, &st.tender.Version, &st.tender.closesSet, &st.awarded, &st.awardFirm); err != nil {
 			rows.Close()
 			return nil, nil, err
 		}
@@ -455,6 +462,16 @@ func (st *tenderState) settle(now time.Time) {
 			t.Words += " · " + closesInWords(*t.ClosesAt, now)
 		}
 	}
+	switch {
+	case t.ClosesAt != nil:
+		t.ClosesState = "set"
+	case t.closesSet || t.ReleasedAt != nil:
+		t.ClosesState = "cleared"
+	case validDate(st.fields["closes"]):
+		t.ClosesState = "proposed"
+	default:
+		t.ClosesState = "none"
+	}
 	if n, err := strconv.Atoi(st.fields["validity_days"]); err == nil && n > 0 && t.ClosesAt != nil {
 		t.ValidUntil = t.ClosesAt.In(SydneyLocation()).AddDate(0, 0, n).Format("2006-01-02")
 	}
@@ -521,7 +538,7 @@ func (st *tenderState) particulars() TenderParticulars {
 	if c := st.tender.ClosesAt; c != nil {
 		local := c.In(SydneyLocation())
 		p.ProposedClosesOn, p.ProposedClosesTime = local.Format("2006-01-02"), local.Format("15:04")
-	} else if st.tender.ReleasedAt == nil && validDate(p.RFTCloses) {
+	} else if st.tender.ReleasedAt == nil && !st.tender.closesSet && validDate(p.RFTCloses) {
 		p.ProposedClosesOn = p.RFTCloses
 	}
 	if q := st.fields["questions_close"]; q != "" && st.fieldSource["questions_close"] == "user" {
@@ -720,9 +737,10 @@ func (s *Store) SetTender(ctx context.Context, org, project, pkg string, in Tend
 	if in.AcceptLate != nil {
 		late = *in.AcceptLate
 	}
-	if _, err := tx.Exec(ctx, `INSERT INTO package_tenders (org_id,project_id,package_id,closes_at,accept_late,updated_at) VALUES ($1::uuid,$2::uuid,$3::uuid,$4,$5,$6)
-ON CONFLICT (org_id,package_id) DO UPDATE SET closes_at=EXCLUDED.closes_at, accept_late=EXCLUDED.accept_late, version=package_tenders.version+1, updated_at=EXCLUDED.updated_at`,
-		org, project, pkg, closes, late, now); err != nil {
+	named := st.tender.closesSet || in.SetCloses
+	if _, err := tx.Exec(ctx, `INSERT INTO package_tenders (org_id,project_id,package_id,closes_at,accept_late,updated_at,closes_set) VALUES ($1::uuid,$2::uuid,$3::uuid,$4,$5,$6,$7)
+ON CONFLICT (org_id,package_id) DO UPDATE SET closes_at=EXCLUDED.closes_at, accept_late=EXCLUDED.accept_late, closes_set=EXCLUDED.closes_set, version=package_tenders.version+1, updated_at=EXCLUDED.updated_at`,
+		org, project, pkg, closes, late, now, named); err != nil {
 		return PackageTender{}, err
 	}
 	if err := invitationEvent(ctx, tx, s, org, project, pkg, "tender"); err != nil {
@@ -927,8 +945,8 @@ func (s *Store) ReleaseTender(ctx context.Context, org, project, pkg, actor stri
 			return nil, err
 		}
 	}
-	if _, err := tx.Exec(ctx, `INSERT INTO package_tenders (org_id,project_id,package_id,closes_at,released_at,accept_late,updated_at) VALUES ($1::uuid,$2::uuid,$3::uuid,$4,$5,$6,$5)
-ON CONFLICT (org_id,package_id) DO UPDATE SET closes_at=EXCLUDED.closes_at, released_at=EXCLUDED.released_at, accept_late=EXCLUDED.accept_late,
+	if _, err := tx.Exec(ctx, `INSERT INTO package_tenders (org_id,project_id,package_id,closes_at,released_at,accept_late,updated_at,closes_set) VALUES ($1::uuid,$2::uuid,$3::uuid,$4,$5,$6,$5,true)
+ON CONFLICT (org_id,package_id) DO UPDATE SET closes_at=EXCLUDED.closes_at, released_at=EXCLUDED.released_at, accept_late=EXCLUDED.accept_late, closes_set=true,
  version=package_tenders.version+1, updated_at=EXCLUDED.updated_at`, org, project, pkg, in.ClosesAt, now, in.AcceptLate); err != nil {
 		return nil, err
 	}
@@ -982,9 +1000,10 @@ func checkReleaseSet(project, pkg string, emails map[string]string, in ReleaseIn
 	return nil
 }
 
-// GuestTenderOpen says whether a package link's package is out to tender
-// now (released, before closing, not awarded): its page takes larger
-// uploads, several at once.
+// GuestTenderOpen says whether a package link's tender takes a tender now
+// (released, not awarded, and before closing or taking late tenders): its
+// page takes larger uploads, several at once. A late tender a package
+// accepts gets the same limits as one on time.
 func (s *Store) GuestTenderOpen(ctx context.Context, g GuestGrant, now time.Time) (bool, error) {
 	if g.Kind != GuestPackage {
 		return false, nil
@@ -999,13 +1018,18 @@ func (s *Store) GuestTenderOpen(ctx context.Context, g GuestGrant, now time.Time
 
 func guestTenderOpenTx(ctx context.Context, tx pgx.Tx, g GuestGrant, now time.Time) (bool, error) {
 	var open bool
-	err := tx.QueryRow(ctx, `SELECT t.released_at IS NOT NULL AND (t.closes_at IS NULL OR t.closes_at > $3) AND NOT `+awardedExistsSQL+`
-FROM package_tenders t WHERE t.org_id=$1::uuid AND t.package_id=$2::uuid`, g.OrgID, g.PackageID, now).Scan(&open)
+	err := tx.QueryRow(ctx, `SELECT t.released_at IS NOT NULL AND (t.closes_at IS NULL OR t.closes_at > $3 OR t.accept_late) AND NOT `+awardedExistsSQL+`
+FROM package_tenders t WHERE t.org_id=$1::uuid AND t.package_id=`+linkTenderSQL, g.OrgID, g.PackageID, now).Scan(&open)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return false, nil
 	}
 	return open, err
 }
+
+// linkTenderSQL is the package whose tender a link ($2, a package of org
+// $1) answers to: its group's when it was combined after the link was made,
+// as routeToGroup routes it, else its own.
+const linkTenderSQL = `COALESCE((SELECT k.group_id FROM packages k WHERE k.org_id=$1::uuid AND k.id=$2::uuid), $2::uuid)`
 
 // TendersClosedError refuses a tender after closing on a package that does not
 // take late tenders (decision D1). Words is what the firm is told.
@@ -1022,7 +1046,7 @@ func TendersClosedWords(closes time.Time) string {
 // closed and does not take late tenders; nil otherwise.
 func refuseLateTx(ctx context.Context, tx pgx.Tx, g GuestGrant, now time.Time) error {
 	var closes *time.Time
-	err := tx.QueryRow(ctx, `SELECT closes_at FROM package_tenders WHERE org_id=$1::uuid AND package_id=$2::uuid
+	err := tx.QueryRow(ctx, `SELECT closes_at FROM package_tenders WHERE org_id=$1::uuid AND package_id=`+linkTenderSQL+`
  AND released_at IS NOT NULL AND NOT accept_late AND closes_at IS NOT NULL AND closes_at <= $3`, g.OrgID, g.PackageID, now).Scan(&closes)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil

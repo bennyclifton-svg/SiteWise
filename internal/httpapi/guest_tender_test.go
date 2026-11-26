@@ -61,7 +61,8 @@ ON CONFLICT (org_id,package_id) DO UPDATE SET closes_at=EXCLUDED.closes_at, acce
 	}
 	var page store.GuestPageView
 	_, raw = acme.raw(t, http.MethodGet, "/api/guest", nil, false)
-	if err := json.Unmarshal([]byte(raw), &page); err != nil || page.Quote == nil || !strings.HasPrefix(page.Quote.Closed, "Tenders closed at ") || page.Quote.OutToTender {
+	if err := json.Unmarshal([]byte(raw), &page); err != nil || page.Quote == nil || !strings.HasPrefix(page.Quote.Closed, "Tenders closed at ") || page.Quote.OutToTender ||
+		page.Quote.State != "closed" || page.Quote.TakesTender {
 		t.Fatalf("page after closing, late off: %s", raw)
 	}
 	// On, after closing: taken, and marked Late on the sheet. Firm B's quote
@@ -82,5 +83,33 @@ ON CONFLICT (org_id,package_id) DO UPDATE SET closes_at=EXCLUDED.closes_at, acce
 	}
 	if status[f.firmA] != store.TendererLate || status[f.firmB] != store.TendererTendered {
 		t.Fatalf("statuses %v (A %s, B %s)", status, f.firmA, f.firmB)
+	}
+}
+
+// A link made on a package before it was combined answers to the group's
+// tender: the group's closing and late switch hold for it.
+func TestGuestLinkAnswersToItsGroupsTender(t *testing.T) {
+	ctx := context.Background()
+	f := newGuestFixture(t)
+	_, token := f.share(t, map[string]any{"kind": "package", "package_id": f.pkg, "firm_id": f.firmA, "shared_with": "acme@example.test"})
+	acme := f.guest(t, token)
+	var other, group struct {
+		ID string `json:"id"`
+	}
+	f.m.call(t, http.MethodPost, "/api/projects/"+f.project+"/procurement/rows", []byte(`{"discipline_id":"consultant.architect"}`), http.StatusCreated, &other)
+	body, _ := json.Marshal(map[string]any{"package_ids": []string{f.pkg, other.ID}, "title": "Design team"})
+	f.m.call(t, http.MethodPost, "/api/projects/"+f.project+"/packages/combine", body, http.StatusCreated, &group)
+	if _, err := f.conn.Exec(ctx, `INSERT INTO package_tenders (org_id,project_id,package_id,closes_at,released_at,accept_late,closes_set) VALUES ($1::uuid,$2::uuid,$3::uuid,now()-interval '1 hour',now()-interval '9 days',false,true)`,
+		f.m.orgID, f.project, group.ID); err != nil {
+		t.Fatal(err)
+	}
+	code, msg := acme.raw(t, http.MethodPost, "/api/guest/quote?name=late.pdf", psample.PDF(psample.Proposal{Firm: "Acme Planning", Lines: []psample.Line{{Label: "Fee", Cents: 7}}}), true)
+	if code != http.StatusConflict || !strings.HasPrefix(msg, "Tenders closed at ") {
+		t.Fatalf("late on a member link of a group's tender = %d %s", code, msg)
+	}
+	var page store.GuestPageView
+	_, raw := acme.raw(t, http.MethodGet, "/api/guest", nil, false)
+	if err := json.Unmarshal([]byte(raw), &page); err != nil || page.Quote == nil || !page.Quote.Released || !page.UntilDecided {
+		t.Fatalf("member link page %s", raw)
 	}
 }

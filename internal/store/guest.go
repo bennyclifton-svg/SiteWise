@@ -421,15 +421,19 @@ type GuestPageView struct {
 	// Share is the link's id. The page sends it back on every download and
 	// upload, so a tab opened on one link never acts on another link whose
 	// cookie replaced it (security review M1). It is not a secret.
-	Share      string          `json:"share"`
-	Kind       string          `json:"kind"`
-	Title      string          `json:"title"`
-	Project    string          `json:"project"`
-	From       string          `json:"from"`
-	To         string          `json:"to"`
-	WorksUntil string          `json:"works_until"`
-	Documents  []GuestDocument `json:"documents"`
-	Issues     []GuestIssue    `json:"issues"`
+	Share      string `json:"share"`
+	Kind       string `json:"kind"`
+	Title      string `json:"title"`
+	Project    string `json:"project"`
+	From       string `json:"from"`
+	To         string `json:"to"`
+	WorksUntil string `json:"works_until"`
+	// UntilDecided: a package link of a released tender not yet awarded
+	// works until the tender is decided (D5), whatever WorksUntil's
+	// backstop date; the page says so instead of the date.
+	UntilDecided bool            `json:"until_decided,omitempty"`
+	Documents    []GuestDocument `json:"documents"`
+	Issues       []GuestIssue    `json:"issues"`
 	// Quote is a firm's place to send its quote; nil on other links.
 	Quote *GuestQuoteBox `json:"quote,omitempty"`
 }
@@ -453,11 +457,19 @@ type GuestQuoteBox struct {
 	Received []GuestReceived `json:"received"`
 	// The tender this link was released in, when it was: the closing (nil
 	// for none), whether a late tender is taken, and whether the package is
-	// out to tender now, when the page takes several files of up to 200 MB.
+	// out to tender now (released, before closing, not awarded).
 	Released    bool       `json:"released"`
 	ClosesAt    *time.Time `json:"closes_at,omitempty"`
 	AcceptLate  bool       `json:"accept_late"`
 	OutToTender bool       `json:"out_to_tender"`
+	// State is the tender as the server's clock has it, so the page never
+	// judges by the visitor's: "open" (before closing, or no closing),
+	// "closed_late_accepted" (past closing, late tenders taken and marked
+	// late), "closed" (past closing, none taken), "awarded"; "" when the
+	// link was not released in a tender. TakesTender: the page takes a
+	// tender now with the tender limits (several files, 200 MB each).
+	State       string `json:"state"`
+	TakesTender bool   `json:"takes_tender"`
 }
 
 type GuestReceived struct {
@@ -501,6 +513,9 @@ WHERE p.org_id=$1::uuid AND p.id=$2::uuid`, g.OrgID, g.ProjectID, g.CreatedBy).S
 		}
 		ids = nil
 		if g.Kind == GuestPackage {
+			if err := guestLinkLife(ctx, tx, g, &out); err != nil {
+				return out, err
+			}
 			// The latest issue's transmittal is what the firm downloads.
 			ids = transmittalIDs(sections)
 			box, err := guestQuoteBox(ctx, tx, g)
@@ -520,6 +535,29 @@ WHERE p.org_id=$1::uuid AND p.id=$2::uuid`, g.OrgID, g.ProjectID, g.CreatedBy).S
 		}
 	}
 	return out, nil
+}
+
+// guestLinkLife says how long a package link works (D5): until award plus
+// GuestAwardGraceDays once awarded (or its own expiry, if sooner), and
+// until the tender is decided while a released tender is open.
+func guestLinkLife(ctx context.Context, tx pgx.Tx, g GuestGrant, out *GuestPageView) error {
+	var awardedAt *time.Time
+	var released bool
+	err := tx.QueryRow(ctx, `SELECT (SELECT min(a.created_at) FROM awards a JOIN packages k ON k.org_id=a.org_id
+  WHERE a.org_id=$1::uuid AND k.id=$2::uuid AND a.package_id IN (k.id, k.group_id) AND a.undone_at IS NULL),
+ EXISTS(SELECT 1 FROM package_tenders t WHERE t.org_id=$1::uuid AND t.package_id=`+linkTenderSQL+` AND t.released_at IS NOT NULL)`, g.OrgID, g.PackageID).Scan(&awardedAt, &released)
+	if err != nil {
+		return err
+	}
+	switch {
+	case awardedAt != nil:
+		if end := awardedAt.Add(GuestAwardGraceDays * 24 * time.Hour); end.Before(g.ExpiresAt) {
+			out.WorksUntil = SydneyDate(end)
+		}
+	case released:
+		out.UntilDecided = true
+	}
+	return nil
 }
 
 // grantReport is the report a report or package link shows, and its title.
@@ -587,7 +625,7 @@ func guestQuoteBox(ctx context.Context, tx pgx.Tx, g GuestGrant) (GuestQuoteBox,
 		box.Closed = "This tender has been awarded."
 	}
 	var released *time.Time
-	err := tx.QueryRow(ctx, `SELECT released_at, closes_at, accept_late FROM package_tenders WHERE org_id=$1::uuid AND package_id=$2::uuid`, g.OrgID, g.PackageID).Scan(&released, &box.ClosesAt, &box.AcceptLate)
+	err := tx.QueryRow(ctx, `SELECT released_at, closes_at, accept_late FROM package_tenders WHERE org_id=$1::uuid AND package_id=`+linkTenderSQL, g.OrgID, g.PackageID).Scan(&released, &box.ClosesAt, &box.AcceptLate)
 	switch {
 	case errors.Is(err, pgx.ErrNoRows):
 		box.ClosesAt = nil
@@ -595,7 +633,9 @@ func guestQuoteBox(ctx context.Context, tx pgx.Tx, g GuestGrant) (GuestQuoteBox,
 		return box, err
 	case released != nil:
 		box.Released = true
-		box.OutToTender = !awarded && (box.ClosesAt == nil || time.Now().Before(*box.ClosesAt))
+		box.State = tenderLinkState(awarded, box.ClosesAt, box.AcceptLate, time.Now())
+		box.OutToTender = box.State == "open"
+		box.TakesTender = box.State == "open" || box.State == "closed_late_accepted"
 	default:
 		box.ClosesAt = nil // a closing set before Release is not the firm's yet
 	}
@@ -615,6 +655,19 @@ func guestQuoteBox(ctx context.Context, tx pgx.Tx, g GuestGrant) (GuestQuoteBox,
 		box.Received = append(box.Received, r)
 	}
 	return box, rows.Err()
+}
+
+// tenderLinkState is a released tender as its links read it (GuestQuoteBox.State).
+func tenderLinkState(awarded bool, closes *time.Time, acceptLate bool, now time.Time) string {
+	switch {
+	case awarded:
+		return "awarded"
+	case closes == nil || now.Before(*closes):
+		return "open"
+	case acceptLate:
+		return "closed_late_accepted"
+	}
+	return "closed"
 }
 
 // GuestFile is what a guest download streams.

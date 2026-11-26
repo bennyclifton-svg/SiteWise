@@ -158,14 +158,24 @@ func TestTenderReleaseSendsEachFirmOnlyItsOwn(t *testing.T) {
 	f := newTenderFixture(t, 4)
 	hits := f.a.jevHits.Load()
 	s := f.sheet(t)
-	if s.Tender.Status != store.TenderIssued || !s.Release.Ready || len(s.Tenderers) != 4 || s.Tenderers[0].Status != store.TendererInvited ||
+	if s.Tender.Status != store.TenderIssued || s.Tender.ClosesState != "proposed" || !s.Release.Ready || len(s.Tenderers) != 4 || s.Tenderers[0].Status != store.TendererInvited ||
 		s.Particulars.ProposedClosesOn != "2099-12-11" || s.Particulars.ProposedClosesTime != "17:00" || s.Particulars.Contact != "Jo Smith" ||
 		s.Particulars.QuestionsClose != "2099-12-02" || !s.Particulars.QuestionsCloseDefault || len(s.Particulars.DocumentIDs) != 2 || s.Addenda == nil || s.Queries == nil {
 		t.Fatalf("sheet before release %+v", s)
 	}
+	// The late switch alone leaves the closing proposed; clearing it is
+	// cleared, with nothing pre-filled; naming one sets it.
+	f.m.call(t, http.MethodPatch, f.base(), []byte(`{"accept_late":true}`), http.StatusOK, nil)
+	if s = f.sheet(t); s.Tender.ClosesState != "proposed" || s.Particulars.ProposedClosesOn != "2099-12-11" {
+		t.Fatalf("after the late switch: %s %q", s.Tender.ClosesState, s.Particulars.ProposedClosesOn)
+	}
+	f.m.call(t, http.MethodPatch, f.base(), []byte(`{"closes_on":null}`), http.StatusOK, nil)
+	if s = f.sheet(t); s.Tender.ClosesState != "cleared" || s.Particulars.ProposedClosesOn != "" || s.Tender.ClosesAt != nil {
+		t.Fatalf("after clearing: %s %q", s.Tender.ClosesState, s.Particulars.ProposedClosesOn)
+	}
 	// The closing and the late switch before Release; Undo is the change log's.
 	f.m.call(t, http.MethodPatch, f.base(), []byte(`{"closes_on":"2099-12-11","closes_time":"14:00","accept_late":false}`), http.StatusOK, nil)
-	if s = f.sheet(t); s.Tender.ClosesAt == nil || s.Tender.AcceptLate || s.Particulars.ProposedClosesTime != "14:00" {
+	if s = f.sheet(t); s.Tender.ClosesAt == nil || s.Tender.ClosesState != "set" || s.Tender.AcceptLate || s.Particulars.ProposedClosesTime != "14:00" {
 		t.Fatalf("closing not set: %+v", s.Tender)
 	}
 	// Firm D declines; it gets nothing.
@@ -263,7 +273,7 @@ func TestTenderReleaseSendsEachFirmOnlyItsOwn(t *testing.T) {
 	}
 	var page store.GuestPageView
 	_, raw := g.raw(t, http.MethodGet, "/api/guest", nil, false)
-	if err := json.Unmarshal([]byte(raw), &page); err != nil || page.Quote == nil || !page.Quote.Released || !page.Quote.OutToTender || page.Quote.ClosesAt == nil || len(page.Documents) != 2 {
+	if err := json.Unmarshal([]byte(raw), &page); err != nil || page.Quote == nil || !page.Quote.Released || !page.Quote.OutToTender || page.Quote.ClosesAt == nil || len(page.Documents) != 2 || !page.UntilDecided {
 		t.Fatalf("page %s", raw)
 	}
 	if s = f.sheet(t); s.Tenderers[0].Status != store.TendererOpened {
@@ -442,6 +452,13 @@ func TestTenderReleaseFailedSendShows(t *testing.T) {
 	if s := f.sheet(t); s.Tenderers[0].Status != store.TendererSendFailed || s.Tenderers[0].SendStatus != "failed" {
 		t.Fatalf("after a failed send %+v", s.Tenderers[0])
 	}
+	// Retry answers the message with its link token hidden.
+	f.sink.Fail = nil
+	id := f.released(t)[0].id
+	code, text, _ := f.retry(t, id)
+	if code != http.StatusAccepted || strings.Contains(text, f.released(t)[0].body[strings.Index(f.released(t)[0].body, "/g#t=")+5:][:64]) || !strings.Contains(text, "/g#t=…") {
+		t.Fatalf("retry = %d %s", code, text)
+	}
 }
 
 // A closing time the PM did not give is refused by the figure check, as
@@ -515,4 +532,12 @@ func TestTendererEmailWritesTheFirm(t *testing.T) {
 	if s := f.sheet(t); !s.Release.Ready || s.Tenderers[1].Email != "office@second.example" {
 		t.Fatalf("after email %+v %+v", s.Release, s.Tenderers[1])
 	}
+}
+
+func (f *tenderFixture) retry(t *testing.T, id string) (int, string, error) {
+	t.Helper()
+	resp := f.m.do(t, http.MethodPost, "/api/projects/"+f.project+"/transmittals", []byte(`{"retry":"`+id+`"}`))
+	defer resp.Body.Close()
+	text, err := io.ReadAll(resp.Body)
+	return resp.StatusCode, string(text), err
 }

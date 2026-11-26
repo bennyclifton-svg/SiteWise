@@ -559,6 +559,7 @@ func postTransmittal(w http.ResponseWriter, r *http.Request, deps Deps) {
 			deps.Broker.Wake(session.OrgID)
 		}
 	}
+	m.Body = redactLinks(m.Body)
 	writeJSON(w, http.StatusAccepted, m)
 }
 
@@ -589,6 +590,7 @@ func retryTransmittal(w http.ResponseWriter, r *http.Request, deps Deps, session
 		readFailed(w, deps, "mail", err)
 		return
 	}
+	m.Body = redactLinks(m.Body)
 	writeJSON(w, http.StatusAccepted, m)
 }
 

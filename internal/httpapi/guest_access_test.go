@@ -1113,8 +1113,9 @@ func zipNames(t *testing.T, body string) []string {
 }
 
 // TestGuestTenderUploadLimits: on a package out to tender a firm's link
-// takes files above 50 MB (up to 200) and more of them an hour; before
-// Release and after closing the plain limits hold (tender plan 3.3 item 5a).
+// takes files above 50 MB (up to 200) and more of them an hour, and so does
+// a late tender the package accepts; before Release the plain limits hold
+// (tender plan 3.3 item 5a).
 func TestGuestTenderUploadLimits(t *testing.T) {
 	f := newGuestFixture(t)
 	_, token := f.share(t, map[string]any{"kind": "package", "package_id": f.pkg, "firm_id": f.firmA, "shared_with": "acme@example.test"})
@@ -1139,10 +1140,14 @@ func TestGuestTenderUploadLimits(t *testing.T) {
 	if _, err := f.conn.Exec(ctx, `UPDATE package_tenders SET closes_at=now()-interval '1 minute' WHERE org_id=$1::uuid AND package_id=$2::uuid`, f.m.orgID, f.pkg); err != nil {
 		t.Fatal(err)
 	}
-	// A fresh link, so the hour's count starts again.
-	_, again := f.share(t, map[string]any{"kind": "package", "package_id": f.pkg, "firm_id": f.firmA, "shared_with": "acme@example.test"})
-	acme = f.guest(t, again)
-	if code, body := acme.raw(t, http.MethodPost, "/api/guest/quote?name=late.pdf", big, true); code != 413 || !strings.Contains(body, "50 MB") {
-		t.Fatalf("51 MB after closing = %d %s", code, body)
+	// Late tenders accepted (the default): the same limits after closing.
+	late := append([]byte("%PDF-1.4 late tender "), bytes.Repeat([]byte("y"), 51<<20)...)
+	if code, body := acme.raw(t, http.MethodPost, "/api/guest/quote?name=late.pdf", late, true); code != http.StatusCreated {
+		t.Fatalf("51 MB late, accepted = %d %s", code, body)
+	}
+	var page store.GuestPageView
+	_, raw := acme.raw(t, http.MethodGet, "/api/guest", nil, false)
+	if err := json.Unmarshal([]byte(raw), &page); err != nil || page.Quote == nil || page.Quote.State != "closed_late_accepted" || !page.Quote.TakesTender || page.Quote.OutToTender {
+		t.Fatalf("page after closing, late accepted: %s", raw)
 	}
 }
