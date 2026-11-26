@@ -20,6 +20,8 @@ interface Page {
   from: string;
   to: string;
   works_until: string;
+  /** The link works until the tender is decided (award plus a grace period), so no date is shown. */
+  until_decided?: boolean;
   documents: GuestDocument[];
   issues: GuestIssue[];
   quote?: {
@@ -223,7 +225,7 @@ export default function GuestPage() {
         {!page ? <div className="guest-gone">
           {error ? <p role="alert">{error}</p> : <p role="status">Opening…</p>}
         </div> : <>
-          <TraceBand title={page.title} meta={<>{page.project} · from {page.from} to {page.to} · works until {shown(page.works_until)}</>} />
+          <TraceBand title={page.title} meta={<>{page.project} · from {page.from} to {page.to} · {page.until_decided ? "works until the tender is decided" : `works until ${shown(page.works_until)}`}</>} />
           <div className="trace-home-body">
           {closing && <p className="guest-closing" role="status">{closing}</p>}
           {page.issues.length > 0 && <section className="guest-section" aria-label="Issues">

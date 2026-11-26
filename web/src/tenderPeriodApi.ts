@@ -15,6 +15,8 @@ export interface PackageTender {
   package_id: string; status: TenderStatus; words: string;
   released_at: string | null; closes_at: string | null; accept_late: boolean;
   version: number; firms: number; tenders: number; valid_until?: string;
+  /** Where the closing stands (Go's): set, cleared by the PM, proposed from the RFT, or none. */
+  closes_state: "set" | "cleared" | "proposed" | "none";
 }
 
 export interface Tenderer {
@@ -58,17 +60,17 @@ export const tenderApi = {
 };
 
 /**
- * The closing the sheet and the Release dialog start from: the tender's own
- * when it has one; none when the PM cleared it (the tender row exists with
- * no closing); else the issued RFT's date at the default time.
+ * The closing the sheet and the Release dialog start from, by Go's
+ * closes_state: the tender's own when set; blank when cleared or none; the
+ * issued RFT's date at the default time when proposed.
  */
 export function startingClosing(s: TenderSheet): Closing {
   if (s.tender.closes_at) {
     const { on, time } = sydneyInputs(s.tender.closes_at);
     return { closes_on: on, closes_time: time, accept_late: s.tender.accept_late };
   }
-  const cleared = s.tender.version > 0;
-  return { closes_on: cleared ? null : s.particulars.proposed_closes_on || null, closes_time: s.particulars.proposed_closes_time || "17:00", accept_late: s.tender.accept_late };
+  const proposed = s.tender.closes_state === "proposed";
+  return { closes_on: proposed ? s.particulars.proposed_closes_on || null : null, closes_time: s.particulars.proposed_closes_time || "17:00", accept_late: s.tender.accept_late };
 }
 
 /** "Release" / "Out to tender · closes in 9 days" / "Closed · 3 tenders" / "Awarded", or "" before issue. */
