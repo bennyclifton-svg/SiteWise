@@ -54,14 +54,15 @@ test("an invited firm gets a link, sends its quote to its own cell, and loses th
   await expect(guest.getByRole("button", { name: "Download" })).toHaveCount(0);
   await expect(guest.getByRole("link", { name: "Download" }).first()).toBeVisible();
   await expect(guest.getByRole("navigation")).toHaveCount(0);
-  await expect(acmeCell).toContainText("link opened", { timeout: 15_000 });
+  // The chip says Opened, the tender period's word (tender plan 6.1).
+  await expect(acmeCell).toContainText(/Opened \d{1,2} \w{3}/, { timeout: 15_000 });
 
   // The quote: the stand-in reader prices each schedule line it finds.
   const schedule = await (await page.request.get(`/api/projects/${project}/procurement/packages/${row.id}/prices`)).json();
   const lines = schedule.items.filter((i: { base: boolean }) => i.base).map((i: { label: string }) => `${i.label}~100000`).join(",");
   const pdf = await (await page.request.get(`/__e2e/proposal.pdf?firm=Acme%20Planning&abn=9&lines=${encodeURIComponent(lines)}`)).body();
   await guest.locator('input[type="file"]').setInputFiles({ name: "quote.pdf", mimeType: "application/pdf", buffer: pdf });
-  await expect(guest.getByText(/Received quote\.pdf/).first()).toBeVisible({ timeout: 20_000 });
+  await expect(guest.getByText(/Received .*quote\.pdf/).first()).toBeVisible({ timeout: 20_000 });
   await expect(acmeCell.locator('button.firm-chip:not([data-status="invited"])')).toContainText("Acme Planning", { timeout: 20_000 });
   await expect(acmeCell).not.toContainText("Invited");
 

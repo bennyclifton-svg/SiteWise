@@ -336,3 +336,9 @@
 .guest-drop { display: grid; justify-items: start; gap: 6px; padding: 18px; border: 1px dashed var(--sw-border-default); border-radius: var(--radius-control); }
 .guest-drop p { margin: 0; }
 .guest-received { margin: 8px 0 0; padding-left: 18px; }
+/* A released link (tender plan 6.4): the closing first, then each file's progress and receipt. */
+.guest-closing { margin: 0 0 20px; font-weight: 600; color: var(--sw-text-primary); }
+.guest-head .btn { margin-left: 8px; vertical-align: middle; }
+.guest-sending { margin: 8px 0 0; padding-left: 18px; display: grid; gap: 4px; }
+.guest-sending progress { width: 10rem; vertical-align: middle; }
+.guest-sending [data-state="failed"] { color: var(--sw-error-text); }
