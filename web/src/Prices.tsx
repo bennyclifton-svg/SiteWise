@@ -226,13 +226,14 @@ export function Prices({ projectId, pkg, reportId, tick, onBack, onSignedOut, on
       <BackButton to="Procurement" onClick={onBack} here={table.title} />
       <h1>{table.title}</h1>
     </header>
-    <div className="banner" role="status"><p>Figures are held until closing at {closingWords(table.held_until)}. Each tender was read when it came; nobody sees or changes its figures until then.</p></div>
+    <div className="banner" role="status"><p>Figures are held until closing at {closingWords(table.held_until)}. Nobody sees or changes them, or opens the tenders, until then.</p></div>
     {table.columns.length === 0 ? <p className="reg-empty">No tender received yet.</p>
-      : <table className="pl-table prices-held" aria-label="Tenders received">
-        <thead><tr><th scope="col">Firm</th><th scope="col">File</th><th scope="col">Received</th></tr></thead>
+      : <table className="pl-table" aria-label="Tenders received">
+        <thead><tr><th scope="col">Firm</th><th scope="col">File</th><th scope="col">Received</th><th scope="col">Read</th></tr></thead>
         <tbody>{table.columns.map(c => <tr key={c.submission.id}>
           <th scope="row">{c.firm?.name ?? c.submission.filename}</th><td>{c.submission.filename}</td>
           <td>{receiptWords(c.submission.lodged_at ?? c.submission.created_at)}, held until closing</td>
+          <td>{readWords(table.held_read?.[c.submission.id])}</td>
         </tr>)}</tbody>
       </table>}
   </section>;
@@ -511,4 +512,9 @@ function ActionMenu({ label, trigger, triggerClass, children }: { label: string;
     {open && <div className="page-action-menu prices-menu-list" role="menu" aria-label={label}
       onClick={e => { if ((e.target as HTMLElement).closest("a, button")) window.setTimeout(() => setOpen(false), 0); }}>{children}</div>}
   </div>;
+}
+
+/** Whether a held tender could be read, all that is said of it before closing. */
+function readWords(state: string | undefined): string {
+  return state === "reading" ? "Reading…" : state === "unreadable" ? "Could not read" : state === "read" ? "Read" : "—";
 }

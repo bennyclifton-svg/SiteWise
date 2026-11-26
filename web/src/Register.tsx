@@ -15,6 +15,7 @@ import { dialogOf, revealQuietly, showingLine, useChatTable } from "./chatView";
 import { InlineCellEditor, type CommitKey } from "./table/InlineCellEditor";
 import { RowMenu, type MenuItem, type RowMenuAt } from "./table/RowMenu";
 import "./register-edit.css";
+import { clockWords, closingWords } from "./tenderTime";
 
 type Col = "number" | "title" | "revision" | "date" | "discipline";
 
@@ -319,7 +320,9 @@ export function Register({
   const menuItems = (m: MenuState): MenuItem[] => {
     const docs = m.ids.flatMap(id => rows.find(r => r.doc?.id === id)?.doc ?? []);
     const one = docs.length <= 1;
-    const filed = docs.length > 0 && docs.every(d => d.status === "filed");
+    // A tender sealed until closing opens, shares and sends for nobody.
+    const filed = docs.length > 0 && docs.every(d => d.status === "filed" && !d.sealed);
+    if (docs.some(d => d.sealed)) return [];
     const reads = docs.map(d => profileReads(d, readKinds));
     const items: MenuItem[] = [];
     if (one) items.push({ label: "Open", icon: <IconOpen />, onSelect: () => onOpen(m.rowKey) });
@@ -418,7 +421,7 @@ export function Register({
               key={row.key}
               row={row}
               open={openKey === row.key}
-              onOpen={() => onOpen(row.key)}
+              onOpen={() => { if (!row.doc?.sealed) onOpen(row.key); }}
               catalog={catalog}
               disciplineLabel={disciplineLabel}
               onCorrect={onCorrect}
@@ -588,7 +591,7 @@ function RegisterRow({
     >
       <tr
         className="reg-line"
-        draggable={doc?.status === "filed"}
+        draggable={doc?.status === "filed" && !doc.sealed}
         onDragStart={e => {
           if (!doc || doc.status !== "filed" || (e.target as HTMLElement).closest("input,select,textarea,button")) { e.preventDefault(); return; }
           e.dataTransfer.setData(FILED_DOCUMENT_TYPE, doc.id);
@@ -616,7 +619,7 @@ function RegisterRow({
               <span className="sr-only">Not read for the project profile.</span>
             </span>
           )}
-          {row.uploadError ? <span className="error-text">{row.uploadError}</span> : title || (
+          {doc?.sealed ? <SealedTitle filename={row.filename} sealed={doc.sealed} /> : row.uploadError ? <span className="error-text">{row.uploadError}</span> : title || (
             <>
               <span>{row.filename}</span>
               <span className={ocrStage(doc) ? "ocr-summary" : "reg-title-review"}>{activity ? <Pending queued={activity.state === "queued"}>{activity.label}</Pending> : "Needs title review"}</span>
@@ -665,6 +668,17 @@ function RegisterRow({
       </tr>
     </tbody>
   );
+}
+
+/** A tender sealed until closing: its name, when it came, its size and
+ * whether it could be read. It does not open; nothing of it is shown. */
+function SealedTitle({ filename, sealed }: { filename: string; sealed: NonNullable<Doc["sealed"]> }) {
+  const read = sealed.read === "reading" ? "Reading…" : sealed.read === "unreadable" ? "Could not read" : "Read";
+  const kb = sealed.bytes >= 1 << 20 ? `${(sealed.bytes / (1 << 20)).toFixed(1)} MB` : `${Math.max(1, Math.round(sealed.bytes / 1024))} KB`;
+  return <>
+    <span>{filename}</span>
+    <span className="reg-file-hint" title={`Sealed until closing at ${closingWords(sealed.closes_at)}`}>Tender received {clockWords(sealed.lodged_at)}, held until closing · {kb} · {read}</span>
+  </>;
 }
 
 /** The picker's way in, styled as the table's ghost last row. */

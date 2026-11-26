@@ -156,6 +156,8 @@ test("Release from the Tender sheet: no email blocks it, the email cell writes t
   const acmeCell = planner.locator("td.firm-slot").filter({ hasText: "Acme Planning" });
   await expect(acmeCell).toContainText(/Tendered .*held until closing/, { timeout: 20_000 });
   await expect(acmeCell).not.toContainText("$");
+  // Its document is sealed: listed with when it came, nothing to open.
+  await expect(page.locator('tbody.reg-doc[data-filename="acme-tender.pdf"]')).toContainText(/Tender received \d{1,2}:\d{2} [ap]m, held until closing/);
   await planner.getByRole("button", { name: /^Tender for Town Planner: Out to tender/ }).click();
   await expect(sheet.getByRole("row", { name: /^Acme Planning/ })).toContainText("· held");
   await expect(sheet.getByRole("row", { name: /^Acme Planning/ })).not.toContainText("$");

@@ -39,6 +39,8 @@ export interface Doc {
   sheet_total?: number;
   /** can_split: the automatic split stopped on a page it could not confirm, so the user may split the set by hand. */
   expansion?: { source_id: string; page_count: number; status: "pending" | "complete" | "review"; reason?: string; manual?: boolean; can_split?: boolean };
+  /** A tender sealed until closing (owner, 26 Nov 2026): only that it came, when, its size and whether it could be read. */
+  sealed?: { closes_at: string; lodged_at: string; bytes: number; read: "read" | "reading" | "unreadable" };
 }
 
 export interface Project {
