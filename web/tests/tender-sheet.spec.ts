@@ -167,3 +167,73 @@ test("Release from the Tender sheet: no email blocks it, the email cell writes t
   await page.keyboard.press("Escape");
   await page.screenshot({ path: "test-results/tender-sheet-held.png", fullPage: true });
 });
+
+// Slice 3: Add addendum from the sheet with one answer and a document; it
+// goes to both firms, the Addenda band lists it, and the firm's link page
+// shows it, New until opened.
+test("Add addendum from the Tender sheet reaches the firm's link page", async ({ page, browser }) => {
+  await page.setViewportSize({ width: 1600, height: 1000 });
+  const { project, pkg } = await issuedPackage(page);
+  const base = `/api/projects/${project}/packages/${pkg}/tender`;
+  const before = await (await page.request.get(base)).json();
+  for (const [i, email] of ["tenders@acme.test", "office@bayside.test"].entries()) {
+    const f = before.tenderers[i];
+    expect((await page.request.put(`/api/projects/${project}/procurement/packages/${pkg}/invitations/${f.firm_id}/email`, { headers: origin, data: { email, version: f.firm_version } })).status()).toBe(200);
+  }
+  expect((await page.request.post(`${base}/release`, { headers: origin, data: { closes_on: "2099-12-11", closes_time: "17:00", accept_late: true } })).status()).toBe(202);
+  expect((await page.request.post(`/__e2e/file-document?project=${project}&title=${encodeURIComponent("Revised roof plan")}&kind=drawing`, { data: "Revised roof plan, sheet A-401 rev C." })).ok()).toBeTruthy();
+  await page.reload();
+  await page.getByRole("button", { name: "Procurement", exact: true }).click();
+  const planner = page.getByRole("row", { name: /^Town Planner/ });
+  await planner.getByRole("button", { name: /^Tender for Town Planner: Out to tender/ }).click();
+  const sheet = page.getByRole("region", { name: /Town Planner tender/ });
+  await expect(sheet.getByText("No addenda issued")).toBeVisible();
+
+  await sheet.getByRole("button", { name: "Add addendum" }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toContainText("Addendum 1 to");
+  await expect(dialog).toContainText("The firm that asked is never named.");
+  await dialog.getByLabel("Question 1").fill("Is scaffold by others?");
+  await expect(dialog.getByRole("button", { name: "Issue to 2 firms" })).toBeDisabled();
+  await dialog.getByLabel("Answer 1").fill("No. Include all scaffold.");
+  await dialog.getByLabel("Find a filed document").fill("roof");
+  await dialog.getByRole("checkbox", { name: /Revised roof plan/ }).check();
+  await expect(dialog).toContainText("Acme Planning: tenders@acme.test");
+  const issued = page.waitForResponse(r => /\/tender\/addenda\/[0-9a-f-]{36}\/issue$/.test(r.url()) && r.request().method() === "POST");
+  await dialog.getByRole("button", { name: "Issue to 2 firms" }).click();
+  expect((await issued).status()).toBe(202);
+  await expect(dialog).toHaveCount(0);
+  await expect(sheet.locator(".reg-notice")).toHaveText("Addendum 1 issued to 2 firms. Each message is in Messages.");
+  const addenda = sheet.getByRole("table", { name: "Addenda" });
+  await expect(addenda.getByRole("row", { name: /^1 / })).toContainText("1 answer · 1 document");
+  await expect(addenda.getByRole("row", { name: /^1 / })).toContainText("0 of 2");
+  await expect(sheet.getByLabel("History")).toContainText("Addendum 1 issued to 2 firms");
+  await expect(sheet.getByRole("row", { name: /^Acme Planning/ })).toContainText("A1 not opened");
+  await page.screenshot({ path: "test-results/tender-sheet-addendum.png", fullPage: true });
+
+  await expect.poll(async () => ((await (await page.request.get("/__e2e/mail-sent")).json()).sent ?? []).filter((m: { subject: string }) => m.subject.startsWith("Addendum 1")).length, { timeout: 10_000 }).toBe(2);
+  const sent = (await (await page.request.get("/__e2e/mail-sent")).json()).sent as { to: string[]; subject: string; link: string }[];
+  // The newest invitation to Acme: an earlier test released another project to the same address.
+  const link = sent.filter(m => m.subject.startsWith("Invitation to tender") && m.to.includes("tenders@acme.test")).at(-1)!.link;
+  const guestContext = await browser.newContext();
+  const guest = await guestContext.newPage();
+  await guest.goto(link);
+  const section = guest.getByRole("region", { name: "Addenda" });
+  await expect(section.getByRole("heading", { name: "Addenda" })).toBeVisible();
+  await expect(section.getByRole("row", { name: /Addendum 1/ })).toContainText("New");
+  await expect(section).toContainText("Revised roof plan");
+  await expect(section.getByRole("link", { name: "Download notice" })).toHaveAttribute("href", /\/api\/guest\/addenda\/[0-9a-f-]{36}\/file\?share=/);
+  const notice = await guest.request.get((await section.getByRole("link", { name: "Download notice" }).getAttribute("href"))!);
+  expect(notice.status()).toBe(200);
+  expect((await notice.body()).subarray(0, 4).toString()).toBe("%PDF");
+  await guest.screenshot({ path: "test-results/tender-link-addenda.png", fullPage: true });
+  await guest.reload();
+  await expect(section.getByRole("row", { name: /Addendum 1/ })).not.toContainText("New");
+  await guestContext.close();
+
+  await page.reload();
+  await page.getByRole("button", { name: "Procurement", exact: true }).click();
+  await planner.getByRole("button", { name: /^Tender for Town Planner: Out to tender/ }).click();
+  await expect(sheet.getByRole("table", { name: "Addenda" }).getByRole("row", { name: /^1 / })).toContainText("1 of 2");
+  await expect(sheet.getByRole("row", { name: /^Acme Planning/ })).toContainText("A1 opened");
+});

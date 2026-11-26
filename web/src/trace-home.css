@@ -343,3 +343,8 @@
 .guest-sending progress { width: 10rem; vertical-align: middle; }
 .guest-sending [data-state="failed"] { color: var(--sw-error-text); }
 .guest-sending [data-state="cancelled"] { color: var(--sw-text-tertiary); }
+
+/* A tender link's addenda (tender plan 6.4): "New" until the link is opened after it. */
+.guest-new { margin-left: 6px; font-size: var(--fs-xs); font-weight: 600; color: var(--sw-text-primary); text-transform: uppercase; letter-spacing: 0.04em; }
+.guest-addendum-docs { margin: 4px 0 0; padding-left: 16px; }
+.guest-addendum-docs li { margin: 2px 0; }

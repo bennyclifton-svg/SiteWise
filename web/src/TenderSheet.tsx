@@ -4,6 +4,9 @@
 // chips, one primary action and the three dots, then bands. Every status,
 // its words and every date are Go's; nothing here calls Jev or the model.
 // Release is the PM's press in its dialog; chat only opens that dialog.
+// So is an addendum's Issue (slice 3): chat drafts it and opens Add
+// addendum filled in; the PM presses Issue, which goes to every firm not
+// declined. There is no way to send an addendum to one firm.
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { ApiError } from "./api";
@@ -12,8 +15,8 @@ import { registerDialog } from "./chatView";
 import { BackButton, MoreMenu, PagePrimaryAction, type MenuItem } from "./PageActions";
 import { Band } from "./RegisterSheet";
 import {
-  clockWords, closingWords, shortDate, startingClosing, tenderApi, zoneWords,
-  type Tenderer, type TenderSheet as Sheet,
+  clockWords, closingWords, shortDate, startingClosing, sydneyInputs, tenderApi, zoneWords,
+  type Addendum, type AddendumAnswer, type Tenderer, type TendererAddendum, type TenderSheet as Sheet,
 } from "./tenderPeriodApi";
 import "./register.css";
 
@@ -23,12 +26,16 @@ interface Props {
   /** The row's name on Procurement, until the sheet has read its own. */
   label: string;
   tick: number;
-  documents: { id: string; title: string }[];
+  /** Filed documents: the Release dialog's list and the addendum's picker. */
+  documents: TenderDocument[];
   onBack: () => void;
   onOpenPrices: () => void;
   onOpenReport: (id: string) => void;
   onSignedOut: () => void;
 }
+
+/** A filed document as the dialogs list it; superseded when a later revision is filed. */
+export interface TenderDocument { id: string; title: string; number?: string; revision?: string; superseded?: boolean }
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 const live = (t: Tenderer) => t.invited && !t.declined_at;
@@ -42,6 +49,8 @@ export function TenderSheet({ projectId, pkg, label, tick, documents, onBack, on
   const [reload, setReload] = useState(0);
   const [releasing, setReleasing] = useState(false);
   const [declining, setDeclining] = useState<Tenderer | null>(null);
+  // Add addendum, or Extend closing (an addendum carrying only a new closing).
+  const [addending, setAddending] = useState<"add" | "extend" | null>(null);
 
   useEffect(() => {
     let stopped = false;
@@ -63,6 +72,14 @@ export function TenderSheet({ projectId, pkg, label, tick, documents, onBack, on
   // It registers once the sheet has read, so a chat move waits for it.
   const loaded = !!sheet;
   useEffect(() => loaded ? registerDialog(`release:${pkg}`, { open: () => openRelease.current() }) : undefined, [pkg, loaded]);
+  // Chat opens Add addendum with the draft in it (checkTenderDialog); the PM presses Issue.
+  const canAddendum = sheet?.tender.status === "out_to_tender";
+  const openAddendum = useRef((): string => "");
+  openAddendum.current = () => {
+    if (canAddendum) { setAddending("add"); return ""; }
+    return sheet ? `Add addendum is not open: an addendum goes only while out to tender, and this tender is ${STATUS[sheet.tender.status].toLowerCase()}.` : "";
+  };
+  useEffect(() => loaded ? registerDialog(`addendum:${pkg}`, { open: () => openAddendum.current() }) : undefined, [pkg, loaded]);
 
   const fail = useCallback((e: unknown, fallback: string) => {
     if (e instanceof ApiError && e.status === 401) { onSignedOut(); return; }
@@ -95,12 +112,18 @@ export function TenderSheet({ projectId, pkg, label, tick, documents, onBack, on
     ...(p.report_id ? [{ label: `Open ${p.report_title || "the request"}`, icon: null, onSelect: () => onOpenReport(p.report_id!) }] : []),
     // Held until closing (owner, D7): nothing to open until then.
     ...(t.held ? [] : [{ label: "Open prices", icon: null, onSelect: onOpenPrices }]),
+    ...(canAddendum ? [{ label: "Extend closing", icon: null, onSelect: () => setAddending("extend") }] : []),
   ];
   const why = canRelease ? (sheet.release.ready ? `Release to ${plural(going.length, "firm")}: each gets its own email and link.` : sheet.release.blockers.join(" ")) : "";
 
   const start = startingClosing(sheet);
   const decline = (f: Tenderer, declined: boolean, reason = "") =>
     run(() => tenderApi.decline(projectId, pkg, f.firm_id, declined, reason), declined ? `${f.firm_name} declined.` : `${f.firm_name} is invited again.`, "Could not save. Try again.");
+  const acknowledge = (f: Tenderer, a: TendererAddendum) =>
+    run(() => tenderApi.acknowledge(projectId, f.submission_id!, a.report_id, a.state !== "acknowledged"),
+      a.state === "acknowledged" ? `Addendum ${a.number} is no longer marked acknowledged by ${f.firm_name}'s tender.` : `${f.firm_name}'s tender marked as acknowledging Addendum ${a.number}.`,
+      "Could not save. Try again.");
+  const discard = (d: Addendum) => run(() => tenderApi.discardAddendum(projectId, pkg, d.report_id), "Draft addendum discarded.", "Could not discard the draft. Try again.");
   const saveEmail = (f: Tenderer, email: string) =>
     run(() => tenderApi.email(projectId, pkg, f.firm_id, email, f.firm_version), email ? `Saved the email for ${f.firm_name}.` : `Cleared the email for ${f.firm_name}.`, "Could not save the email. Try again.");
 
@@ -113,6 +136,7 @@ export function TenderSheet({ projectId, pkg, label, tick, documents, onBack, on
     </div><span className="register-sheet-actions">
       <MoreMenu label={`${title} tender actions`} items={items} />
       {canRelease && <button type="button" className="btn btn-primary btn-small" disabled={busy} title={why} aria-describedby="tender-release-what" onClick={() => setReleasing(true)}>Release</button>}
+      {canAddendum && <button type="button" className="btn btn-primary btn-small" disabled={busy} title="An addendum goes to every firm not declined" onClick={() => setAddending("add")}>Add addendum</button>}
     </span></header>
     {why && <p id="tender-release-what" className="register-send-what" role="status" data-tone={sheet.release.ready ? undefined : "alert"}>{why}</p>}
     {error && <div className="banner" role="alert"><p>{error}</p></div>}
@@ -144,7 +168,8 @@ export function TenderSheet({ projectId, pkg, label, tick, documents, onBack, on
             <td><span className="register-chip" data-band={f.status === "late" || f.status === "send_failed" ? "late" : undefined}>{f.words}</span>
               {f.declined_reason && <span className="register-muted"> “{f.declined_reason}”</span>}</td>
             <td>{f.opened_at ? shortDate(f.opened_at) : "—"}</td>
-            <td>—</td>
+            <td className="tender-addenda-cell" data-band={f.addenda?.some(a => a.state === "to_check") ? "red" : undefined}>
+              <AddendaCell firm={f} busy={busy} onToggle={a => void acknowledge(f, a)} /></td>
             <td>{f.tendered_at ? `${clockWords(f.tendered_at)} ${shortDate(f.tendered_at)}` : "—"}{f.tendered_at && t.held && <span className="register-muted" title="Its figures are held until closing"> · held</span>}</td>
             <td className="pl-num tender-firm-action">{!f.invited ? null : f.declined_at
               ? <button type="button" className="table-action" disabled={busy || t.status === "awarded"} onClick={() => void decline(f, false)}>Undo decline</button>
@@ -167,7 +192,28 @@ export function TenderSheet({ projectId, pkg, label, tick, documents, onBack, on
     </Band>}
 
     <Band title="Queries"><p className="reg-empty">No queries</p></Band>
-    <Band title="Addenda"><p className="reg-empty">No addenda issued</p></Band>
+    <Band title="Addenda">
+      {sheet.addenda.length === 0 && !sheet.addendum_draft ? <p className="reg-empty">No addenda issued</p>
+        : <div className="tender-scroll"><table className="pl-table tender-addenda" aria-label="Addenda">
+          <thead><tr><th scope="col">No.</th><th scope="col">Issued</th><th scope="col">Contents</th><th scope="col">Closing</th><th scope="col">Opened by</th></tr></thead>
+          <tbody>{sheet.addenda.map(a => <tr key={a.report_id}>
+            <th scope="row">{a.number}</th>
+            <td>{a.issued_at ? `${shortDate(a.issued_at)}, ${clockWords(a.issued_at)}` : "—"}</td>
+            <td>{a.contents}{a.documents.some(d => d.superseded) && <span className="register-muted"> · a document since superseded</span>}</td>
+            <td>{a.closes_at ? `Extended to ${shortDate(a.closes_at)}, ${clockWords(a.closes_at)}` : "Unchanged"}</td>
+            <td>{a.opened_by} of {a.recipients}</td>
+          </tr>)}
+          {sheet.addendum_draft && <tr key="draft" className="tender-addendum-draft">
+            <th scope="row">Draft</th>
+            <td className="register-muted">Not issued</td>
+            <td>{sheet.addendum_draft.contents}</td>
+            <td>{sheet.addendum_draft.closes_at ? `To ${shortDate(sheet.addendum_draft.closes_at)}, ${clockWords(sheet.addendum_draft.closes_at)}` : "Unchanged"}</td>
+            <td className="pl-num tender-firm-action">
+              {canAddendum && <button type="button" className="table-action" disabled={busy} onClick={() => setAddending("add")}>Open</button>}
+              <button type="button" className="table-action" disabled={busy} onClick={() => void discard(sheet.addendum_draft!)}>Discard</button></td>
+          </tr>}</tbody>
+        </table></div>}
+    </Band>
 
     <section className="report-section register-history-band">
       <div className="report-section-head section-band"><h3>History</h3></div>
@@ -181,6 +227,9 @@ export function TenderSheet({ projectId, pkg, label, tick, documents, onBack, on
 
     {releasing && <ReleaseDialog sheet={sheet} documents={documents} projectId={projectId} onCancel={() => setReleasing(false)}
       onReleased={words => { setReleasing(false); setError(""); setNotice(words); setReload(n => n + 1); }}
+      onConflict={() => setReload(n => n + 1)} onSignedOut={onSignedOut} />}
+    {addending && <AddendumDialog sheet={sheet} mode={addending} documents={documents} projectId={projectId} onCancel={() => setAddending(null)}
+      onIssued={words => { setAddending(null); setError(""); setNotice(words); setReload(n => n + 1); }}
       onConflict={() => setReload(n => n + 1)} onSignedOut={onSignedOut} />}
     {declining && <DeclineDialog firm={declining} busy={busy} onCancel={() => setDeclining(null)}
       onConfirm={reason => { const f = declining; setDeclining(null); void decline(f, true, reason); }} />}
@@ -248,6 +297,29 @@ function EmailCell({ firm, onSave }: { firm: Tenderer; onSave: (email: string) =
     onBlur={() => void save()} />;
 }
 
+/** "A1 ✓", "A2 to check": each issued addendum against the firm, Go's state in words. */
+const ADDENDUM_WORDS: Record<TendererAddendum["state"], string> = {
+  acknowledged: "✓", to_check: "to check", after_tender: "after its tender", opened: "opened", not_opened: "not opened", not_sent: "not sent",
+};
+
+// AddendaCell lists the firm against each addendum. On a firm's tender each
+// is the PM's tick: pressing it marks the tender as acknowledging that
+// addendum, or takes the mark off (Undo is the change log's).
+function AddendaCell({ firm, busy, onToggle }: { firm: Tenderer; busy: boolean; onToggle: (a: TendererAddendum) => void }) {
+  const list = firm.addenda ?? [];
+  if (list.length === 0) return <>—</>;
+  const tendered = !!firm.submission_id && firm.status !== "withdrawn";
+  return <span className="tender-addenda">{list.map(a => {
+    const words = `A${a.number} ${ADDENDUM_WORDS[a.state]}`;
+    const band = a.state === "to_check" ? "amber" : undefined;
+    if (!tendered || a.state === "after_tender") return <span key={a.report_id} className="register-chip" data-band={band}>{words}</span>;
+    const ticked = a.state === "acknowledged";
+    return <button key={a.report_id} type="button" className="register-chip tender-ack" data-band={band} aria-pressed={ticked} disabled={busy}
+      title={ticked ? `${a.source === "rule" ? "Its tender cites" : "Marked as acknowledging"} Addendum ${a.number}. Press to take the mark off.` : `Press if ${firm.firm_name}'s tender acknowledges Addendum ${a.number}.`}
+      onClick={() => onToggle(a)}>{words}</button>;
+  })}</span>;
+}
+
 function DeclineDialog({ firm, busy, onCancel, onConfirm }: { firm: Tenderer; busy: boolean; onCancel: () => void; onConfirm: (reason: string) => void }) {
   const [reason, setReason] = useState("");
   return <ConfirmDialog tone="plain" title={`${firm.firm_name} declined?`} message="The firm is marked declined and gets no Release or addendum. Undo decline puts it back."
@@ -260,7 +332,7 @@ function DeclineDialog({ firm, busy, onCancel, onConfirm }: { firm: Tenderer; bu
 // late switch, each firm with the address it goes to, and the issued
 // documents, listed and not attached. A firm with no email blocks it.
 function ReleaseDialog({ sheet, documents, projectId, onCancel, onReleased, onConflict, onSignedOut }: {
-  sheet: Sheet; documents: { id: string; title: string }[]; projectId: string;
+  sheet: Sheet; documents: TenderDocument[]; projectId: string;
   onCancel: () => void; onReleased: (words: string) => void; onConflict: () => void; onSignedOut: () => void;
 }) {
   const start = startingClosing(sheet);
@@ -312,6 +384,96 @@ function ReleaseDialog({ sheet, documents, projectId, onCancel, onReleased, onCo
       {p.document_ids.length === 0 ? <p className="register-muted">The issued request only; it lists no other documents.</p>
         : <ul className="tender-release-docs">{p.document_ids.map(id => <li key={id}>{title(id)}</li>)}</ul>}
       <p className="register-muted">Firms download these from their link; nothing is attached.</p>
+      {error && <p className="send-error" role="alert">{error}</p>}
+    </div>
+  </ConfirmDialog>;
+}
+
+// AddendumDialog is Add addendum and Extend closing (plan 6.3): up to three
+// parts (answers typed once, the asker never printed; filed documents,
+// superseded revisions marked; a new closing), then Issue to every firm not
+// declined. Inside five working days of closing it offers Go's extension,
+// ticked. Issue saves the draft and issues it; a failed issue leaves the
+// draft on the sheet.
+function AddendumDialog({ sheet, mode, documents, projectId, onCancel, onIssued, onConflict, onSignedOut }: {
+  sheet: Sheet; mode: "add" | "extend"; documents: TenderDocument[]; projectId: string;
+  onCancel: () => void; onIssued: (words: string) => void; onConflict: () => void; onSignedOut: () => void;
+}) {
+  const draft = sheet.addendum_draft;
+  const w = sheet.addendum_window;
+  const start = draft?.closes_at ? sydneyInputs(draft.closes_at) : w ? sydneyInputs(w.extend_to) : mode === "extend" && sheet.tender.closes_at ? sydneyInputs(sheet.tender.closes_at) : null;
+  const [answers, setAnswers] = useState<AddendumAnswer[]>(draft?.answers.length ? draft.answers : mode === "add" ? [{ question: "", answer: "" }] : []);
+  const [docs, setDocs] = useState<string[]>(draft?.documents.map(d => d.id) ?? []);
+  const [extend, setExtend] = useState(!!(draft?.closes_at || w || mode === "extend"));
+  const [on, setOn] = useState(start?.on ?? "");
+  const [time, setTime] = useState(start?.time ?? "17:00");
+  const [filter, setFilter] = useState("");
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState("");
+  const going = sheet.tenderers.filter(live);
+  const missing = going.filter(f => !f.email.trim());
+  const typed = answers.filter(a => a.question.trim() || a.answer.trim());
+  const half = typed.some(a => !a.question.trim() || !a.answer.trim());
+  const closing = extend && on ? { closes_on: on, closes_time: time || "17:00" } : { closes_on: null };
+  const empty = typed.length === 0 && docs.length === 0 && !closing.closes_on;
+  const next = (sheet.addenda.at(-1)?.number ?? 0) + 1;
+  const shown = documents.filter(d => !filter.trim() || `${d.number ?? ""} ${d.title}`.toLowerCase().includes(filter.trim().toLowerCase()));
+  const named = (id: string) => documents.find(d => d.id === id) ?? draft?.documents.find(d => d.id === id);
+  const issue = async () => {
+    setSending(true); setError("");
+    try {
+      const parts = { answers: typed.map(a => ({ question: a.question.trim(), answer: a.answer.trim() })), document_ids: docs, ...closing };
+      const saved = draft ? await tenderApi.editAddendum(projectId, sheet.package_id, draft.report_id, parts, draft.version) : await tenderApi.draftAddendum(projectId, sheet.package_id, parts);
+      const r = await tenderApi.issueAddendum(projectId, sheet.package_id, saved.report_id);
+      onIssued(`Addendum ${r.addendum.number ?? next} issued to ${plural(r.messages.length, "firm")}. Each message is in Messages.`);
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 401) { onSignedOut(); return; }
+      if (e instanceof ApiError && e.status === 409) onConflict();
+      setError(e instanceof ApiError && e.message && e.status !== 0 && e.status < 500 ? e.message
+        : e instanceof ApiError && e.status === 0 ? e.message : "The addendum did not go. Nothing was sent. Try again.");
+    } finally { setSending(false); }
+  };
+  const setAnswer = (i: number, part: Partial<AddendumAnswer>) => setAnswers(list => list.map((a, j) => j === i ? { ...a, ...part } : a));
+  const n = going.length;
+  return <ConfirmDialog tone="plain" title={mode === "extend" ? `Extend closing for ${sheet.package_title}?` : `Addendum ${next} to ${sheet.package_title}`}
+    message={`It goes to every firm not declined, each its own email with the notice attached, sent together or not at all. You are copied in. Once issued it is never changed.`}
+    confirmLabel={`Issue to ${plural(n, "firm")}`} busy={sending} busyLabel="Issuing…" confirmDisabled={empty || half || missing.length > 0 || n === 0 || (extend && !on)}
+    onCancel={onCancel} onConfirm={() => void issue()}>
+    <div className="tender-release tender-addendum">
+      {w && <p className="tender-addendum-window" role="status">Closes in {plural(w.working_days_left, "working day")}.
+        <label className="tender-release-late"><input type="checkbox" checked={extend} onChange={e => { setExtend(e.target.checked); if (e.target.checked && !on) { const x = sydneyInputs(w.extend_to); setOn(x.on); setTime(x.time); } }} /> Extend to {closingWords(w.extend_to)}?</label></p>}
+      {mode === "add" && <>
+        <h3>Answers</h3>
+        <p className="register-muted">The question as asked and your answer. The firm that asked is never named.</p>
+        {answers.map((a, i) => <div key={i} className="tender-addendum-answer">
+          <label className="register-field">Question {i + 1}<textarea className="input" rows={2} maxLength={2000} value={a.question} onChange={e => setAnswer(i, { question: e.target.value })} /></label>
+          <label className="register-field">Answer {i + 1}<textarea className="input" rows={2} maxLength={4000} value={a.answer} onChange={e => setAnswer(i, { answer: e.target.value })} /></label>
+          <button type="button" className="cell-link" onClick={() => setAnswers(list => list.filter((_, j) => j !== i))}>Remove</button>
+        </div>)}
+        <button type="button" className="cell-link" onClick={() => setAnswers(list => [...list, { question: "", answer: "" }])}>Add an answer</button>
+        {half && <p className="send-error" role="alert">Give each answer its question and its answer.</p>}
+        <h3>Documents</h3>
+        {docs.length > 0 && <ul className="tender-release-docs">{docs.map(id => { const d = named(id); return <li key={id}>{d ? `${d.number ? `${d.number} ` : ""}${d.title}${d.revision ? ` rev ${d.revision}` : ""}` : "A filed document"}{d?.superseded && <span className="register-muted"> (superseded)</span>} <button type="button" className="cell-link" onClick={() => setDocs(list => list.filter(x => x !== id))}>Remove</button></li>; })}</ul>}
+        <label className="register-field">Find a filed document<input className="input" value={filter} onChange={e => setFilter(e.target.value)} aria-label="Find a filed document" /></label>
+        <ul className="tender-addendum-picker">{shown.slice(0, 50).map(d => <li key={d.id}><label>
+          <input type="checkbox" checked={docs.includes(d.id)} onChange={e => setDocs(list => e.target.checked ? [...list, d.id] : list.filter(x => x !== d.id))} />
+          {" "}{d.number ? `${d.number} ` : ""}{d.title}{d.revision ? ` rev ${d.revision}` : ""}{d.superseded && <span className="register-muted"> (superseded)</span>}</label></li>)}</ul>
+        <p className="register-muted">Firms download these from their link; only the notice is attached.</p>
+      </>}
+      {mode === "extend" && draft && (draft.answers.length > 0 || draft.documents.length > 0) && <p className="register-muted">The open draft's {draft.contents.replace(" · new closing", "")} go with this extension.</p>}
+      <fieldset className="tender-release-closing"><legend>{mode === "extend" ? "New closing" : "New closing (optional)"}</legend>
+        {!w && mode === "add" && <label className="tender-release-late"><input type="checkbox" checked={extend} onChange={e => setExtend(e.target.checked)} /> Move the closing</label>}
+        {extend && <>
+          <label>Date <input type="date" className="input" aria-label="New closing date" value={on} onChange={e => setOn(e.target.value)} /></label>
+          <label>Time <input type="time" className="input" aria-label="New closing time" value={time} onChange={e => setTime(e.target.value)} /></label>
+          <span className="register-muted">Sydney time{sheet.tender.closes_at ? `; now ${closingWords(sheet.tender.closes_at)}` : ""}</span>
+        </>}
+      </fieldset>
+      <h3>Goes to</h3>
+      {n === 0 ? <p className="send-error">No firm to send to.</p>
+        : <ul className="tender-release-firms">{going.map(f => <li key={f.firm_id}>{f.firm_name}: {f.email.trim()
+          ? <span>{f.email}</span>
+          : <span className="send-error" role="alert">Add an email for {f.firm_name}, or remove it.</span>}</li>)}</ul>}
       {error && <p className="send-error" role="alert">{error}</p>}
     </div>
   </ConfirmDialog>;

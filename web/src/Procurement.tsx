@@ -24,7 +24,7 @@ import { MoreMenu, PageActions } from "./PageActions";
 import { InlineCellEditor } from "./table/InlineCellEditor";
 import { clickRow, emptySelection, prune, selectAll } from "./table/selection";
 import { dialogOf, registerDialog, showingLine, useChatTable } from "./chatView";
-import { TenderSheet } from "./TenderSheet";
+import { TenderSheet, type TenderDocument } from "./TenderSheet";
 import { cellWords } from "./tenderPeriodApi";
 import "./reports.css";
 
@@ -47,7 +47,7 @@ interface Row {
 interface Loaded { overview: PackageOverview; reports: SavedReport[]; board: Board }
 
 export function Procurement({ projectId, tick, onSignedOut, onOpenCostPlan, onOpenDocument, transmittal, documents = [] }: { transmittal?: TransmittalSelection; projectId: string; tick: number; onSignedOut: () => void; onOpenCostPlan?: () => void; onOpenDocument?: (documentId: string) => boolean;
-  /** Filed documents' titles, for the Release dialog's list. */ documents?: { id: string; title: string }[] }) {
+  /** Filed documents, for the Release dialog's list and the addendum's picker. */ documents?: TenderDocument[] }) {
   const [view, setView] = useState<View>({ at: "table" });
   const [data, setData] = useState<Loaded | null>(null);
   const [disciplines, setDisciplines] = useState<Option[]>([]);
@@ -606,7 +606,8 @@ function FirmSlots({ row, cards, droppable, uploading, uploadingFirm, onOpen, on
       <button type="button" className="firm-name-add" aria-label={`Name firm ${i + 1} for ${row}`} title="Type the firm's name before its quote arrives, or drop its proposal"
         disabled={busy} onClick={() => { setEditing(""); setNaming(i); setNameError(""); }}>Add firm</button>
     </span>;
-    return <td key={i} className="firm-slot" data-over={invited && over === c.firm_id ? "" : undefined}
+    // A tender missing an addendum issued before it came is to check (slice 3).
+    return <td key={i} className="firm-slot" data-over={invited && over === c.firm_id ? "" : undefined} data-band={c?.addenda_to_check?.length ? "red" : undefined}
       onDragOver={invited ? (e => { if (e.dataTransfer.types.includes("Files") || e.dataTransfer.types.includes(FILED_DOCUMENT_TYPE)) { e.preventDefault(); setOver(c.firm_id!); } }) : undefined}
       onDragLeave={invited ? (() => setOver("")) : undefined}
       onDrop={invited ? (e => { setOver(""); onDropOnFirm(c, e); }) : undefined}>
@@ -653,11 +654,17 @@ function tenderWords(c: FirmCard): string {
   return c.tender_words || STATUS_WORDS[c.tender_status];
 }
 
+/** "A2, A3": the addenda a tender misses, by number; "" when none. */
+function addendaToCheck(c: FirmCard): string {
+  return (c.addenda_to_check ?? []).map(n => `A${n}`).join(", ");
+}
+
 /** FirmChip shows one firm: its name, the base total the server computed,
  * with provenance and review status in its accessible description. */
 function FirmChip({ card: c, onOpen, onDetach, busy }: { card: FirmCard; onOpen?: () => void; onDetach?: () => void; busy: boolean }) {
   const description = [c.filename, `received ${c.received_on}`, STATUS_WORDS[c.status], tenderWords(c),
     c.held_until ? "Figures held until closing" : "",
+    addendaToCheck(c) ? `To check: its tender does not acknowledge ${addendaToCheck(c)}` : "",
     c.needs_review ? "Check proposal" : "",
     c.like_for_like ? "Like-for-like total, ex GST" : "",
     c.not_priced ? `${c.not_priced} not priced` : "",
@@ -668,6 +675,7 @@ function FirmChip({ card: c, onOpen, onDetach, busy }: { card: FirmCard; onOpen?
   const inside = <>
     <span className="firm-chip-name">{c.firm_name || c.filename}</span>
     {c.status === "not_proposal" && <span className="firm-chip-status">Named in a document</span>}
+    {addendaToCheck(c) && <span className="firm-chip-status firm-chip-addenda">{addendaToCheck(c)} to check</span>}
     {/* Shown, not spoken: the description already says the firm is awarded. */}
     {c.status === "awarded" && <span className="firm-awarded" aria-hidden="true" title="Awarded"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" focusable="false"><path d="m3.5 8.5 3 3 6-7" /></svg></span>}
     <span className="firm-chip-figure">{c.held_until ? <span className="firm-chip-held">{tenderWords(c) || "Tendered"}, held until closing{c.held_read === "reading" ? " · Reading…" : c.held_read === "unreadable" ? " · Could not read" : c.held_read === "read" ? " · Read" : ""}</span> : c.status === "reading" ? <Pending>Reading proposal…</Pending> : c.base_total != null ? `$${fmt(c.base_total).replace(/\.00$/, "")}` : c.known_base && c.known_base !== "0.00" ? `$${fmt(c.known_base).replace(/\.00$/, "")}+` : c.stated_total != null ? `$${fmt(c.stated_total).replace(/\.00$/, "")}` : "—"}</span>

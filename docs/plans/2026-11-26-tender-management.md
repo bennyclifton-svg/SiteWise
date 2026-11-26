@@ -635,3 +635,21 @@ Slice 3 rule (from the slice 2 review): an addendum that extends the
 closing after the package has closed must not hold again the figures and
 tenders already opened at the first closing; held is decided against the
 closing in force, so the extension needs its own rule before it is built.
+That rule, as built in slice 3: an addendum, and so an extension, is
+issued only while the package is out to tender (released, before closing,
+not awarded); after closing it is refused, so nothing opened is held
+again. An extension before closing moves the closing in force, and held
+figures stay held until the new closing.
+
+Slice 3 as built (26 November 2026), where it differs from 5.2 and 6:
+migration 084, not 082 (080 to 083 went to slices 1 and 2);
+`tender_acknowledgements` has `acknowledged` (false is the PM's untick,
+which a re-read's rule never overrides) and `decided_by` in place of `by`
+(a reserved word); `reports.addendum_parts` holds the draft's answers and
+documents and, once issued, the firms it went to; one draft per package
+at a time. A firm's link token is kept only as a hash, so the addendum
+email cannot carry the link again: it attaches the notice and tells the
+firm to open its link from the invitation, where the addendum and its
+documents are listed. A firm invited after Release is sent each later
+addendum (it is a live firm), and its link page, if the PM makes one,
+lists every addendum issued. A declined firm's page lists none.

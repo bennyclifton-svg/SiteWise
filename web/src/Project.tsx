@@ -660,10 +660,14 @@ export function Project({ projectId, catalog, projects, navigate, onSignedOut, o
 
   // Filed documents for the register's Read conditions and Link evidence,
   // statutory instruments first.
-  const registerDocuments = useMemo(() => Object.values(state.docs).filter(d => d.status === "filed").map(d => {
-    const field = (name: string) => d.fields.find(f => f.field === name)?.value ?? "";
-    return { id: d.id, title: field("title") || d.filename, kind: field("kind") };
-  }).sort((a, b) => Number(b.kind === "statutory_instrument") - Number(a.kind === "statutory_instrument") || a.title.localeCompare(b.title)), [state.docs]);
+  const registerDocuments = useMemo(() => {
+    // A document a later filing supersedes is marked, for the addendum's picker.
+    const superseded = new Set(Object.values(state.docs).flatMap(d => d.supersedes_id ? [d.supersedes_id] : []));
+    return Object.values(state.docs).filter(d => d.status === "filed").map(d => {
+      const field = (name: string) => d.fields.find(f => f.field === name)?.value ?? "";
+      return { id: d.id, title: field("title") || d.filename, kind: field("kind"), number: field("number") || d.number || "", revision: field("revision") || d.revision || "", superseded: superseded.has(d.id) };
+    }).sort((a, b) => Number(b.kind === "statutory_instrument") - Number(a.kind === "statutory_instrument") || a.title.localeCompare(b.title));
+  }, [state.docs]);
   const rows: RowModel[] = useMemo(
     () =>
       state.order.flatMap((key): RowModel[] => {

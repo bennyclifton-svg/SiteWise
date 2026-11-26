@@ -225,3 +225,16 @@ li[data-tone="check"] .register-what { box-shadow: inset var(--state-check-width
 .tender-firms .tender-firm-action { white-space: nowrap; }
 /* The receipt record at closing: one file per line in its cell. */
 .tender-receipt-file { display: block; }
+
+/* Addenda on the Tender sheet (slice 3). The firm's chips are the PM's tick:
+   a plain chip that presses; "to check" keeps the amber edge from states.css. */
+.tender-addenda { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+button.register-chip.tender-ack { cursor: pointer; background: transparent; font: inherit; font-size: var(--fs-xs); }
+button.register-chip.tender-ack[aria-pressed="true"] { color: var(--sw-text-primary); }
+.tender-addendum-draft > :is(th, td) { color: var(--sw-text-secondary); }
+.tender-addendum-answer { display: grid; gap: 4px; padding: 6px 0; border-bottom: 1px solid var(--sw-border-subtle); }
+.tender-addendum-answer textarea { width: 100%; resize: vertical; }
+.tender-addendum-picker { max-height: 11rem; overflow-y: auto; margin: 0; padding: 0; list-style: none; }
+.tender-addendum-picker li { padding: 2px 0; }
+.tender-addendum-window { display: grid; gap: 4px; margin: 0; color: var(--sw-warning-text); }
+.firm-chip-addenda { box-shadow: inset var(--state-check-width) 0 0 var(--state-check-edge); padding-left: 4px; }

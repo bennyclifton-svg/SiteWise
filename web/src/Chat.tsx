@@ -98,7 +98,7 @@ async function moveScreen(v: View, onShow: (view: WorkbenchView) => void, onShow
     dialog.open({ package: pkg, column });
     return "";
   }
-  if (v.dialog === "tender" || v.dialog === "release") {
+  if (v.dialog === "tender" || v.dialog === "release" || v.dialog === "addendum") {
     // The Tender sheet opens on Procurement; with release, its Release
     // dialog opens filled in from the sheet and the PM presses Release.
     const pkg = v.fields?.package ?? "";
@@ -107,6 +107,12 @@ async function moveScreen(v: View, onShow: (view: WorkbenchView) => void, onShow
     if (!sheet) return "The Tender sheet could not be opened. Open it from the package's row in Procurement.";
     sheet.open({ package: pkg });
     if (v.dialog === "tender") return "";
+    if (v.dialog === "addendum") {
+      // Add addendum opens with the draft chat wrote; the PM presses Issue.
+      const add = await whenReady(() => dialogOf(`addendum:${pkg}`));
+      if (!add) return "Add addendum could not be opened. Press Add addendum on the Tender sheet.";
+      return add.open({ package: pkg }) || "";
+    }
     const dialog = await whenReady(() => dialogOf(`release:${pkg}`));
     if (!dialog) return "Release could not be opened. Press Release on the Tender sheet.";
     return dialog.open({ package: pkg }) || "";

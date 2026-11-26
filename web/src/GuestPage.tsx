@@ -11,6 +11,8 @@ import { closedWords, clockWords, dayWords, daysUntil, receiptWords, zoneWords }
 
 interface GuestDocument { id: string; number: string; title: string; revision: string }
 interface GuestIssue { id: string; number: number; reporting_date: string }
+/** An issued addendum to the tender: its notice and the documents it issues; new until the link is opened after it. */
+interface GuestAddendum { id: string; number: number; issued_on: string; issued_at: string; new: boolean; documents: GuestDocument[] }
 interface Page {
   /** The link this page was opened on; sent back on every download and upload. */
   share: string;
@@ -24,6 +26,8 @@ interface Page {
   until_decided?: boolean;
   documents: GuestDocument[];
   issues: GuestIssue[];
+  /** A tender link's addenda, newest first. */
+  addenda?: GuestAddendum[];
   quote?: {
     closed?: string; received: Received[];
     /** The link came with a Release: its closing (absent for none), the late rule, and whether it is out to tender now. */
@@ -52,6 +56,9 @@ const QUOTE_TYPES = [".pdf", ".docx", ".xlsx"];
 const MAX_QUOTE = 50 << 20;
 // A link released for tender takes tender packages too big for email (owner, 26 November 2026).
 const MAX_TENDER = 200 << 20;
+
+/** A document's number or revision, "" when the register says it is not stated. */
+const known = (v: string) => v && v !== "Not stated" ? v : "";
 
 function shown(iso: string) {
   return new Date(`${iso.slice(0, 10)}T00:00:00`).toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric" });
@@ -236,6 +243,19 @@ export default function GuestPage() {
                 <th scope="row">Issue {i.number}{n === 0 && page.issues.length > 1 ? " (latest)" : ""}</th>
                 <td>{shown(i.reporting_date)}</td>
                 <td className="pl-num"><a className="btn btn-small" href={`/api/guest/issues/${i.id}/file?share=${page.share}`} download>Download</a></td>
+              </tr>)}
+            </tbody></table>
+          </section>}
+          {(page.addenda?.length ?? 0) > 0 && <section className="guest-section" aria-label="Addenda">
+            <h2 className="guest-head">Addenda</h2>
+            <p className="guest-note">Each addendum forms part of the tender documents. Acknowledge each by its number in your tender.</p>
+            <table className="pl-table"><tbody>
+              {page.addenda!.map(a => <tr key={a.id}>
+                <th scope="row">Addendum {a.number}{a.new && <span className="guest-new"> New</span>}</th>
+                <td>{shown(a.issued_on)}{a.documents.length > 0 && <ul className="guest-addendum-docs">{a.documents.map(d => <li key={d.id}>
+                  {known(d.number) ? `${d.number} ` : ""}{d.title}{known(d.revision) ? ` rev ${d.revision}` : ""}{" "}
+                  <a className="btn btn-small" href={`/api/guest/documents/${d.id}/file?share=${page.share}`} download>Download</a></li>)}</ul>}</td>
+                <td className="pl-num"><a className="btn btn-small" href={`/api/guest/addenda/${a.id}/file?share=${page.share}`} download>Download notice</a></td>
               </tr>)}
             </tbody></table>
           </section>}

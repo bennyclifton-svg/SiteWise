@@ -21,6 +21,8 @@ export interface PackageTender {
   held: boolean;
   /** Firms with a late tender standing. */
   late: number;
+  /** Firms whose tender misses an addendum issued before it came (to check). */
+  addenda_to_check: number;
 }
 
 export interface Tenderer {
@@ -31,7 +33,38 @@ export interface Tenderer {
   declined_at?: string; declined_reason?: string; firm_version: number;
   /** When its newest late tender came, also when an on-time one stands. */
   late_at?: string;
+  /** The firm against each issued addendum, in number order (Go's). */
+  addenda: TendererAddendum[];
 }
+
+/**
+ * acknowledged (its tender cites it, or the PM ticked it); to_check (its
+ * tender came after the addendum and does not acknowledge it); after_tender;
+ * opened / not_opened (no tender yet); not_sent (declined, or invited after).
+ */
+export interface TendererAddendum {
+  report_id: string; number: number;
+  state: "acknowledged" | "to_check" | "after_tender" | "opened" | "not_opened" | "not_sent";
+  source?: "rule" | "pm" | "jev";
+}
+
+export interface AddendumAnswer { question: string; answer: string }
+export interface AddendumDocument { id: string; number: string; title: string; revision: string; superseded?: boolean }
+
+/** One addendum: a draft (no number) or issued and frozen. */
+export interface Addendum {
+  report_id: string; number?: number; status: "draft" | "issued"; title: string;
+  issued_at?: string; version_id?: string;
+  answers: AddendumAnswer[]; documents: AddendumDocument[];
+  /** The closing it sets; the closing it replaced (issued only). */
+  closes_at?: string; closes_before?: string;
+  /** "1 answer · 2 documents · new closing". */
+  contents: string;
+  recipients: number; opened_by: number; version: number;
+}
+
+/** Inside 5 working days of closing: how many are left, and the extension Go offers. */
+export interface AddendumWindow { working_days_left: number; extend_to: string }
 
 /** One line of the receipt record at closing: a firm's tender on one side of the closing. */
 export interface TenderReceipt {
@@ -54,7 +87,8 @@ export interface TenderEvent { at: string; kind: string; words: string; firm_id?
 export interface TenderSheet {
   package_id: string; package_title: string;
   tender: PackageTender; particulars: TenderParticulars; tenderers: Tenderer[];
-  addenda: unknown[]; queries: unknown[]; history: TenderEvent[];
+  addenda: Addendum[]; addendum_draft?: Addendum; addendum_window?: AddendumWindow;
+  queries: unknown[]; history: TenderEvent[];
   release: { ready: boolean; blockers: string[]; no_email: string[] };
   /** The receipt record, from the closing on; empty before. */
   receipt: TenderReceipt[];
@@ -73,7 +107,19 @@ export const tenderApi = {
     request<Tenderer>("PATCH", `/projects/${project}/procurement/packages/${pkg}/invitations/${firm}`, { declined, reason }),
   email: (project: string, pkg: string, firm: string, email: string, version: number) =>
     request<Tenderer>("PUT", `/projects/${project}/procurement/packages/${pkg}/invitations/${firm}/email`, { email, version }),
+  /** A new draft addendum, or added to the one open. */
+  draftAddendum: (project: string, pkg: string, d: AddendumDraft) => request<Addendum>("POST", `${base(project, pkg)}/addenda`, d),
+  /** The parts named, replaced on the draft. */
+  editAddendum: (project: string, pkg: string, rep: string, d: AddendumDraft, version: number) => request<Addendum>("PATCH", `${base(project, pkg)}/addenda/${rep}`, { ...d, version }),
+  discardAddendum: (project: string, pkg: string, rep: string) => request<void>("DELETE", `${base(project, pkg)}/addenda/${rep}`),
+  /** The PM's press of Issue: to every firm not declined, or nothing. */
+  issueAddendum: (project: string, pkg: string, rep: string) => request<{ addendum: Addendum; messages: { id: string; number?: number }[] }>("POST", `${base(project, pkg)}/addenda/${rep}/issue`, {}),
+  acknowledge: (project: string, sub: string, addendum: string, acknowledged: boolean) =>
+    request<Tenderer>("PUT", `/projects/${project}/submissions/${sub}/acknowledgements`, { addendum, acknowledged }),
 };
+
+/** A draft addendum's parts as the dialog sends them; closes_on null for none. */
+export interface AddendumDraft { answers?: AddendumAnswer[]; document_ids?: string[]; closes_on?: string | null; closes_time?: string }
 
 /**
  * The closing the sheet and the Release dialog start from, by Go's
