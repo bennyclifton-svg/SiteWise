@@ -78,6 +78,7 @@ var pendingOperation = map[string]string{
 	"POST /projects/{id}/procurement/adopt":                                         "procurement",
 	"POST /projects/{id}/procurement/dismiss":                                       "procurement",
 	"POST /projects/{id}/procurement/packages/{pkg}/firms":                          "procurement",
+	"PUT /projects/{id}/procurement/packages/{pkg}/invitations/{firm}/email":        "procurement",
 	"POST /projects/{id}/program/prepare":                                           "program",
 	"POST /projects/{id}/program/question":                                          "program",
 	"POST /projects/{id}/program/update":                                            "program",

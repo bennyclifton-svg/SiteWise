@@ -481,3 +481,38 @@ func TestChatRefusesAClosingTimeNobodyGave(t *testing.T) {
 		t.Fatalf("the PM's own time was not set: %+v", s.Tender)
 	}
 }
+
+// The Tender sheet's email cell writes the firm record: a bad address is
+// refused, a stale version conflicts, a firm not invited on this package is
+// not found, another org cannot write it, and the added email unblocks
+// Release.
+func TestTendererEmailWritesTheFirm(t *testing.T) {
+	ctx := context.Background()
+	f := newTenderFixture(t, 2)
+	if _, err := f.conn.Exec(ctx, `UPDATE firms SET email='' WHERE org_id=$1::uuid AND id=$2::uuid`, f.m.orgID, f.firms[1]); err != nil {
+		t.Fatal(err)
+	}
+	path := "/api/projects/" + f.project + "/procurement/packages/" + f.pkg + "/invitations/" + f.firms[1] + "/email"
+	before := f.sheet(t).Tenderers[1]
+	f.m.call(t, http.MethodPut, path, []byte(`{"email":"Jo <jo@x.example>"}`), http.StatusUnprocessableEntity, nil)
+	f.m.call(t, http.MethodPut, path, []byte(`{"email":"not an email"}`), http.StatusUnprocessableEntity, nil)
+	f.m.call(t, http.MethodPut, path, []byte(`{}`), http.StatusBadRequest, nil)
+	f.m.call(t, http.MethodPut, path, []byte(fmt.Sprintf(`{"email":"a@b.example","version":%d}`, before.FirmVersion+5)), http.StatusConflict, nil)
+	foreign := f.a.member(t, newUUID(t))
+	if got := foreign.status(t, http.MethodPut, path, []byte(`{"email":"a@b.example"}`)); got != http.StatusNotFound {
+		t.Fatalf("foreign write = %d", got)
+	}
+	other := "/api/projects/" + f.project + "/procurement/packages/" + f.pkg + "/invitations/" + newUUID(t) + "/email"
+	f.m.call(t, http.MethodPut, other, []byte(`{"email":"a@b.example"}`), http.StatusNotFound, nil)
+	if s := f.sheet(t); s.Release.Ready {
+		t.Fatalf("refused writes unblocked Release: %+v", s.Release)
+	}
+	var got store.Tenderer
+	f.m.call(t, http.MethodPut, path, []byte(fmt.Sprintf(`{"email":" office@second.example ","version":%d}`, before.FirmVersion)), http.StatusOK, &got)
+	if got.Email != "office@second.example" || got.FirmVersion != before.FirmVersion+1 {
+		t.Fatalf("written %+v", got)
+	}
+	if s := f.sheet(t); !s.Release.Ready || s.Tenderers[1].Email != "office@second.example" {
+		t.Fatalf("after email %+v %+v", s.Release, s.Tenderers[1])
+	}
+}

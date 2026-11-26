@@ -1095,3 +1095,62 @@ func TenderAttention(t PackageTender, firms []Tenderer, cards []FirmCard) (*repo
 	}
 	return at, out
 }
+
+// SetTendererEmail writes the contact email of a firm invited on the
+// package: the firm record itself, as the Tender sheet's email cell edits
+// it (plan 6.2). The firm must be invited on this package of this project.
+// version, when not 0, is the firm's version the PM saw. "" clears it.
+func (s *Store) SetTendererEmail(ctx context.Context, org, project, pkg, firm, email string, version int64, now time.Time) (Tenderer, error) {
+	email = strings.TrimSpace(email)
+	if email != "" {
+		a, err := mail.ParseAddress(email)
+		if err != nil || a.Address != email || a.Name != "" || len(email) > 254 {
+			return Tenderer{}, fmt.Errorf("%w: give one email address, like name@example.com", ErrInvalidInput)
+		}
+	}
+	if !validUUID(org) || !validUUID(project) || !validUUID(pkg) || !validUUID(firm) {
+		return Tenderer{}, ErrNotFound
+	}
+	tx, err := s.pool.Begin(ctx)
+	if err != nil {
+		return Tenderer{}, err
+	}
+	defer tx.Rollback(ctx)
+	if err := lockProject(ctx, tx, org, project); err != nil {
+		return Tenderer{}, err
+	}
+	if pkg, err = routeToGroup(ctx, tx, org, project, pkg); err != nil {
+		return Tenderer{}, err
+	}
+	var invited bool
+	if err := tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM package_invitations WHERE org_id=$1::uuid AND project_id=$2::uuid AND package_id=$3::uuid AND firm_id=$4::uuid)`,
+		org, project, pkg, strings.ToLower(firm)).Scan(&invited); err != nil {
+		return Tenderer{}, err
+	}
+	if !invited {
+		return Tenderer{}, ErrNotFound
+	}
+	tag, err := tx.Exec(ctx, `UPDATE firms SET email=$3, updated_at=now(), version=version+1 WHERE org_id=$1::uuid AND id=$2::uuid AND ($4=0 OR version=$4)`,
+		org, strings.ToLower(firm), email, version)
+	if err != nil {
+		return Tenderer{}, err
+	}
+	if tag.RowsAffected() == 0 {
+		return Tenderer{}, ErrVersionConflict
+	}
+	if err := invitationEvent(ctx, tx, s, org, project, pkg, "email"); err != nil {
+		return Tenderer{}, err
+	}
+	states, _, err := tenderStates(ctx, tx, org, project, pkg, now)
+	if err != nil {
+		return Tenderer{}, err
+	}
+	if st := states[pkg]; st != nil {
+		for _, t := range st.firms {
+			if t.FirmID == strings.ToLower(firm) {
+				return t, tx.Commit(ctx)
+			}
+		}
+	}
+	return Tenderer{}, ErrNotFound
+}

@@ -27,10 +27,11 @@ const (
 )
 
 var tenderRoutes = map[string]func(http.ResponseWriter, *http.Request, Deps){
-	"GET /projects/{id}/packages/{pkg}/tender":                           getTenderSheet,
-	"PATCH /projects/{id}/packages/{pkg}/tender":                         patchTender,
-	"POST /projects/{id}/packages/{pkg}/tender/release":                  postTenderRelease,
-	"PATCH /projects/{id}/procurement/packages/{pkg}/invitations/{firm}": patchInvitation,
+	"GET /projects/{id}/packages/{pkg}/tender":                               getTenderSheet,
+	"PATCH /projects/{id}/packages/{pkg}/tender":                             patchTender,
+	"POST /projects/{id}/packages/{pkg}/tender/release":                      postTenderRelease,
+	"PATCH /projects/{id}/procurement/packages/{pkg}/invitations/{firm}":     patchInvitation,
+	"PUT /projects/{id}/procurement/packages/{pkg}/invitations/{firm}/email": putTendererEmail,
 }
 
 func init() {
@@ -38,6 +39,7 @@ func init() {
 	routePaths["PATCH /projects/{id}/packages/{pkg}/tender"] = pathTenderEditRecord
 	routePaths["POST /projects/{id}/packages/{pkg}/tender/release"] = pathTenderRelease
 	routePaths["PATCH /projects/{id}/procurement/packages/{pkg}/invitations/{firm}"] = pathTenderEditRecord
+	routePaths["PUT /projects/{id}/procurement/packages/{pkg}/invitations/{firm}/email"] = pathTenderEditRecord
 }
 
 func tenderError(w http.ResponseWriter, deps Deps, err error) {
@@ -322,6 +324,39 @@ func patchInvitation(w http.ResponseWriter, r *http.Request, deps Deps) {
 	}
 	t, err := deps.Store.DeclineInvitation(r.Context(), session.OrgID, r.PathValue("id"), r.PathValue("pkg"), r.PathValue("firm"), *body.Declined, body.Reason, time.Now())
 	if err != nil {
+		tenderError(w, deps, err)
+		return
+	}
+	if deps.Broker != nil {
+		deps.Broker.Wake(session.OrgID)
+	}
+	writeJSON(w, http.StatusOK, t)
+}
+
+// putTendererEmail writes an invited firm's contact email on the firm
+// record, from the Tender sheet's email cell: Release reads it from there.
+func putTendererEmail(w http.ResponseWriter, r *http.Request, deps Deps) {
+	if !pathIDs(w, r, "pkg", "firm") {
+		return
+	}
+	session, ok := deliverySession(w, r, deps, true)
+	if !ok {
+		return
+	}
+	var body struct {
+		Email   *string `json:"email"`
+		Version int64   `json:"version"`
+	}
+	if err := readJSON(w, r, deps.MaxBodyBytes, &body); err != nil || body.Email == nil {
+		http.Error(w, "email is required (\"\" clears it)", http.StatusBadRequest)
+		return
+	}
+	t, err := deps.Store.SetTendererEmail(r.Context(), session.OrgID, r.PathValue("id"), r.PathValue("pkg"), r.PathValue("firm"), *body.Email, body.Version, time.Now())
+	if err != nil {
+		if errors.Is(err, store.ErrVersionConflict) {
+			http.Error(w, "This firm changed. The sheet has been refreshed.", http.StatusConflict)
+			return
+		}
 		tenderError(w, deps, err)
 		return
 	}
