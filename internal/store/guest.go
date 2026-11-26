@@ -463,6 +463,8 @@ type GuestQuoteBox struct {
 type GuestReceived struct {
 	Filename   string `json:"filename"`
 	ReceivedOn string `json:"received_on"`
+	// ReceivedAt is the server's time of receipt, for the receipt's minute.
+	ReceivedAt time.Time `json:"received_at"`
 }
 
 // GuestPage reads the page in one read-only transaction.
@@ -600,14 +602,14 @@ func guestQuoteBox(ctx context.Context, tx pgx.Tx, g GuestGrant) (GuestQuoteBox,
 	if box.Released && box.Closed == "" && box.ClosesAt != nil && !box.AcceptLate && !time.Now().Before(*box.ClosesAt) {
 		box.Closed = TendersClosedWords(*box.ClosesAt)
 	}
-	rows, err := tx.Query(ctx, `SELECT filename, received_on::text FROM submissions WHERE org_id=$1::uuid AND project_id=$2::uuid AND package_id=$3::uuid AND firm_id=$4::uuid AND document_id IS NOT NULL ORDER BY created_at DESC, id`, g.OrgID, g.ProjectID, g.PackageID, g.FirmID)
+	rows, err := tx.Query(ctx, `SELECT filename, received_on::text, created_at FROM submissions WHERE org_id=$1::uuid AND project_id=$2::uuid AND package_id=$3::uuid AND firm_id=$4::uuid AND document_id IS NOT NULL ORDER BY created_at DESC, id`, g.OrgID, g.ProjectID, g.PackageID, g.FirmID)
 	if err != nil {
 		return box, err
 	}
 	defer rows.Close()
 	for rows.Next() {
 		var r GuestReceived
-		if err := rows.Scan(&r.Filename, &r.ReceivedOn); err != nil {
+		if err := rows.Scan(&r.Filename, &r.ReceivedOn, &r.ReceivedAt); err != nil {
 			return box, err
 		}
 		box.Received = append(box.Received, r)
@@ -731,9 +733,10 @@ type GuestQuote struct {
 	SubmissionID string `json:"-"`
 	// Queued: this call released a held upload to filing (its intake job
 	// exists now), so the caller starts the filer as a PM drop does.
-	Queued     bool   `json:"-"`
-	Filename   string `json:"filename"`
-	ReceivedOn string `json:"received_on"`
+	Queued     bool      `json:"-"`
+	Filename   string    `json:"filename"`
+	ReceivedOn string    `json:"received_on"`
+	ReceivedAt time.Time `json:"received_at"`
 }
 
 // OpenGuestQuote places a firm's quote on its own invited cell, as a PM drop
@@ -825,7 +828,7 @@ WHERE d.org_id=$1::uuid AND d.project_id=$2::uuid AND d.id::text=$3`, g.OrgID, g
 			return GuestQuote{}, err
 		}
 	}
-	q.ReceivedOn = SydneyDate(now)
+	q.ReceivedOn, q.ReceivedAt = SydneyDate(now), now
 	return q, tx.Commit(ctx)
 }
 

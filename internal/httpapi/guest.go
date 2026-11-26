@@ -409,7 +409,8 @@ func postGuestQuote(w http.ResponseWriter, r *http.Request, deps Deps) {
 		if cerr != nil {
 			clean = name
 		}
-		q, err = store.GuestQuote{Filename: clean, ReceivedOn: store.SydneyDate(time.Now())}, nil
+		now := time.Now()
+		q, err = store.GuestQuote{Filename: clean, ReceivedOn: store.SydneyDate(now), ReceivedAt: now}, nil
 	}
 	if err != nil {
 		if filing.Created {

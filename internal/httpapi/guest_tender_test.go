@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"strings"
 	"testing"
+	"time"
 
 	psample "sitewise/internal/proposals/sample"
 	"sitewise/internal/store"
@@ -32,13 +33,26 @@ ON CONFLICT (org_id,package_id) DO UPDATE SET closes_at=EXCLUDED.closes_at, acce
 	}
 	// Off, before closing: taken.
 	set("2 days", false)
-	if code, body := acme.raw(t, http.MethodPost, "/api/guest/quote?name=early.pdf", quote("Acme Planning", 101), true); code != http.StatusCreated {
+	before := time.Now().Add(-time.Second)
+	code, body := acme.raw(t, http.MethodPost, "/api/guest/quote?name=early.pdf", quote("Acme Planning", 101), true)
+	if code != http.StatusCreated {
 		t.Fatalf("on time, late off = %d %s", code, body)
+	}
+	// The receipt carries the server's time, for the page's minute; the
+	// page's list of received tenders carries it too.
+	var got store.GuestQuote
+	if err := json.Unmarshal([]byte(body), &got); err != nil || got.ReceivedAt.Before(before) || time.Since(got.ReceivedAt) > time.Minute {
+		t.Fatalf("receipt %s", body)
+	}
+	var early store.GuestPageView
+	_, raw := acme.raw(t, http.MethodGet, "/api/guest", nil, false)
+	if err := json.Unmarshal([]byte(raw), &early); err != nil || early.Quote == nil || len(early.Quote.Received) != 1 || early.Quote.Received[0].ReceivedAt.Before(before) {
+		t.Fatalf("page receipt %s", raw)
 	}
 	// Off, after closing: refused in words, before a byte lands.
 	set("-1 hour", false)
 	files := f.count(t, `SELECT count(*) FROM files WHERE org_id=$1::uuid`, f.m.orgID)
-	code, body := acme.raw(t, http.MethodPost, "/api/guest/quote?name=late.pdf", quote("Acme Planning", 102), true)
+	code, body = acme.raw(t, http.MethodPost, "/api/guest/quote?name=late.pdf", quote("Acme Planning", 102), true)
 	if code != http.StatusConflict || !strings.HasPrefix(body, "Tenders closed at ") || !strings.Contains(body, " pm on ") && !strings.Contains(body, " am on ") {
 		t.Fatalf("late, late off = %d %s", code, body)
 	}
@@ -46,7 +60,7 @@ ON CONFLICT (org_id,package_id) DO UPDATE SET closes_at=EXCLUDED.closes_at, acce
 		t.Fatal("a refused late tender stored a file")
 	}
 	var page store.GuestPageView
-	_, raw := acme.raw(t, http.MethodGet, "/api/guest", nil, false)
+	_, raw = acme.raw(t, http.MethodGet, "/api/guest", nil, false)
 	if err := json.Unmarshal([]byte(raw), &page); err != nil || page.Quote == nil || !strings.HasPrefix(page.Quote.Closed, "Tenders closed at ") || page.Quote.OutToTender {
 		t.Fatalf("page after closing, late off: %s", raw)
 	}
