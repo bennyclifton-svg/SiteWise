@@ -62,3 +62,23 @@ func TestTenderAttentionLateAndThin(t *testing.T) {
 		t.Fatalf("fewer than two %+v", it)
 	}
 }
+
+// Slice 3's rule (5.6, rule 5): a tender missing an addendum issued before
+// it came is a line to check until award, never a block.
+func TestTenderAttentionAddenda(t *testing.T) {
+	pkgs := []AttentionPackage{
+		{ID: "out", Title: "Roofing", Tender: &AttentionTender{Status: "out_to_tender", Firms: 3, Tenders: 2, AddendaToCheck: 1}},
+		{ID: "closed", Title: "Glazing", Tender: &AttentionTender{Status: "closed", Firms: 3, Tenders: 3, AddendaToCheck: 2}},
+		{ID: "done", Title: "Piling", Tender: &AttentionTender{Status: "awarded", Firms: 2, Tenders: 2, AddendaToCheck: 1}},
+		{ID: "clean", Title: "Lifts", Tender: &AttentionTender{Status: "closed", Firms: 2, Tenders: 2}},
+	}
+	var got *AttentionItem
+	for _, it := range Attention(AttentionInput{Today: "2026-12-09", Packages: pkgs}) {
+		if it.Rule == RuleTenderAddendaToCheck {
+			got = &it
+		}
+	}
+	if got == nil || strings.Join(got.IDs, ",") != "out,closed" || !strings.Contains(got.Words, "Glazing: 2 tenders") {
+		t.Fatalf("addenda %+v", got)
+	}
+}

@@ -1,0 +1,91 @@
+package reports
+
+import (
+	"fmt"
+	"strconv"
+)
+
+// KindAddendum is a numbered notice to every tenderer on a package
+// (docs/plans/2026-11-26-tender-management.md, slice 3): one report per
+// addendum, issued once and frozen, never a package's RFP or RFT.
+const KindAddendum = "addendum"
+
+// AddendumAnswer is one question answered, in the PM's own words. The firm
+// that asked is never printed.
+type AddendumAnswer struct {
+	Question string `json:"question"`
+	Answer   string `json:"answer"`
+}
+
+// AddendumDocument is one document an addendum issues, as it goes.
+type AddendumDocument struct {
+	Number, Title, Revision string
+}
+
+// AddendumInput is everything the one-page notice prints. The store passes
+// what it holds; the times are already worded (Sydney time).
+type AddendumInput struct {
+	Project, Package string
+	Number           int
+	Answers          []AddendumAnswer
+	Documents        []AddendumDocument
+	// ClosesBefore is the closing in force before the addendum ("" for
+	// none); ClosesAfter the closing it sets, "" when it leaves it.
+	ClosesBefore, ClosesAfter string
+	IssuedBy, IssuedOn        string
+}
+
+// AddendumTitle is "Addendum 2".
+func AddendumTitle(n int) string { return "Addendum " + strconv.Itoa(n) }
+
+// AddendumSections are the notice's sections, in order: what it is, the
+// closing, the answers, the documents, and who issued it when. A part the
+// addendum does not carry is left out.
+func AddendumSections(in AddendumInput) []Section {
+	block := func(id, label, text string) Block {
+		return Block{ID: id, Label: label, Text: text, Origin: "calculation", ReviewStatus: "accepted_for_planning", Meaning: "stated"}
+	}
+	doc := func(id string, t *Table) Block {
+		return Block{ID: id, Table: t, Origin: "calculation", ReviewStatus: "accepted_for_planning", Meaning: "stated"}
+	}
+	out := []Section{{ID: "notice", Title: "Notice to tenderers", Essential: true, Blocks: []Block{block("notice", "",
+		fmt.Sprintf("%s to the tender for %s on %s. It forms part of the tender documents. Acknowledge it in your tender by its number.", AddendumTitle(in.Number), in.Package, in.Project))}}}
+	closing := "The closing is unchanged."
+	switch {
+	case in.ClosesAfter != "" && in.ClosesBefore != "":
+		closing = "The closing is extended. Tenders now close " + in.ClosesAfter + " (Sydney time), not " + in.ClosesBefore + "."
+	case in.ClosesAfter != "":
+		closing = "Tenders now close " + in.ClosesAfter + " (Sydney time)."
+	case in.ClosesBefore != "":
+		closing = "The closing is unchanged: " + in.ClosesBefore + " (Sydney time)."
+	}
+	out = append(out, Section{ID: "closing", Title: "Closing", Essential: true, Blocks: []Block{block("closing", "", closing)}})
+	if len(in.Answers) > 0 {
+		t := &Table{Columns: []string{"No.", "Question", "Answer"}, Display: "document"}
+		for i, a := range in.Answers {
+			t.Rows = append(t.Rows, []string{strconv.Itoa(i + 1), a.Question, a.Answer})
+		}
+		out = append(out, Section{ID: "answers", Title: "Answers to questions", Essential: true, Blocks: []Block{doc("answers", t)}})
+	}
+	if len(in.Documents) > 0 {
+		t := &Table{Columns: []string{"Number", "Title", "Revision"}, Display: "document"}
+		for _, d := range in.Documents {
+			t.Rows = append(t.Rows, []string{orDash(d.Number), d.Title, orDash(d.Revision)})
+		}
+		out = append(out, Section{ID: "documents", Title: "Documents issued", Essential: true, Blocks: []Block{
+			block("documents-note", "", "These documents are issued with this addendum. Download them from your tender link; they are not attached."), doc("documents", t)}})
+	}
+	by := in.IssuedBy
+	if by == "" {
+		by = "the project manager"
+	}
+	out = append(out, Section{ID: "issued", Title: "Issued", Essential: true, Blocks: []Block{block("issued", "", "Issued by "+by+" on "+LongDate(in.IssuedOn)+" to every tenderer.")}})
+	return out
+}
+
+func orDash(s string) string {
+	if s == "" {
+		return "-"
+	}
+	return s
+}

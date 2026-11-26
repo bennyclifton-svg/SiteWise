@@ -467,6 +467,9 @@ type FirmCard struct {
 	// HeldUntil is set on a tender whose package holds its figures until
 	// closing (owner, D7): the card then carries no figure (holdCards).
 	HeldUntil *time.Time `json:"held_until,omitempty"`
+	// AddendaToCheck are the addenda (by number) issued before this tender
+	// came that it does not acknowledge: amber "to check" on its cell.
+	AddendaToCheck []int `json:"addenda_to_check,omitempty"`
 	// HeldRead is whether a held tender could be read ("read", "reading",
 	// "unreadable"): the PM sees it arrived and was legible, nothing more.
 	HeldRead string `json:"held_read,omitempty"`

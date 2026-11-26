@@ -300,15 +300,17 @@ func (s *Store) GuestGrantByToken(ctx context.Context, hash []byte, now time.Tim
 }
 
 // TouchGuestGrant records an open: opened counts a link exchange (a click on
-// the link); every page read moves last opened. announce appends the
-// procurement event that moves the PM's cell; the route sends it at most
-// once a link an hour.
+// the link); every page read moves last opened. The exchange leaves last
+// opened alone: the page read that follows it moves it, after reading the
+// page, so an addendum issued since the last visit still shows New on this
+// one (tender plan slice 3). announce appends the procurement event that
+// moves the PM's cell; the route sends it at most once a link an hour.
 func (s *Store) TouchGuestGrant(ctx context.Context, g GuestGrant, opened, announce bool, now time.Time) error {
 	add := 0
 	if opened {
 		add = 1
 	}
-	_, err := s.pool.Exec(ctx, `UPDATE guest_grants SET opens=opens+$3, last_opened_at=$4 WHERE org_id=$1::uuid AND id=$2::uuid`, g.OrgID, g.ID, add, now)
+	_, err := s.pool.Exec(ctx, `UPDATE guest_grants SET opens=opens+$3, last_opened_at=CASE WHEN $3 > 0 THEN last_opened_at ELSE $4 END WHERE org_id=$1::uuid AND id=$2::uuid`, g.OrgID, g.ID, add, now)
 	if err != nil || !opened || !announce || g.Kind != GuestPackage {
 		return err
 	}
@@ -440,6 +442,8 @@ type GuestPageView struct {
 	UntilDecided bool            `json:"until_decided,omitempty"`
 	Documents    []GuestDocument `json:"documents"`
 	Issues       []GuestIssue    `json:"issues"`
+	// Addenda are a package link's issued addenda, newest first.
+	Addenda []GuestAddendum `json:"addenda"`
 	// Quote is a firm's place to send its quote; nil on other links.
 	Quote *GuestQuoteBox `json:"quote,omitempty"`
 }
@@ -487,7 +491,7 @@ type GuestReceived struct {
 
 // GuestPage reads the page in one read-only transaction.
 func (s *Store) GuestPage(ctx context.Context, g GuestGrant) (GuestPageView, error) {
-	out := GuestPageView{Share: g.ID, Kind: g.Kind, To: g.SharedWith, WorksUntil: SydneyDate(g.ExpiresAt), Documents: []GuestDocument{}, Issues: []GuestIssue{}}
+	out := GuestPageView{Share: g.ID, Kind: g.Kind, To: g.SharedWith, WorksUntil: SydneyDate(g.ExpiresAt), Documents: []GuestDocument{}, Issues: []GuestIssue{}, Addenda: []GuestAddendum{}}
 	tx, err := s.pool.BeginTx(ctx, pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly})
 	if err != nil {
 		return out, err
@@ -529,6 +533,9 @@ WHERE p.org_id=$1::uuid AND p.id=$2::uuid`, g.OrgID, g.ProjectID, g.CreatedBy).S
 				return out, err
 			}
 			out.Quote = &box
+			if out.Addenda, err = guestAddenda(ctx, tx, g); err != nil {
+				return out, err
+			}
 		}
 	}
 	if len(ids) > 0 {
@@ -739,6 +746,19 @@ func (s *Store) GuestDocumentFile(ctx context.Context, g GuestGrant, doc string)
 		rows.Close()
 		if err := rows.Err(); err != nil {
 			return GuestFile{}, err
+		}
+		// A document an issued addendum of this tender lists, unless the
+		// firm declined.
+		if !allowed {
+			list, err := guestAddenda(ctx, tx, g)
+			if err != nil {
+				return GuestFile{}, err
+			}
+			for _, a := range list {
+				for _, d := range a.Documents {
+					allowed = allowed || strings.EqualFold(d.ID, doc)
+				}
+			}
 		}
 	}
 	if !allowed {

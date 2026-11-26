@@ -6,12 +6,13 @@ import (
 )
 
 // ListReports lists the project's reports. A payment schedule is reached
-// through its claim on the Cost Plan, never as a package's report.
+// through its claim on the Cost Plan, and an addendum on its package's
+// Tender sheet, never as a package's report.
 func (s *Store) ListReports(ctx context.Context, org, project string) ([]Report, error) {
 	if _, err := s.GetProject(ctx, org, project); err != nil {
 		return nil, err
 	}
-	rows, err := s.pool.Query(ctx, `SELECT to_jsonb(r) FROM reports r WHERE org_id=$1::uuid AND project_id=$2::uuid AND kind <> 'payment_schedule' ORDER BY title,id`, org, project)
+	rows, err := s.pool.Query(ctx, `SELECT to_jsonb(r) FROM reports r WHERE org_id=$1::uuid AND project_id=$2::uuid AND kind NOT IN ('payment_schedule','addendum') ORDER BY title,id`, org, project)
 	if err != nil {
 		return nil, err
 	}

@@ -650,6 +650,11 @@ WHERE org_id=$1::uuid AND id::text=$2`, org, id, next, kindColumn(kind), pkg, fi
 	if err := matchUnassignedSubmissions(ctx, tx, org, project, ""); err != nil {
 		return false, err
 	}
+	// Which addenda the tender acknowledges, by Go's cited-number rule over
+	// the text just stored (tender plan 5.4). No Jev call.
+	if err := acknowledgeByRuleTx(ctx, tx, org, project, id); err != nil {
+		return false, err
+	}
 	if !recheck {
 		// A better reading of existing evidence is not a new offer. In
 		// particular, recognising its firm must not retire a related letter.

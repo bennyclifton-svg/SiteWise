@@ -107,6 +107,9 @@ type PackageTender struct {
 	Held bool `json:"held"`
 	// Late is how many firms have a tender lodged late standing.
 	Late int `json:"late"`
+	// AddendaToCheck is how many firms' standing tenders miss an addendum
+	// issued before they came (slice 3): to check, never a block.
+	AddendaToCheck int `json:"addenda_to_check"`
 }
 
 // Tenderer is one firm on the package as the Tender sheet lists it.
@@ -140,6 +143,8 @@ type Tenderer struct {
 	// when its newest late tender came, also when an on-time one stands.
 	late   bool
 	LateAt *time.Time `json:"late_at,omitempty"`
+	// Addenda is the firm against each issued addendum, in number order.
+	Addenda []TendererAddendum `json:"addenda"`
 }
 
 // TenderParticulars is the sheet's particulars: the issued request and the
@@ -188,15 +193,20 @@ type TenderReleaseCheck struct {
 
 // TenderSheet is the Tender sheet's read.
 type TenderSheet struct {
-	PackageID    string             `json:"package_id"`
-	PackageTitle string             `json:"package_title"`
-	Tender       PackageTender      `json:"tender"`
-	Particulars  TenderParticulars  `json:"particulars"`
-	Tenderers    []Tenderer         `json:"tenderers"`
-	Addenda      []any              `json:"addenda"`
-	Queries      []any              `json:"queries"`
-	History      []TenderEvent      `json:"history"`
-	Release      TenderReleaseCheck `json:"release"`
+	PackageID    string            `json:"package_id"`
+	PackageTitle string            `json:"package_title"`
+	Tender       PackageTender     `json:"tender"`
+	Particulars  TenderParticulars `json:"particulars"`
+	Tenderers    []Tenderer        `json:"tenderers"`
+	// Addenda are the issued addenda in number order; AddendumDraft the
+	// one draft, if any; AddendumWindow the warning when closing is inside
+	// AddendumWarnDays working days.
+	Addenda        []Addendum         `json:"addenda"`
+	AddendumDraft  *Addendum          `json:"addendum_draft,omitempty"`
+	AddendumWindow *AddendumWindow    `json:"addendum_window,omitempty"`
+	Queries        []any              `json:"queries"`
+	History        []TenderEvent      `json:"history"`
+	Release        TenderReleaseCheck `json:"release"`
 	// Receipt is the receipt record at closing: every tender the package
 	// holds, by firm and side of the closing. Empty until it closes.
 	Receipt []TenderReceipt `json:"receipt"`
@@ -216,6 +226,13 @@ type tenderState struct {
 	// lodged is each standing tender by submission: when it came, and
 	// whether late.
 	lodged map[string]lodgement
+	// addenda are the issued addenda in number order, draft the one draft;
+	// acks each tender's acknowledgements by addendum, missing each lodged
+	// tender's addenda to check (by number).
+	addenda []Addendum
+	draft   *Addendum
+	acks    map[string]map[string]acknowledgement
+	missing map[string][]int
 }
 
 type lodgement struct {
@@ -276,7 +293,7 @@ ORDER BY p.id`, org, project, pkg)
 		return nil, nil, err
 	}
 	for rows.Next() {
-		st := &tenderState{fields: map[string]string{}, fieldSource: map[string]string{}, lodged: map[string]lodgement{}}
+		st := &tenderState{fields: map[string]string{}, fieldSource: map[string]string{}, lodged: map[string]lodgement{}, acks: map[string]map[string]acknowledgement{}}
 		if err := rows.Scan(&st.pkg, &st.title, &st.tender.ClosesAt, &st.tender.ReleasedAt, &st.tender.AcceptLate, &st.tender.Version, &st.tender.closesSet, &st.awarded, &st.awardFirm); err != nil {
 			rows.Close()
 			return nil, nil, err
@@ -464,8 +481,12 @@ ORDER BY m.package_id, m.firm_id, m.received_at, m.id`, org, project, pkg)
 	if err := rows.Err(); err != nil {
 		return nil, nil, err
 	}
+	if err := readAddenda(ctx, tx, org, project, pkg, out); err != nil {
+		return nil, nil, err
+	}
 	for _, st := range out {
 		st.settle(now)
+		st.settleAddenda()
 	}
 	return out, order, nil
 }
@@ -670,6 +691,7 @@ func (st *tenderState) history(now time.Time) []TenderEvent {
 			h = append(h, TenderEvent{At: *f.LateAt, Kind: "tendered", Words: "Late tender received from " + f.FirmName + ", " + sydneyMinute(*f.LateAt), FirmID: f.FirmID})
 		}
 	}
+	h = append(h, st.addendaHistory()...)
 	if c, r := st.tender.ClosesAt, st.tender.ReleasedAt; c != nil && r != nil && !now.Before(*c) {
 		h = append(h, TenderEvent{At: *c, Kind: "closed", Words: "Closed with " + countWords(st.tender.Tenders, "tender")})
 	}
@@ -735,7 +757,25 @@ func (s *Store) ReadTenderSheet(ctx context.Context, org, project, pkg string, n
 		firms = []Tenderer{}
 	}
 	sheet := TenderSheet{PackageID: st.pkg, PackageTitle: st.title, Tender: st.tender, Particulars: st.particulars(), Tenderers: firms,
-		Addenda: []any{}, Queries: []any{}, History: st.history(now), Release: st.releaseCheck(archived), Receipt: []TenderReceipt{}}
+		Addenda: st.addenda, AddendumDraft: st.draft, Queries: []any{}, History: st.history(now), Release: st.releaseCheck(archived), Receipt: []TenderReceipt{}}
+	if sheet.Addenda == nil {
+		sheet.Addenda = []Addendum{}
+	}
+	list := []*Addendum{}
+	for i := range sheet.Addenda {
+		list = append(list, &sheet.Addenda[i])
+	}
+	if sheet.AddendumDraft != nil {
+		list = append(list, sheet.AddendumDraft)
+	}
+	if err := addendumDocuments(ctx, tx, org, project, list); err != nil {
+		return TenderSheet{}, err
+	}
+	if c := st.tender.ClosesAt; c != nil && st.tender.Status == TenderOut {
+		if w, inside := AddendumWindowAt(*c, now); inside {
+			sheet.AddendumWindow = &w
+		}
+	}
 	// The receipt record is the closing's: shown once the package closes.
 	if c := st.tender.ClosesAt; c != nil && st.tender.ReleasedAt != nil && !now.Before(*c) {
 		if sheet.Receipt, err = tenderReceipts(ctx, tx, org, project, pkg); err != nil {
@@ -912,6 +952,9 @@ type ReleaseInput struct {
 // message: read in the snapshot Release then checks again under its lock.
 type ReleaseTarget struct {
 	FirmID, FirmName, Email string
+	// Linked: the firm holds a live link (an addendum's email says where
+	// its documents are; a firm invited after Release may have none).
+	Linked bool
 }
 
 // ReleaseTargets are the firms a Release now would go to, every invited
@@ -1045,25 +1088,7 @@ func checkReleaseSet(project, pkg string, emails map[string]string, in ReleaseIn
 		}
 		linked[f.FirmID] = true
 	}
-	sent := map[string]bool{}
-	for _, m := range in.Messages {
-		own, ok := emails[m.FirmID]
-		if !ok || sent[m.FirmID] || len(m.To) != 1 || m.ProjectID != project || m.PackageID != pkg {
-			return fmt.Errorf("%w: the firms changed while Release was open", ErrConflict)
-		}
-		sent[m.FirmID] = true
-		to, err := mail.ParseAddress(m.To[0])
-		if err != nil || strings.ToLower(to.Address) != own {
-			return fmt.Errorf("%w: the firms changed while Release was open", ErrConflict)
-		}
-		text := strings.ToLower(strings.Join(m.Cc, ",") + "\n" + m.Subject + "\n" + m.Body)
-		for firm, addr := range emails {
-			if firm != m.FirmID && addr != own && strings.Contains(text, addr) {
-				return fmt.Errorf("%w: a message names another firm's address", ErrConflict)
-			}
-		}
-	}
-	return nil
+	return checkFirmMessages(project, pkg, emails, in.Messages)
 }
 
 // GuestTenderOpen says whether a package link's tender takes a tender now
@@ -1159,6 +1184,7 @@ func markTenderStatus(states map[string]*tenderState, board map[string][]FirmCar
 			if !ok || cards[i].SubmissionID == "" || (cards[i].TenderStatus != TendererTendered && cards[i].TenderStatus != TendererLate) {
 				continue
 			}
+			cards[i].AddendaToCheck = st.missing[cards[i].SubmissionID]
 			if l.late {
 				cards[i].TenderStatus, cards[i].TenderWords = TendererLate, "Late "+sydneyMinute(l.at)
 			} else {
@@ -1180,7 +1206,7 @@ func tenderMaps(states map[string]*tenderState) (map[string]PackageTender, map[s
 // TenderAttention is a package's tender as reports.Attention reads it, and
 // the board's firm cells with each one's Release and link state.
 func TenderAttention(t PackageTender, firms []Tenderer, cards []FirmCard) (*reports.AttentionTender, []reports.AttentionFirm) {
-	at := &reports.AttentionTender{Status: t.Status, ValidUntil: t.ValidUntil, Firms: t.Firms, Tenders: t.Tenders, Late: t.Late}
+	at := &reports.AttentionTender{Status: t.Status, ValidUntil: t.ValidUntil, Firms: t.Firms, Tenders: t.Tenders, Late: t.Late, AddendaToCheck: t.AddendaToCheck}
 	if t.ClosesAt != nil {
 		at.ClosesOn = SydneyDate(*t.ClosesAt)
 	}

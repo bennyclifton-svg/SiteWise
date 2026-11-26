@@ -35,10 +35,14 @@ var captured = map[string]capturedTable{
 	"tender_lines":               {Key: []string{"org_id", "id"}, Ignore: []string{"updated_at"}, Area: "procurement"},
 	"tender_adjustments":         {Key: []string{"org_id", "id"}, Ignore: []string{"updated_at"}, Area: "procurement"},
 	"tender_adjustment_amounts":  {Key: []string{"org_id", "adjustment_id", "submission_id"}, Ignore: []string{"updated_at"}, Area: "procurement"},
-	"report_edits":               {Key: []string{"org_id", "report_version_id", "target_id"}, Ignore: []string{"version", "updated_at"}, Area: "reports"},
-	"project_delivery_items":     {Key: []string{"org_id", "id"}, Ignore: []string{"version"}, Area: "delivery"},
-	"delivery_readings":          {Key: []string{"org_id", "id"}, Area: "delivery"},
-	"delivery_settings":          {Key: []string{"org_id", "project_id"}, Area: "delivery"},
+	// Only an addendum's report row is captured (migration 084): a draft
+	// written from chat has Undo; an issued one is frozen by its trigger.
+	"reports":                 {Key: []string{"org_id", "id"}, Ignore: []string{"version", "updated_at"}, Area: "procurement"},
+	"tender_acknowledgements": {Key: []string{"org_id", "submission_id", "report_id"}, Area: "procurement"},
+	"report_edits":            {Key: []string{"org_id", "report_version_id", "target_id"}, Ignore: []string{"version", "updated_at"}, Area: "reports"},
+	"project_delivery_items":  {Key: []string{"org_id", "id"}, Ignore: []string{"version"}, Area: "delivery"},
+	"delivery_readings":       {Key: []string{"org_id", "id"}, Area: "delivery"},
+	"delivery_settings":       {Key: []string{"org_id", "project_id"}, Area: "delivery"},
 	// A message's package and the PM's answer to Jev's pick are the two
 	// edits; everything else on the row is the record's or the sender's.
 	"mail_messages": {Key: []string{"org_id", "id"}, Ignore: []string{"version", "status", "held_reason", "decided_by", "firm_id",
@@ -406,7 +410,7 @@ func (s *Store) touchProfileAfterUndo(ctx context.Context, tx pgx.Tx, org, proje
 func (s *Store) refreshTenderAfterUndo(ctx context.Context, tx pgx.Tx, org, project string, log []changeRow) error {
 	// An invitation put back or taken away shows on the Procurement table.
 	for _, r := range log {
-		if r.Table == "package_invitations" || r.Table == "package_tenders" {
+		if r.Table == "package_invitations" || r.Table == "package_tenders" || r.Table == "reports" || r.Table == "tender_acknowledgements" {
 			payload, _ := json.Marshal(map[string]any{"project_id": project})
 			if _, err := appendEvent(ctx, s.q.WithTx(tx), org, "packages", "", string(payload)); err != nil {
 				return err
