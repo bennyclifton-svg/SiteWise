@@ -26,13 +26,24 @@ interface Page {
     closed?: string; received: Received[];
     /** The link came with a Release: its closing (absent for none), the late rule, and whether it is out to tender now. */
     released?: boolean; closes_at?: string; accept_late?: boolean; out_to_tender?: boolean;
+    /** The tender as the server's clock has it: "open", "closed_late_accepted", "closed", "awarded"; "" when not released. */
+    state?: "" | "open" | "closed_late_accepted" | "closed" | "awarded";
+    /** The page takes a tender now with the tender limits (several files, 200 MB each). */
+    takes_tender?: boolean;
   };
 }
+
+/**
+ * Where a link stands, as one value: a plain quote link; out to tender;
+ * closed with late tenders still taken; closed; awarded. Every one is the
+ * server's judgement at its own clock, never the browser's.
+ */
+type LinkState = "quote" | "out_to_tender" | "late" | "closed" | "awarded";
 
 interface Received { filename: string; received_on: string; received_at?: string }
 
 /** One file of a lodgement, as it goes. */
-interface Sending { key: string; name: string; sent: number; size: number; state: "waiting" | "sending" | "done" | "failed"; words: string }
+interface Sending { key: string; name: string; sent: number; size: number; state: "waiting" | "sending" | "done" | "failed" | "cancelled"; words: string }
 
 const GONE = "This link has expired or been withdrawn. Ask the person who sent it for a new one.";
 const QUOTE_TYPES = [".pdf", ".docx", ".xlsx"];
@@ -63,32 +74,59 @@ function receipt(r: Received) {
   return r.received_at ? `Received ${receiptWords(r.received_at)}. ${r.filename}` : `Received ${r.filename}, ${shown(r.received_on)}`;
 }
 
-/** The closing line at the head of a released link's page, or null. */
-function closingLine(q: NonNullable<Page["quote"]>, now: Date): string | null {
-  if (!q.released || !q.closes_at || q.closed === "This tender has been awarded.") return null;
-  if (now < new Date(q.closes_at)) {
-    return `Closes ${daysUntil(q.closes_at, now)}, ${dayWords(q.closes_at)} at ${clockWords(q.closes_at)} ${zoneWords(q.closes_at)}`;
-  }
-  if (q.closed) return q.closed;
-  return `Tenders closed at ${closedWords(q.closes_at)}. You can still lodge; it will be marked late.`;
+/**
+ * linkState reads the server's state; until every server sends one, it
+ * falls back on the fields the server worked out (out_to_tender, closed),
+ * which use the server's clock too.
+ */
+function linkState(q: NonNullable<Page["quote"]>): LinkState {
+  if (q.state) return ({ open: "out_to_tender", closed_late_accepted: "late", closed: "closed", awarded: "awarded" } as const)[q.state];
+  if (q.state === "" && !q.closed) return "quote";
+  if (!q.released) return q.closed ? "awarded" : "quote";
+  if (q.out_to_tender) return "out_to_tender";
+  if (q.closed) return q.closes_at && !q.accept_late ? "closed" : "awarded";
+  return q.closes_at ? "late" : "awarded";
 }
 
-/** sendFile lodges one file with its progress; it resolves with the server's receipt. */
-function sendFile(file: File, share: string, onProgress: (sent: number) => void): Promise<Received> {
-  return new Promise((resolve, reject) => {
-    const xhr = new XMLHttpRequest();
+/** The closing line at the head of a released link's page, or null. */
+function closingLine(q: NonNullable<Page["quote"]>, state: LinkState): string | null {
+  if (!q.closes_at) return null;
+  if (state === "out_to_tender") {
+    return `Closes ${daysUntil(q.closes_at)}, ${dayWords(q.closes_at)} at ${clockWords(q.closes_at)} ${zoneWords(q.closes_at)}`;
+  }
+  if (state === "late") return `Tenders closed at ${closedWords(q.closes_at)}. You can still lodge; it will be marked late.`;
+  return null;
+}
+
+/** A refusal in words: the server's own plain sentence, or ours for anything else (an HTML error page, a proxy's limit). */
+function refusal(xhr: XMLHttpRequest): string {
+  if (xhr.status === 401) return GONE;
+  if (xhr.status === 413) return "This file is larger than the limit.";
+  const text = xhr.responseText.trim();
+  const plain = (xhr.getResponseHeader("Content-Type") ?? "").startsWith("text/plain");
+  return plain && text && text.length <= 300 ? text : "The file could not be sent. Try again.";
+}
+
+/** sendFile lodges one file with its progress; it resolves with the server's receipt. abort cancels it. */
+function sendFile(file: File, share: string, onProgress: (sent: number) => void): { done: Promise<Received>; abort: () => void } {
+  const xhr = new XMLHttpRequest();
+  const done = new Promise<Received>((resolve, reject) => {
     xhr.open("POST", `/api/guest/quote?name=${encodeURIComponent(file.name)}`);
     xhr.withCredentials = true;
     if (share) xhr.setRequestHeader("X-Guest-Share", share);
     xhr.upload.onprogress = e => { if (e.lengthComputable) onProgress(e.loaded); };
     xhr.onload = () => {
       if (xhr.status === 201) { try { resolve(JSON.parse(xhr.responseText) as Received); } catch { reject(new Error("The file was sent, but the receipt could not be read. Reload the page.")); } return; }
-      reject(new Error(xhr.status === 401 ? GONE : xhr.responseText.trim() || "The file could not be sent. Try again."));
+      reject(new Error(refusal(xhr)));
     };
     xhr.onerror = () => reject(new Error("The upload was interrupted. Send the file again."));
+    xhr.onabort = () => reject(new Error(CANCELLED));
     xhr.send(file);
   });
+  return { done, abort: () => xhr.abort() };
 }
+
+const CANCELLED = "Cancelled.";
 
 export default function GuestPage() {
   const [page, setPage] = useState<Page | null>(null);
@@ -98,6 +136,9 @@ export default function GuestPage() {
   const [files, setFiles] = useState<Sending[]>([]);
   const [over, setOver] = useState(false);
   const input = useRef<HTMLInputElement>(null);
+  // The upload in flight, by file, so each can be cancelled.
+  const aborts = useRef(new Map<string, () => void>());
+  const cancelled = useRef(new Set<string>());
 
   const load = async () => {
     try { setPage(await (await guestCall("GET", "")).json() as Page); setError(""); }
@@ -118,45 +159,62 @@ export default function GuestPage() {
     })();
   }, []);
 
+  // Leaving the page while a file goes stops it; the browser asks first.
+  useEffect(() => {
+    if (!sending) return;
+    const warn = (e: BeforeUnloadEvent) => { e.preventDefault(); };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [sending]);
+
+  const state = page?.quote ? linkState(page.quote) : "quote";
   const tender = !!page?.quote?.released;
-  const max = page?.quote?.out_to_tender ? MAX_TENDER : MAX_QUOTE;
+  const max = (page?.quote?.takes_tender ?? (state === "out_to_tender" || state === "late")) ? MAX_TENDER : MAX_QUOTE;
   const maxWords = `${max >> 20} MB`;
   // Several files go one after another, each with its own progress line
   // and the server's receipt. A refused file says why; the rest still go.
   const send = async (chosen: File[]) => {
-    if (!chosen.length || sending) return;
+    if (!chosen.length) return;
+    if (sending) { setStatus("Files are still being sent. Add these once they have gone."); return; }
     const batch: Sending[] = chosen.map((f, i) => {
       const ext = f.name.slice(f.name.lastIndexOf(".")).toLowerCase();
       const why = !QUOTE_TYPES.includes(ext) ? "Send a PDF, Word or Excel file." : f.size > max ? `The file is larger than ${maxWords}.` : "";
       return { key: `${Date.now()}-${i}`, name: f.name, sent: 0, size: f.size, state: why ? "failed" : "waiting", words: why };
     });
-    setFiles(batch); setSending(true); setStatus("");
+    setFiles(batch); setSending(true); setStatus(""); cancelled.current.clear();
     const patch = (key: string, change: Partial<Sending>) => setFiles(all => all.map(x => x.key === key ? { ...x, ...change } : x));
     for (const [i, file] of chosen.entries()) {
       const item = batch[i];
-      if (item.state === "failed") continue;
+      if (item.state === "failed" || cancelled.current.has(item.key)) continue;
       patch(item.key, { state: "sending" });
+      const upload = sendFile(file, page?.share ?? "", sent => patch(item.key, { sent }));
+      aborts.current.set(item.key, upload.abort);
       try {
-        const got = await sendFile(file, page?.share ?? "", sent => patch(item.key, { sent }));
+        const got = await upload.done;
         patch(item.key, { state: "done", sent: file.size, words: receipt({ ...got, filename: got.filename || file.name }) });
       } catch (e) {
         const words = e instanceof Error ? e.message : "The file could not be sent. Try again.";
-        patch(item.key, { state: "failed", words });
+        patch(item.key, { state: words === CANCELLED ? "cancelled" : "failed", words });
         if (words === GONE) { setSending(false); setPage(null); setError(GONE); return; }
-      }
+      } finally { aborts.current.delete(item.key); }
     }
     setSending(false);
     await load();
-    // A received file is in the page's receipts now; only refusals stay listed.
-    setFiles(all => all.filter(x => x.state === "failed"));
+    // A received file is in the page's receipts now; only refusals and cancels stay listed.
+    setFiles(all => all.filter(x => x.state === "failed" || x.state === "cancelled"));
   };
   const drop = (e: DragEvent) => {
     e.preventDefault(); setOver(false);
     void send(Array.from(e.dataTransfer.files));
   };
-  const closing = page?.quote ? closingLine(page.quote, new Date()) : null;
-  // Download all: the issue and every document in one zip, beside the first list.
-  const downloadAll = page && <> <a className="btn btn-small" href={`/api/guest/documents.zip?share=${page.share}`} download>Download all</a></>;
+  const cancel = (key: string) => {
+    cancelled.current.add(key);
+    const abort = aborts.current.get(key);
+    if (abort) abort(); else setFiles(all => all.map(x => x.key === key ? { ...x, state: "cancelled", words: CANCELLED } : x));
+  };
+  const closing = page?.quote ? closingLine(page.quote, state) : null;
+  // Download all: the issue and every document in one zip, beside the first list (not in its heading).
+  const downloadAll = page && <p className="guest-all"><a className="btn btn-small" href={`/api/guest/documents.zip?share=${page.share}`} download>Download all</a></p>;
 
   return (
     <div className="trace-home guest-page">
@@ -166,9 +224,11 @@ export default function GuestPage() {
           {error ? <p role="alert">{error}</p> : <p role="status">Opening…</p>}
         </div> : <>
           <TraceBand title={page.title} meta={<>{page.project} · from {page.from} to {page.to} · works until {shown(page.works_until)}</>} />
+          <div className="trace-home-body">
           {closing && <p className="guest-closing" role="status">{closing}</p>}
           {page.issues.length > 0 && <section className="guest-section" aria-label="Issues">
-            <h2 className="guest-head">{page.kind === "package" ? "Request" : "Report"}{page.documents.length === 0 && downloadAll}</h2>
+            <h2 className="guest-head">{page.kind === "package" ? "Request" : "Report"}</h2>
+            {page.documents.length === 0 && downloadAll}
             <table className="pl-table"><tbody>
               {page.issues.map((i, n) => <tr key={i.id}>
                 <th scope="row">Issue {i.number}{n === 0 && page.issues.length > 1 ? " (latest)" : ""}</th>
@@ -178,7 +238,8 @@ export default function GuestPage() {
             </tbody></table>
           </section>}
           {page.documents.length > 0 && <section className="guest-section" aria-label="Documents">
-            <h2 className="guest-head">Documents{downloadAll}</h2>
+            <h2 className="guest-head">Documents</h2>
+            {downloadAll}
             <table className="pl-table">
               <thead><tr><th scope="col">Number</th><th scope="col">Title</th><th scope="col">Revision</th><th scope="col"><span className="sr-only">Download</span></th></tr></thead>
               <tbody>{page.documents.map(d => <tr key={d.id}>
@@ -190,25 +251,26 @@ export default function GuestPage() {
           {page.kind === "documents" && page.documents.length === 0 && <p className="guest-note">These documents are no longer shared.</p>}
           {page.quote && <section className="guest-section" aria-label={tender ? "Your tender" : "Your quote"}>
             <h2 className="guest-head">{tender ? "Your tender" : "Your quote"}</h2>
-            {page.quote.closed ? <p className="guest-note">{page.quote.closed}</p> : <div className="guest-drop file-drop" data-over={over ? "true" : undefined}
+            {state === "closed" || state === "awarded" ? <p className="guest-note">{page.quote.closed || (state === "awarded" ? "This tender has been awarded." : "Tenders have closed.")}</p> : <div className="guest-drop file-drop" data-over={over ? "true" : undefined}
               onDragOver={e => { if (e.dataTransfer.types.includes("Files")) { e.preventDefault(); setOver(true); } }}
               onDragLeave={() => setOver(false)} onDrop={drop}>
               <p>Drop your {tender ? "tender" : "quote"} here, or</p>
               <button type="button" className="btn" disabled={sending} onClick={() => input.current?.click()}>{sending ? "Sending…" : "Choose files"}</button>
               <p className="guest-note">PDF, Word or Excel, several at once, up to {maxWords} each</p>
-              {tender && <p className="guest-note">Lodging again before closing replaces the earlier tender.</p>}
               <input ref={input} type="file" hidden multiple accept={QUOTE_TYPES.join(",")} onChange={e => { const f = Array.from(e.target.files ?? []); e.target.value = ""; void send(f); }} />
             </div>}
             {files.length > 0 && <ul className="guest-sending" aria-label="Files sent">{files.map(f => <li key={f.key} data-state={f.state}>
-              {f.state === "done" || f.state === "failed"
-                ? <span role={f.state === "failed" ? "alert" : "status"}>{f.state === "failed" ? `${f.name}: ${f.words}` : f.words}</span>
-                : <><span>{f.name}</span> <progress max={f.size || 1} value={f.sent} aria-label={`Sending ${f.name}`} /> <span className="guest-note">{f.state === "waiting" ? "Waiting" : `${Math.round((f.sent / (f.size || 1)) * 100)}%`}</span></>}
+              {f.state === "done" ? <span role="status">{f.words}</span>
+                : f.state === "failed" || f.state === "cancelled" ? <span role={f.state === "failed" ? "alert" : "status"}>{f.name}: {f.words}</span>
+                : <><span>{f.name}</span> <progress max={f.size || 1} value={f.sent} aria-label={`Sending ${f.name}`} /> <span className="guest-note">{f.state === "waiting" ? "Waiting" : `${Math.round((f.sent / (f.size || 1)) * 100)}%`}</span>
+                  {" "}<button type="button" className="btn btn-small" onClick={() => cancel(f.key)}>Cancel</button></>}
             </li>)}</ul>}
             {status && <p className="guest-note" role="status">{status}</p>}
-            {page.quote.received.length > 0 && <ul className="guest-received">
+            {page.quote.received.length > 0 && <ul className="guest-received" aria-label="Received">
               {page.quote.received.map((r, i) => <li key={i}>{receipt(r)}</li>)}
             </ul>}
           </section>}
+          </div>
         </>}
       </main>
     </div>

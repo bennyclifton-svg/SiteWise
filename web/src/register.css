@@ -211,12 +211,11 @@ li[data-tone="check"] .register-what { box-shadow: inset var(--state-check-width
 
 /* The Tender sheet (tender plan 6.2): the register's sheet, its firms in a
    pl-table. The email cell is the field (DESIGN.md); a missing one reads
-   "add email" in the user's colour; a declined firm is muted. */
+   "add email" in the user's colour. A declined row's look is in states.css. */
 .tender-scroll { overflow-x: auto; }
 .tender-firms { width: 100%; }
 .tender-firms .tender-email { width: 100%; min-width: 11rem; font: inherit; color: inherit; background: transparent; border: 0; padding: 0; }
 .tender-firms .tender-email[data-missing]::placeholder { color: var(--origin-user); opacity: 1; }
-.tender-firms tr[data-declined] :is(th, td) { color: var(--sw-text-tertiary); }
 .tender-release { display: grid; gap: 6px; margin: 0 0 12px; }
 .tender-release h3 { margin: 8px 0 0; font-size: var(--fs-sm); }
 .tender-release ul { margin: 0; padding-left: 18px; }

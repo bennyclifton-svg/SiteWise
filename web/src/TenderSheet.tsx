@@ -13,7 +13,7 @@ import { BackButton, MoreMenu, PagePrimaryAction, type MenuItem } from "./PageAc
 import { Band } from "./RegisterSheet";
 import {
   clockWords, closingWords, shortDate, startingClosing, tenderApi, zoneWords,
-  type Closing, type Tenderer, type TenderSheet as Sheet,
+  type Tenderer, type TenderSheet as Sheet,
 } from "./tenderPeriodApi";
 import "./register.css";
 
@@ -55,8 +55,11 @@ export function TenderSheet({ projectId, pkg, label, tick, documents, onBack, on
 
   // Chat opens the Release dialog filled in (checkTenderDialog); the PM presses Release.
   const canRelease = sheet?.tender.status === "issued";
-  const openRelease = useRef(() => undefined as void);
-  openRelease.current = () => { if (canRelease) setReleasing(true); };
+  const openRelease = useRef((): string => "");
+  openRelease.current = () => {
+    if (canRelease) { setReleasing(true); return ""; }
+    return sheet ? `Release is not open: this tender is ${STATUS[sheet.tender.status].toLowerCase()}${sheet.tender.status === "draft" ? "; issue the request first" : ""}.` : "";
+  };
   // It registers once the sheet has read, so a chat move waits for it.
   const loaded = !!sheet;
   useEffect(() => loaded ? registerDialog(`release:${pkg}`, { open: () => openRelease.current() }) : undefined, [pkg, loaded]);
@@ -66,15 +69,19 @@ export function TenderSheet({ projectId, pkg, label, tick, documents, onBack, on
     setError(e instanceof ApiError && e.message && e.status !== 0 && e.status < 500 ? e.message : fallback);
     setReload(n => n + 1);
   }, [onSignedOut]);
-  const run = async (work: () => Promise<unknown>, done: string, fallback: string) => {
+  const run = async (work: () => Promise<unknown>, done: string, fallback: string): Promise<boolean> => {
     setBusy(true); setError(""); setNotice("");
-    try { await work(); setNotice(done); setReload(n => n + 1); }
-    catch (e) { fail(e, fallback); } finally { setBusy(false); }
+    try { await work(); setNotice(done); setReload(n => n + 1); return true; }
+    catch (e) { fail(e, fallback); return false; } finally { setBusy(false); }
   };
 
   const title = sheet?.package_title || label;
+  // The middle step is the package's request (the RFP or RFT); before the
+  // sheet has read it, the package's prices.
+  const request = sheet?.particulars.report_id;
   const back = <PagePrimaryAction surface="procurement">
-    <BackButton before={[{ label: "Procurement", onClick: onBack }]} to={title} onClick={onOpenPrices} here="Tender" title={`Open the prices for ${title}`} />
+    <BackButton before={[{ label: "Procurement", onClick: onBack }]} to={title} onClick={() => request ? onOpenReport(request) : onOpenPrices()} here="Tender"
+      title={request ? `Open ${sheet?.particulars.report_title || "the request"}` : `Open the prices for ${title}`} />
   </PagePrimaryAction>;
   if (!sheet) return <section className="register-sheet tender-sheet" aria-label="Tender">{back}
     {loadError ? <div className="banner" role="alert"><p>{loadError}</p><button type="button" className="btn btn-small" onClick={() => { setLoadError(""); setReload(n => n + 1); }}>Try again</button></div>
@@ -82,7 +89,7 @@ export function TenderSheet({ projectId, pkg, label, tick, documents, onBack, on
 
   const { tender: t, particulars: p } = sheet;
   const released = !!t.released_at;
-  const ref = p.report_title ? `${p.report_title}${p.issue_number ? `, issue ${p.issue_number}` : ""}` : "";
+  const ref = p.report_title ? `${requestName(p.report_title, title)}${p.issue_number ? ` issue ${p.issue_number}` : ""}` : "";
   const going = sheet.tenderers.filter(live);
   const items: MenuItem[] = [
     ...(p.report_id ? [{ label: `Open ${p.report_title || "the request"}`, icon: null, onSelect: () => onOpenReport(p.report_id!) }] : []),
@@ -90,7 +97,7 @@ export function TenderSheet({ projectId, pkg, label, tick, documents, onBack, on
   ];
   const why = canRelease ? (sheet.release.ready ? `Release to ${plural(going.length, "firm")}: each gets its own email and link.` : sheet.release.blockers.join(" ")) : "";
 
-  const setClosing = (c: Closing) => void run(() => tenderApi.set(projectId, pkg, c, t.version), "Saved.", "Could not save the closing. Try again.");
+  const start = startingClosing(sheet);
   const decline = (f: Tenderer, declined: boolean, reason = "") =>
     run(() => tenderApi.decline(projectId, pkg, f.firm_id, declined, reason), declined ? `${f.firm_name} declined.` : `${f.firm_name} is invited again.`, "Could not save. Try again.");
   const saveEmail = (f: Tenderer, email: string) =>
@@ -100,8 +107,8 @@ export function TenderSheet({ projectId, pkg, label, tick, documents, onBack, on
     {back}
     <header className="register-sheet-head"><div className="register-sheet-title">
       <h2>{title}{ref ? ` · ${ref}` : ""}</h2>
-      <span className="register-chip register-status">{t.words}</span>
-      {released && <span className="register-chip">{t.closes_at ? `Closes ${shortDay(t.closes_at)}, ${clockWords(t.closes_at)} ${zoneWords(t.closes_at)}` : "No closing date"}</span>}
+      <span className="register-chip register-status">{STATUS[t.status]}</span>
+      {released && <span className="register-chip">{closingChip(t)}</span>}
     </div><span className="register-sheet-actions">
       <MoreMenu label={`${title} tender actions`} items={items} />
       {canRelease && <button type="button" className="btn btn-primary btn-small" disabled={busy} title={why} aria-describedby="tender-release-what" onClick={() => setReleasing(true)}>Release</button>}
@@ -112,13 +119,14 @@ export function TenderSheet({ projectId, pkg, label, tick, documents, onBack, on
 
     <Band title="Particulars"><div className="pf-grid register-grid">
       <Row label="Issued">{p.issued_at
-        ? <>{ref}, {shortDate(p.issued_at)} {p.report_id && <button type="button" className="cell-link" onClick={() => onOpenReport(p.report_id!)}>Open</button>}</>
+        ? <>{p.report_title}{p.issue_number ? `, issue ${p.issue_number}` : ""}, {shortDate(p.issued_at)} {p.report_id && <button type="button" className="cell-link" onClick={() => onOpenReport(p.report_id!)}>Open</button>}</>
         : <>Not issued yet. {p.report_id && <button type="button" className="cell-link" onClick={() => onOpenReport(p.report_id!)}>Open {p.report_title || "the request"}</button>}</>}</Row>
       <Row label="Released">{t.released_at ? `${shortDate(t.released_at)}, ${clockWords(t.released_at)}` : "Not released"}</Row>
+      {/* Read-only: the closing and the late switch are set in the Release dialog. */}
       {released
         ? <Row label="Closes">{t.closes_at ? closingWords(t.closes_at) : "No closing date"}</Row>
-        : <ClosingFields key={`${t.version}`} start={startingClosing(sheet)} busy={busy || t.status === "awarded"} onSave={setClosing} />}
-      {released && <Row label="Late tenders">{t.accept_late ? "Accepted, marked late" : "Refused after closing"}</Row>}
+        : <Row label="Closes">{start.closes_on ? `${shortDate(start.closes_on)}, ${clock24(start.closes_time)}` : "No closing date"}<span className="register-muted"> (set at Release)</span></Row>}
+      <Row label="Late tenders">{(released ? t.accept_late : start.accept_late) ? "Accepted, marked late" : "Refused after closing"}{!released && <span className="register-muted"> (set at Release)</span>}</Row>
       <Row label="Validity to">{p.valid_until ? shortDate(p.valid_until) : p.validity_days ? `${p.validity_days} days from closing` : "Not stated"}</Row>
       <Row label="Contact">{p.contact || "Not stated"}</Row>
       <Row label="Questions close">{p.questions_close ? <>{shortDate(p.questions_close)}{p.questions_close_default && <span className="register-muted"> (default)</span>}</> : "Not set"}</Row>
@@ -130,7 +138,7 @@ export function TenderSheet({ projectId, pkg, label, tick, documents, onBack, on
           <thead><tr><th scope="col">Firm</th><th scope="col">Contact</th><th scope="col">Status</th><th scope="col">Opened</th><th scope="col">Addenda</th><th scope="col">Tender</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead>
           <tbody>{sheet.tenderers.map(f => <tr key={f.firm_id} data-declined={f.declined_at ? "" : undefined}>
             <th scope="row">{f.firm_name}{f.contact ? <span className="register-muted"> · {f.contact}</span> : null}</th>
-            <td className="tender-email-cell"><EmailCell firm={f} busy={busy} onSave={email => void saveEmail(f, email)} /></td>
+            <td className="tender-email-cell"><EmailCell firm={f} onSave={email => saveEmail(f, email)} /></td>
             <td><span className="register-chip" data-band={f.status === "late" || f.status === "send_failed" ? "late" : undefined}>{f.words}</span>
               {f.declined_reason && <span className="register-muted"> “{f.declined_reason}”</span>}</td>
             <td>{f.opened_at ? shortDate(f.opened_at) : "—"}</td>
@@ -157,7 +165,8 @@ export function TenderSheet({ projectId, pkg, label, tick, documents, onBack, on
     </section>
 
     {releasing && <ReleaseDialog sheet={sheet} documents={documents} projectId={projectId} onCancel={() => setReleasing(false)}
-      onReleased={words => { setReleasing(false); setError(""); setNotice(words); setReload(n => n + 1); }} onSignedOut={onSignedOut} />}
+      onReleased={words => { setReleasing(false); setError(""); setNotice(words); setReload(n => n + 1); }}
+      onConflict={() => setReload(n => n + 1)} onSignedOut={onSignedOut} />}
     {declining && <DeclineDialog firm={declining} busy={busy} onCancel={() => setDeclining(null)}
       onConfirm={reason => { const f = declining; setDeclining(null); void decline(f, true, reason); }} />}
   </section>;
@@ -167,48 +176,61 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
   return <div className="pf-row"><span className="pf-label">{label}</span><span className="pf-value">{children}</span></div>;
 }
 
+/** The status word alone; the closing chip carries the rest. */
+const STATUS: Record<Sheet["tender"]["status"], string> = { draft: "Draft", issued: "Issued", out_to_tender: "Out to tender", closed: "Closed", awarded: "Awarded" };
+
 /** "Fri 12 Dec" for the head's chip. */
 function shortDay(iso: string): string {
   return new Intl.DateTimeFormat("en-AU", { timeZone: "Australia/Sydney", weekday: "short", day: "numeric", month: "short" }).format(new Date(iso)).replace(",", "");
 }
 
-// ClosingFields are the closing and the late switch before Release, saved
-// as each changes. A cleared date is no closing; the time stays 5:00 pm
-// unless the PM changes it.
-function ClosingFields({ start, busy, onSave }: { start: Closing; busy: boolean; onSave: (c: Closing) => void }) {
-  const [on, setOn] = useState(start.closes_on ?? "");
-  const [time, setTime] = useState(start.closes_time);
-  const save = (next: Partial<Closing>) => {
-    const c: Closing = { closes_on: on || null, closes_time: time || "17:00", accept_late: start.accept_late, ...next };
-    if (c.closes_on === start.closes_on && c.closes_time === start.closes_time && c.accept_late === start.accept_late) return;
-    onSave(c);
-  };
-  return <>
-    <div className="pf-row"><span className="pf-label">Closes</span><span className="pf-value">
-      <input type="date" className="input register-date" aria-label="Closing date" value={on} disabled={busy}
-        onChange={e => setOn(e.target.value)} onBlur={() => save({})} />
-      <input type="time" className="input register-date" aria-label="Closing time" value={time} disabled={busy || !on}
-        onChange={e => setTime(e.target.value)} onBlur={() => save({})} />
-      <span className="register-muted">{on ? "Sydney time" : "No closing date"}</span>
-      {on && <button type="button" className="cell-link" disabled={busy} onClick={() => { setOn(""); save({ closes_on: null }); }}>Clear</button>}
-    </span></div>
-    <label className="pf-row"><span className="pf-label">Late tenders</span><span className="pf-value">
-      <input type="checkbox" checked={start.accept_late} disabled={busy} onChange={e => save({ accept_late: e.target.checked })} />
-      <span>Accept late tenders</span></span></label>
-  </>;
+/**
+ * "Closes Fri 12 Dec, 5:00 pm AEDT · 9 days". The days are Go's, read from
+ * the tender's words ("closes in 9 days"), so the browser's clock is not
+ * asked.
+ */
+function closingChip(t: Sheet["tender"]): string {
+  if (!t.closes_at) return "No closing date";
+  const at = `${shortDay(t.closes_at)}, ${clockWords(t.closes_at)} ${zoneWords(t.closes_at)}`;
+  if (t.status !== "out_to_tender") return `Closed ${at}`;
+  const days = /closes (in \d+ days|today|tomorrow)/.exec(t.words)?.[1]?.replace(/^in /, "");
+  return `Closes ${at}${days ? ` · ${days}` : ""}`;
+}
+
+/** "17:00" as "5:00 pm". */
+function clock24(hhmm: string): string {
+  const [h, m] = hhmm.split(":").map(Number);
+  return `${h % 12 || 12}:${String(m).padStart(2, "0")} ${h < 12 ? "am" : "pm"}`;
+}
+
+/** The request's name without the package's ("RFP — Town Planner" on Town Planner reads "RFP"). */
+function requestName(report: string, pkg: string): string {
+  if (!pkg || !report.includes(pkg)) return report;
+  return report.replace(pkg, "").replace(/^[\s—–·:-]+|[\s—–·:-]+$/g, "") || report;
 }
 
 // EmailCell is the firm's contact email, the cell itself the field
 // (DESIGN.md): it writes the firm record when it loses focus. A firm with
-// none reads "add email" in the user's colour.
-function EmailCell({ firm, busy, onSave }: { firm: Tenderer; busy: boolean; onSave: (email: string) => void }) {
+// none reads "add email" in the user's colour. Only this cell waits while
+// it saves; a refused address goes back to the stored one (the sheet's
+// banner says why).
+function EmailCell({ firm, onSave }: { firm: Tenderer; onSave: (email: string) => Promise<boolean> }) {
   const [value, setValue] = useState(firm.email);
+  const [saving, setSaving] = useState(false);
   useEffect(() => setValue(firm.email), [firm.email, firm.firm_version]);
+  const save = async () => {
+    const v = value.trim();
+    if (v === firm.email) return;
+    setSaving(true);
+    const ok = await onSave(v);
+    setSaving(false);
+    if (!ok) setValue(firm.email);
+  };
   return <input type="email" className="tender-email" aria-label={`Email for ${firm.firm_name}`} value={value} placeholder="add email" maxLength={254} size={1}
-    data-missing={firm.email ? undefined : ""} disabled={busy}
+    data-missing={firm.email ? undefined : ""} readOnly={saving} aria-busy={saving}
     onChange={e => setValue(e.target.value)}
     onKeyDown={e => { if (e.key === "Enter") e.currentTarget.blur(); if (e.key === "Escape") { setValue(firm.email); } }}
-    onBlur={() => { const v = value.trim(); if (v !== firm.email) onSave(v); }} />;
+    onBlur={() => void save()} />;
 }
 
 function DeclineDialog({ firm, busy, onCancel, onConfirm }: { firm: Tenderer; busy: boolean; onCancel: () => void; onConfirm: (reason: string) => void }) {
@@ -222,9 +244,9 @@ function DeclineDialog({ firm, busy, onCancel, onConfirm }: { firm: Tenderer; bu
 // ReleaseDialog is Release's one confirmation (plan 6.3): the closing, the
 // late switch, each firm with the address it goes to, and the issued
 // documents, listed and not attached. A firm with no email blocks it.
-function ReleaseDialog({ sheet, documents, projectId, onCancel, onReleased, onSignedOut }: {
+function ReleaseDialog({ sheet, documents, projectId, onCancel, onReleased, onConflict, onSignedOut }: {
   sheet: Sheet; documents: { id: string; title: string }[]; projectId: string;
-  onCancel: () => void; onReleased: (words: string) => void; onSignedOut: () => void;
+  onCancel: () => void; onReleased: (words: string) => void; onConflict: () => void; onSignedOut: () => void;
 }) {
   const start = startingClosing(sheet);
   const [on, setOn] = useState(start.closes_on ?? "");
@@ -234,7 +256,7 @@ function ReleaseDialog({ sheet, documents, projectId, onCancel, onReleased, onSi
   const [error, setError] = useState("");
   const going = sheet.tenderers.filter(live);
   const missing = going.filter(f => !f.email.trim());
-  // The server's blockers, except the closing (chosen here) and no email (listed per firm below).
+  // The server's blockers other than a firm with no email, which is listed against that firm below.
   const other = sheet.release.blockers.filter(b => !missing.some(f => b.includes(f.firm_name)));
   const p = sheet.particulars;
   const title = (id: string) => documents.find(d => d.id === id)?.title ?? "A filed document";
@@ -246,6 +268,8 @@ function ReleaseDialog({ sheet, documents, projectId, onCancel, onReleased, onSi
       onReleased(`Released to ${plural(r.messages.length, "firm")}${numbers.length ? ` (${numbers.join(", ")})` : ""}. Each message is in Messages.`);
     } catch (e) {
       if (e instanceof ApiError && e.status === 401) { onSignedOut(); return; }
+      // The tender changed under the dialog (released elsewhere, a firm's email): read it again.
+      if (e instanceof ApiError && e.status === 409) onConflict();
       setError(e instanceof ApiError && e.message && e.status !== 0 && e.status < 500 ? e.message
         : e instanceof ApiError && e.status === 0 ? e.message : "Release did not go. Nothing was sent. Try again.");
     } finally { setSending(false); }

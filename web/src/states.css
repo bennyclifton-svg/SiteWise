@@ -104,3 +104,9 @@
 .rfp-terms-table tr[data-drop] > td,
 .cockpit-scroll .procurement-table td.firm-slot[data-over],
 .invoices[data-over] .inv-table[data-empty] tbody td { background: var(--drop-tint); }
+
+/* Withdrawn from play: a row that stays on the table for the record but takes
+   no further part (a tenderer that declined, tender plan 6.2). Its text goes
+   to the tertiary colour; no fill and no edge, so it never reads as selected
+   or to check. */
+:where(tr[data-declined]) > :where(td, th) { color: var(--sw-text-tertiary); }

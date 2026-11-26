@@ -30,7 +30,7 @@ async function issuedPackage(page: Page) {
 
 test("Release from the Tender sheet: no email blocks it, the email cell writes the firm, each firm is sent its own", async ({ page, browser }) => {
   await page.setViewportSize({ width: 1600, height: 1000 });
-  const { project, pkg } = await issuedPackage(page);
+  const { pkg } = await issuedPackage(page);
   await page.getByRole("button", { name: "Procurement", exact: true }).click();
   const planner = page.getByRole("row", { name: /^Town Planner/ });
   await planner.getByRole("button", { name: /^Tender for Town Planner: Release$/ }).click();
@@ -54,6 +54,14 @@ test("Release from the Tender sheet: no email blocks it, the email cell writes t
   await expect(dialog.getByRole("button", { name: "Release to 2 firms" })).toBeDisabled();
   await expect(dialog).toContainText("Firms download these from their link; nothing is attached");
   await dialog.getByRole("button", { name: "Cancel" }).click();
+
+  // A refused address is not kept: the cell goes back and the sheet says why.
+  const refused = page.waitForResponse(r => r.url().includes("/email") && r.request().method() === "PUT");
+  await acme.fill("not an email");
+  await acme.press("Enter");
+  expect((await refused).status()).toBe(422);
+  await expect(sheet.getByRole("alert")).toContainText("give one email address");
+  await expect(acme).toHaveValue("");
 
   // The email cell writes the firm record.
   for (const [firm, email] of [["Acme Planning", "tenders@acme.test"], ["Bayside Planning", "office@bayside.test"]]) {
@@ -80,7 +88,8 @@ test("Release from the Tender sheet: no email blocks it, the email cell writes t
   await expect(dialog).toHaveCount(0);
   await expect(sheet.locator(".reg-notice")).toHaveText(/^Released to 2 firms \(TR-\d{3}, TR-\d{3}\)\. Each message is in Messages\.$/);
   await expect(sheet.getByLabel("History")).toContainText(/Released to 2 firms \(TR-\d{3}, TR-\d{3}\)/);
-  await expect(sheet.locator(".register-status")).toContainText("Out to tender");
+  await expect(sheet.locator(".register-status")).toHaveText("Out to tender");
+  await expect(sheet.locator(".register-chip").nth(1)).toHaveText(/^Closes Fri 11 Dec, 5:00 pm AEDT · \d+ days$/);
   await expect(sheet.getByText("Friday 11 December 2099 at 5:00 pm AEDT")).toBeVisible();
   await expect(sheet.getByText("Accepted, marked late")).toBeVisible();
   for (const firm of ["Acme Planning", "Bayside Planning"]) {
@@ -88,29 +97,48 @@ test("Release from the Tender sheet: no email blocks it, the email cell writes t
   }
   await expect(sheet.getByRole("button", { name: "Release", exact: true })).toHaveCount(0);
   await expect.poll(async () => ((await (await page.request.get("/__e2e/mail-sent")).json()).sent ?? []).filter((m: { subject: string }) => m.subject.startsWith("Invitation to tender")).length, { timeout: 10_000 }).toBe(2);
-  const sent = ((await (await page.request.get("/__e2e/mail-sent")).json()).sent as { to: string[]; subject: string }[]).filter(m => m.subject.startsWith("Invitation to tender"));
+  const sent = ((await (await page.request.get("/__e2e/mail-sent")).json()).sent as { to: string[]; subject: string; link: string }[]).filter(m => m.subject.startsWith("Invitation to tender"));
   // Each message names one firm's address and never the other's.
   for (const m of sent) expect(m.to.filter(a => a.endsWith("acme.test") || a.endsWith("bayside.test"))).toHaveLength(1);
   await page.screenshot({ path: "test-results/tender-sheet-released.png", fullPage: true });
+
+  // Decline, with a reason, and Undo decline.
+  const bayside = sheet.getByRole("row", { name: /^Bayside Planning/ });
+  await bayside.getByRole("button", { name: "Decline…" }).click();
+  dialog = page.getByRole("dialog");
+  await dialog.getByLabel("Reason").fill("Fully booked");
+  await dialog.getByRole("button", { name: "Mark declined" }).click();
+  await expect(bayside).toContainText("Declined");
+  await expect(bayside).toContainText("“Fully booked”");
+  await expect(bayside).toHaveAttribute("data-declined", "");
+  await bayside.getByRole("button", { name: "Undo decline" }).click();
+  await expect(bayside).toContainText(/Sent \d/);
+  await expect(bayside).not.toHaveAttribute("data-declined", "");
 
   // Back on Procurement, the cell reads the tender and the chips say Sent.
   await page.getByRole("navigation", { name: "Breadcrumb" }).getByRole("button", { name: "Procurement" }).click();
   await expect(planner.getByRole("button", { name: /^Tender for Town Planner: Out to tender/ })).toBeVisible();
   await expect(planner.locator("td.firm-slot").first()).toContainText(/Sent \d/);
 
-  // The firm's link page: the closing first, Download all, then the drop box
-  // at 200 MB, and a receipt to the minute.
-  const sheetBody = await (await page.request.get(`/api/projects/${project}/packages/${pkg}/tender`)).json();
-  const firm = sheetBody.tenderers.find((t: { firm_name: string }) => t.firm_name === "Acme Planning");
-  const share = await (await page.request.post(`/api/projects/${project}/shares`, { headers: origin, data: { kind: "package", package_id: pkg, firm_id: firm.firm_id, shared_with: "tenders@acme.test", days: 21 } })).json();
+  // The firm's link page, opened on the link Release sent Acme: the closing
+  // first, Download all (a zip), then the drop box at 200 MB, and a receipt
+  // to the minute.
+  const acmeLink = sent.find(m => m.to.includes("tenders@acme.test"))!.link;
+  expect(acmeLink).toMatch(/\/g#t=[0-9a-f]{64}$/);
+  expect(sent.find(m => m.to.includes("office@bayside.test"))!.link).not.toBe(acmeLink);
   const guestContext = await browser.newContext();
   const guest = await guestContext.newPage();
-  await guest.goto(share.link);
+  await guest.goto(acmeLink);
   await expect(guest.getByText(/^Closes in \d+ days, Friday 11 December at 5:00 pm AEDT$/)).toBeVisible();
-  await expect(guest.getByRole("link", { name: "Download all" })).toHaveAttribute("href", /\/api\/guest\/documents\.zip\?share=/);
+  const all = guest.getByRole("link", { name: "Download all" });
+  await expect(all).toHaveAttribute("href", /\/api\/guest\/documents\.zip\?share=/);
+  await expect(guest.getByRole("heading", { name: "Request", exact: true })).toBeVisible();
+  const zip = await guest.request.get((await all.getAttribute("href"))!);
+  expect(zip.status()).toBe(200);
+  expect(zip.headers()["content-type"]).toContain("zip");
+  expect((await zip.body()).subarray(0, 2).toString()).toBe("PK");
   await expect(guest.getByRole("heading", { name: "Your tender" })).toBeVisible();
   await expect(guest.getByText("up to 200 MB each")).toBeVisible();
-  await expect(guest.getByText("Lodging again before closing replaces the earlier tender.")).toBeVisible();
   const pdf = await (await page.request.get(`/__e2e/proposal.pdf?firm=Acme%20Planning&abn=9&lines=${encodeURIComponent("Fee~100000")}`)).body();
   await guest.locator('input[type="file"]').setInputFiles([{ name: "acme-tender.pdf", mimeType: "application/pdf", buffer: pdf }]);
   // The receipt names the minute, from the server's time of receipt.

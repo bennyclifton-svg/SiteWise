@@ -34,7 +34,8 @@ export interface ChatTable {
 export const REPORT_PLACE: WorkbenchView = "report";
 
 export interface ChatDialog {
-  open(fields: Readonly<Record<string, string>>): void;
+  /** Opens it; a dialog that cannot open now may return why, for chat to say. */
+  open(fields: Readonly<Record<string, string>>): void | string;
 }
 
 interface Entry { table: ChatTable; touched: number }

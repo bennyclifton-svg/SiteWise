@@ -23,6 +23,7 @@ import (
 	"os"
 	"os/signal"
 	"path/filepath"
+	"regexp"
 	"sort"
 	"strconv"
 	"strings"
@@ -66,6 +67,8 @@ var confidence = map[string]float64{
 	intake.FieldDiscipline: 0.7,
 	intake.FieldLifecycle:  0.3,
 }
+
+var guestLinkPattern = regexp.MustCompile(`https?://[^\s"<>]+/g#t=[0-9a-f]{64}`)
 
 func main() {
 	addr := flag.String("addr", "127.0.0.1:4173", "listen address")
@@ -246,7 +249,11 @@ func run(addr, data string, programFixture bool) error {
 					last = s
 				}
 			}
-			out = append(out, map[string]any{"to": m.To, "subject": subject, "bytes": len(m.Msg)})
+			// A guest link in a quoted-printable body (a tender Release's),
+			// for the spec to open the link that was actually sent.
+			plain := strings.ReplaceAll(strings.ReplaceAll(string(m.Msg), "=\r\n", ""), "=3D", "=")
+			link := guestLinkPattern.FindString(plain)
+			out = append(out, map[string]any{"to": m.To, "subject": subject, "bytes": len(m.Msg), "link": link})
 		}
 		w.Header().Set("Content-Type", "application/json")
 		_ = json.NewEncoder(w).Encode(map[string]any{"sent": out, "message_id": last})

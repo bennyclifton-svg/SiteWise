@@ -109,8 +109,7 @@ async function moveScreen(v: View, onShow: (view: WorkbenchView) => void, onShow
     if (v.dialog === "tender") return "";
     const dialog = await whenReady(() => dialogOf(`release:${pkg}`));
     if (!dialog) return "Release could not be opened. Press Release on the Tender sheet.";
-    dialog.open({ package: pkg });
-    return "";
+    return dialog.open({ package: pkg }) || "";
   }
   if (v.dialog === "share") {
     // Share is the project's one dialog; chat opens it filled in, the PM presses Create link.
