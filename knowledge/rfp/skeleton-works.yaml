@@ -12,7 +12,12 @@ omit_fields: [pi, payment_days, rates_hold_until, design_vehicle, design_loads]
 
 fields:
   - {key: ref, label: RFT reference, kind: text, required: true, group: issue}
-  - {key: closes, label: Tenders close, kind: date, required: true, group: issue}
+  # The closing is nominated at Release, date and time (owner, 26 Nov 2026);
+  # this date only pre-fills it, so it is optional and the closing term
+  # points to the invitation.
+  - {key: closes, label: Tenders close, kind: date, required: false, group: issue}
+  - {key: questions_close, label: Questions close, kind: date, required: false, group: issue, help: "Left blank, SiteWise's default applies: 7 working days before closing."}
+  - {key: contact, label: Contact for this tender, kind: text, required: true, group: issue, help: "The one person tenderers deal with."}
   - key: agreement
     label: Contract
     kind: text
@@ -80,6 +85,26 @@ terms:
     provenance: [{kind: seed, ref: "data/reference/clerk/data/seed/procurement-tendering-guide.md (Essential returnable schedules: Form of Tender)"}]
   - key: questions
     text: "Answers to scope questions go to every tenderer as numbered addenda."
+    closing: true
+    provenance: [{kind: seed, ref: "data/reference/clerk/data/seed/procurement-tendering-guide.md (Tender period administration and probity)"}]
+  - key: closing
+    text: "Tenders close at the date and time stated in your invitation, Sydney time."
+    closing: true
+    provenance: [{kind: client_decision, ref: "docs/plans/2026-11-26-tender-management.md (section 3.3 item 1, decision D2)", why: "Owner 2026-11-26: the closing is nominated at Release, so the RFT points to the invitation and never contradicts it."}]
+  - key: lodgement
+    text: "Download the documents and lodge your tender through the link in your invitation email. You may lodge at any time before closing; a later lodgement replaces an earlier one. The time SiteWise records is the time of lodgement."
+    closing: true
+    provenance: [{kind: client_decision, ref: "docs/plans/2026-11-26-tender-management.md (decisions D7 and D11)", why: "Owner 2026-11-26: release by link, not attachment; tenders may be lodged at any time before closing."}]
+  - key: late
+    text: "Late tenders: as stated in your invitation."
+    closing: true
+    provenance: [{kind: client_decision, ref: "docs/plans/2026-11-26-tender-management.md (decision D1)", why: "The late switch is the package's and may change before Release, after this document is issued, so the invitation states it."}]
+  - key: questions_close
+    text: "Send questions to the contact named here by {field:questions_close}; later questions may not be answered."
+    closing: true
+    provenance: [{kind: seed, ref: "data/reference/clerk/data/seed/procurement-tendering-guide.md (Tender period administration and probity)"}]
+  - key: contact
+    text: "Your one point of contact for this tender is {field:contact}. Do not contact anyone else about it."
     closing: true
     provenance: [{kind: seed, ref: "data/reference/clerk/data/seed/procurement-tendering-guide.md (Tender period administration and probity)"}]
 

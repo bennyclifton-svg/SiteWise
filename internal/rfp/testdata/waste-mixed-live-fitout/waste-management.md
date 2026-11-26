@@ -86,6 +86,11 @@ Dated use/occupancy and stream schedule, plans/sections, contractor quantities a
 - Reasonable professional skill/care; agree project-use/editable-file rights, reliance, retention/handover and confidential disclosure; marketing needs consent. Agreement resolves IP, liability/caps/indemnities, law/disputes and suspension/termination notice/cure.
 - Proposal valid 90 days; base/options, ex GST/GST/total and third-party costs separate.
 - Issue changed answers issued to all as numbered addenda.
+- Proposals close at the date and time stated in your invitation, Sydney time.
+- Download the documents and lodge your proposal through the link in your invitation email. You may lodge at any time before closing; a later lodgement replaces an earlier one. The time SiteWise records is the time of lodgement.
+- Late proposals: as stated in your invitation.
+- Send questions to the contact named here by 2026-10-21; later questions may not be answered.
+- Your one point of contact for this request is Project manager. Do not contact anyone else about it.
 
 ### Returnable schedules: reply using this structure only
 

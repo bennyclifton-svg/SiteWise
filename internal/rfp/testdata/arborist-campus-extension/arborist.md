@@ -80,6 +80,11 @@ Survey DWG, tree IDs/ownership, current works drawings and conditions; access pe
 - Agree project/team/authority/operator use, third-party reliance, native files/retention/handover and confidentiality; marketing needs consent. Resolve IP, caps/indemnities, law/disputes, assignment/novation and notice/cure/suspension/termination in agreement.
 - Proposal valid 90 days from closing. Set project insurance and agreement choices before appointment.
 - Issue numbered addenda to all tenderers, acknowledged in proposal.
+- Proposals close at the date and time stated in your invitation, Sydney time.
+- Download the documents and lodge your proposal through the link in your invitation email. You may lodge at any time before closing; a later lodgement replaces an earlier one. The time SiteWise records is the time of lodgement.
+- Late proposals: as stated in your invitation.
+- Send questions to the contact named here by 2026-10-21; later questions may not be answered.
+- Your one point of contact for this request is Project manager. Do not contact anyone else about it.
 
 ### Returnable schedules: reply using this structure only
 

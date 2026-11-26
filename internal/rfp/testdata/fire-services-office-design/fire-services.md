@@ -89,6 +89,11 @@ Issued system/area allocation, strategy/BCA, hazard and supply/condition evidenc
 - Settle caps/indemnity, law/disputes, notice/cure/suspension/termination, assignment/novation/subcontracts; insurance is not a cap. Declare conflicts/agree team changes.
 - Valid 90 days after closing; ex GST/GST/total, base/options separate.
 - Issue numbered addenda to all, acknowledged in R1.
+- Proposals close at the date and time stated in your invitation, Sydney time.
+- Download the documents and lodge your proposal through the link in your invitation email. You may lodge at any time before closing; a later lodgement replaces an earlier one. The time SiteWise records is the time of lodgement.
+- Late proposals: as stated in your invitation.
+- Send questions to the contact named here by 2026-10-21; later questions may not be answered.
+- Your one point of contact for this request is Project manager. Do not contact anyone else about it.
 
 ### Returnable schedules: reply using this structure only
 

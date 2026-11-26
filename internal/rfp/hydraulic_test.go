@@ -106,7 +106,7 @@ func TestHydraulicPilotCombinedScheduleAndDates(t *testing.T) {
 		if g.ID == "weights" {
 			t.Fatal("evaluation controls remain")
 		}
-		if g.ID == "issue" && (len(g.Controls) != 2 || g.Section != "issue_dates") {
+		if g.ID == "issue" && (len(g.Controls) != 4 || g.Section != "issue_dates") {
 			t.Fatal("issue details are not just top dates")
 		}
 	}

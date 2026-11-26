@@ -212,7 +212,7 @@ func TestControlsFollowThePage(t *testing.T) {
 		if section, terms := controlKeys(c, "terms"); section != "terms" || !strings.Contains(strings.Join(terms, ","), "field:agreement") || strings.Contains(strings.Join(terms, ","), "field:ref") {
 			t.Fatalf("%s terms controls = %s %v", id, section, terms)
 		}
-		if section, issue := controlKeys(c, "issue"); section != "issue_dates" || strings.Join(issue, ",") != "field:issued,field:closes" || strings.Contains(strings.Join(issue, ","), "field:pi") {
+		if section, issue := controlKeys(c, "issue"); section != "issue_dates" || strings.Join(issue, ",") != "field:issued,field:closes,field:questions_close,field:contact" || strings.Contains(strings.Join(issue, ","), "field:pi") {
 			t.Fatalf("%s issue controls = %s %v", id, section, issue)
 		}
 	}

@@ -80,6 +80,11 @@ Current drawings, access-chain boundary, measured routes, conditions and input o
 - Agree project/team/authority/operator use and explicit third-party reliance, editable files/retention/handover and confidentiality. R6 declares caps/time bars, indemnities, IP limits, caveat/security and retrospective terms; agree law/disputes/cure/termination.
 - Valid 90 days; reconcile conflicting offered validity, program, meeting and liability terms. Missing agreement or revised attachment is not acceptance.
 - Issue scope answers as numbered addenda to all tenderers; acknowledge each.
+- Proposals close at the date and time stated in your invitation, Sydney time.
+- Download the documents and lodge your proposal through the link in your invitation email. You may lodge at any time before closing; a later lodgement replaces an earlier one. The time SiteWise records is the time of lodgement.
+- Late proposals: as stated in your invitation.
+- Send questions to the contact named here by 2026-10-21; later questions may not be answered.
+- Your one point of contact for this request is Project manager. Do not contact anyone else about it.
 
 ### Returnable schedules: reply using this structure only
 

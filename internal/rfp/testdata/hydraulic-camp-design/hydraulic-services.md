@@ -97,6 +97,11 @@ Issued fixture/source/quality/level and evidence registers; separately quantifie
 - Settle caps/indemnities/law/disputes/notices/cure/termination/suspension/novation/subcontracts; insurance not a cap; agree conflicts/staff changes.
 - Valid 90 days after closing; ex GST/GST/total for base/options.
 - Issue numbered addenda to all invited consultants; acknowledge them with the fee proposal.
+- Proposals close at the date and time stated in your invitation, Sydney time.
+- Download the documents and lodge your proposal through the link in your invitation email. You may lodge at any time before closing; a later lodgement replaces an earlier one. The time SiteWise records is the time of lodgement.
+- Late proposals: as stated in your invitation.
+- Send questions to the contact named here by 2026-10-21; later questions may not be answered.
+- Your one point of contact for this request is Project manager. Do not contact anyone else about it.
 
 ### Returnable schedules: reply using this structure only
 

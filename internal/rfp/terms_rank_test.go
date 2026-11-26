@@ -33,7 +33,7 @@ func termRow(t *testing.T, rows []Row, key string) Row {
 // tender's own terms (validity, addenda) last. PI and PL print in a term.
 func TestTermsRankByImportance(t *testing.T) {
 	r := Resolve(discipline(t, "architecture"), skeleton(t), facts(t, "work_type=new", "class=2"), Settings{})
-	want := []string{"agreement", "authority", "baseline", "errors", "insurance", "payment", "rates", "validity", "questions"}
+	want := []string{"agreement", "authority", "baseline", "errors", "insurance", "payment", "rates", "validity", "questions", "closing", "lodgement", "late"}
 	if got := termKeys(r.Terms); !slices.Equal(got, want) {
 		t.Fatalf("term order = %v, want %v", got, want)
 	}

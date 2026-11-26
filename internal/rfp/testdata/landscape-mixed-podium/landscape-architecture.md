@@ -94,6 +94,11 @@ Extent map, survey, architecture/civil revisions, soils/tree evidence and operat
 - Reasonable skill/care; project-use/native/third-party rights, reliance, retention and confidentiality; marketing needs consent. Set liability/indemnities, law/disputes, novation and suspension/termination notice/cure.
 - Valid 90 days; base/options/disbursements and ex GST/GST/total separate.
 - Issue changes as numbered addenda to all.
+- Proposals close at the date and time stated in your invitation, Sydney time.
+- Download the documents and lodge your proposal through the link in your invitation email. You may lodge at any time before closing; a later lodgement replaces an earlier one. The time SiteWise records is the time of lodgement.
+- Late proposals: as stated in your invitation.
+- Send questions to the contact named here by 2026-10-21; later questions may not be answered.
+- Your one point of contact for this request is Project manager. Do not contact anyone else about it.
 
 ### Returnable schedules: reply using this structure only
 

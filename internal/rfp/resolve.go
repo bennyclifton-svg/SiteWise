@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"regexp"
+	"sitewise/internal/program"
 	"sort"
 	"strings"
 
@@ -1415,6 +1416,15 @@ func (r *resolver) resolveFields() {
 			}
 		}
 		r.out.Fields[f.Key] = v
+	}
+	// Questions close 7 working days before closing unless the PM sets
+	// them (tender plan 3.3 item 6): SiteWise's default, shown as such.
+	if q, ok := r.out.Fields["questions_close"]; ok && q.Value == "" {
+		if closes := r.out.Fields["closes"].Value; closes != "" {
+			if d, ok := program.BusinessDayBefore(program.Calendar{}, closes, 7); ok {
+				r.out.Fields["questions_close"] = FieldValue{Value: d, Source: "default"}
+			}
+		}
 	}
 	// Agreement documents chosen in the repository name the agreement, by
 	// title alone (owner, 8 Nov 2026), when the user has not typed a name.

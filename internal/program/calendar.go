@@ -417,3 +417,19 @@ func BusinessDayAfter(c Calendar, from string, n int) (string, bool) {
 	}
 	return cal.DateOf(n - 1), true
 }
+
+// BusinessDayBefore is the date n working days before from, the mirror of
+// BusinessDayAfter: index 0 is the first working day on or after from, so
+// index -n is the nth working day before it whether or not from is itself a
+// working day. A tender's questions close 7 working days before closing
+// (tender plan 3.3 item 6). ok is false for a malformed date or n < 0.
+func BusinessDayBefore(c Calendar, from string, n int) (string, bool) {
+	if _, ok := dayNumber(from); !ok || n < 0 {
+		return "", false
+	}
+	cal := NewCalendar(Calendar{Start: from, WorkingWeek: c.WorkingWeek, Days: c.Days})
+	if n == 0 {
+		return from, true
+	}
+	return cal.DateOf(-n), true
+}

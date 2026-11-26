@@ -366,6 +366,11 @@ Issued system/load/utility evidence and separately quantified R1-R9 schedules.
 - Mechanical services: Settle caps/indemnities, law/disputes, notices/cure/suspension/termination, assignment/novation/subcontracts; insurance is not a cap; conflicts/staff changes agreed.
 - Mechanical services, Fire services: Valid 90 days after closing; ex GST/GST/total, base/options separate.
 - Mechanical services, Electrical services, Fire services: Issue numbered addenda to all, acknowledged in R1.
+- Proposals close at the date and time stated in your invitation, Sydney time.
+- Download the documents and lodge your proposal through the link in your invitation email. You may lodge at any time before closing; a later lodgement replaces an earlier one. The time SiteWise records is the time of lodgement.
+- Late proposals: as stated in your invitation.
+- Send questions to the contact named here by 2026-10-21; later questions may not be answered.
+- Your one point of contact for this request is Project manager. Do not contact anyone else about it.
 - Electrical services: Written authority before scope/quantity/ceiling/rate/program changes; reason/approval/cost/time stated.
 - Electrical services: Approved brief/revisions set baseline; ordinary coordination/design development included.
 - Electrical services: Pay 30 days from correct milestone invoices; R6 declares prepayment/release, interest/recovery/suspension.

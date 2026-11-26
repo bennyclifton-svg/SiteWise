@@ -231,6 +231,11 @@ Fees exclude GST; state GST and the total in your proposal. Options are priced s
 - Structural engineering services: Set-outs and bulk excavation levels are the architect's.
 - Your proposal stays valid for 90 days.
 - Answers to scope questions go to every tenderer as numbered addenda.
+- Proposals close at the date and time stated in your invitation, Sydney time.
+- Download the documents and lodge your proposal through the link in your invitation email. You may lodge at any time before closing; a later lodgement replaces an earlier one. The time SiteWise records is the time of lodgement.
+- Late proposals: as stated in your invitation.
+- Send questions to the contact named here by 2026-10-21; later questions may not be answered.
+- Your one point of contact for this request is Project manager, pm@example.com. Do not contact anyone else about it.
 - Civil engineering services: Acceptance by conduct does not adopt your terms.
 - Civil engineering services: No provisional sums: price the allowances. Work that depends on an uninvestigated condition is priced as an option.
 

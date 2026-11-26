@@ -239,7 +239,7 @@ func BuildControls(r Resolved, d knowledge.RFPDiscipline, sk knowledge.RFPSkelet
 			terms.Controls = append(terms.Controls, field(f))
 		case "issue":
 			{
-				if !proposalDateField(f.Key) {
+				if !issueControlField(f.Key) {
 					continue
 				}
 				if f.Key == "issued" {
