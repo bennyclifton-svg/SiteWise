@@ -224,6 +224,11 @@ func ClosingWords(t time.Time) string {
 	return s.Format("Monday 2 January 2006, 3:04 pm MST")
 }
 
+// sydneyDay is "25 Nov", for a status's words on the sheet and the firm's chip.
+func sydneyDay(t time.Time) string {
+	return t.In(SydneyLocation()).Format("2 Jan")
+}
+
 func sydneyMinute(t time.Time) string {
 	return t.In(SydneyLocation()).Format("2 Jan 2006, 3:04 pm")
 }
@@ -493,11 +498,11 @@ func (st *tenderState) firmStatus(f Tenderer) (string, string) {
 	case f.SubmissionID != "":
 		return TendererTendered, "Tendered " + sydneyMinute(*f.TenderedAt)
 	case f.OpenedAt != nil:
-		return TendererOpened, "Opened " + SydneyDate(*f.OpenedAt)
+		return TendererOpened, "Opened " + sydneyDay(*f.OpenedAt)
 	case f.SentAt != nil && f.SendStatus == "failed":
 		return TendererSendFailed, "Not sent: retry it from Messages"
 	case f.SentAt != nil:
-		return TendererSent, "Sent " + SydneyDate(*f.SentAt)
+		return TendererSent, "Sent " + sydneyDay(*f.SentAt)
 	}
 	return TendererInvited, "Invited"
 }
