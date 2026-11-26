@@ -98,6 +98,20 @@ async function moveScreen(v: View, onShow: (view: WorkbenchView) => void, onShow
     dialog.open({ package: pkg, column });
     return "";
   }
+  if (v.dialog === "tender" || v.dialog === "release") {
+    // The Tender sheet opens on Procurement; with release, its Release
+    // dialog opens filled in from the sheet and the PM presses Release.
+    const pkg = v.fields?.package ?? "";
+    onShow("procurement");
+    const sheet = await whenReady(() => dialogOf("tender"));
+    if (!sheet) return "The Tender sheet could not be opened. Open it from the package's row in Procurement.";
+    sheet.open({ package: pkg });
+    if (v.dialog === "tender") return "";
+    const dialog = await whenReady(() => dialogOf(`release:${pkg}`));
+    if (!dialog) return "Release could not be opened. Press Release on the Tender sheet.";
+    dialog.open({ package: pkg });
+    return "";
+  }
   if (v.dialog === "share") {
     // Share is the project's one dialog; chat opens it filled in, the PM presses Create link.
     const dialog = await whenReady(() => dialogOf("share"));

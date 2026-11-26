@@ -22,6 +22,7 @@ import (
 //	                a view call on the rows the outline names (documents
 //	                are listed first with the documents tool)
 //	"screen award FIRM"  the award dialog on that firm's column
+//	"screen tender|release ID"  a package's Tender sheet, or its Release dialog
 //	"screen report [issue]"  the project report, with its issue form
 //	"screen send rfi-001 to ADDRESS"  an RFI's sheet, To and Subject filled in
 //	"exclude these" set_lines on the cost lines the screen line selects
@@ -75,6 +76,10 @@ func (chatScript) Converse(_ context.Context, conv llm.Conversation, onText func
 		}
 		if strings.HasPrefix(pm, "screen award ") {
 			return awardCall(pm, text)
+		}
+		// "screen tender|release PACKAGE-ID": the Tender sheet, or its Release dialog.
+		if m := regexp.MustCompile(`^screen (tender|release) ([0-9a-f-]{36})$`).FindStringSubmatch(pm); m != nil {
+			return call("view", map[string]any{"do": "open", "dialog": m[1], "fields": map[string]string{"package": m[2]}, "final": true})
 		}
 		// "screen send rfi-001 to ADDRESS": the RFI's sheet, filled in.
 		if m := regexp.MustCompile(`^screen send (rfi-\d+) to (\S+)$`).FindStringSubmatch(pm); m != nil {

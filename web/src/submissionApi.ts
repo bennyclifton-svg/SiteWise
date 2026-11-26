@@ -1,5 +1,6 @@
 import { ApiError, request } from "./api";
 import type { TenderTable } from "./tender/tenderApi";
+import type { PackageTender, TendererStatus } from "./tenderPeriodApi";
 
 // Money is an exact decimal string from the server; null is unknown. The
 // browser never sums it: every total arrives computed.
@@ -30,8 +31,10 @@ export interface PriceTable { builder?: boolean; package_id: string; title: stri
   tender?: TenderTable }
 /** A firm on a Procurement row: a proposal, or a firm the PM invited before
  * its quote arrived (status "invited": no submission, nothing to price). */
-export interface FirmCard { submission_id: string; firm_id?: string; invited_on?: string; firm_name: string; filename: string; received_on: string; status: SubmissionStatus | "invited"; base_total: Money; known_base: Money; stated_total: Money; not_priced: number; unread: number; lowest: boolean; needs_review: boolean; flags: string[]; pi_expires_on?: string; pi_expired?: boolean; pi_limit_cents?: number; /** Unplaced and filed as a combined discipline ("Services Engineer"). */ combined?: boolean; /** Tender-read: the figure is the like-for-like total. */ like_for_like?: boolean; /** The firm holds a live guest link to the row's RFP or RFT. */ linked?: boolean; /** When that link was last opened (Sydney date). */ link_opened_on?: string; /** The row's RFP or RFT has an issue, so a link can be made. */ tender_issued?: boolean }
-export interface Board { packages: Record<string, FirmCard[]>; unassigned: FirmCard[] }
+export interface FirmCard { submission_id: string; firm_id?: string; invited_on?: string; firm_name: string; filename: string; received_on: string; status: SubmissionStatus | "invited"; base_total: Money; known_base: Money; stated_total: Money; not_priced: number; unread: number; lowest: boolean; needs_review: boolean; flags: string[]; pi_expires_on?: string; pi_expired?: boolean; pi_limit_cents?: number; /** Unplaced and filed as a combined discipline ("Services Engineer"). */ combined?: boolean; /** Tender-read: the figure is the like-for-like total. */ like_for_like?: boolean; /** The firm holds a live guest link to the row's RFP or RFT. */ linked?: boolean; /** When that link was last opened (Sydney date). */ link_opened_on?: string; /** The row's RFP or RFT has an issue, so a link can be made. */ tender_issued?: boolean;
+  /** The firm's status in its package's tender, and Go's words for it ("Sent 25 Nov"). */ tender_status?: TendererStatus; tender_words?: string }
+/** tenders: each live package's tender state (tender plan 6.1). */
+export interface Board { packages: Record<string, FirmCard[]>; unassigned: FirmCard[]; tenders?: Record<string, PackageTender> }
 export interface FirmFields { name: string; abn: string; address: string; contact: string; email: string; phone: string }
 export interface ResponsePassage { ordinal: number; heading: string; page: number; excerpt: string }
 export interface CriterionResponse { passages: ResponsePassage[]; rating: "" | "strong" | "acceptable" | "concern"; band: string; decided_by: string }
@@ -90,9 +93,11 @@ export function uploadProposal(project: string, pkg: string, file: File, submiss
   });
 }
 
-export const STATUS_WORDS: Record<SubmissionStatus | "invited", string> = {
+export const STATUS_WORDS: Record<SubmissionStatus | TendererStatus, string> = {
   reading: "Reading…", received: "Received", needs_review: "Needs review", awarded: "Awarded", unsuccessful: "Unsuccessful",
   superseded: "Superseded", withdrawn: "Withdrawn", not_proposal: "Not a proposal", invited: "Invited",
+  // An invited firm's place in the tender period (tender plan 6.1).
+  sent: "Sent", send_failed: "Not sent", opened: "Opened", tendered: "Tendered", late: "Late", declined: "Declined", successful: "Successful",
 };
 
 export const FLAG_WORDS: Record<string, string> = {

@@ -23,10 +23,12 @@ import { Reports } from "./Reports";
 import { MoreMenu, PageActions } from "./PageActions";
 import { InlineCellEditor } from "./table/InlineCellEditor";
 import { clickRow, emptySelection, prune, selectAll } from "./table/selection";
-import { dialogOf, showingLine, useChatTable } from "./chatView";
+import { dialogOf, registerDialog, showingLine, useChatTable } from "./chatView";
+import { TenderSheet } from "./TenderSheet";
+import { cellWords } from "./tenderPeriodApi";
 import "./reports.css";
 
-type View = { at: "table" } | { at: "report"; id: string } | { at: "prices"; pkg: string; report?: string };
+type View = { at: "table" } | { at: "report"; id: string } | { at: "prices"; pkg: string; report?: string } | { at: "tender"; pkg: string };
 
 /** One table row: a saved package, or a profile suggestion not yet accepted. */
 interface Row {
@@ -44,7 +46,8 @@ interface Row {
 
 interface Loaded { overview: PackageOverview; reports: SavedReport[]; board: Board }
 
-export function Procurement({ projectId, tick, onSignedOut, onOpenCostPlan, onOpenDocument, transmittal }: { transmittal?: TransmittalSelection; projectId: string; tick: number; onSignedOut: () => void; onOpenCostPlan?: () => void; onOpenDocument?: (documentId: string) => boolean }) {
+export function Procurement({ projectId, tick, onSignedOut, onOpenCostPlan, onOpenDocument, transmittal, documents = [] }: { transmittal?: TransmittalSelection; projectId: string; tick: number; onSignedOut: () => void; onOpenCostPlan?: () => void; onOpenDocument?: (documentId: string) => boolean;
+  /** Filed documents' titles, for the Release dialog's list. */ documents?: { id: string; title: string }[] }) {
   const [view, setView] = useState<View>({ at: "table" });
   const [data, setData] = useState<Loaded | null>(null);
   const [disciplines, setDisciplines] = useState<Option[]>([]);
@@ -87,6 +90,8 @@ export function Procurement({ projectId, tick, onSignedOut, onOpenCostPlan, onOp
       if (pkg) setView({ at: "prices", pkg: pkg.id, report: data?.reports.find(r => r.package_id === pkg.id && r.kind !== "pmp")?.id });
     },
   }, selection.ids, !!data);
+  // Chat opens a package's Tender sheet (checkTenderDialog, "tender").
+  useEffect(() => registerDialog("tender", { open: f => { if (f.package) setView({ at: "tender", pkg: f.package }); } }), []);
   const [combining, setCombining] = useState<{ members: PackageRecord[]; names: string[]; title: string; costLabels: string[]; submissionId?: string } | null>(null);
   // Members unticked on a combine prompt (slice 5): a prompt starts ticked.
   const [unticked, setUnticked] = useState<Record<string, string[]>>({});
@@ -335,6 +340,13 @@ export function Procurement({ projectId, tick, onSignedOut, onOpenCostPlan, onOp
   // An open RFP has its own menu (Reports); prices print from the top right,
   // the table from its own three dots beside New.
   const print = <PageActions surface="procurement"><button type="button" onClick={() => window.print()}>Print procurement</button></PageActions>;
+  if (view.at === "tender") {
+    const pkg = data?.overview.items.find(p => p.id === view.pkg);
+    const name = pkg ? disciplines.find(d => d.id === pkg.discipline_id)?.label ?? pkg.title : "Package";
+    return <TenderSheet key={view.pkg} projectId={projectId} pkg={view.pkg} label={name} tick={tick} documents={documents} onBack={back} onSignedOut={onSignedOut}
+      onOpenPrices={() => setView({ at: "prices", pkg: view.pkg, report: data?.reports.find(r => r.package_id === view.pkg && r.kind !== "pmp")?.id })}
+      onOpenReport={id => setView({ at: "report", id })} />;
+  }
   if (view.at === "prices") return <>{print}<Prices key={view.pkg} projectId={projectId} pkg={view.pkg} reportId={view.report} tick={tick} onBack={back} onSignedOut={onSignedOut} onOpenCostPlan={onOpenCostPlan} onOpenDocument={onOpenDocument} /></>;
   const label = (pkg: PackageRecord) => disciplines.find(d => d.id === pkg.discipline_id)?.label ?? pkg.title;
   const live = data?.overview.items.filter(p => !p.retired_at) ?? [];
@@ -392,6 +404,9 @@ export function Procurement({ projectId, tick, onSignedOut, onOpenCostPlan, onOp
         onDropOnFirm={(card, e) => row.pkg && void dropOnFirm(row.pkg, card, e)}
         onShare={card => row.pkg && card.firm_id && dialogOf("share")?.open({ kind: "package", package: row.pkg.id, firm: card.firm_id, firm_name: card.firm_name, title: `${row.label} with ${card.firm_name}` })} />
       <td>{row.kind === "supply" ? "—"
+        // Once the RFT is issued the cell opens its tender (plan 6.1); the
+        // RFT itself stays reachable from the Tender sheet's particulars.
+        : row.pkg && cellWords(data?.board.tenders?.[row.pkg.id]) ? <button type="button" className="table-action" aria-label={`Tender for ${row.label}: ${cellWords(data?.board.tenders?.[row.pkg.id])}`} onClick={() => setView({ at: "tender", pkg: row.pkg!.id })}>{cellWords(data?.board.tenders?.[row.pkg.id])}</button>
         : row.report ? <button type="button" className="table-action" aria-label={`View ${doc} for ${row.label}`} onClick={() => setView({ at: "report", id: row.report!.id })}>View</button>
         : <button type="button" className="table-action" aria-label={`Create ${doc} for ${row.label}`} disabled={busy} onClick={() => void create(row)}>{busy ? <Pending delayed>Creating…</Pending> : "Create"}</button>}</td>
       {/* A group holds its members' proposals, so its prices open here. */}
@@ -612,12 +627,12 @@ function InvitedFirm({ card: c, busy, uploading, onRemove, onEdit, onShare }: { 
   // The name leads: a long one is cut short in the cell.
   // Until the row's RFP or RFT is issued there is nothing to share: the cell
   // says so rather than showing a button that would sit over the name.
-  const description = `${c.firm_name}. Invited${on ? ` ${on}` : ""}${link}. Click to correct the name; drop the firm's quote on this cell.${c.tender_issued ? "" : " Issue the RFT first to share it by link."}`;
+  const description = `${c.firm_name}. Invited${on ? ` ${on}` : ""}${link}${tenderWords(c) ? `. ${tenderWords(c)}` : ""}. Click to correct the name; drop the firm's quote on this cell.${c.tender_issued ? "" : " Issue the RFT first to share it by link."}`;
   return <div className="firm-card">
     <button type="button" className="firm-chip" data-status="invited" title={description} aria-label={`Change ${c.firm_name}`} aria-description={description}
       disabled={busy} onClick={onEdit}>
       <span className="firm-chip-name">{c.firm_name}</span>
-      <span className="firm-chip-status">{uploading ? <Pending>Uploading…</Pending> : STATUS_WORDS.invited + link}</span>
+      <span className="firm-chip-status">{uploading ? <Pending>Uploading…</Pending> : tenderWords(c) || STATUS_WORDS.invited + link}</span>
     </button>
     {c.tender_issued && <button type="button" className="firm-detach firm-share" aria-label={`Share the RFT with ${c.firm_name}`}
       title="Make a link for this firm to download the RFT and send its quote" disabled={busy} onClick={onShare}>
@@ -630,10 +645,18 @@ function InvitedFirm({ card: c, busy, uploading, onRemove, onEdit, onShare }: { 
   </div>;
 }
 
+/** tenderWords is an invited firm's place in the tender period, in Go's
+ * words ("Sent 25 Nov", "Opened 27 Nov", "Declined"), once it is past
+ * Invited; "" before. */
+function tenderWords(c: FirmCard): string {
+  if (!c.tender_status || c.tender_status === "invited") return "";
+  return c.tender_words || STATUS_WORDS[c.tender_status];
+}
+
 /** FirmChip shows one firm: its name, the base total the server computed,
  * with provenance and review status in its accessible description. */
 function FirmChip({ card: c, onOpen, onDetach, busy }: { card: FirmCard; onOpen?: () => void; onDetach?: () => void; busy: boolean }) {
-  const description = [c.filename, `received ${c.received_on}`, STATUS_WORDS[c.status],
+  const description = [c.filename, `received ${c.received_on}`, STATUS_WORDS[c.status], tenderWords(c),
     c.needs_review ? "Check proposal" : "",
     c.like_for_like ? "Like-for-like total, ex GST" : "",
     c.not_priced ? `${c.not_priced} not priced` : "",

@@ -216,9 +216,11 @@ function MessageBody({ projectId, message, busy, onOpenDocument, onAccept, onDis
       <pre className="mail-text">{m.body ?? ""}</pre>
       {files.length > 0 && <ul className="mail-files">{files.map(p => <li key={p.n}>
         {p.document_id ? <button type="button" className="cell-link" onClick={() => { if (!onOpenDocument(p.document_id!)) window.open(`/api/projects/${projectId}/mail/${m.id}/parts/${p.n}`); }}>{p.title || p.filename}</button>
+          : p.skipped === "listed" ? <span className="mail-skipped">{p.filename} (listed, download from link)</span>
           : p.skipped ? <span className="mail-skipped">{p.filename} (not kept)</span>
             : <a href={`/api/projects/${projectId}/mail/${m.id}/parts/${p.n}`}>{p.filename}</a>}
         {p.revision ? <span className="mail-skipped"> · rev {p.revision}</span> : null}
+        {p.document_id && p.skipped === "listed" ? <span className="mail-skipped"> · listed, download from link</span> : null}
       </li>)}</ul>}
       {m.send_status === "failed" && <p className="send-error">Not sent: {m.send_error}</p>}
       <p className="mail-actions">

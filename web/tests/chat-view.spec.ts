@@ -242,3 +242,29 @@ test("register: show switches the panel, open puts the sheet in the middle, Send
   const sent = (await (await page.request.get("/__e2e/mail-sent")).json()).sent ?? [];
   expect(sent.some((m: { subject: string }) => m.subject.includes("RFI-002"))).toBeFalsy();
 });
+
+test("the Tender sheet and its Release dialog: chat opens them, the PM presses Release", async ({ page }) => {
+  await freshOwner(page, "chat-view-release");
+  await modelSwitch(page, true);
+  const project = await newProject(page, "Chat opens Release");
+  const row = await (await page.request.post(`/api/projects/${project}/procurement/rows`, { headers, data: { discipline_id: "consultant.town_planner" } })).json();
+  const inv = await (await page.request.post(`/api/projects/${project}/procurement/packages/${row.id}/invitations`, { headers, data: { name: "Harbour Planning" } })).json();
+  await page.request.put(`/api/projects/${project}/procurement/packages/${row.id}/invitations/${inv.firm_id}/email`, { headers, data: { email: "tenders@harbour.test" } });
+  const report = await (await page.request.post(`/api/projects/${project}/reports`, { headers, data: { kind: "rfp", package_id: row.id } })).json();
+  await page.request.post(`/api/reports/${report.id}/draft`, { headers, data: { use_last_completed: true } });
+  expect((await page.request.post(`/__e2e/issue-rft?report=${report.id}`)).status()).toBe(204);
+  await page.goto(`/projects/${project}`);
+  const chat = page.getByRole("region", { name: "Chat" });
+
+  await say(page, `screen tender ${row.id}`);
+  await expect(chat).toContainText("Opened the Tender sheet for");
+  await expect(page.getByRole("region", { name: /Town Planner tender/ })).toBeVisible();
+  await say(page, `screen release ${row.id}`);
+  await expect(chat).toContainText("Press Release there");
+  const dialog = page.locator("dialog[open]");
+  await expect(dialog).toContainText("Harbour Planning: tenders@harbour.test");
+  await expect(dialog.getByRole("button", { name: "Release to 1 firm" })).toBeEnabled();
+  // Nothing was released: the PM has not pressed anything.
+  const sheet = await (await page.request.get(`/api/projects/${project}/packages/${row.id}/tender`)).json();
+  expect(sheet.tender.status).toBe("issued");
+});
