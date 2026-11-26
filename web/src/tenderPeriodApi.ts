@@ -17,6 +17,10 @@ export interface PackageTender {
   version: number; firms: number; tenders: number; valid_until?: string;
   /** Where the closing stands (Go's): set, cleared by the PM, proposed from the RFT, or none. */
   closes_state: "set" | "cleared" | "proposed" | "none";
+  /** Out to tender with a closing to come: every tender's figures are held until then (owner, D7). */
+  held: boolean;
+  /** Firms with a late tender standing. */
+  late: number;
 }
 
 export interface Tenderer {
@@ -25,6 +29,16 @@ export interface Tenderer {
   sent_at?: string; send_status?: string; message_id?: string; transmittal?: number;
   linked: boolean; opened_at?: string; tendered_at?: string; submission_id?: string;
   declined_at?: string; declined_reason?: string; firm_version: number;
+  /** When its newest late tender came, also when an on-time one stands. */
+  late_at?: string;
+}
+
+/** One line of the receipt record at closing: a firm's tender on one side of the closing. */
+export interface TenderReceipt {
+  firm_id?: string; firm_name: string; lodged_at: string; late: boolean;
+  /** Every file came through the firm's link; a PM's own drop is never judged late. */
+  by_link: boolean;
+  files: { submission_id: string; filename: string; lodged_at: string; replaced?: boolean }[];
 }
 
 export interface TenderParticulars {
@@ -42,6 +56,8 @@ export interface TenderSheet {
   tender: PackageTender; particulars: TenderParticulars; tenderers: Tenderer[];
   addenda: unknown[]; queries: unknown[]; history: TenderEvent[];
   release: { ready: boolean; blockers: string[]; no_email: string[] };
+  /** The receipt record, from the closing on; empty before. */
+  receipt: TenderReceipt[];
 }
 
 /** A closing as the screen sends it: a date ("" for none) and "HH:MM", Sydney time. */

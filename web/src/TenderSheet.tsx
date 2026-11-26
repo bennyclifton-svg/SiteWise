@@ -93,7 +93,8 @@ export function TenderSheet({ projectId, pkg, label, tick, documents, onBack, on
   const going = sheet.tenderers.filter(live);
   const items: MenuItem[] = [
     ...(p.report_id ? [{ label: `Open ${p.report_title || "the request"}`, icon: null, onSelect: () => onOpenReport(p.report_id!) }] : []),
-    { label: "Open prices", icon: null, onSelect: onOpenPrices },
+    // Held until closing (owner, D7): nothing to open until then.
+    ...(t.held ? [] : [{ label: "Open prices", icon: null, onSelect: onOpenPrices }]),
   ];
   const why = canRelease ? (sheet.release.ready ? `Release to ${plural(going.length, "firm")}: each gets its own email and link.` : sheet.release.blockers.join(" ")) : "";
 
@@ -129,6 +130,7 @@ export function TenderSheet({ projectId, pkg, label, tick, documents, onBack, on
       <Row label="Late tenders">{(released ? t.accept_late : start.accept_late) ? "Accepted, marked late" : "Refused after closing"}{!released && <span className="register-muted"> (set at Release)</span>}</Row>
       <Row label="Validity to">{p.valid_until ? shortDate(p.valid_until) : p.validity_days ? `${p.validity_days} days from closing` : "Not stated"}</Row>
       <Row label="Contact">{p.contact || "Not stated"}</Row>
+      <Row label="Prices">{t.held ? "Held until closing" : released && t.closes_at ? "Open since closing" : "Open"}</Row>
       <Row label="Questions close">{p.questions_close ? <>{shortDate(p.questions_close)}{p.questions_close_default && <span className="register-muted"> (default)</span>}</> : "Not set"}</Row>
     </div></Band>
 
@@ -143,13 +145,26 @@ export function TenderSheet({ projectId, pkg, label, tick, documents, onBack, on
               {f.declined_reason && <span className="register-muted"> “{f.declined_reason}”</span>}</td>
             <td>{f.opened_at ? shortDate(f.opened_at) : "—"}</td>
             <td>—</td>
-            <td>{f.tendered_at ? `${clockWords(f.tendered_at)} ${shortDate(f.tendered_at)}` : "—"}</td>
+            <td>{f.tendered_at ? `${clockWords(f.tendered_at)} ${shortDate(f.tendered_at)}` : "—"}{f.tendered_at && t.held && <span className="register-muted" title="Its figures are held until closing"> · held</span>}</td>
             <td className="pl-num tender-firm-action">{!f.invited ? null : f.declined_at
               ? <button type="button" className="table-action" disabled={busy || t.status === "awarded"} onClick={() => void decline(f, false)}>Undo decline</button>
               : !f.submission_id && t.status !== "awarded" && <button type="button" className="table-action" disabled={busy} onClick={() => setDeclining(f)}>Decline…</button>}</td>
           </tr>)}</tbody>
         </table></div>}
     </Band>
+
+    {(t.status === "closed" || t.status === "awarded") && t.closes_at && <Band title="Received at closing">
+      {sheet.receipt.length === 0 ? <p className="reg-empty">No tender was received.</p>
+        : <div className="tender-scroll"><table className="pl-table tender-receipt" aria-label="Received at closing">
+          <thead><tr><th scope="col">Firm</th><th scope="col">Lodged</th><th scope="col">On time / Late</th><th scope="col">Files</th></tr></thead>
+          <tbody>{sheet.receipt.map(r => <tr key={`${r.firm_id ?? r.files[0]?.submission_id}-${r.late}`}>
+            <th scope="row">{r.firm_name}</th>
+            <td>{clockWords(r.lodged_at)} {shortDate(r.lodged_at)}</td>
+            <td>{r.late ? <span className="register-chip" data-band="late">Late</span> : r.by_link ? "On time" : <span className="register-muted">Filed by the project team</span>}</td>
+            <td>{r.files.map(x => <span key={x.submission_id} className="tender-receipt-file">{x.filename}{x.replaced && <span className="register-muted"> (replaced)</span>}</span>)}</td>
+          </tr>)}</tbody>
+        </table></div>}
+    </Band>}
 
     <Band title="Queries"><p className="reg-empty">No queries</p></Band>
     <Band title="Addenda"><p className="reg-empty">No addenda issued</p></Band>

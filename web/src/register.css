@@ -223,3 +223,5 @@ li[data-tone="check"] .register-what { box-shadow: inset var(--state-check-width
 .tender-release-closing legend { padding: 0; font-weight: 600; font-size: var(--fs-sm); margin-bottom: 4px; }
 .tender-release-late { flex-basis: 100%; }
 .tender-firms .tender-firm-action { white-space: nowrap; }
+/* The receipt record at closing: one file per line in its cell. */
+.tender-receipt-file { display: block; }

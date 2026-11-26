@@ -11,7 +11,8 @@ export type SubmissionStatus = "reading" | "received" | "needs_review" | "awarde
 export interface ScheduleItem { custom?: boolean; unit?: string; key: string; kind: "stage" | "element" | "option" | "reimbursable" | "rate" | "criterion"; label: string; detail?: string; base: boolean; ordinal: number; source: string; retired: boolean }
 export interface Cell { id: string; item_key: string; label: string; state: CellState; basis?: string; page?: number; passage?: string; band: "green" | "amber" | "blank" | "grey"; decided_by: "rule" | "jev" | "user"; amount: Money }
 export interface Firm { id: string; name: string; abn: string; address: string; contact: string; email: string; phone: string; status: "draft" | "confirmed"; version: number }
-export interface Submission { id: string; project_id: string; package_id: string; firm_id: string; document_id: string; filename: string; kind: string; status: SubmissionStatus; received_on: string; superseded_by: string; gst_basis: string; flags: string[]; created_at: string; version: number }
+export interface Submission { id: string; project_id: string; package_id: string; firm_id: string; document_id: string; filename: string; kind: string; status: SubmissionStatus; received_on: string; superseded_by: string; gst_basis: string; flags: string[]; created_at: string; version: number;
+  /** The server's time it was lodged by link in a released tender. */ lodged_at?: string }
 export interface Totals { base_total: Money; known_base: Money; not_priced: number; unread: number; options_total: Money; others_total: Money; stated_total: Money; gap: Money; lowest: boolean }
 export interface FieldDecision { field: string; value: string; band: "green" | "amber" | "blank" | "grey"; decided_by: "rule" | "jev" | "user" }
 export interface BuilderDetail { text: string; relationship: string; section_page: number }
@@ -28,11 +29,14 @@ export interface Award { id?: string; submission_id: string; firm_name: string; 
 export interface GroupTable { members: { package_id: string; key: string; title: string }[]; left: ScheduleItem[] }
 export interface PriceTable { builder?: boolean; package_id: string; title: string; discipline_id: string; lifecycle_status: string; items: ScheduleItem[]; columns: Column[]; earlier: Submission[]; award: Award | null; group?: GroupTable;
   /** The two tender tables (as tendered; adds and subs). */
-  tender?: TenderTable }
+  tender?: TenderTable;
+  /** Set while the package holds its tenders' figures until closing: no column carries a figure. */
+  held_until?: string }
 /** A firm on a Procurement row: a proposal, or a firm the PM invited before
  * its quote arrived (status "invited": no submission, nothing to price). */
 export interface FirmCard { submission_id: string; firm_id?: string; invited_on?: string; firm_name: string; filename: string; received_on: string; status: SubmissionStatus | "invited"; base_total: Money; known_base: Money; stated_total: Money; not_priced: number; unread: number; lowest: boolean; needs_review: boolean; flags: string[]; pi_expires_on?: string; pi_expired?: boolean; pi_limit_cents?: number; /** Unplaced and filed as a combined discipline ("Services Engineer"). */ combined?: boolean; /** Tender-read: the figure is the like-for-like total. */ like_for_like?: boolean; /** The firm holds a live guest link to the row's RFP or RFT. */ linked?: boolean; /** When that link was last opened (Sydney date). */ link_opened_on?: string; /** The row's RFP or RFT has an issue, so a link can be made. */ tender_issued?: boolean;
-  /** The firm's status in its package's tender, and Go's words for it ("Sent 25 Nov"). */ tender_status?: TendererStatus; tender_words?: string }
+  /** The firm's status in its package's tender, and Go's words for it ("Sent 25 Nov"). */ tender_status?: TendererStatus; tender_words?: string;
+  /** Set while the package holds its tenders' figures until closing: the card carries no figure. */ held_until?: string }
 /** tenders: each live package's tender state (tender plan 6.1). */
 export interface Board { packages: Record<string, FirmCard[]>; unassigned: FirmCard[]; tenders?: Record<string, PackageTender> }
 export interface FirmFields { name: string; abn: string; address: string; contact: string; email: string; phone: string }

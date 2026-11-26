@@ -144,6 +144,24 @@ test("Release from the Tender sheet: no email blocks it, the email cell writes t
   await guest.locator('input[type="file"]').setInputFiles([{ name: "acme-tender.pdf", mimeType: "application/pdf", buffer: pdf }]);
   // The receipt names the minute, from the server's time of receipt.
   await expect(guest.locator(".guest-received li")).toHaveText([/^Received \d{1,2}:\d{2} [ap]m, \w+day \d{1,2} \w+ \d{4}\. acme-tender\.pdf$/], { timeout: 20_000 });
+  // Slice 2: lodging again before closing replaces the tender, and the page says so.
+  await expect(guest.getByText("Lodging again before closing replaces the earlier tender.")).toBeVisible();
   await guest.screenshot({ path: "test-results/tender-link-page.png", fullPage: true });
   await guestContext.close();
+
+  // Held until closing (owner, D7): the PM sees when it came and no figure,
+  // on the board and on the sheet.
+  await page.reload();
+  await page.getByRole("button", { name: "Procurement", exact: true }).click();
+  const acmeCell = planner.locator("td.firm-slot").filter({ hasText: "Acme Planning" });
+  await expect(acmeCell).toContainText(/Tendered .*held until closing/, { timeout: 20_000 });
+  await expect(acmeCell).not.toContainText("$");
+  await planner.getByRole("button", { name: /^Tender for Town Planner: Out to tender/ }).click();
+  await expect(sheet.getByRole("row", { name: /^Acme Planning/ })).toContainText("· held");
+  await expect(sheet.getByRole("row", { name: /^Acme Planning/ })).not.toContainText("$");
+  await expect(sheet.getByText("Held until closing", { exact: true })).toBeVisible();
+  await sheet.getByRole("button", { name: "Town Planner tender actions" }).click();
+  await expect(page.getByRole("menuitem", { name: "Open prices" })).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await page.screenshot({ path: "test-results/tender-sheet-held.png", fullPage: true });
 });

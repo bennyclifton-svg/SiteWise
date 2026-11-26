@@ -21,6 +21,7 @@ import { AsTendered } from "./tender/AsTendered";
 import { storeCents, storedCents, TenderCents } from "./tender/cents";
 import type { TenderColumn } from "./tender/tenderApi";
 import { useTenderEdits } from "./tender/useTenderEdits";
+import { closingWords, receiptWords } from "./tenderTime";
 import "./prices.css";
 import "./tender/tender.css";
 
@@ -218,6 +219,23 @@ export function Prices({ projectId, pkg, reportId, tick, onBack, onSignedOut, on
     if (docId && !onOpenDocument?.(docId)) window.open(submissionApi.fileURL(projectId, c.submission.id, page), "_blank", "noopener");
   }
 
+  // Held until closing (owner, D7): the server sends no figure, so the
+  // table is only who tendered and when; nothing here can be edited.
+  if (table?.held_until) return <section className="prices" aria-label="Price table">
+    <header className="prices-head">
+      <BackButton to="Procurement" onClick={onBack} here={table.title} />
+      <h1>{table.title}</h1>
+    </header>
+    <div className="banner" role="status"><p>Figures are held until closing at {closingWords(table.held_until)}. Each tender was read when it came; nobody sees or changes its figures until then.</p></div>
+    {table.columns.length === 0 ? <p className="reg-empty">No tender received yet.</p>
+      : <table className="pl-table prices-held" aria-label="Tenders received">
+        <thead><tr><th scope="col">Firm</th><th scope="col">File</th><th scope="col">Received</th></tr></thead>
+        <tbody>{table.columns.map(c => <tr key={c.submission.id}>
+          <th scope="row">{c.firm?.name ?? c.submission.filename}</th><td>{c.submission.filename}</td>
+          <td>{receiptWords(c.submission.lodged_at ?? c.submission.created_at)}, held until closing</td>
+        </tr>)}</tbody>
+      </table>}
+  </section>;
   if (showReport && table) return <ProcurementReport projectId={projectId} table={table} onBack={() => setShowReport(false)} onProcurement={onBack} onSignedOut={onSignedOut} />;
 
   return <section className="prices" aria-label="Price table" aria-busy={busy || edits.busy}>

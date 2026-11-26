@@ -261,6 +261,7 @@ export default function GuestPage() {
               <p className="guest-note">PDF, Word or Excel, several at once, up to {maxWords} each</p>
               <input ref={input} type="file" hidden multiple accept={QUOTE_TYPES.join(",")} onChange={e => { const f = Array.from(e.target.files ?? []); e.target.value = ""; void send(f); }} />
             </div>}
+            {tender && state === "out_to_tender" && <p className="guest-note">Lodging again before closing replaces the earlier tender.</p>}
             {files.length > 0 && <ul className="guest-sending" aria-label="Files sent">{files.map(f => <li key={f.key} data-state={f.state}>
               {f.state === "done" ? <span role="status">{f.words}</span>
                 : f.state === "failed" || f.state === "cancelled" ? <span role={f.state === "failed" ? "alert" : "status"}>{f.name}: {f.words}</span>

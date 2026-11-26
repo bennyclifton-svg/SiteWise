@@ -228,6 +228,8 @@
 .cockpit-scroll .procurement-table .firm-chip[data-status="awarded"] { background: color-mix(in oklab, var(--sw-success-text) 12%, transparent); color: var(--sw-success-text); }
 .cockpit-scroll .procurement-table .firm-chip[data-status="awarded"] .firm-chip-name { padding: 0; background: none; font-weight: 400; }
 .cockpit-scroll .procurement-table .firm-chip[data-status="awarded"] .firm-chip-figure { color: var(--sw-success-text); }
+/* A tender whose figures are held until closing shows when it came, not a figure (tender plan 6.1). */
+.cockpit-scroll .procurement-table .firm-chip-figure .firm-chip-held { color: var(--sw-text-secondary); font-size: var(--fs-sm); }
 .firm-awarded { display: inline-flex; flex: none; color: var(--sw-success-text); }
 /* A detach X the size of the panel headings' letters, set in from the edge. */
 .cockpit-scroll .procurement-table .firm-detach { top: 50%; right: 8px; width: 32px; height: 32px; margin-top: -16px; }
