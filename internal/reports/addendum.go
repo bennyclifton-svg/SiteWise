@@ -15,6 +15,9 @@ const KindAddendum = "addendum"
 type AddendumAnswer struct {
 	Question string `json:"question"`
 	Answer   string `json:"answer"`
+	// QueryID is the tender query (a register row) this answers, when the
+	// PM picked one: the issue marks it answered. It is never printed.
+	QueryID string `json:"query_id,omitempty"`
 }
 
 // AddendumDocument is one document an addendum issues, as it goes.

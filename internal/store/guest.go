@@ -447,6 +447,10 @@ type GuestPageView struct {
 	Addenda []GuestAddendum `json:"addenda"`
 	// Quote is a firm's place to send its quote; nil on other links.
 	Quote *GuestQuoteBox `json:"quote,omitempty"`
+	// Questions is a package link's Questions section (tender plan slice
+	// 4): the firm's own questions, and whether one is taken now. Nil when
+	// the page shows none.
+	Questions *GuestQuestions `json:"questions,omitempty"`
 }
 
 type GuestDocument struct {
@@ -535,6 +539,9 @@ WHERE p.org_id=$1::uuid AND p.id=$2::uuid`, g.OrgID, g.ProjectID, g.CreatedBy).S
 			}
 			out.Quote = &box
 			if out.Addenda, err = guestAddenda(ctx, tx, g, time.Now()); err != nil {
+				return out, err
+			}
+			if out.Questions, err = guestQuestions(ctx, tx, g, time.Now()); err != nil {
 				return out, err
 			}
 		}

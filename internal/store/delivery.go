@@ -28,6 +28,9 @@ func (s *Store) CreateDelivery(ctx context.Context, org, project, actor string, 
 	if len(input.Details) == 0 {
 		input.Details = json.RawMessage(`{}`)
 	}
+	if input.Kind == delivery.KindTenderQuery {
+		prepareQuery(&input.Content)
+	}
 	if err := delivery.Validate(input.Content); err != nil {
 		return item, fmt.Errorf("%w: %v", ErrInvalidDelivery, err)
 	}

@@ -31,6 +31,8 @@ func Prefix(kind string) string {
 		return "EOT"
 	case KindLetter:
 		return "LTR"
+	case KindTenderQuery:
+		return "TQ"
 	}
 	return ""
 }

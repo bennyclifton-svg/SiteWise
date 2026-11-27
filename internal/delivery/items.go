@@ -56,8 +56,12 @@ type Item struct {
 	LateDays *int   `json:"late_days,omitempty"`
 	// DueBasis says how a worked-out due date was reached: "default" (SiteWise's
 	// own period), "project" (the project's), or "typed". Computed at read.
-	DueBasis string    `json:"due_basis,omitempty"`
-	Readings []Reading `json:"readings,omitempty"`
+	// For a tender query it may also be "questions_close".
+	DueBasis string `json:"due_basis,omitempty"`
+	// StatusWords is a tender query's status as the screen shows it
+	// ("Answered in Addendum 1", "Answered privately"). Computed at read.
+	StatusWords string    `json:"status_words,omitempty"`
+	Readings    []Reading `json:"readings,omitempty"`
 	// Transmittal is an RFI's attached documents as the RFP transmittal's
 	// rows (doc number, title, rev, date, discipline), in the order attached.
 	Transmittal [][]string `json:"transmittal,omitempty"`
@@ -126,6 +130,14 @@ func With(c Content) string {
 	if (c.Kind == "rfi" || c.Kind == KindLetter) && c.Status == "answered" {
 		return "You"
 	}
+	if c.Kind == KindTenderQuery {
+		// An open query is the PM's to answer; once answered or withdrawn it
+		// is with no one.
+		if c.Status == "open" {
+			return "You"
+		}
+		return ""
+	}
 	raised := Raised(c)
 	if c.Kind == KindEOTClaim && c.Status == "assessed" {
 		// Assessed: the raiser's move, to accept it or follow it up. A claim
@@ -167,6 +179,8 @@ func Statuses(kind string) []string {
 		return []string{"open", "assessed", "closed", "withdrawn"}
 	case KindLetter:
 		return []string{"open", "answered", "closed", "withdrawn"}
+	case KindTenderQuery:
+		return []string{"open", "answered", "withdrawn"}
 	case "condition":
 		return []string{"open", "evidence_filed", "satisfied", "not_applicable"}
 	default:
@@ -199,7 +213,7 @@ func Open(kind, status string) bool {
 	case "rfi":
 		// Answered stays open until the PM closes it (owner decision 7).
 		return status == "draft" || status == "open" || status == "answered"
-	case "notice", KindDelayNotice:
+	case "notice", KindDelayNotice, KindTenderQuery:
 		return status == "open"
 	case KindEOTClaim:
 		// Assessed stays open until the PM settles it, as an answered RFI does.
@@ -434,6 +448,12 @@ func validateDetails(c Content) error {
 			return err
 		}
 		return d.check()
+	case KindTenderQuery:
+		var d TenderQueryDetails
+		if err := decode(&d); err != nil {
+			return err
+		}
+		return d.check(c)
 	default:
 		var d struct{}
 		return decode(&d)

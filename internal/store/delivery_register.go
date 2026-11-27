@@ -189,10 +189,15 @@ func (s *Store) readRegisterTx(ctx context.Context, tx pgx.Tx, org, project stri
 	if err != nil {
 		return view, err
 	}
+	addenda, err := queryAddenda(ctx, tx, org, project, all)
+	if err != nil {
+		return view, err
+	}
 	counts := map[string]*RegisterKind{}
 	var order []string
 	for i := range all {
 		it := &all[i]
+		it.StatusWords = queryWords(it.Content, addenda)
 		it.Transmittal = attached[it.ID]
 		it.Thread = threads[it.ID]
 		it.RaisedBy = raisers[it.ID]
@@ -269,7 +274,7 @@ func consentFacts(ctx context.Context, tx pgx.Tx, org, project string) (ConsentF
 
 // kindOrder puts RFIs, notices and consent conditions first, then the older kinds as they came.
 func kindOrder(kinds []string) []string {
-	rank := map[string]int{"rfi": 0, "eot_claim": 1, "delay_notice": 2, "letter": 3, "notice": 4, "condition": 5, "action": 6, "risk": 7, "issue": 8, "decision": 9, "approval": 10, "milestone": 11}
+	rank := map[string]int{"rfi": 0, "eot_claim": 1, "delay_notice": 2, "letter": 3, "tender_query": 4, "notice": 5, "condition": 6, "action": 7, "risk": 8, "issue": 9, "decision": 10, "approval": 11, "milestone": 12}
 	out := append([]string(nil), kinds...)
 	for i := 1; i < len(out); i++ {
 		for j := i; j > 0 && rank[out[j]] < rank[out[j-1]]; j-- {
@@ -285,7 +290,7 @@ func owed(it delivery.Item) bool {
 	switch it.Kind {
 	case "rfi":
 		return it.Status == "draft" || it.Status == "open"
-	case delivery.KindEOTClaim, delivery.KindLetter:
+	case delivery.KindEOTClaim, delivery.KindLetter, delivery.KindTenderQuery:
 		return it.Status == "open"
 	}
 	return false
@@ -305,6 +310,11 @@ func dueBasis(c delivery.Content, p Periods) string {
 		typed = delivery.Letter(c).DueTyped
 	case delivery.KindEOTClaim:
 		typed, typical = delivery.EOT(c).DueTyped, p.EOTTypical
+	case delivery.KindTenderQuery:
+		d := delivery.TenderQuery(c)
+		if typed = d.DueTyped; !typed && d.DueBasis == delivery.DueByQuestionsClose {
+			return delivery.DueByQuestionsClose
+		}
 	default:
 		return ""
 	}
@@ -553,6 +563,8 @@ func (s *Store) registerFill(ctx context.Context, tx pgx.Tx, org, project string
 			return err
 		}
 		c.Details = raw
+	case delivery.KindTenderQuery:
+		return s.fillQuery(ctx, tx, org, project, c, before, dueEdited)
 	case delivery.KindDelayNotice:
 		d := delivery.DelayNotice(*c)
 		if d.MessageID != "" && (before == nil || delivery.DelayNotice(*before).MessageID != d.MessageID) {

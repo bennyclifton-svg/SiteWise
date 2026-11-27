@@ -518,6 +518,7 @@ func cleanAnswers(list []reports.AddendumAnswer) ([]reports.AddendumAnswer, erro
 		return nil, fmt.Errorf("%w: an addendum answers at most %d questions", ErrInvalidInput, AddendumMaxAnswers)
 	}
 	out := make([]reports.AddendumAnswer, 0, len(list))
+	picked := map[string]bool{}
 	for _, a := range list {
 		q, ans := strings.TrimSpace(a.Question), strings.TrimSpace(a.Answer)
 		switch {
@@ -526,7 +527,12 @@ func cleanAnswers(list []reports.AddendumAnswer) ([]reports.AddendumAnswer, erro
 		case len([]rune(q)) > AddendumQuestionMax || len([]rune(ans)) > AddendumAnswerMax:
 			return nil, fmt.Errorf("%w: keep a question to %d characters and an answer to %d", ErrInvalidInput, AddendumQuestionMax, AddendumAnswerMax)
 		}
-		out = append(out, reports.AddendumAnswer{Question: q, Answer: ans})
+		id := strings.ToLower(strings.TrimSpace(a.QueryID))
+		if id != "" && (!validUUID(id) || picked[id]) {
+			return nil, fmt.Errorf("%w: a query is answered once in an addendum", ErrInvalidInput)
+		}
+		picked[id] = id != ""
+		out = append(out, reports.AddendumAnswer{Question: q, Answer: ans, QueryID: id})
 	}
 	return out, nil
 }
@@ -542,6 +548,9 @@ func checkAddendumParts(ctx context.Context, tx pgx.Tx, org, project string, st 
 		return err
 	}
 	if err := refuseSealed(ctx, tx, org, project, parts.DocumentIDs, now); err != nil {
+		return err
+	}
+	if err := checkAnswerQueries(ctx, tx, org, project, st.pkg, parts.Answers); err != nil {
 		return err
 	}
 	if closes != nil {
@@ -750,6 +759,10 @@ VALUES ($1::uuid,$2::uuid,$3::uuid,$4::uuid,1,'issued',$5::date,$6::jsonb,$7,1,$
 	partsRaw, _ := json.Marshal(parts)
 	if _, err := tx.Exec(ctx, `UPDATE reports SET addendum_no=$3, title=$4, addendum_parts=$5::jsonb, version=version+1, updated_at=$6 WHERE org_id=$1::uuid AND id=$2::uuid AND addendum_no IS NULL`,
 		org, d.ReportID, number, title, string(partsRaw), now); err != nil {
+		return Addendum{}, nil, err
+	}
+	// Each query the PM picked is answered by this issue, never by the draft.
+	if err := answerQueriesTx(ctx, tx, s, org, project, d.ReportID, actor, today, parts.Answers); err != nil {
 		return Addendum{}, nil, err
 	}
 	closes := before

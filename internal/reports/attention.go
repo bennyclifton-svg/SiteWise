@@ -64,6 +64,9 @@ const (
 	RuleEOTOverdue    = "register.eot_overdue"
 	RuleEOTDue        = "register.eot_due"
 	RuleLetterOverdue = "register.letter_overdue"
+	// Tender plan 5.6 rule 3: an open tender query past its due date (the
+	// RFI period, or the package's questions-close date if earlier).
+	RuleTenderQueryOverdue = "register.tender_query_overdue"
 	// Plan 6: consent conditions still open when their Program gate is
 	// within the window, or already reached.
 	RuleConditionsDue    = "register.conditions_due"
@@ -271,9 +274,9 @@ func ResponseOverdue(r AttentionRecord, kind string) bool {
 }
 
 // Overdue is any register row past its response date: an RFI, an EOT
-// claim or a letter.
+// claim, a letter or a tender query.
 func Overdue(r AttentionRecord) bool {
-	return RFIOverdue(r) || ResponseOverdue(r, delivery.KindEOTClaim) || ResponseOverdue(r, delivery.KindLetter)
+	return RFIOverdue(r) || ResponseOverdue(r, delivery.KindEOTClaim) || ResponseOverdue(r, delivery.KindLetter) || ResponseOverdue(r, delivery.KindTenderQuery)
 }
 
 // EOTDueSoon is an Open EOT claim whose response date is today or within
@@ -389,6 +392,8 @@ func Attention(in AttentionInput) []AttentionItem {
 		"EOT claim is", "EOT claims are", " due for a response within two business days"))
 	out = appendIf(out, registerItem(in.Delivery, RuleLetterOverdue, func(r AttentionRecord) bool { return ResponseOverdue(r, delivery.KindLetter) },
 		"letter is", "letters are", " past the response date"))
+	out = appendIf(out, registerItem(in.Delivery, RuleTenderQueryOverdue, func(r AttentionRecord) bool { return ResponseOverdue(r, delivery.KindTenderQuery) },
+		"tender query is", "tender queries are", " past its due date and not answered"))
 	out = appendIf(out, registerToCheckItem(in.Delivery))
 	out = appendIf(out, conditionItem(in.Delivery, in.Today, RuleConditionsAtGate, conditionAtGate, "consent condition is", "consent conditions are", " still open at a gate the Program has reached"))
 	out = appendIf(out, conditionItem(in.Delivery, in.Today, RuleConditionsDue, conditionDue, "consent condition is", "consent conditions are", fmt.Sprintf(" open before a gate in the next %d days", ConditionWindowDays)))

@@ -112,6 +112,9 @@ func (s *Store) PatchDelivery(ctx context.Context, org, project, id, actor strin
 	provenance["last_edited_by"] = actor
 	changes, _ := json.Marshal(provenance)
 	retire := patch.Retired != nil && *patch.Retired
+	if retire && item.Kind == delivery.KindTenderQuery && delivery.TenderQuery(item.Content).AnsweredIn != "" {
+		return item, fmt.Errorf("%w: this query was answered in an addendum; it stays on the register", ErrInvalidDelivery)
+	}
 	if retire {
 		var linked bool
 		if err := tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM delivery_dependencies WHERE org_id=$1::uuid AND project_id=$2::uuid AND (predecessor_id=$3::uuid OR successor_id=$3::uuid))`, org, project, id).Scan(&linked); err != nil {

@@ -20,3 +20,20 @@ func DueDate(cal program.Calendar, raisedOn *string, days int) *string {
 	}
 	return &due
 }
+
+// QueryDue is a tender query's due date and how it was reached: days
+// working days after the day it was asked, or the package's questions-close
+// date when that is earlier, so the answer can still go out in an addendum
+// (tender plan 5.6 rule 3). A questions-close date before the day asked is
+// already past and gives no date: the period holds. Nil when the day asked
+// is unknown.
+func QueryDue(cal program.Calendar, askedOn *string, days int, questionsClose string) (*string, string) {
+	due := DueDate(cal, askedOn, days)
+	if due == nil {
+		return nil, ""
+	}
+	if questionsClose != "" && questionsClose < *due && questionsClose >= *askedOn {
+		return &questionsClose, DueByQuestionsClose
+	}
+	return due, DueByPeriod
+}

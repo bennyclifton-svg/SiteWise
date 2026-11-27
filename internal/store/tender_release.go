@@ -201,12 +201,13 @@ type TenderSheet struct {
 	// Addenda are the issued addenda in number order; AddendumDraft the
 	// one draft, if any; AddendumWindow the warning when closing is inside
 	// AddendumWarnDays working days.
-	Addenda        []Addendum         `json:"addenda"`
-	AddendumDraft  *Addendum          `json:"addendum_draft,omitempty"`
-	AddendumWindow *AddendumWindow    `json:"addendum_window,omitempty"`
-	Queries        []any              `json:"queries"`
-	History        []TenderEvent      `json:"history"`
-	Release        TenderReleaseCheck `json:"release"`
+	Addenda        []Addendum      `json:"addenda"`
+	AddendumDraft  *Addendum       `json:"addendum_draft,omitempty"`
+	AddendumWindow *AddendumWindow `json:"addendum_window,omitempty"`
+	// Queries are the package's tender queries (slice 4), in number order.
+	Queries []TenderQueryRow   `json:"queries"`
+	History []TenderEvent      `json:"history"`
+	Release TenderReleaseCheck `json:"release"`
 	// Receipt is the receipt record at closing: every tender the package
 	// holds, by firm and side of the closing. Empty until it closes.
 	Receipt []TenderReceipt `json:"receipt"`
@@ -757,7 +758,7 @@ func (s *Store) ReadTenderSheet(ctx context.Context, org, project, pkg string, n
 		firms = []Tenderer{}
 	}
 	sheet := TenderSheet{PackageID: st.pkg, PackageTitle: st.title, Tender: st.tender, Particulars: st.particulars(), Tenderers: firms,
-		Addenda: st.addenda, AddendumDraft: st.draft, Queries: []any{}, History: st.history(now), Release: st.releaseCheck(archived), Receipt: []TenderReceipt{}}
+		Addenda: st.addenda, AddendumDraft: st.draft, Queries: []TenderQueryRow{}, History: st.history(now), Release: st.releaseCheck(archived), Receipt: []TenderReceipt{}}
 	if sheet.Addenda == nil {
 		sheet.Addenda = []Addendum{}
 	}
@@ -771,6 +772,10 @@ func (s *Store) ReadTenderSheet(ctx context.Context, org, project, pkg string, n
 	if err := addendumDocuments(ctx, tx, org, project, list); err != nil {
 		return TenderSheet{}, err
 	}
+	if sheet.Queries, err = readTenderQueries(ctx, tx, org, project, pkg, st.addenda, SydneyDate(now)); err != nil {
+		return TenderSheet{}, err
+	}
+	sheet.History = withQueryHistory(sheet.History, sheet.Queries)
 	if c := st.tender.ClosesAt; c != nil && st.tender.Status == TenderOut {
 		if w, inside := AddendumWindowAt(*c, now); inside {
 			sheet.AddendumWindow = &w
