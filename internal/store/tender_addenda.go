@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"net/mail"
+	"strconv"
 	"strings"
 	"time"
 
@@ -53,6 +54,10 @@ var (
 	ErrAddendumEmpty = errors.New("an addendum needs an answer, a document or a new closing")
 	// ErrAddendumEarlier: an addendum extends the closing; it never brings it forward.
 	ErrAddendumEarlier = errors.New("an addendum extends the closing, it does not bring it forward")
+	// ErrAddendumClosingAfterTender: a package released with no closing
+	// gets none by addendum once a tender is in, since its figures are
+	// already open and are never held again.
+	ErrAddendumClosingAfterTender = errors.New("a closing cannot be set once a tender is in")
 )
 
 // addendumParts is reports.addendum_parts: the draft's answers and
@@ -101,8 +106,9 @@ type Addendum struct {
 
 // TendererAddendum is one firm's standing against one issued addendum:
 // "acknowledged" (its tender cites it, or the PM ticked it), "to_check"
-// (its tender came after the addendum and does not acknowledge it),
-// "after_tender" (issued after its tender came), "opened" or "not_opened"
+// (its tender came after the addendum, or the package has closed, and it
+// does not acknowledge it), "after_tender" (issued after its tender came,
+// before closing), "opened" or "not_opened"
 // (no tender yet: whether it opened its link since), "not_sent" (declined,
 // or invited after it went).
 type TendererAddendum struct {
@@ -264,11 +270,17 @@ func (st *tenderState) settleAddenda() {
 			}
 		}
 	}
-	// Every lodged tender, on time or late: an addendum issued before it
-	// came and not acknowledged is to check on its own cell.
+	// Once the package has closed, an addendum issued after a firm's
+	// tender came is to check too: the firm may not have lodged again for
+	// it (D12, the orchestrator's provisional ruling, to confirm with the
+	// owner). Before closing it is only "after_tender": the firm may yet.
+	closed := st.tender.ReleasedAt != nil && st.tender.ClosesAt != nil && (st.tender.Status == TenderClosed || st.tender.Status == TenderAwarded)
+	due := func(a Addendum, lodged time.Time) bool { return closed || a.IssuedAt.Before(lodged) }
+	// Every lodged tender, on time or late: an addendum due and not
+	// acknowledged is to check on its own cell.
 	for sub, l := range st.lodged {
 		for _, a := range st.addenda {
-			if a.IssuedAt.Before(l.at) && !st.acks[sub][a.ReportID].acknowledged {
+			if due(a, l.at) && !st.acks[sub][a.ReportID].acknowledged {
 				st.missing[sub] = append(st.missing[sub], a.Number)
 			}
 		}
@@ -283,7 +295,7 @@ func (st *tenderState) settleAddenda() {
 			switch {
 			case tendered && st.acks[f.SubmissionID][a.ReportID].acknowledged:
 				ta.State, ta.Source = "acknowledged", st.acks[f.SubmissionID][a.ReportID].source
-			case tendered && a.IssuedAt.Before(*f.TenderedAt):
+			case tendered && due(a, *f.TenderedAt):
 				ta.State, toCheck = "to_check", true
 				if ack, ok := st.acks[f.SubmissionID][a.ReportID]; ok {
 					ta.Source = ack.source
@@ -539,6 +551,11 @@ func checkAddendumParts(ctx context.Context, tx pgx.Tx, org, project string, st 
 		if c := st.tender.ClosesAt; c != nil && !closes.After(*c) {
 			return ErrAddendumEarlier
 		}
+		// Released with no closing, nothing was held: a tender already in
+		// is open to the PM. A closing set now would hold it again.
+		if st.tender.ClosesAt == nil && len(st.lodged) > 0 {
+			return ErrAddendumClosingAfterTender
+		}
 	}
 	return nil
 }
@@ -744,6 +761,16 @@ VALUES ($1::uuid,$2::uuid,$3::uuid,$4::uuid,1,'issued',$5::date,$6::jsonb,$7,1,$
 		if _, err := tx.Exec(ctx, `UPDATE package_tenders SET closes_at=$3, version=version+1, updated_at=$4 WHERE org_id=$1::uuid AND package_id=$2::uuid`, org, st.pkg, d.ClosesAt, now); err != nil {
 			return Addendum{}, nil, err
 		}
+		// Every live link on the tender (its members' too) lasts at least to
+		// the new closing plus the grace an award gives, so no firm loses
+		// its link before it can lodge.
+		if _, err := tx.Exec(ctx, `UPDATE guest_grants g SET expires_at = $4::timestamptz + interval '`+strconv.Itoa(GuestAwardGraceDays)+` days'
+WHERE g.org_id=$1::uuid AND g.project_id=$2::uuid AND g.kind='package' AND g.revoked_at IS NULL AND g.expires_at > $5
+  AND g.expires_at < $4::timestamptz + interval '`+strconv.Itoa(GuestAwardGraceDays)+` days'
+  AND g.package_id IN (SELECT k.id FROM packages k WHERE k.org_id=$1::uuid AND (k.id=$3::uuid OR k.group_id=$3::uuid))`,
+			org, project, st.pkg, d.ClosesAt, now); err != nil {
+			return Addendum{}, nil, err
+		}
 	}
 	msgs, err := build(AddendumNotice{Number: number, Title: title, PackageID: st.pkg, PackageTitle: st.title, ClosesAt: closes, Extended: d.ClosesAt != nil,
 		DocumentIDs: parts.DocumentIDs, PDF: OutboundFile{Name: title + ".pdf", ContentType: "application/pdf", SHA256: blob.SHA256, Size: blob.Size}, Targets: targets})
@@ -778,7 +805,9 @@ VALUES ($1::uuid,$2::uuid,$3::uuid,$4::uuid,1,'issued',$5::date,$6::jsonb,$7,1,$
 }
 
 // SetAcknowledgement is the PM's tick (or untick) of one issued addendum
-// on one tender: source 'pm', kept over the rule's, with Undo. The
+// on one tender: source 'pm', kept over the rule's. The row is captured,
+// so a tick made through chat's operation has Undo; on the screen the PM
+// presses the chip again to take it back. The
 // addendum must be an issued one of the tender's package.
 func (s *Store) SetAcknowledgement(ctx context.Context, org, project, sub, rep, actor string, acknowledged bool, now time.Time) (Tenderer, error) {
 	if !validUUID(org) || !validUUID(project) || !validUUID(sub) || !validUUID(rep) || !validUUID(actor) {
@@ -929,7 +958,7 @@ type GuestAddendum struct {
 // first, each "New" until the link is opened after its issue (last opened
 // before this read, which the route records after it). A declined firm's
 // page lists none: it gets nothing further. A sealed tender never shows.
-func guestAddenda(ctx context.Context, tx pgx.Tx, g GuestGrant) ([]GuestAddendum, error) {
+func guestAddenda(ctx context.Context, tx pgx.Tx, g GuestGrant, now time.Time) ([]GuestAddendum, error) {
 	out := []GuestAddendum{}
 	var declined bool
 	var lastOpened *time.Time
@@ -966,7 +995,7 @@ ORDER BY r.addendum_no DESC`, g.OrgID, g.PackageID, g.ProjectID)
 	if err := rows.Err(); err != nil {
 		return nil, err
 	}
-	sealed, err := sealedDocuments(ctx, tx, g.OrgID, g.ProjectID, time.Now())
+	sealed, err := sealedDocuments(ctx, tx, g.OrgID, g.ProjectID, now)
 	if err != nil {
 		return nil, err
 	}
@@ -1002,7 +1031,7 @@ func (s *Store) GuestAddendumFile(ctx context.Context, g GuestGrant, version str
 		return IssuedReport{}, 0, err
 	}
 	defer tx.Rollback(ctx)
-	list, err := guestAddenda(ctx, tx, g)
+	list, err := guestAddenda(ctx, tx, g, time.Now())
 	if err != nil {
 		return IssuedReport{}, 0, err
 	}

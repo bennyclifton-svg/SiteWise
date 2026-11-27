@@ -160,6 +160,10 @@ VALUES ($1::uuid,$2::uuid,$3::uuid,NULLIF($4,'')::uuid,$5::uuid,$6,'reading',$7:
 		if _, err := tx.Exec(ctx, `UPDATE submissions SET package_id=$3::uuid, updated_at=now(), version=version+1 WHERE org_id=$1::uuid AND id=$2::uuid`, org, id, packageID); err != nil {
 			return "", err
 		}
+		// Placed on a package after its reading: Go's rule over its text.
+		if err := acknowledgeByRuleTx(ctx, tx, org, project, id); err != nil {
+			return "", err
+		}
 	}
 	if packageID != "" {
 		if err := upsertSubmissionDecision(ctx, tx, org, project, id, proposals.Decision{Field: proposals.FieldPackage, Value: packageID, Band: proposals.BandGreen, DecidedBy: proposals.ByUser}, true); err != nil {

@@ -206,13 +206,10 @@ func postGuestSession(w http.ResponseWriter, r *http.Request, deps Deps) {
 		tooMany(w)
 		return
 	}
-	// The PM's cell hears "link opened" at most once a link an hour; the
-	// count still rises on every exchange.
-	announce := deps.limits.allow("guest-opened:"+g.ID, 1, time.Hour)
-	if err := deps.Store.TouchGuestGrant(r.Context(), g, true, announce, time.Now()); err != nil {
+	// The count rises on every exchange; the page read that follows
+	// writes last opened and tells the PM's cell (getGuestPage).
+	if err := deps.Store.TouchGuestGrant(r.Context(), g, true, false, time.Now()); err != nil {
 		deps.Log.Printf("guest open not recorded share=%s: %v", g.ID, err)
-	} else if announce && deps.Broker != nil && g.Kind == store.GuestPackage {
-		deps.Broker.Wake(g.OrgID)
 	}
 	http.SetCookie(w, guestCookie(deps, token, g.ExpiresAt))
 	w.WriteHeader(http.StatusNoContent)
@@ -233,8 +230,13 @@ func getGuestPage(w http.ResponseWriter, r *http.Request, deps Deps) {
 		http.Error(w, "read failed", http.StatusInternalServerError)
 		return
 	}
-	if err := deps.Store.TouchGuestGrant(r.Context(), g, false, false, time.Now()); err != nil {
+	// The PM's cell hears "link opened" at most once a link an hour, sent
+	// with the write of last opened so the board it wakes reads Opened.
+	announce := g.Kind == store.GuestPackage && deps.limits.allow("guest-opened:"+g.ID, 1, time.Hour)
+	if err := deps.Store.TouchGuestGrant(r.Context(), g, false, announce, time.Now()); err != nil {
 		deps.Log.Printf("guest open not recorded share=%s: %v", g.ID, err)
+	} else if announce && deps.Broker != nil {
+		deps.Broker.Wake(g.OrgID)
 	}
 	writeJSON(w, http.StatusOK, page)
 }
@@ -529,6 +531,41 @@ func getGuestDocumentsZip(w http.ResponseWriter, r *http.Request, deps Deps) {
 		list = append(list, f)
 		docs++
 	}
+	// Then each issued addendum (tender plan slice 3), oldest first, under
+	// Addenda/Addendum N/: its notice and the documents it lists. The page
+	// already left out a declined firm's addenda and sealed documents; each
+	// file is checked again as its own download is.
+	dirs := make([]string, len(list))
+	for i := len(page.Addenda) - 1; i >= 0; i-- {
+		a := page.Addenda[i]
+		dir := fmt.Sprintf("Addenda/Addendum %d/", a.Number)
+		notice, _, err := deps.Store.GuestAddendumFile(r.Context(), g, a.ID)
+		switch {
+		case err == nil && notice.ExportSHA256 != nil:
+			list = append(list, store.GuestFile{Filename: fmt.Sprintf("Addendum %d.pdf", a.Number), MediaType: "application/pdf", SHA256: notice.ExportSHA256})
+			dirs = append(dirs, dir)
+		case err != nil && !errors.Is(err, store.ErrNotFound):
+			deps.Log.Printf("guest zip share=%s: %v", g.ID, err)
+			http.Error(w, "read failed", http.StatusInternalServerError)
+			return
+		}
+		for _, d := range a.Documents {
+			if docs >= guestZipMax {
+				break
+			}
+			f, err := deps.Store.GuestDocumentFile(r.Context(), g, d.ID)
+			if errors.Is(err, store.ErrNotFound) {
+				continue
+			}
+			if err != nil {
+				deps.Log.Printf("guest zip share=%s: %v", g.ID, err)
+				http.Error(w, "read failed", http.StatusInternalServerError)
+				return
+			}
+			list, dirs = append(list, f), append(dirs, dir)
+			docs++
+		}
+	}
 	if len(list) == 0 {
 		http.NotFound(w, r)
 		return
@@ -556,7 +593,7 @@ func getGuestDocumentsZip(w http.ResponseWriter, r *http.Request, deps Deps) {
 	zw := zip.NewWriter(w)
 	used := map[string]bool{}
 	for i, f := range list {
-		part, err := zw.CreateHeader(&zip.FileHeader{Name: uniqueZipName(path.Base(cleanFileTitle(f.Filename)), used), Method: zip.Store, Modified: time.Now()})
+		part, err := zw.CreateHeader(&zip.FileHeader{Name: uniqueZipName(dirs[i]+path.Base(cleanFileTitle(f.Filename)), used), Method: zip.Store, Modified: time.Now()})
 		if err == nil {
 			_, err = io.Copy(part, opened[i])
 		}

@@ -297,6 +297,16 @@ func TestAddendumExtensionAndClosing(t *testing.T) {
 	if err != nil || held == nil || !held.Equal(*s.Tender.ClosesAt) {
 		t.Fatalf("held until %v (%v)", held, err)
 	}
+	// Every live link lasts past the new closing by the award grace.
+	if n := f.count(t, `SELECT count(*) FROM guest_grants WHERE org_id=$1::uuid AND package_id=$2::uuid AND expires_at < $3::timestamptz + interval '30 days'`, f.m.orgID, f.pkg, *s.Tender.ClosesAt); n != 0 {
+		t.Fatalf("%d links end before the new closing plus 30 days", n)
+	}
+	// Chat's extension with a date and no time keeps the closing's 2:00 pm.
+	f.m.ops(t, f.project, "procurement", http.StatusOK, op("procurement.draft_addendum", map[string]any{"package": f.pkg, "closes_on": "2099-12-21"}))
+	if d := f.sheet(t).AddendumDraft; d == nil || d.ClosesAt == nil || d.ClosesAt.In(store.SydneyLocation()).Format("2006-01-02 15:04") != "2099-12-21 14:00" {
+		t.Fatalf("chat's extension %+v", d)
+	}
+	f.m.call(t, http.MethodDelete, f.addenda()+"/"+f.sheet(t).AddendumDraft.ReportID, nil, http.StatusNoContent, nil)
 	// A draft open at closing cannot be issued, and none can be made.
 	open := f.draft(t, map[string]any{"answers": []map[string]string{{"question": "Q", "answer": "A"}}}, http.StatusOK)
 	if _, err := f.conn.Exec(ctx, `UPDATE package_tenders SET closes_at=now() - interval '1 minute' WHERE org_id=$1::uuid AND package_id=$2::uuid`, f.m.orgID, f.pkg); err != nil {
@@ -543,12 +553,34 @@ VALUES ($1::uuid,$2::uuid,$3::uuid,$4::uuid,$5::uuid,$6::uuid,'Later sealed.pdf'
 		t.Fatalf("sealed addendum document = %d", resp.StatusCode)
 	}
 	f.draft(t, map[string]any{"document_ids": []string{later}}, http.StatusConflict)
+	// Download all carries each addendum's notice and documents under its
+	// own folder, and never the sealed one.
+	zipOf := func(g *guest) []string {
+		t.Helper()
+		code, body := g.raw(t, http.MethodGet, "/api/guest/documents.zip", nil, false)
+		if code != http.StatusOK {
+			t.Fatalf("zip = %d %.200s", code, body)
+		}
+		return zipNames(t, body)
+	}
+	names := strings.Join(zipOf(a), "|")
+	for _, want := range []string{"Addenda/Addendum 1/Addendum 1.pdf", "Addenda/Addendum 1/A-301 Detail.pdf", "Addenda/Addendum 2/Addendum 2.pdf", "Addenda/Addendum 3/Addendum 3.pdf"} {
+		if !strings.Contains(names, want) {
+			t.Fatalf("zip lacks %s: %s", want, names)
+		}
+	}
+	if strings.Contains(names, "Later sealed") {
+		t.Fatalf("zip holds a sealed tender: %s", names)
+	}
 	// A firm that declines reads no addendum.
 	b := guestOf(ms[1])
 	page(b)
 	f.m.call(t, http.MethodPatch, "/api/projects/"+f.project+"/procurement/packages/"+f.pkg+"/invitations/"+f.firms[1], []byte(`{"declined":true}`), http.StatusOK, nil)
 	if p := page(b); len(p.Addenda) != 0 {
 		t.Fatalf("declined firm's page %+v", p.Addenda)
+	}
+	if names := strings.Join(zipOf(b), "|"); strings.Contains(names, "Addenda/") {
+		t.Fatalf("declined firm's zip %s", names)
 	}
 	resp = b.send(t, http.MethodGet, "/api/guest/addenda/"+p.Addenda[1].ID+"/file", nil, false, nil)
 	resp.Body.Close()

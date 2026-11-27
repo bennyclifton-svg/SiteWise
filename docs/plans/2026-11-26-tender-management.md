@@ -613,6 +613,11 @@ answered; the rest on the recommended default.
   is later.
 - **D10. Successful firm first.** [The award letter is queued before the
   unsuccessful notices; both are the PM's press.]
+- **D12, to confirm with the owner.** An addendum issued after a firm's
+  standing tender came reads "issued after this tender" until closing;
+  once the package has closed it is "to check" (the firm did not lodge
+  again for it), counts in Attention rule 5, and the PM can tick it.
+  (Orchestrator's provisional ruling, slice 3 review.)
 
 ## 10. Out of scope
 
@@ -653,3 +658,10 @@ firm to open its link from the invitation, where the addendum and its
 documents are listed. A firm invited after Release is sent each later
 addendum (it is a live firm), and its link page, if the PM makes one,
 lists every addendum issued. A declined firm's page lists none.
+
+Slice 3 review (27 November 2026): a package released with no closing
+gets no closing by addendum once a tender is in (its figures are open and
+are never held again); with none in, it may. An extension raises each live
+package link's expiry to at least the new closing plus 30 days. Download
+all carries each addendum under Addenda/Addendum N/. Not done: a firm
+that tendered without being invited is sent no addendum.

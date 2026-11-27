@@ -299,12 +299,12 @@ function EmailCell({ firm, onSave }: { firm: Tenderer; onSave: (email: string) =
 
 /** "A1 ✓", "A2 to check": each issued addendum against the firm, Go's state in words. */
 const ADDENDUM_WORDS: Record<TendererAddendum["state"], string> = {
-  acknowledged: "✓", to_check: "to check", after_tender: "after its tender", opened: "opened", not_opened: "not opened", not_sent: "not sent",
+  acknowledged: "✓", to_check: "to check", after_tender: "issued after this tender", opened: "opened", not_opened: "not opened", not_sent: "not sent",
 };
 
 // AddendaCell lists the firm against each addendum. On a firm's tender each
 // is the PM's tick: pressing it marks the tender as acknowledging that
-// addendum, or takes the mark off (Undo is the change log's).
+// addendum, or takes the mark off; pressing it again puts it back.
 function AddendaCell({ firm, busy, onToggle }: { firm: Tenderer; busy: boolean; onToggle: (a: TendererAddendum) => void }) {
   const list = firm.addenda ?? [];
   if (list.length === 0) return <>—</>;

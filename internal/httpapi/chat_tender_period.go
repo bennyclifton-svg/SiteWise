@@ -77,7 +77,7 @@ var tenderForwards = []forward{
 		Done: func(f map[string]any) string { return "Set the tender terms for " + fieldText(f, "_title") + "." }},
 	{Name: "procurement.draft_addendum", Undo: true,
 		About:   "While a package is out to tender: draft its addendum, or add to the draft already open: answers to questions, documents to issue, a new (later) closing. It stays a draft: the PM presses Issue in the Add addendum dialog, which chat may open.",
-		Fields:  `package (id); answers (list of {question, answer}: the question as asked, never naming who asked, and the answer as the PM gave it); documents (list of document ids from documents); closes_on (YYYY-MM-DD as the PM said it, for a new closing); closes_time (HH:MM, 24-hour, Sydney; leave it out when the PM gave no time)`,
+		Fields:  `package (id); answers (list of {question, answer}: the question as asked, never naming who asked, and the answer as the PM gave it); documents (list of document ids from documents); closes_on (YYYY-MM-DD as the PM said it, for a new closing); closes_time (HH:MM, 24-hour, Sydney; leave it out when the PM gave no time: the closing keeps its time of day)`,
 		Figures: map[string]string{"closes_on": "date", "closes_time": "time"},
 		Route:   "POST /projects/{id}/packages/{pkg}/tender/addenda",
 		Send: func(ctx context.Context, d Deps, who opActor, project string, f map[string]any) (sent, error) {
@@ -115,7 +115,19 @@ var tenderForwards = []forward{
 				body["document_ids"] = ids
 			}
 			if on := fieldText(f, "closes_on"); on != "" {
-				body["closes_on"], body["closes_time"] = on, fieldText(f, "closes_time")
+				at := fieldText(f, "closes_time")
+				if at == "" {
+					// A new date with no time keeps the closing's time of
+					// day, not SiteWise's 5:00 pm.
+					s, err := d.Store.ReadTenderSheet(ctx, who.OrgID, project, p.ID, time.Now())
+					if err != nil {
+						return sent{}, err
+					}
+					if c := s.Tender.ClosesAt; c != nil {
+						at = c.In(store.SydneyLocation()).Format("15:04")
+					}
+				}
+				body["closes_on"], body["closes_time"] = on, at
 			}
 			if len(body) == 0 {
 				return sent{}, refuse("answers", "Name an answer, a document or a new closing for the addendum.")

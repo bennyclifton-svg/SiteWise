@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"io"
 	"net/http"
+	"net/http/cookiejar"
 	"reflect"
 	"sort"
 	"testing"
@@ -162,6 +163,8 @@ func TestGuestDocumentGetsNoAutomaticReads(t *testing.T) {
 
 // Finding 3: a valid link's exchanges are limited per link, and the PM's
 // cell hears "link opened" once an hour however often the link is opened.
+// The event goes with the page read that writes last opened (slice 3
+// review), so the board it wakes reads Opened.
 func TestGuestExchangeLimitedPerLink(t *testing.T) {
 	f := newGuestFixture(t)
 	link, token := f.share(t, map[string]any{"kind": "package", "package_id": f.pkg, "firm_id": f.firmA, "shared_with": "acme@example.test"})
@@ -169,7 +172,8 @@ func TestGuestExchangeLimitedPerLink(t *testing.T) {
 		return f.count(t, `SELECT count(*) FROM events WHERE org_id=$1::uuid AND kind=$2 AND payload::jsonb->>'state'='link_opened' AND payload::jsonb->>'package_id'=$3`, f.m.orgID, store.EventProcurement, f.pkg)
 	}
 	body := []byte(`{"token":"` + token + `"}`)
-	browser := &guest{f: f, client: &http.Client{}}
+	jar, _ := cookiejar.New(nil)
+	browser := &guest{f: f, client: &http.Client{Jar: jar}}
 	for i := 0; i < 30; i++ {
 		if code, raw := browser.raw(t, http.MethodPost, "/api/guest/session", body, true); code != http.StatusNoContent {
 			t.Fatalf("exchange %d = %d %s", i+1, code, raw)
@@ -178,8 +182,21 @@ func TestGuestExchangeLimitedPerLink(t *testing.T) {
 	if code, _ := browser.raw(t, http.MethodPost, "/api/guest/session", body, true); code != http.StatusTooManyRequests {
 		t.Fatalf("31st exchange in the hour = %d", code)
 	}
+	if n := events(); n != 0 {
+		t.Fatalf("%d link-opened events before the page was read, want 0", n)
+	}
+	for i := 0; i < 3; i++ {
+		if code, raw := browser.raw(t, http.MethodGet, "/api/guest", nil, false); code != http.StatusOK {
+			t.Fatalf("page read %d = %d %s", i+1, code, raw)
+		}
+		if i == 0 {
+			if c := boardCard(t, f, f.m, f.project, f.pkg, f.firmA); c == nil || c["link_opened_on"] != store.SydneyDate(time.Now()) {
+				t.Fatalf("the board after the first page read %+v", c)
+			}
+		}
+	}
 	if n := events(); n != 1 {
-		t.Fatalf("%d link-opened events for 30 exchanges, want 1", n)
+		t.Fatalf("%d link-opened events for 30 exchanges and 3 reads, want 1", n)
 	}
 	if n := f.count(t, `SELECT opens FROM guest_grants WHERE org_id=$1::uuid AND id=$2::uuid`, f.m.orgID, link.Share.ID); n != 30 {
 		t.Fatalf("opens = %d, want 30", n)

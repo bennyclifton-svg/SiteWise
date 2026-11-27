@@ -54,6 +54,9 @@ ORDER BY s.id FOR UPDATE OF s`, org, project, document)
 WHERE org_id=$1::uuid AND id=$2::uuid`, org, m.id, m.pkg); err != nil {
 			return err
 		}
+		if err := acknowledgeByRuleTx(ctx, tx, org, project, m.id); err != nil {
+			return err
+		}
 	}
 	if len(matches) > 0 {
 		payload, _ := json.Marshal(map[string]string{"project_id": project, "state": "matched"})

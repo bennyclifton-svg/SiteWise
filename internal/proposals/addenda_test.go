@@ -25,9 +25,33 @@ func TestCitedAddenda(t *testing.T) {
 		{"Addendum 1 ... later Addendum 3", []int{1, 3}},
 		{"Addenda 2 through 4", []int{2, 3, 4}},
 		{"Addenda:\n1, 2", []int{1, 2}},
+		// Only the plural or "Nos" takes a list; a date or a quantity ends it.
+		{"Addendum 2 – 3 December 2026", []int{2}},
+		{"Addendum 1 - 12 November", []int{1}},
+		{"Addendum 1 and 2 storey", []int{1}},
+		{"Addenda 1 - 12 November", []int{1}},
+		{"Addenda 1 and 2 storey units", []int{1}},
+		{"Addenda 1 and 2 are included in our price.", []int{1, 2}},
+		{"Addendum Nos 1 and 2", []int{1, 2}},
+		{"Addendum 3 December", nil},
+		// "Add." only with "No." after it.
+		{"Add. Nos. 1 & 2 received", []int{1, 2}},
+		{"Add. 2 coats of paint", nil},
+		{"we will add.\n1. Scaffold", nil},
+		// A sentence that says they were not received names none.
+		{"Addenda 1 and 2 not received.", nil},
+		{"We have not received Addendum 3.", nil},
+		{"There were no addenda; Addendum 1 is not known to us.", nil},
+		{"We did not receive Addendum 2. We acknowledge Addendum 1.", []int{1}},
+		{"Addenda: nil", nil},
+		{"Addendum No. 2 received. Addendum 3 not received.", []int{2}},
 	}
 	for _, c := range cases {
-		if got := CitedAddenda(c.text); !reflect.DeepEqual(got, c.want) {
+		want := c.want
+		if want == nil {
+			want = []int{}
+		}
+		if got := CitedAddenda(c.text); !reflect.DeepEqual(got, want) {
 			t.Errorf("%q: got %v, want %v", c.text, got, c.want)
 		}
 	}

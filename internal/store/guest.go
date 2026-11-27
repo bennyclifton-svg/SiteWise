@@ -304,14 +304,15 @@ func (s *Store) GuestGrantByToken(ctx context.Context, hash []byte, now time.Tim
 // opened alone: the page read that follows it moves it, after reading the
 // page, so an addendum issued since the last visit still shows New on this
 // one (tender plan slice 3). announce appends the procurement event that
-// moves the PM's cell; the route sends it at most once a link an hour.
+// moves the PM's cell; the page read sends it, at most once a link an
+// hour, once last opened is written, so the board reads Opened.
 func (s *Store) TouchGuestGrant(ctx context.Context, g GuestGrant, opened, announce bool, now time.Time) error {
 	add := 0
 	if opened {
 		add = 1
 	}
 	_, err := s.pool.Exec(ctx, `UPDATE guest_grants SET opens=opens+$3, last_opened_at=CASE WHEN $3 > 0 THEN last_opened_at ELSE $4 END WHERE org_id=$1::uuid AND id=$2::uuid`, g.OrgID, g.ID, add, now)
-	if err != nil || !opened || !announce || g.Kind != GuestPackage {
+	if err != nil || !announce || g.Kind != GuestPackage {
 		return err
 	}
 	// The PM's cell moves to "link opened" without a reload.
@@ -533,7 +534,7 @@ WHERE p.org_id=$1::uuid AND p.id=$2::uuid`, g.OrgID, g.ProjectID, g.CreatedBy).S
 				return out, err
 			}
 			out.Quote = &box
-			if out.Addenda, err = guestAddenda(ctx, tx, g); err != nil {
+			if out.Addenda, err = guestAddenda(ctx, tx, g, time.Now()); err != nil {
 				return out, err
 			}
 		}
@@ -750,7 +751,7 @@ func (s *Store) GuestDocumentFile(ctx context.Context, g GuestGrant, doc string)
 		// A document an issued addendum of this tender lists, unless the
 		// firm declined.
 		if !allowed {
-			list, err := guestAddenda(ctx, tx, g)
+			list, err := guestAddenda(ctx, tx, g, time.Now())
 			if err != nil {
 				return GuestFile{}, err
 			}

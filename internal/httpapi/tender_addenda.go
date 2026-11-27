@@ -47,6 +47,8 @@ func addendumError(w http.ResponseWriter, deps Deps, err error) {
 		http.Error(w, "Give the addendum an answer, a document or a new closing.", http.StatusUnprocessableEntity)
 	case errors.Is(err, store.ErrAddendumEarlier):
 		http.Error(w, "An addendum extends the closing; it does not bring it forward. Choose a later date and time.", http.StatusUnprocessableEntity)
+	case errors.Is(err, store.ErrAddendumClosingAfterTender):
+		http.Error(w, "A closing cannot be set once a tender is in; figures already open cannot be held again.", http.StatusConflict)
 	case errors.Is(err, store.ErrVersionConflict):
 		http.Error(w, "The draft addendum changed. The sheet has been refreshed.", http.StatusConflict)
 	default:
@@ -81,7 +83,7 @@ func readAddendum(w http.ResponseWriter, r *http.Request, deps Deps, merge bool)
 
 // postAddendum makes the package's draft addendum, or adds to the one
 // open: answers are appended and documents added; a closing replaces the
-// draft's. Undo takes it back.
+// draft's. Made through chat's operation, Undo takes it back.
 func postAddendum(w http.ResponseWriter, r *http.Request, deps Deps) {
 	saveAddendum(w, r, deps, "", true)
 }
@@ -220,7 +222,8 @@ func addendumMail(project, firm string, linked bool, n store.AddendumNotice) str
 }
 
 // putAcknowledgement is the PM's tick, or untick, of one issued addendum on
-// one tender. Undo puts it back.
+// one tender. Through chat's operation it has Undo; on the screen the PM
+// presses the chip again.
 func putAcknowledgement(w http.ResponseWriter, r *http.Request, deps Deps) {
 	if !pathIDs(w, r, "sub") {
 		return

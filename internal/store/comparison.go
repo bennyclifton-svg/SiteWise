@@ -882,6 +882,10 @@ func placeSubmission(ctx context.Context, tx pgx.Tx, org, project string, sub Su
 	if _, err := tx.Exec(ctx, `UPDATE submissions SET package_id=NULLIF($3,'')::uuid WHERE org_id=$1::uuid AND id::text=$2`, org, sub.ID, pkg); err != nil {
 		return err
 	}
+	// Moved to a package: which of its addenda the tender cites (Go's rule).
+	if err := acknowledgeByRuleTx(ctx, tx, org, project, sub.ID); err != nil {
+		return err
+	}
 	return upsertSubmissionDecision(ctx, tx, org, project, sub.ID, proposals.Decision{Field: proposals.FieldPackage, Value: pkg}, true)
 }
 
