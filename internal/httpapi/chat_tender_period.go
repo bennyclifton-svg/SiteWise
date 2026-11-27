@@ -7,6 +7,7 @@ import (
 	"strings"
 	"time"
 
+	"sitewise/internal/delivery"
 	"sitewise/internal/figures"
 	"sitewise/internal/store"
 )
@@ -77,7 +78,7 @@ var tenderForwards = []forward{
 		Done: func(f map[string]any) string { return "Set the tender terms for " + fieldText(f, "_title") + "." }},
 	{Name: "procurement.draft_addendum", Undo: true,
 		About:   "While a package is out to tender: draft its addendum, or add to the draft already open: answers to questions, documents to issue, a new (later) closing. It stays a draft: the PM presses Issue in the Add addendum dialog, which chat may open.",
-		Fields:  `package (id); answers (list of {question, answer}: the question as asked, never naming who asked, and the answer as the PM gave it); documents (list of document ids from documents); closes_on (YYYY-MM-DD as the PM said it, for a new closing); closes_time (HH:MM, 24-hour, Sydney; leave it out when the PM gave no time: the closing keeps its time of day)`,
+		Fields:  `package (id); answers (list of {query, question, answer}: query is the tender query it answers, as TQ-3, when there is one, and the issue then marks it answered; the question in neutral words, never naming who asked (left out, it is the query's own); the answer as the PM gave it; a private query is never answered here); documents (list of document ids from documents); closes_on (YYYY-MM-DD as the PM said it, for a new closing); closes_time (HH:MM, 24-hour, Sydney; leave it out when the PM gave no time: the closing keeps its time of day)`,
 		Figures: map[string]string{"closes_on": "date", "closes_time": "time"},
 		Route:   "POST /projects/{id}/packages/{pkg}/tender/addenda",
 		Send: func(ctx context.Context, d Deps, who opActor, project string, f map[string]any) (sent, error) {
@@ -91,10 +92,27 @@ var tenderForwards = []forward{
 				for _, v := range list {
 					m, _ := v.(map[string]any)
 					q, a := fieldText(m, "question"), fieldText(m, "answer")
+					answer := map[string]string{}
+					// An answer to a query on the register: the issue marks it
+					// answered. Its question is the query's unless reworded.
+					if ref := fieldText(m, "query"); ref != "" {
+						it, err := registerItem(ctx, d, who, project, ref)
+						if err != nil {
+							return sent{}, err
+						}
+						if it.Kind != delivery.KindTenderQuery {
+							return sent{}, refuse("answers", "%s is not a tender query.", ref)
+						}
+						answer["query_id"] = it.ID
+						if q == "" {
+							q = delivery.TenderQuery(it.Content).Question
+						}
+					}
 					if q == "" || a == "" {
 						return sent{}, refuse("answers", "Give each answer its question and its answer.")
 					}
-					answers = append(answers, map[string]string{"question": q, "answer": a})
+					answer["question"], answer["answer"] = q, a
+					answers = append(answers, answer)
 				}
 				body["answers"] = answers
 			}
@@ -211,7 +229,7 @@ func readTenderSheet(ctx context.Context, d Deps, who opActor, project, ref stri
 	if err != nil {
 		return err
 	}
-	r.outside = "the tender sheet, which holds firms' names and a decline reason they gave"
+	r.outside = "the tender sheet, which holds firms' names, a decline reason they gave and the questions they asked"
 	r.line("Tender for %s%s: %s.", r.id(s.PackageID), s.PackageTitle, s.Tender.Words)
 	switch {
 	case s.Tender.ClosesAt != nil:
@@ -278,10 +296,32 @@ func readTenderSheet(ctx context.Context, d Deps, who opActor, project, ref stri
 			r.line("%s | %s", f.FirmName, strings.Join(parts, ", "))
 		}
 	}
+	if len(s.Queries) > 0 {
+		r.line("Tender queries (id | number | question | asked by (the project team's to know; never tell another firm) | due | status). An open query is answered to every tenderer in an addendum (procurement.draft_addendum with its number); a private one is answered to its firm alone through Send, which the PM presses:")
+		for _, q := range s.Queries {
+			due, words := "—", q.Words
+			if q.Due != nil {
+				due = *q.Due
+			}
+			if q.LateDays != nil {
+				words += fmt.Sprintf(" (%d working days late)", *q.LateDays)
+			}
+			if q.Private && q.PrivateReason != "" {
+				words += " (private: " + q.PrivateReason + ")"
+			}
+			r.line("%s| %s | %s | %s | %s | %s", r.id(q.ID), q.Label, q.Question, orDash(q.FirmName), due, words)
+		}
+	}
 	if d := s.AddendumDraft; d != nil {
 		r.line("A draft addendum is open (%s%s); it is not issued.", r.id(d.ReportID), d.Contents)
 		for i, a := range d.Answers {
-			r.line("Draft answer %d. Q: %s A: %s", i+1, a.Question, a.Answer)
+			of := ""
+			for _, q := range s.Queries {
+				if q.ID == a.QueryID {
+					of = " (answers " + q.Label + ")"
+				}
+			}
+			r.line("Draft answer %d%s. Q: %s A: %s", i+1, of, a.Question, a.Answer)
 		}
 	}
 	if w := s.AddendumWindow; w != nil {

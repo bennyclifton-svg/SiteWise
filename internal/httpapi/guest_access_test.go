@@ -482,6 +482,18 @@ func TestGuestReachesOnlyItsGrant(t *testing.T) {
 			}
 		}
 	}
+	// A question (tender plan slice 4): this link's package is not out to
+	// tender, so none is taken and nothing is written; the answer says
+	// nothing of the project. TestGuestQuestionRefusals covers a released one.
+	covered["POST /guest/question"] = true
+	if code, body := acme.raw(t, http.MethodPost, "/api/guest/question", []byte(`{"question":"Is scaffold by others?"}`), true); code != http.StatusConflict {
+		t.Fatalf("a question on a package not out to tender = %d: %.200s", code, body)
+	} else {
+		quiet(t, "POST /guest/question", body)
+	}
+	if n := f.count(t, `SELECT count(*) FROM project_delivery_items WHERE kind='tender_query' AND project_id=$1::uuid`, f.project); n != 0 {
+		t.Fatalf("a refused question wrote %d rows", n)
+	}
 	for _, pattern := range httpapi.RoutePatterns() {
 		method, _, _ := strings.Cut(pattern, " ")
 		if strings.HasPrefix(pattern, method+" /guest") && !covered[pattern] {
@@ -501,6 +513,9 @@ func TestGuestReachesOnlyItsGrant(t *testing.T) {
 	client := f.guest(t, tokenDocs)
 	if code, _ := client.raw(t, http.MethodPost, "/api/guest/quote?name=quote.pdf", []byte("%PDF-1.4"), true); code != 404 {
 		t.Fatalf("documents link took a quote: %d", code)
+	}
+	if code, _ := client.raw(t, http.MethodPost, "/api/guest/question", []byte(`{"question":"May a documents link ask?"}`), true); code != http.StatusNotFound {
+		t.Fatalf("documents link asked a question: %d", code)
 	}
 	if code, body := client.raw(t, http.MethodGet, "/api/guest/documents.zip", nil, false); code != 200 || len(zipNames(t, body)) != 2 || !slices.Contains(zipNames(t, body), "A-101 Transmitted plan.pdf") || !slices.Contains(zipNames(t, body), "A-102 Shared section.pdf") {
 		t.Fatalf("documents link zip = %d %v", code, zipNames(t, body))

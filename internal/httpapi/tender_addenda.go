@@ -38,7 +38,10 @@ func init() {
 }
 
 func addendumError(w http.ResponseWriter, deps Deps, err error) {
+	var refused store.QueryRefused
 	switch {
+	case errors.As(err, &refused):
+		http.Error(w, refused.Words, http.StatusUnprocessableEntity)
 	case errors.Is(err, store.ErrAddendumNotOut):
 		http.Error(w, "An addendum goes only while the tender is out to tender: after Release and before closing. An addendum or an extension after closing is refused.", http.StatusConflict)
 	case errors.Is(err, store.ErrAddendumIssued):
@@ -70,7 +73,7 @@ type addendumBody struct {
 func readAddendum(w http.ResponseWriter, r *http.Request, deps Deps, merge bool) (store.AddendumDraft, bool) {
 	var body addendumBody
 	if err := readJSON(w, r, deps.MaxBodyBytes, &body); err != nil {
-		http.Error(w, "Give answers as [{question, answer}], document_ids as a list, and closes_on as a date with closes_time as 17:00.", http.StatusBadRequest)
+		http.Error(w, "Give answers as [{question, answer, query_id}], document_ids as a list, and closes_on as a date with closes_time as 17:00.", http.StatusBadRequest)
 		return store.AddendumDraft{}, false
 	}
 	closes, set, err := closingBody{ClosesOn: body.ClosesOn, ClosesTime: body.ClosesTime}.closing()

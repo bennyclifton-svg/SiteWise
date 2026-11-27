@@ -52,12 +52,19 @@ func newTenderFixture(t *testing.T, n int) *tenderFixture {
 // the fixture's project, and makes it the fixture's package.
 func (f *tenderFixture) addPackage(t *testing.T, n int) {
 	t.Helper()
+	f.addPackageOf(t, n, "consultant.town_planner")
+}
+
+// addPackageOf is addPackage for a named discipline, so one project can
+// hold two packages.
+func (f *tenderFixture) addPackageOf(t *testing.T, n int, discipline string) {
+	t.Helper()
 	ctx := context.Background()
 	f.firms, f.names, f.emails = nil, nil, nil
 	var pkg struct {
 		ID string `json:"id"`
 	}
-	f.m.call(t, http.MethodPost, "/api/projects/"+f.project+"/procurement/rows", []byte(`{"discipline_id":"consultant.town_planner"}`), http.StatusCreated, &pkg)
+	f.m.call(t, http.MethodPost, "/api/projects/"+f.project+"/procurement/rows", []byte(`{"discipline_id":"`+discipline+`"}`), http.StatusCreated, &pkg)
 	f.pkg = pkg.ID
 	for i := 0; i < n; i++ {
 		name := fmt.Sprintf("Firm %c Planning %s", 'A'+i, f.pkg[:6])

@@ -52,6 +52,7 @@ var noOperation = map[string]string{
 	"POST /projects/{id}/shares":                                    "sharing outside the org is the PM's press of Create link; chat opens Share filled in",
 	"POST /guest/session":                                           "a guest opening a link; chat never signs anyone in",
 	"POST /guest/quote":                                             "a guest's file upload; the guest page has no chat",
+	"POST /guest/question":                                          "a firm's question typed on its own link page; the guest page has no chat (the PM's typed query is delivery.add)",
 	"POST /projects/{id}/transmittals":                              "sending leaves the building; the PM presses Send on the screen (design 4.3); chat opens Send filled in",
 	"POST /projects/{id}/packages/{pkg}/tender/release":             "Release sends mail to every firm and makes their links; the PM presses Release; chat opens the Release dialog filled in",
 	"POST /projects/{id}/packages/{pkg}/tender/addenda/{rep}/issue": "issuing an addendum sends mail to every firm not declined and freezes it; the PM presses Issue; chat drafts it and opens the Add addendum dialog filled in",

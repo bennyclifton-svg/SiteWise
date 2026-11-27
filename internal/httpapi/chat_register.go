@@ -8,6 +8,7 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"time"
 
 	"sitewise/internal/delivery"
 	"sitewise/internal/reports"
@@ -18,7 +19,7 @@ import (
 // "From chat"). The read prints Go's figures: numbers, due dates, days late
 // and who holds a row. The operations run the register's own routes.
 
-var kindWords = map[string]string{"rfi": "RFI", "eot_claim": "EOT claim", "delay_notice": "Notice of delay", "letter": "Letter", "notice": "Notice", "condition": "Condition", "action": "Action", "risk": "Risk", "issue": "Issue", "decision": "Decision", "approval": "Approval", "milestone": "Hold point"}
+var kindWords = map[string]string{"rfi": "RFI", "eot_claim": "EOT claim", "delay_notice": "Notice of delay", "letter": "Letter", "tender_query": "Tender query", "notice": "Notice", "condition": "Condition", "action": "Action", "risk": "Risk", "issue": "Issue", "decision": "Decision", "approval": "Approval", "milestone": "Hold point"}
 
 // completionLine is the agreed completion date and the days granted, in
 // SiteWise's words; unknown is said plainly.
@@ -152,6 +153,11 @@ func readRegister(ctx context.Context, d Deps, who opActor, project, part string
 		if delivery.Raised(it.Content) {
 			status += ", raised by you"
 		}
+		if it.Kind == delivery.KindTenderQuery {
+			// Asked by a tenderer, in its words.
+			r.outside = "tenderers' questions"
+			status = strings.ToLower(it.StatusWords)
+		}
 		if it.Kind == "condition" {
 			// The printed heading is the council's words.
 			r.outside = "consent conditions' printed headings"
@@ -230,11 +236,11 @@ func conditionNoOne(it delivery.Item, _ opActor) bool {
 // kind's reference ("EOT-4", "NOD 2", "LTR#1").
 var (
 	rfiRef    = regexp.MustCompile(`(?i)^\s*RFI[\s\-#]*0*(\d+)\s*$`)
-	numberRef = regexp.MustCompile(`(?i)^\s*(RFI|NOD|EOT|LTR)[\s\-#]*0*(\d+)\s*$`)
+	numberRef = regexp.MustCompile(`(?i)^\s*(RFI|NOD|EOT|LTR|TQ)[\s\-#]*0*(\d+)\s*$`)
 )
 
 // refKinds maps a reference's prefix to its kind.
-var refKinds = map[string]string{"RFI": "rfi", "NOD": delivery.KindDelayNotice, "EOT": delivery.KindEOTClaim, "LTR": delivery.KindLetter}
+var refKinds = map[string]string{"RFI": "rfi", "NOD": delivery.KindDelayNotice, "EOT": delivery.KindEOTClaim, "LTR": delivery.KindLetter, "TQ": delivery.KindTenderQuery}
 
 // registerItem finds one live row by its id, its short id or its number in
 // its own kind's run (RFI-007, EOT-4): each kind numbers from 1, so the
@@ -346,6 +352,18 @@ func sendRegisterAdd(ctx context.Context, d Deps, who opActor, project string, f
 		if err := liftClaimFields(ctx, d, who, project, f, nil); err != nil {
 			return sent{}, err
 		}
+	} else if kind == delivery.KindTenderQuery {
+		pkg, _ := f["package_id"].(string)
+		if pkg == "" {
+			return sent{}, refuse("package", "Name the package the query is about.")
+		}
+		if err := liftQueryFields(ctx, d, who, project, pkg, f, nil); err != nil {
+			return sent{}, err
+		}
+		if fieldText(f, "title") == "" {
+			details, _ := f["details"].(map[string]any)
+			f["title"] = delivery.QueryTitle(fieldText(details, "question"))
+		}
 	} else if _, ok := f["raised_on"]; ok {
 		return sent{}, refuse("raised_on", "Only an RFI has a raised date.")
 	}
@@ -440,6 +458,15 @@ func sendRegisterEdit(ctx context.Context, d Deps, who opActor, project string, 
 	}
 	if claimKind(it.Kind) {
 		if err := liftClaimFields(ctx, d, who, project, f, it.Details); err != nil {
+			return sent{}, err
+		}
+	}
+	if it.Kind == delivery.KindTenderQuery {
+		pkg := it.PackageID
+		if v, ok := f["package_id"].(string); ok && v != "" {
+			pkg = v
+		}
+		if err := liftQueryFields(ctx, d, who, project, pkg, f, it.Details); err != nil {
 			return sent{}, err
 		}
 	}
@@ -630,4 +657,74 @@ func consentHeader(view store.RegisterView, r *reader) {
 			r.line("%s.", line)
 		}
 	}
+}
+
+// queryFields are a tender query's own fields, given as their own fields so
+// the day asked is checked like any other date.
+var queryFields = []string{"question", "raised_by", "asked_on", "private", "private_reason"}
+
+// liftQueryFields moves a tender query's fields into details, over what the
+// row has now. The firm is named (or given by id) and must be a firm on the
+// package's tender; "" takes the firm off. Marking a query not private
+// drops its reason. How it came and the addendum that answered it are
+// SiteWise's, never the caller's.
+func liftQueryFields(ctx context.Context, d Deps, who opActor, project, pkg string, f map[string]any, current json.RawMessage) error {
+	details := map[string]any{}
+	if len(current) > 0 {
+		_ = json.Unmarshal(current, &details)
+	}
+	if given, ok := f["details"].(map[string]any); ok {
+		for _, k := range []string{"asked_on", "answered_in", "asked_via", "asked_at", "firm_id"} {
+			if _, hidden := given[k]; hidden {
+				return refuse("details", "Give a tender query's fields as their own fields, not inside details; %s is not one of them.", k)
+			}
+		}
+		for k, v := range given {
+			details[k] = v
+		}
+	}
+	lifted := false
+	for _, k := range queryFields {
+		if v, ok := f[k]; ok {
+			details[k] = v
+			delete(f, k)
+			lifted = true
+		}
+	}
+	if v, ok := f["firm"]; ok {
+		delete(f, "firm")
+		lifted = true
+		name := ""
+		if v != nil {
+			name = strings.TrimSpace(fmt.Sprint(v))
+		}
+		if name == "" {
+			delete(details, "firm_id")
+			if current != nil {
+				details["raised_by"] = ""
+			}
+		} else {
+			s, err := d.Store.ReadTenderSheet(ctx, who.OrgID, project, pkg, time.Now())
+			if err != nil {
+				return err
+			}
+			id := ""
+			for _, t := range s.Tenderers {
+				if strings.EqualFold(t.FirmName, name) || t.FirmID == strings.ToLower(name) {
+					id = t.FirmID
+				}
+			}
+			if id == "" {
+				return refuse("firm", "Name a firm on %s, or leave the firm out.", s.PackageTitle)
+			}
+			details["firm_id"] = id
+		}
+	}
+	if p, ok := details["private"].(bool); ok && !p {
+		delete(details, "private_reason")
+	}
+	if lifted || f["details"] != nil {
+		f["details"] = details
+	}
+	return nil
 }
