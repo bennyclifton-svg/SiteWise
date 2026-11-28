@@ -370,11 +370,22 @@ func TestQueryAnsweredOnIssueWithoutNamingTheAsker(t *testing.T) {
 		t.Fatal("ask failed")
 	}
 	qs := f.sheet(t).Queries
-	// An answer that names the asker is refused: reword it.
-	raw, _ := json.Marshal(map[string]any{"answers": []map[string]string{{"question": asker + " asked whether scaffold is by others", "answer": "No.", "query_id": qs[0].ID}}})
-	if code, text := f.m.text(t, http.MethodPost, f.addenda(), raw); code != http.StatusUnprocessableEntity || !strings.Contains(text, "names the firm that asked") {
-		t.Fatalf("an answer naming the asker = %d %s", code, text)
+	// Wording that names a firm on the package is a warning on the draft;
+	// Issue is refused until the PM has checked it, and nothing is sent.
+	named := f.draft(t, map[string]any{"answers": []map[string]string{{"question": asker + " asked whether scaffold is by others", "answer": "No.", "query_id": qs[0].ID}}}, http.StatusOK)
+	if len(named.NameWarnings) != 1 || named.NameWarnings[0] != asker {
+		t.Fatalf("name warnings %v", named.NameWarnings)
 	}
+	if s := f.sheet(t); s.AddendumDraft == nil || len(s.AddendumDraft.NameWarnings) != 1 {
+		t.Fatalf("the sheet's draft carries no warning %+v", s.AddendumDraft)
+	}
+	if code, text := f.issue(t, named.ReportID); code != http.StatusConflict || !strings.Contains(text, "The wording names "+asker) || len(f.sinceRelease(t, release)) != 0 {
+		t.Fatalf("issue of wording naming the asker = %d %s", code, text)
+	}
+	if q := f.sheet(t).Queries[0]; q.Status != "open" {
+		t.Fatalf("a refused issue answered the query %+v", q)
+	}
+	f.m.call(t, http.MethodDelete, f.addenda()+"/"+named.ReportID, nil, http.StatusNoContent, nil)
 	// One query twice, a query of another project, and a row that is no query.
 	twice, _ := json.Marshal(map[string]any{"answers": []map[string]string{{"question": "Q", "answer": "A", "query_id": qs[0].ID}, {"question": "Q2", "answer": "A2", "query_id": qs[0].ID}}})
 	if code, _ := f.m.text(t, http.MethodPost, f.addenda(), twice); code != http.StatusUnprocessableEntity {
@@ -455,13 +466,25 @@ func TestQueryAnsweredOnIssueWithoutNamingTheAsker(t *testing.T) {
 			}
 		}
 	}
-	// Answered in an issued addendum, it is not changed, removed or made private.
-	for _, fields := range []map[string]any{{"status": "open"}, {"status": "withdrawn"}, {"private": true, "private_reason": "Late thought"}, {"retired": true}, {"question": "Reworded"}} {
+	// Answered in an issued addendum, it is frozen: no field changes, and
+	// it is not removed or made private.
+	for _, fields := range []map[string]any{{"status": "open"}, {"status": "withdrawn"}, {"private": true, "private_reason": "Late thought"}, {"retired": true}, {"question": "Reworded"},
+		{"title": "Another subject"}, {"target_date": "2099-01-05"}, {"target_date": nil}, {"firm": f.names[1]}, {"firm": ""}, {"raised_by": "Someone else"}, {"asked_on": "2026-01-05"}} {
 		fields["item"] = "TQ-1"
 		f.m.ops(t, f.project, "delivery", http.StatusUnprocessableEntity, op("delivery.edit", fields))
 	}
-	// A question asked on the link keeps the firm's words.
+	if after := f.register(t); after[0].Title != "Is scaffold by others?" || after[0].StatusWords != "Answered in Addendum 1" {
+		t.Fatalf("a frozen query changed %+v", after[0])
+	}
+	// A question asked on the link keeps the firm's words, and stays on the
+	// register: the firm sees it on its page.
 	f.m.ops(t, f.project, "delivery", http.StatusUnprocessableEntity, op("delivery.edit", map[string]any{"item": "TQ-2", "question": "Reworded by the PM"}))
+	f.m.ops(t, f.project, "delivery", http.StatusUnprocessableEntity, op("delivery.edit", map[string]any{"item": "TQ-2", "retired": true}))
+	if p, _ := guestPage(t, b); len(p.Questions.Asked) != 1 {
+		t.Fatalf("a refused removal took the firm's question off its page %+v", p.Questions.Asked)
+	}
+	// Chat's draft never copies a firm's own wording: it must give the question.
+	f.m.ops(t, f.project, "procurement", http.StatusUnprocessableEntity, op("procurement.draft_addendum", map[string]any{"package": f.pkg, "answers": []map[string]any{{"query": "TQ-2", "answer": "Yes."}}}))
 	// Withdrawn after it was drafted: the issue stops, and nothing is sent.
 	d2 := f.draft(t, map[string]any{"answers": []map[string]string{{"question": "Second question, neutral", "answer": "Yes.", "query_id": qs[1].ID}}}, http.StatusOK)
 	f.m.ops(t, f.project, "delivery", http.StatusOK, op("delivery.edit", map[string]any{"item": "TQ-2", "status": "withdrawn"}))
@@ -552,9 +575,23 @@ func TestTenderQueryOperations(t *testing.T) {
 	if after := withoutVersions(t, f.m, base); fmt.Sprint(after) != fmt.Sprint(empty) {
 		t.Fatalf("undo left the query: %v", after)
 	}
+	// The number the undone query had is not given again: this one is TQ-2.
 	f.m.ops(t, f.project, "delivery", http.StatusOK, op("delivery.add", map[string]any{"kind": "tender_query", "package": f.pkg, "firm": f.names[1], "question": "Is the survey current?"}))
+	if q := f.sheet(t).Queries; len(q) != 1 || q[0].Label != "TQ-2" {
+		t.Fatalf("after undo and add %+v", q)
+	}
+	// An RFI's number is not given again either.
+	rfi := f.m.ops(t, f.project, "delivery", http.StatusOK, op("delivery.add", map[string]any{"kind": "rfi", "title": "First RFI", "question": "?"}))
+	f.m.undo(t, f.project, rfi.ChangeID, http.StatusOK)
+	f.m.ops(t, f.project, "delivery", http.StatusOK, op("delivery.add", map[string]any{"kind": "rfi", "title": "Second RFI", "question": "?"}))
+	for _, it := range f.register(t) {
+		if it.Kind == "rfi" && (it.Number == nil || *it.Number != 2 || it.Title != "Second RFI") {
+			t.Fatalf("the RFI after undo and add %+v", it)
+		}
+	}
+	f.m.ops(t, f.project, "delivery", http.StatusOK, op("delivery.edit", map[string]any{"item": "RFI-002", "retired": true}))
 	before := withoutVersions(t, f.m, base)
-	withdrawn := f.m.ops(t, f.project, "delivery", http.StatusOK, op("delivery.edit", map[string]any{"item": "TQ-1", "status": "withdrawn"}))
+	withdrawn := f.m.ops(t, f.project, "delivery", http.StatusOK, op("delivery.edit", map[string]any{"item": "TQ-2", "status": "withdrawn"}))
 	if q := f.sheet(t).Queries[0]; q.Status != "withdrawn" || q.Words != "Withdrawn" {
 		t.Fatalf("withdrawn %+v", q)
 	}
@@ -564,14 +601,14 @@ func TestTenderQueryOperations(t *testing.T) {
 	}
 	// The reads.
 	sheet := f.m.plainRead(t, f.project, "tender&part="+f.pkg)
-	if !strings.Contains(sheet, "TQ-1 | Is the survey current? | "+f.names[1]) {
+	if !strings.Contains(sheet, "TQ-2 | Is the survey current? | "+f.names[1]) {
 		t.Fatalf("chat's tender read: %s", sheet)
 	}
-	if register := f.m.plainRead(t, f.project, "delivery"); !strings.Contains(register, "Tender query | TQ-1 | Is the survey current?") {
+	if register := f.m.plainRead(t, f.project, "delivery"); !strings.Contains(register, "Tender query | TQ-2 | Is the survey current?") {
 		t.Fatalf("chat's register read: %s", register)
 	}
 	// An answer by the query's number: the draft carries the query, with Undo.
-	drafted := f.m.ops(t, f.project, "procurement", http.StatusOK, op("procurement.draft_addendum", map[string]any{"package": f.pkg, "answers": []map[string]any{{"query": "TQ-1", "answer": "Yes, dated this year."}}}))
+	drafted := f.m.ops(t, f.project, "procurement", http.StatusOK, op("procurement.draft_addendum", map[string]any{"package": f.pkg, "answers": []map[string]any{{"query": "TQ-2", "answer": "Yes, dated this year."}}}))
 	s := f.sheet(t)
 	if d := s.AddendumDraft; d == nil || len(d.Answers) != 1 || d.Answers[0].QueryID != s.Queries[0].ID || d.Answers[0].Question != "Is the survey current?" || s.Queries[0].Status != "open" {
 		t.Fatalf("drafted %+v", s.AddendumDraft)
@@ -662,5 +699,172 @@ func TestGuestQuestionBudget(t *testing.T) {
 	gateTender(t, []string{"guest_question", "tender_sheet", "guest_open"}, samples)
 	if f.a.jevHits.Load() != hits {
 		t.Fatal("a question called Jev")
+	}
+}
+
+// A link asks at most store.GuestQuestionLifetime questions on its package,
+// whatever the hourly limit let through; another firm's link is not counted.
+func TestGuestQuestionLifetimeCap(t *testing.T) {
+	f := releasedTender(t, 2)
+	a := f.firmGuest(t, 0)
+	if code, raw := ask(t, a, "The first of many?"); code != http.StatusCreated {
+		t.Fatalf("ask = %d %s", code, raw)
+	}
+	// Forty-nine more, as rows: the hourly limit would stop the route first.
+	if _, err := f.conn.Exec(context.Background(), `INSERT INTO project_delivery_items(org_id,id,project_id,kind,title,status,package_id,details,origin,review_status,provenance,number)
+SELECT i.org_id, gen_random_uuid(), i.project_id, i.kind, i.title, i.status, i.package_id, i.details, i.origin, i.review_status, i.provenance, n
+FROM project_delivery_items i, generate_series(2, $2::int) n WHERE i.org_id=$1::uuid AND i.kind='tender_query'`, f.m.orgID, store.GuestQuestionLifetime); err != nil {
+		t.Fatal(err)
+	}
+	if code, raw := ask(t, a, "One too many?"); code != http.StatusConflict || !strings.Contains(raw, "asked its 50 questions") {
+		t.Fatalf("question 51 = %d %s", code, raw)
+	}
+	if code, raw := ask(t, f.firmGuest(t, 1), "Our first?"); code != http.StatusCreated {
+		t.Fatalf("another firm = %d %s", code, raw)
+	}
+	// Its number follows the highest on the project.
+	if q := f.sheet(t).Queries; len(q) != 51 || q[50].Label != "TQ-51" {
+		t.Fatalf("%d queries, last %s", len(q), q[len(q)-1].Label)
+	}
+}
+
+// Download all carries the documents and the notices only: no question, as
+// asked or as answered outside a notice, and no firm's name.
+func TestDownloadAllHoldsNoQuestion(t *testing.T) {
+	f := releasedTender(t, 2)
+	a, b := f.firmGuest(t, 0), f.firmGuest(t, 1)
+	if code, _ := ask(t, a, "Is the zinc flashing by the roofer?"); code != http.StatusCreated {
+		t.Fatal("ask failed")
+	}
+	f.m.ops(t, f.project, "delivery", http.StatusOK, op("delivery.add", map[string]any{"kind": "tender_query", "package": f.pkg, "firm": f.names[1], "question": "Typed: is the parapet capping included?"}))
+	for _, g := range []*guest{a, b} {
+		code, body := g.raw(t, http.MethodGet, "/api/guest/documents.zip?share="+g.share, nil, false)
+		if code != http.StatusOK {
+			t.Fatalf("zip = %d", code)
+		}
+		names := zipNames(t, body)
+		for _, secret := range []string{"zinc flashing", "parapet capping", f.names[0], f.names[1], "TQ-"} {
+			if strings.Contains(body, secret) || strings.Contains(strings.Join(names, "|"), secret) {
+				t.Fatalf("the zip holds %q: %v", secret, names)
+			}
+		}
+	}
+}
+
+// A query is typed in while its tender is live: issued or out to tender.
+func TestTypedQueryOnlyWhileTheTenderIsLive(t *testing.T) {
+	f := newTenderFixture(t, 2)
+	add := func(pkg string, want int) {
+		t.Helper()
+		f.m.ops(t, f.project, "delivery", want, op("delivery.add", map[string]any{"kind": "tender_query", "package": pkg, "question": "May we ask?"}))
+	}
+	// Issued, not yet released: a phone call can already be recorded.
+	add(f.pkg, http.StatusOK)
+	// A package with no issued request: refused.
+	var bare struct {
+		ID string `json:"id"`
+	}
+	f.m.call(t, http.MethodPost, "/api/projects/"+f.project+"/procurement/rows", []byte(`{"discipline_id":"consultant.civil"}`), http.StatusCreated, &bare)
+	add(bare.ID, http.StatusUnprocessableEntity)
+	if code, text := f.release(t, map[string]any{"closes_on": "2099-12-11", "closes_time": "17:00", "accept_late": true}); code != http.StatusAccepted {
+		t.Fatalf("release = %d %s", code, text)
+	}
+	add(f.pkg, http.StatusOK)
+	// Closed: a question now is a clarification with one firm, not a query.
+	f.setClosing(t, time.Now().Add(-time.Hour))
+	add(f.pkg, http.StatusUnprocessableEntity)
+	if n := len(f.sheet(t).Queries); n != 2 {
+		t.Fatalf("%d queries", n)
+	}
+	// What is there can still be withdrawn after closing.
+	f.m.ops(t, f.project, "delivery", http.StatusOK, op("delivery.edit", map[string]any{"item": "TQ-1", "status": "withdrawn"}))
+}
+
+// An extension moves the default questions close, and with it the due date
+// of each open query whose date came from it; a date the PM typed stays.
+func TestExtensionRedatesOpenQueries(t *testing.T) {
+	f := releasedTender(t, 2)
+	today := store.SydneyDate(time.Now())
+	period, _ := program.BusinessDayAfter(program.Calendar{}, today, 5)
+	// Closing in two weeks puts the default cut-off within the response time.
+	closes := time.Now().Add(14 * 24 * time.Hour)
+	f.setClosing(t, closes)
+	cut, _ := program.BusinessDayBefore(program.Calendar{}, store.SydneyDate(closes), 7)
+	for _, q := range []string{"Follows the cut-off?", "Typed date?", "Answered before the extension?"} {
+		f.m.ops(t, f.project, "delivery", http.StatusOK, op("delivery.add", map[string]any{"kind": "tender_query", "package": f.pkg, "question": q}))
+	}
+	f.m.ops(t, f.project, "delivery", http.StatusOK, op("delivery.edit", map[string]any{"item": "TQ-2", "target_date": "2099-01-05"}))
+	f.m.ops(t, f.project, "delivery", http.StatusOK, op("delivery.edit", map[string]any{"item": "TQ-3", "status": "withdrawn"}))
+	before := f.sheet(t).Queries
+	wantDue, wantBasis := period, "default"
+	if cut < period && cut >= today {
+		wantDue, wantBasis = cut, "questions_close"
+	}
+	if *before[0].Due != wantDue || before[0].DueBasis != wantBasis {
+		t.Fatalf("before the extension: due %s basis %s, want %s %s", *before[0].Due, before[0].DueBasis, wantDue, wantBasis)
+	}
+	withdrawnDue := *before[2].Due
+	// An addendum that only answers leaves every date as it was.
+	d := f.draft(t, map[string]any{"answers": []map[string]string{{"question": "General", "answer": "Noted."}}}, http.StatusOK)
+	if code, text := f.issue(t, d.ReportID); code != http.StatusAccepted {
+		t.Fatalf("issue = %d %s", code, text)
+	}
+	if q := f.sheet(t).Queries; *q[0].Due != wantDue || q[0].Version != before[0].Version {
+		t.Fatalf("an addendum with no extension moved a due date %+v", q[0])
+	}
+	// The extension: questions close moves far ahead, so the period holds.
+	d = f.draft(t, map[string]any{"closes_on": "2099-12-20"}, http.StatusOK)
+	if code, text := f.issue(t, d.ReportID); code != http.StatusAccepted {
+		t.Fatalf("extension = %d %s", code, text)
+	}
+	after := f.sheet(t)
+	if after.Particulars.QuestionsClose <= cut {
+		t.Fatalf("questions close did not move: %s", after.Particulars.QuestionsClose)
+	}
+	if q := after.Queries[0]; *q.Due != period || q.DueBasis != "default" {
+		t.Fatalf("after the extension: due %s basis %s, want %s default", *q.Due, q.DueBasis, period)
+	}
+	if q := after.Queries[1]; *q.Due != "2099-01-05" || q.DueBasis != "typed" || q.Version != before[1].Version {
+		t.Fatalf("a typed due date moved %+v", q)
+	}
+	if q := after.Queries[2]; *q.Due != withdrawnDue || q.Version != before[2].Version {
+		t.Fatalf("a withdrawn query was redated %+v", q)
+	}
+}
+
+// The PM's tick passes the name warning, and the addendum records who
+// checked the wording and when.
+func TestNameWarningOverrideIsRecorded(t *testing.T) {
+	f := releasedTender(t, 2)
+	release := len(f.released(t))
+	// "Planning" alone is no firm's name; a firm's name without its ending is.
+	clean := f.draft(t, map[string]any{"answers": []map[string]string{{"question": "Is planning advice included?", "answer": "Yes."}}}, http.StatusOK)
+	if len(clean.NameWarnings) != 0 {
+		t.Fatalf("a clean draft warns %v", clean.NameWarnings)
+	}
+	raw, _ := json.Marshal(map[string]any{"answers": []map[string]string{{"question": "Is survey included?", "answer": "As " + f.names[1] + " was told, yes."}}, "version": clean.Version})
+	var d store.Addendum
+	f.m.call(t, http.MethodPatch, f.addenda()+"/"+clean.ReportID, raw, http.StatusOK, &d)
+	if len(d.NameWarnings) != 1 || d.NameWarnings[0] != f.names[1] {
+		t.Fatalf("warnings %v", d.NameWarnings)
+	}
+	if code, _ := f.issue(t, d.ReportID); code != http.StatusConflict || len(f.sinceRelease(t, release)) != 0 {
+		t.Fatalf("unchecked issue = %d", code)
+	}
+	resp := f.m.do(t, http.MethodPost, f.addenda()+"/"+d.ReportID+"/issue", []byte(`{"names_checked":true}`))
+	resp.Body.Close()
+	if resp.StatusCode != http.StatusAccepted {
+		t.Fatalf("checked issue = %d", resp.StatusCode)
+	}
+	s := f.sheet(t)
+	if c := s.Addenda[0].NamesChecked; c == nil || c.By != f.user || len(c.Firms) != 1 || c.Firms[0] != f.names[1] || time.Since(c.At) > time.Minute {
+		t.Fatalf("the override is not recorded %+v", s.Addenda[0].NamesChecked)
+	}
+	// A clean addendum records no override, though the tick was sent.
+	d2 := f.draft(t, map[string]any{"answers": []map[string]string{{"question": "Q", "answer": "A"}}}, http.StatusOK)
+	resp = f.m.do(t, http.MethodPost, f.addenda()+"/"+d2.ReportID+"/issue", []byte(`{"names_checked":true}`))
+	resp.Body.Close()
+	if s := f.sheet(t); resp.StatusCode != http.StatusAccepted || s.Addenda[1].NamesChecked != nil {
+		t.Fatalf("clean issue = %d %+v", resp.StatusCode, s.Addenda[1].NamesChecked)
 	}
 }

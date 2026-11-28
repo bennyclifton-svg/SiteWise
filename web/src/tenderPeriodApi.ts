@@ -74,6 +74,10 @@ export interface Addendum {
   /** "1 answer · 2 documents · new closing". */
   contents: string;
   recipients: number; opened_by: number; version: number;
+  /** A draft: the firms on the package its wording names (Go's), for the PM to check before Issue. */
+  name_warnings?: string[];
+  /** Issued over that warning: who checked the wording, and when. */
+  names_checked?: { by: string; at: string; firms: string[] };
 }
 
 /** Inside 5 working days of closing: how many are left, and the extension Go offers. */
@@ -126,7 +130,8 @@ export const tenderApi = {
   editAddendum: (project: string, pkg: string, rep: string, d: AddendumDraft, version: number) => request<Addendum>("PATCH", `${base(project, pkg)}/addenda/${rep}`, { ...d, version }),
   discardAddendum: (project: string, pkg: string, rep: string) => request<void>("DELETE", `${base(project, pkg)}/addenda/${rep}`),
   /** The PM's press of Issue: to every firm not declined, or nothing. */
-  issueAddendum: (project: string, pkg: string, rep: string) => request<{ addendum: Addendum; messages: { id: string; number?: number }[] }>("POST", `${base(project, pkg)}/addenda/${rep}/issue`, {}),
+  issueAddendum: (project: string, pkg: string, rep: string, namesChecked = false) =>
+    request<{ addendum: Addendum; messages: { id: string; number?: number }[] }>("POST", `${base(project, pkg)}/addenda/${rep}/issue`, namesChecked ? { names_checked: true } : {}),
   /** A query the PM types in: a register row (delivery.add), so it has Undo there. */
   addQuery: (project: string, pkg: string, question: string, firm: string) =>
     request<{ change_id?: string }>("POST", `/projects/${project}/ops`, { area: "delivery", ops: [{ op: "delivery.add", fields: { kind: "tender_query", package: pkg, question, ...(firm ? { firm } : {}) } }] }),

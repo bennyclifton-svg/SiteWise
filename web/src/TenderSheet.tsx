@@ -210,7 +210,7 @@ export function TenderSheet({ projectId, pkg, label, tick, documents, onBack, on
             <td><span className="register-chip" data-band={q.late_days ? "late" : undefined}>{q.words}{q.late_days ? ` · ${plural(q.late_days, "day")} late` : ""}</span></td>
           </tr>)}</tbody>
         </table></div>}
-      {t.status !== "draft" && t.status !== "awarded" && <p className="tender-band-action"><button type="button" className="table-action" disabled={busy} onClick={() => setAsking(true)}>+ Add query</button></p>}
+      {(t.status === "issued" || t.status === "out_to_tender") && <p className="tender-band-action"><button type="button" className="table-action" disabled={busy} onClick={() => setAsking(true)}>+ Add query</button></p>}
     </Band>
     <Band title="Addenda">
       {sheet.addenda.length === 0 && !sheet.addendum_draft ? <p className="reg-empty">No addenda issued</p>
@@ -456,12 +456,22 @@ function AddendumDialog({ sheet, mode, documents, projectId, onCancel, onIssued,
   const next = (sheet.addenda.at(-1)?.number ?? 0) + 1;
   const shown = documents.filter(d => !filter.trim() || `${d.number ?? ""} ${d.title}`.toLowerCase().includes(filter.trim().toLowerCase()));
   const named = (id: string) => documents.find(d => d.id === id) ?? draft?.documents.find(d => d.id === id);
+  // The draft as last saved from this dialog, so a second press edits it.
+  const [held, setHeld] = useState(draft ? { id: draft.report_id, version: draft.version } : null);
+  const [warn, setWarn] = useState<string[]>(draft?.name_warnings ?? []);
+  const [checked, setChecked] = useState(false);
   const issue = async () => {
     setSending(true); setError("");
     try {
       const parts = { answers: typed.map(a => ({ question: a.question.trim(), answer: a.answer.trim(), ...(a.query_id ? { query_id: a.query_id } : {}) })), document_ids: docs, ...closing };
-      const saved = draft ? await tenderApi.editAddendum(projectId, sheet.package_id, draft.report_id, parts, draft.version) : await tenderApi.draftAddendum(projectId, sheet.package_id, parts);
-      const r = await tenderApi.issueAddendum(projectId, sheet.package_id, saved.report_id);
+      const saved = held ? await tenderApi.editAddendum(projectId, sheet.package_id, held.id, parts, held.version) : await tenderApi.draftAddendum(projectId, sheet.package_id, parts);
+      setHeld({ id: saved.report_id, version: saved.version });
+      // Go found a firm's name in the wording: the PM checks it and ticks
+      // before it goes. The draft is saved; nothing is sent.
+      const named = saved.name_warnings ?? [];
+      setWarn(named);
+      if (named.length > 0 && !checked) return;
+      const r = await tenderApi.issueAddendum(projectId, sheet.package_id, saved.report_id, named.length > 0 && checked);
       onIssued(`Addendum ${r.addendum.number ?? next} issued to ${plural(r.messages.length, "firm")}. Each message is in Messages.`);
     } catch (e) {
       if (e instanceof ApiError && e.status === 401) { onSignedOut(); return; }
@@ -470,7 +480,8 @@ function AddendumDialog({ sheet, mode, documents, projectId, onCancel, onIssued,
         : e instanceof ApiError && e.status === 0 ? e.message : "The addendum did not go. Nothing was sent. Try again.");
     } finally { setSending(false); }
   };
-  const setAnswer = (i: number, part: Partial<AddendumAnswer>) => setAnswers(list => list.map((a, j) => j === i ? { ...a, ...part } : a));
+  // New wording is checked afresh: the tick is for the words it was given on.
+  const setAnswer = (i: number, part: Partial<AddendumAnswer>) => { setChecked(false); setAnswers(list => list.map((a, j) => j === i ? { ...a, ...part } : a)); };
   const queryOf = (id?: string): TenderQuery | undefined => id ? sheet.queries.find(q => q.id === id) : undefined;
   // Picking a query adds an answer with its question filled in, to reword
   // in neutral terms; unpicking takes that answer out.
@@ -480,7 +491,7 @@ function AddendumDialog({ sheet, mode, documents, projectId, onCancel, onIssued,
   const n = going.length;
   return <ConfirmDialog tone="plain" title={mode === "extend" ? `Extend closing for ${sheet.package_title}?` : `Addendum ${next} to ${sheet.package_title}`}
     message={`It goes to every firm not declined, each its own email with the notice attached, sent together or not at all. You are copied in. Once issued it is never changed.`}
-    confirmLabel={`Issue to ${plural(n, "firm")}`} busy={sending} busyLabel="Issuing…" confirmDisabled={empty || half || missing.length > 0 || n === 0 || (extend && !on)}
+    confirmLabel={`Issue to ${plural(n, "firm")}`} busy={sending} busyLabel="Issuing…" confirmDisabled={empty || half || missing.length > 0 || n === 0 || (extend && !on) || (warn.length > 0 && !checked)}
     onCancel={onCancel} onConfirm={() => void issue()}>
     <div className="tender-release tender-addendum">
       {w && <p className="tender-addendum-window" role="status">Closes in {plural(w.working_days_left, "working day")}.
@@ -494,8 +505,9 @@ function AddendumDialog({ sheet, mode, documents, projectId, onCancel, onIssued,
             {" "}{q.label} {q.title}{q.firm_name ? <span className="register-muted"> · {q.firm_name}</span> : null}</label></li>)}</ul>
         </fieldset>}
         {answers.map((a, i) => <div key={a.query_id ?? i} className="tender-addendum-answer">
-          {queryOf(a.query_id) && <p className="register-muted">Answers {queryOf(a.query_id)!.label}. Reword the question if it would identify the firm.</p>}
+          {queryOf(a.query_id) && <p className="register-muted">Answers {queryOf(a.query_id)!.label}.</p>}
           <label className="register-field">Question {i + 1}<textarea className="input" rows={2} maxLength={2000} value={a.question} onChange={e => setAnswer(i, { question: e.target.value })} /></label>
+          {queryOf(a.query_id) && <p className="register-muted">Reword so the asker cannot be identified.</p>}
           <label className="register-field">Answer {i + 1}<textarea className="input" rows={2} maxLength={4000} value={a.answer} onChange={e => setAnswer(i, { answer: e.target.value })} /></label>
           <button type="button" className="cell-link" onClick={() => setAnswers(list => list.filter((_, j) => j !== i))}>Remove</button>
         </div>)}
@@ -524,6 +536,10 @@ function AddendumDialog({ sheet, mode, documents, projectId, onCancel, onIssued,
         : <ul className="tender-release-firms">{going.map(f => <li key={f.firm_id}>{f.firm_name}: {f.email.trim()
           ? <span>{f.email}</span>
           : <span className="send-error" role="alert">Add an email for {f.firm_name}, or remove it.</span>}</li>)}</ul>}
+      {warn.length > 0 && <div className="tender-addendum-names" role="alert">
+        <p>The wording names {warn.join(", ")}, {warn.length === 1 ? "a firm" : "firms"} on this package. An addendum goes to every tenderer: reword it so no one can tell who asked.</p>
+        <label className="tender-release-late"><input type="checkbox" checked={checked} onChange={e => setChecked(e.target.checked)} /> I have checked the wording: it does not identify who asked</label>
+      </div>}
       {error && <p className="send-error" role="alert">{error}</p>}
     </div>
   </ConfirmDialog>;

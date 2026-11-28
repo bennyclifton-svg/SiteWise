@@ -110,3 +110,5 @@
    to the tertiary colour; no fill and no edge, so it never reads as selected
    or to check. */
 :where(tr[data-declined]) > :where(td, th) { color: var(--sw-text-tertiary); }
+/* A row that is closed out and kept for the record (a withdrawn tender query): muted. */
+.tender-queries tr[data-closed] > :is(th, td) { color: var(--sw-text-secondary); }

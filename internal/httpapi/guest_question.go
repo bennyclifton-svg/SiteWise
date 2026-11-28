@@ -21,8 +21,8 @@ const (
 	// lifetime cap is store.GuestQuestionLifetime.
 	guestQuestionHour = 10
 	// guestQuestionBody bounds the request: 2,000 characters of any script,
-	// as JSON, with room to spare.
-	guestQuestionBody = 16 << 10
+	// each up to 12 bytes once escaped as JSON, with room to spare.
+	guestQuestionBody = 32 << 10
 )
 
 func init() {

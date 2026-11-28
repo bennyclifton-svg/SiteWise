@@ -78,7 +78,7 @@ var tenderForwards = []forward{
 		Done: func(f map[string]any) string { return "Set the tender terms for " + fieldText(f, "_title") + "." }},
 	{Name: "procurement.draft_addendum", Undo: true,
 		About:   "While a package is out to tender: draft its addendum, or add to the draft already open: answers to questions, documents to issue, a new (later) closing. It stays a draft: the PM presses Issue in the Add addendum dialog, which chat may open.",
-		Fields:  `package (id); answers (list of {query, question, answer}: query is the tender query it answers, as TQ-3, when there is one, and the issue then marks it answered; the question in neutral words, never naming who asked (left out, it is the query's own); the answer as the PM gave it; a private query is never answered here); documents (list of document ids from documents); closes_on (YYYY-MM-DD as the PM said it, for a new closing); closes_time (HH:MM, 24-hour, Sydney; leave it out when the PM gave no time: the closing keeps its time of day)`,
+		Fields:  `package (id); answers (list of {query, question, answer}: query is the tender query it answers, as TQ-3, when there is one, and the issue then marks it answered; question is required for a query a firm asked on its link: reword it in neutral terms so no tenderer can tell who asked, never copying the firm's wording or naming a firm (for a query the PM typed in it may be left out); the answer as the PM gave it; a private query is never answered here); documents (list of document ids from documents); closes_on (YYYY-MM-DD as the PM said it, for a new closing); closes_time (HH:MM, 24-hour, Sydney; leave it out when the PM gave no time: the closing keeps its time of day)`,
 		Figures: map[string]string{"closes_on": "date", "closes_time": "time"},
 		Route:   "POST /projects/{id}/packages/{pkg}/tender/addenda",
 		Send: func(ctx context.Context, d Deps, who opActor, project string, f map[string]any) (sent, error) {
@@ -104,8 +104,14 @@ var tenderForwards = []forward{
 							return sent{}, refuse("answers", "%s is not a tender query.", ref)
 						}
 						answer["query_id"] = it.ID
+						asked := delivery.TenderQuery(it.Content)
+						// A firm's own words from its link are never copied into
+						// a notice to all: the question is written afresh.
+						if q == "" && asked.AskedVia == delivery.AskedViaLink {
+							return sent{}, refuse("answers", "Give the question for %s in neutral words that do not show who asked; the firm's own wording is not copied into an addendum.", ref)
+						}
 						if q == "" {
-							q = delivery.TenderQuery(it.Content).Question
+							q = asked.Question
 						}
 					}
 					if q == "" || a == "" {
@@ -314,6 +320,9 @@ func readTenderSheet(ctx context.Context, d Deps, who opActor, project, ref stri
 	}
 	if d := s.AddendumDraft; d != nil {
 		r.line("A draft addendum is open (%s%s); it is not issued.", r.id(d.ReportID), d.Contents)
+		if len(d.NameWarnings) > 0 {
+			r.line("Its wording names %s, on this package: reword it so no tenderer can tell who asked. Only the PM can pass this, in the Issue dialog.", strings.Join(d.NameWarnings, ", "))
+		}
 		for i, a := range d.Answers {
 			of := ""
 			for _, q := range s.Queries {

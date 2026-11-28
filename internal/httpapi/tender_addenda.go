@@ -39,7 +39,10 @@ func init() {
 
 func addendumError(w http.ResponseWriter, deps Deps, err error) {
 	var refused store.QueryRefused
+	var named store.AddendumNamesFirms
 	switch {
+	case errors.As(err, &named):
+		http.Error(w, named.Error(), http.StatusConflict)
 	case errors.As(err, &refused):
 		http.Error(w, refused.Words, http.StatusUnprocessableEntity)
 	case errors.Is(err, store.ErrAddendumNotOut):
@@ -158,6 +161,13 @@ func postAddendumIssue(w http.ResponseWriter, r *http.Request, deps Deps) {
 	if !ok {
 		return
 	}
+	// names_checked is the PM's tick in the Issue dialog: the wording names a
+	// firm on the package and the PM has checked it identifies no one who
+	// asked. Only this route takes it; chat has no operation that issues.
+	var body struct {
+		NamesChecked bool `json:"names_checked"`
+	}
+	_ = readJSON(w, r, deps.MaxBodyBytes, &body)
 	project := r.PathValue("id")
 	sender, err := newOutboundSender(r.Context(), deps, session, project)
 	if err != nil {
@@ -179,7 +189,7 @@ func postAddendumIssue(w http.ResponseWriter, r *http.Request, deps Deps) {
 		}
 		return out, nil
 	}
-	a, ms, err := deps.Store.IssueAddendum(r.Context(), session.OrgID, project, r.PathValue("pkg"), r.PathValue("rep"), session.UserID, time.Now(), deps.Blobs, build)
+	a, ms, err := deps.Store.IssueAddendum(r.Context(), session.OrgID, project, r.PathValue("pkg"), r.PathValue("rep"), session.UserID, body.NamesChecked, time.Now(), deps.Blobs, build)
 	sender.finish()
 	if err != nil {
 		addendumError(w, deps, err)

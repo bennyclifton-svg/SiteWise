@@ -308,6 +308,7 @@ test("A firm's question on its link page is answered in an addendum", async ({ p
   const dialog = page.getByRole("dialog");
   await dialog.getByRole("checkbox", { name: /TQ-1/ }).check();
   await expect(dialog.getByLabel("Question 1")).toHaveValue("Is <b>scaffold</b> by others?");
+  await expect(dialog).toContainText("Reword so the asker cannot be identified.");
   await dialog.getByLabel("Question 1").fill("Is scaffold by others?");
   await dialog.getByLabel("Answer 1").fill("No. Include all scaffold.");
   const issued = page.waitForResponse(r => /\/tender\/addenda\/[0-9a-f-]{36}\/issue$/.test(r.url()) && r.request().method() === "POST");

@@ -68,6 +68,8 @@ type addendumParts struct {
 	DocumentIDs  []string                 `json:"document_ids"`
 	SentTo       []string                 `json:"sent_to,omitempty"`
 	ClosesBefore *time.Time               `json:"closes_before,omitempty"`
+	// NamesChecked is the PM's override of the name warning, set by the issue.
+	NamesChecked *NamesChecked `json:"names_checked,omitempty"`
 }
 
 // AddendumDocument is one document an addendum carries, as the sheet shows it.
@@ -101,7 +103,12 @@ type Addendum struct {
 	Recipients int   `json:"recipients"`
 	OpenedBy   int   `json:"opened_by"`
 	Version    int64 `json:"version"`
-	parts      addendumParts
+	// NameWarnings (a draft): the firms on the package its answers name.
+	// The PM checks the wording before Issue. NamesChecked (issued): who
+	// checked it and when.
+	NameWarnings []string      `json:"name_warnings,omitempty"`
+	NamesChecked *NamesChecked `json:"names_checked,omitempty"`
+	parts        addendumParts
 }
 
 // TendererAddendum is one firm's standing against one issued addendum:
@@ -195,7 +202,7 @@ ORDER BY r.package_id, r.addendum_no NULLS LAST, r.id`, org, project, pkg)
 		for _, id := range a.parts.DocumentIDs {
 			a.Documents = append(a.Documents, AddendumDocument{ID: id})
 		}
-		a.ClosesBefore = a.parts.ClosesBefore
+		a.ClosesBefore, a.NamesChecked = a.parts.ClosesBefore, a.parts.NamesChecked
 		a.Contents = addendumContents(a)
 		if a.Number > 0 && a.IssuedAt != nil {
 			a.Status = "issued"
@@ -629,8 +636,10 @@ type AddendumMessages func(AddendumNotice) ([]Outbound, error)
 // and held figures stay held until the new closing), and one message per
 // firm not declined, To that firm alone (checkFirmMessages), or nothing.
 // It is refused once the tender is not out to tender, for an empty draft,
-// and for a firm with no email.
-func (s *Store) IssueAddendum(ctx context.Context, org, project, pkg, rep, actor string, now time.Time, blobs *files.Store, build AddendumMessages) (Addendum, []MailMessage, error) {
+// and for a firm with no email. Wording that names a firm on the package is
+// refused (AddendumNamesFirms) unless namesChecked, the PM's own tick in
+// the Issue dialog, which is then recorded on the addendum.
+func (s *Store) IssueAddendum(ctx context.Context, org, project, pkg, rep, actor string, namesChecked bool, now time.Time, blobs *files.Store, build AddendumMessages) (Addendum, []MailMessage, error) {
 	if !validUUID(org) || !validUUID(project) || !validUUID(pkg) || !validUUID(rep) || !validUUID(actor) {
 		return Addendum{}, nil, ErrNotFound
 	}
@@ -673,6 +682,12 @@ func (s *Store) IssueAddendum(ctx context.Context, org, project, pkg, rep, actor
 	}
 	if err := checkAddendumParts(ctx, tx, org, project, st, parts, d.ClosesAt, now); err != nil {
 		return Addendum{}, nil, err
+	}
+	if named := st.namesInDraft(parts.Answers); len(named) > 0 {
+		if !namesChecked {
+			return Addendum{}, nil, AddendumNamesFirms{Firms: named}
+		}
+		parts.NamesChecked = &NamesChecked{By: actor, At: now, Firms: named}
 	}
 	// Every firm not declined, as Release: no addendum goes to a subset.
 	emails := map[string]string{}
@@ -782,6 +797,11 @@ WHERE g.org_id=$1::uuid AND g.project_id=$2::uuid AND g.kind='package' AND g.rev
   AND g.expires_at < $4::timestamptz + interval '`+strconv.Itoa(GuestAwardGraceDays)+` days'
   AND g.package_id IN (SELECT k.id FROM packages k WHERE k.org_id=$1::uuid AND (k.id=$3::uuid OR k.group_id=$3::uuid))`,
 			org, project, st.pkg, d.ClosesAt, now); err != nil {
+			return Addendum{}, nil, err
+		}
+		// Questions close moves with the closing: an open query's due date
+		// follows it, unless the PM typed the date.
+		if err := redateQueriesTx(ctx, tx, s, org, project, st.pkg, now); err != nil {
 			return Addendum{}, nil, err
 		}
 	}

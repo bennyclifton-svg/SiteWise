@@ -70,11 +70,29 @@ func (s *Store) fillQuery(ctx context.Context, tx pgx.Tx, org, project string, c
 		return err
 	}
 	c.PackageID, c.OwnerText = pkg, ""
+	if was == nil || c.PackageID != before.PackageID {
+		// A query is typed in while its tender is live: issued, or out to
+		// tender. Before issue there is nothing to ask about; after closing a
+		// question is a clarification with one firm, not a query to all.
+		states, _, err := tenderStates(ctx, tx, org, project, pkg, time.Now())
+		if err != nil {
+			return err
+		}
+		if st := states[pkg]; st == nil || st.tender.Status != TenderIssued && st.tender.Status != TenderOut {
+			return fmt.Errorf("%w: a tender query is added while the package is issued or out to tender", ErrInvalidDelivery)
+		}
+	}
 	d.AskedVia, d.AskedAt, d.AnsweredIn = delivery.AskedViaTyped, "", ""
 	if was != nil {
 		d.AskedVia, d.AskedAt, d.AnsweredIn = was.AskedVia, was.AskedAt, was.AnsweredIn
-		if was.AnsweredIn != "" && (c.Status != before.Status || d.Private || d.Question != was.Question || c.PackageID != before.PackageID) {
-			return fmt.Errorf("%w: this query was answered in an addendum, and an issued addendum is never changed", ErrInvalidDelivery)
+		if was.AnsweredIn != "" {
+			// Frozen with its addendum: nothing of it changes.
+			if dueEdited || c.Title != before.Title || c.Status != before.Status || c.PackageID != before.PackageID || !sameDate(c.TargetDate, before.TargetDate) || !sameDate(c.ActualDate, before.ActualDate) ||
+				d.Question != was.Question || d.FirmID != was.FirmID || d.RaisedBy != was.RaisedBy || !sameDate(d.AskedOn, was.AskedOn) || d.Private || d.PrivateReason != "" {
+				return fmt.Errorf("%w: this query was answered in an addendum, and an issued addendum is never changed", ErrInvalidDelivery)
+			}
+			c.Details = before.Details
+			return nil
 		}
 		if was.AskedVia == delivery.AskedViaLink && (d.Question != was.Question || d.FirmID != was.FirmID || !sameDate(d.AskedOn, was.AskedOn) || c.PackageID != before.PackageID) {
 			return fmt.Errorf("%w: a question asked on the firm's link keeps the firm's own words; reword it in the addendum's answer", ErrInvalidDelivery)
@@ -354,9 +372,8 @@ func withQueryHistory(h []TenderEvent, queries []TenderQueryRow) []TenderEvent {
 
 // checkAnswerQueries holds an addendum's picked queries to what an issue
 // may answer: open queries of this package, none private (a private answer
-// never goes in an addendum), and neither the question nor the answer
-// naming the firm that asked (the brief's rule 2: the asker is not
-// identified to the others).
+// never goes in an addendum). Wording that names a firm is the issue's
+// warning (tender_names.go), not a refusal here.
 func checkAnswerQueries(ctx context.Context, tx pgx.Tx, org, project, pkg string, answers []reports.AddendumAnswer) error {
 	var ids []string
 	for _, a := range answers {
@@ -404,10 +421,6 @@ FROM project_delivery_items i WHERE i.org_id=$1::uuid AND i.project_id=$2::uuid 
 			return QueryRefused{Words: q.label + " is marked private: its answer goes to that firm alone, never in an addendum."}
 		case q.status != "open":
 			return QueryRefused{Words: q.label + " is no longer open. Take it out of the addendum."}
-		}
-		if firm := strings.ToLower(strings.TrimSpace(q.firm)); len([]rune(firm)) >= 5 &&
-			(strings.Contains(strings.ToLower(a.Question), firm) || strings.Contains(strings.ToLower(a.Answer), firm)) {
-			return QueryRefused{Words: "The question or answer for " + q.label + " names the firm that asked. Reword it: the asker is never named to the other tenderers."}
 		}
 	}
 	return nil
@@ -585,7 +598,9 @@ func CleanQuestion(s string) (string, bool) {
 		if r == '\n' || r == '\t' {
 			return r
 		}
-		if r < 0x20 || r == 0x7f || r == 0x2028 || r == 0x2029 || r == 0xfeff {
+		// Control characters, and the bidirectional overrides and isolates
+		// that can make text read other than it is stored.
+		if r < 0x20 || r == 0x7f || r == 0x2028 || r == 0x2029 || r == 0xfeff || r >= 0x202a && r <= 0x202e || r >= 0x2066 && r <= 0x2069 {
 			return -1
 		}
 		return r
@@ -675,4 +690,53 @@ func (s *Store) AskGuestQuestion(ctx context.Context, g GuestGrant, question str
 		return GuestAsked{}, err
 	}
 	return GuestAsked{Question: question, AskedAt: now, State: "sent"}, tx.Commit(ctx)
+}
+
+// redateQueriesTx works out again the due date of each open query on a
+// package whose closing has just moved (an addendum's extension moves the
+// default questions close with it). A date the PM typed is kept; so is a
+// date that does not change. It runs in the issue's transaction.
+func redateQueriesTx(ctx context.Context, tx pgx.Tx, s *Store, org, project, pkg string, now time.Time) error {
+	rows, err := tx.Query(ctx, `SELECT id::text, details->>'asked_on', to_char(target_date,'YYYY-MM-DD'), COALESCE(details->>'due_basis','')
+FROM project_delivery_items WHERE org_id=$1::uuid AND project_id=$2::uuid AND package_id=$3::uuid AND kind='tender_query' AND status='open' AND retired_at IS NULL
+ AND NOT COALESCE((details->>'due_typed')::boolean, false) ORDER BY number`, org, project, pkg)
+	if err != nil {
+		return err
+	}
+	type open struct {
+		id, basis  string
+		asked, due *string
+	}
+	var list []open
+	for rows.Next() {
+		var q open
+		if err := rows.Scan(&q.id, &q.asked, &q.due, &q.basis); err != nil {
+			rows.Close()
+			return err
+		}
+		list = append(list, q)
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil || len(list) == 0 {
+		return err
+	}
+	changed := false
+	for _, q := range list {
+		due, basis, err := queryDueTx(ctx, tx, org, project, pkg, q.asked, now)
+		if err != nil {
+			return err
+		}
+		if sameDate(due, q.due) && basis == q.basis {
+			continue
+		}
+		if _, err := tx.Exec(ctx, `UPDATE project_delivery_items SET target_date=$4::text::date, details=details || jsonb_build_object('due_basis',$5::text), version=version+1
+WHERE org_id=$1::uuid AND project_id=$2::uuid AND id=$3::uuid`, org, project, q.id, due, basis); err != nil {
+			return err
+		}
+		changed = true
+	}
+	if !changed {
+		return nil
+	}
+	return deliveryEventTx(ctx, tx, s, org, project)
 }

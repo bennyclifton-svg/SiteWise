@@ -112,8 +112,15 @@ func (s *Store) PatchDelivery(ctx context.Context, org, project, id, actor strin
 	provenance["last_edited_by"] = actor
 	changes, _ := json.Marshal(provenance)
 	retire := patch.Retired != nil && *patch.Retired
-	if retire && item.Kind == delivery.KindTenderQuery && delivery.TenderQuery(item.Content).AnsweredIn != "" {
-		return item, fmt.Errorf("%w: this query was answered in an addendum; it stays on the register", ErrInvalidDelivery)
+	if retire && item.Kind == delivery.KindTenderQuery {
+		switch q := delivery.TenderQuery(item.Content); {
+		case q.AnsweredIn != "":
+			return item, fmt.Errorf("%w: this query was answered in an addendum; it stays on the register", ErrInvalidDelivery)
+		case q.AskedVia == delivery.AskedViaLink:
+			// The firm sees its own questions on its link page: one must not
+			// vanish from there. Withdraw it, or answer the firm privately.
+			return item, fmt.Errorf("%w: a question a firm asked on its link stays on the register; withdraw it, or answer the firm privately", ErrInvalidDelivery)
+		}
 	}
 	if retire {
 		var linked bool

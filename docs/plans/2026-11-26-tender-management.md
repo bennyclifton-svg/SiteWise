@@ -676,9 +676,7 @@ addendum's issue, in the issue's transaction, or by the PM on a query
 marked private with a reason; a typed `answered_in` counts for nothing.
 The addendum's answers carry `query_id` in `addendum_parts`; the draft
 changes no query. A draft or an issue is refused when a picked query is
-private, no longer open or on another package, and when the question or
-the answer contains the name of the firm that asked (a guard the plan did
-not have; the firm's name of five characters or more, matched whole). A
+private, no longer open or on another package. A
 query answered in an issued addendum is not changed, reopened or removed.
 A question typed on the link page keeps the firm's own words: the PM
 rewords it in the addendum's answer, not on the row. The link page lists
@@ -695,3 +693,26 @@ query is added on the Tender sheet (+ Add query) and through
 `delivery.add`; the register list's grey add row does not offer it, since
 a query needs its package. The project report's register section does
 not list tender queries. Emailed queries are not built (intake is off).
+
+Slice 4 review (28 November 2026). Register numbers are never reused:
+migration 086 keeps each run's highest number per project and kind
+(`delivery_numbers`), which Undo does not put back, so an RFI or a query
+deleted by Undo leaves its number out of use. A query answered in an
+issued addendum is frozen whole: no field changes. A question a firm asked
+on its link is not removed from the register (the firm sees it on its
+page); it is withdrawn, or answered privately. An extension recomputes,
+in the issue's transaction, the due date of each open query whose date
+the PM did not type; the default questions close counts the project's
+Program working days. A query is typed in only while the package is
+issued or out to tender. The name guard is a warning, not a refusal:
+Go matches each firm on the package by its name without company endings
+(Pty, Ltd, Limited, Group, Co, Trust, Holdings), as whole words, in every
+answer; the draft carries the names found, the Issue dialog shows them
+with a tick ("I have checked the wording"), an issue without the tick is
+refused, and the tick is recorded on the addendum (who, when, the names).
+Chat has no operation that issues, so it cannot pass the warning; its
+draft must give the question for a link-asked query in its own neutral
+words. The link's lifetime cap (50) counts one firm's questions on one
+package; its hourly limit (10) is kept in the server process's memory, so
+it starts again when the server restarts. A question loses control
+characters and bidirectional overrides before it is kept.

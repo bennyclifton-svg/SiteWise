@@ -215,7 +215,10 @@ type TenderSheet struct {
 
 // tenderState is everything one package's statuses are worked out from.
 type tenderState struct {
-	pkg, title  string
+	pkg, title string
+	// cal is the project's Program calendar (Monday to Friday with none):
+	// the default questions close counts its working days.
+	cal         program.Calendar
 	tender      PackageTender
 	issued      bool
 	awarded     bool
@@ -485,9 +488,17 @@ ORDER BY m.package_id, m.firm_id, m.received_at, m.id`, org, project, pkg)
 	if err := readAddenda(ctx, tx, org, project, pkg, out); err != nil {
 		return nil, nil, err
 	}
+	cal, _, err := projectCalendar(ctx, tx, org, project)
+	if err != nil {
+		return nil, nil, err
+	}
 	for _, st := range out {
+		st.cal = cal
 		st.settle(now)
 		st.settleAddenda()
+		if st.draft != nil {
+			st.draft.NameWarnings = st.namesInDraft(st.draft.Answers)
+		}
 	}
 	return out, order, nil
 }
@@ -615,7 +626,7 @@ func (st *tenderState) particulars() TenderParticulars {
 	if q := st.fields["questions_close"]; q != "" && st.fieldSource["questions_close"] == "user" {
 		p.QuestionsClose = q
 	} else if validDate(p.ProposedClosesOn) {
-		if d, ok := program.BusinessDayBefore(program.Calendar{}, p.ProposedClosesOn, 7); ok {
+		if d, ok := program.BusinessDayBefore(st.cal, p.ProposedClosesOn, 7); ok {
 			p.QuestionsClose, p.QuestionsCloseDefault = d, true
 		}
 	}
