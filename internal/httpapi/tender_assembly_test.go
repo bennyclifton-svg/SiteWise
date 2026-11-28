@@ -216,3 +216,21 @@ func TestTenderAssemblyReportListAndDraftLeak(t *testing.T) {
 		t.Fatalf("frozen %v", frozen)
 	}
 }
+
+// After Release a firm's link admits only what Release froze (and issued
+// addenda): an earlier RFP issue's transmittal is not reachable once the
+// tender went out with the PM's own document and another list.
+func TestTenderReleasedLinkAdmitsOnlyTheFrozenList(t *testing.T) {
+	f := newTenderFixture(t, 1)
+	own := f.doc(t, f.m, f.project, "Planning tender.pdf", "PT-01", "A", []byte("%PDF own planning tender"))
+	f.patchTender(t, map[string]any{"request": map[string]string{"kind": "document", "document_id": own}, "document_ids": []string{f.docs[1]}}, http.StatusOK)
+	if code, text := f.release(t, map[string]any{"closes_on": "2099-12-11"}); code != http.StatusAccepted {
+		t.Fatalf("release = %d %s", code, text)
+	}
+	g := f.firmGuest(t, 0)
+	for doc, want := range map[string]int{own: http.StatusOK, f.docs[1]: http.StatusOK, f.docs[0]: http.StatusNotFound} {
+		if got := guestDownload(t, g, doc); got != want {
+			t.Errorf("download %s = %d, want %d (RFP issue 1 listed %v)", doc, got, want, f.docs)
+		}
+	}
+}

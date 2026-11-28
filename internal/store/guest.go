@@ -879,37 +879,40 @@ func (s *Store) GuestDocumentFile(ctx context.Context, g GuestGrant, doc string)
 	case GuestDocuments:
 		allowed = containsString(g.DocumentIDs, doc)
 	case GuestPackage:
-		// After Release: what Release froze (the own tender document
-		// included). Before and after: an issued revision's transmittal
-		// (identical after Release by the release check, kept for links
-		// made before 095). The draft list is never read here.
+		// After Release: only what Release froze (the own tender document
+		// included; 095 froze, for a tender released before it, every
+		// transmittal issued at or before Release). Before Release: an
+		// issued revision's transmittal. The draft list is never read here.
 		lt, err := readLinkTender(ctx, tx, g)
 		if err != nil {
 			return GuestFile{}, err
 		}
-		allowed = lt.released && containsString(lowerAll(lt.releasedDocs), doc)
-		report, err := packageTenderReport(ctx, tx, g.OrgID, g.ProjectID, g.PackageID)
-		if err != nil {
-			return GuestFile{}, err
-		}
-		rows, err := tx.Query(ctx, `SELECT sections FROM report_versions WHERE org_id=$1::uuid AND report_id::text=$2 AND status='issued'`, g.OrgID, report)
-		if err != nil {
-			return GuestFile{}, err
-		}
-		for rows.Next() && !allowed {
-			var raw []byte
-			var sections []reports.Section
-			if err := rows.Scan(&raw); err != nil {
-				rows.Close()
+		if lt.released {
+			allowed = containsString(lowerAll(lt.releasedDocs), doc)
+		} else {
+			report, err := packageTenderReport(ctx, tx, g.OrgID, g.ProjectID, g.PackageID)
+			if err != nil {
 				return GuestFile{}, err
 			}
-			if json.Unmarshal(raw, &sections) == nil {
-				allowed = containsString(transmittalIDs(sections), doc)
+			rows, err := tx.Query(ctx, `SELECT sections FROM report_versions WHERE org_id=$1::uuid AND report_id::text=$2 AND status='issued'`, g.OrgID, report)
+			if err != nil {
+				return GuestFile{}, err
 			}
-		}
-		rows.Close()
-		if err := rows.Err(); err != nil {
-			return GuestFile{}, err
+			for rows.Next() && !allowed {
+				var raw []byte
+				var sections []reports.Section
+				if err := rows.Scan(&raw); err != nil {
+					rows.Close()
+					return GuestFile{}, err
+				}
+				if json.Unmarshal(raw, &sections) == nil {
+					allowed = containsString(transmittalIDs(sections), doc)
+				}
+			}
+			rows.Close()
+			if err := rows.Err(); err != nil {
+				return GuestFile{}, err
+			}
 		}
 		// A document an issued addendum of this tender lists, unless the
 		// firm declined.
