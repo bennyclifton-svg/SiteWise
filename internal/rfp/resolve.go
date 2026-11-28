@@ -7,6 +7,7 @@ import (
 	"sitewise/internal/program"
 	"sort"
 	"strings"
+	"time"
 
 	"sitewise/internal/knowledge"
 	"sitewise/internal/reports"
@@ -1418,12 +1419,12 @@ func (r *resolver) resolveFields() {
 		r.out.Fields[f.Key] = v
 	}
 	// Questions close 7 working days before closing unless the PM sets
-	// them (tender plan 3.3 item 6): SiteWise's default, shown as such.
+	// them (tender plan 3.3 item 6): SiteWise's default, shown as such. It
+	// never falls before the release date, so no firm is invited with
+	// questions already closed (as store.tenderState.questionsClose).
 	if q, ok := r.out.Fields["questions_close"]; ok && q.Value == "" {
-		if closes := r.out.Fields["closes"].Value; closes != "" {
-			if d, ok := program.BusinessDayBefore(program.Calendar{}, closes, 7); ok {
-				r.out.Fields["questions_close"] = FieldValue{Value: d, Source: "default"}
-			}
+		if d, ok := defaultQuestionsClose(r.out.Fields["closes"].Value, r.out.Fields["issued"].Value); ok {
+			r.out.Fields["questions_close"] = FieldValue{Value: d, Source: "default"}
 		}
 	}
 	// Agreement documents chosen in the repository name the agreement, by
@@ -1435,6 +1436,23 @@ func (r *resolver) resolveFields() {
 		}
 		r.out.Fields["agreement"] = FieldValue{Value: strings.Join(names, " and "), Source: "document"}
 	}
+}
+
+// defaultQuestionsClose is 7 working days before closes, clamped to the
+// release date when one is set. Dates are ISO (YYYY-MM-DD), so they compare
+// as strings; a release date in another form is not compared.
+func defaultQuestionsClose(closes, released string) (string, bool) {
+	if closes == "" {
+		return "", false
+	}
+	d, ok := program.BusinessDayBefore(program.Calendar{}, closes, 7)
+	if !ok {
+		return "", false
+	}
+	if _, err := time.Parse("2006-01-02", released); err == nil && d < released {
+		d = released
+	}
+	return d, true
 }
 
 func (r *resolver) resolveRows() {

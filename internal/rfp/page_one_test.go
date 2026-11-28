@@ -1,6 +1,7 @@
 package rfp
 
 import (
+	"encoding/json"
 	"strings"
 	"testing"
 
@@ -253,6 +254,26 @@ func TestEmptyProjectAlwaysHasTransmittal(t *testing.T) {
 		}
 		if count != 1 {
 			t.Fatalf("%s: %d transmittals", id, count)
+		}
+	}
+}
+
+// The questions-close default is 7 working days before closing, but never
+// before the release date (live certifier RFP, 28 Nov 2026: released 28/11,
+// default came out 26/11).
+func TestQuestionsCloseDefaultNeverBeforeRelease(t *testing.T) {
+	for _, tc := range []struct{ issued, want string }{
+		{"", "2026-11-20"},
+		{"2026-11-01", "2026-11-20"},
+		{"2026-11-28", "2026-11-28"},
+	} {
+		s := Settings{"field:closes": {Value: json.RawMessage(`"2026-12-01"`)}}
+		if tc.issued != "" {
+			s["field:issued"] = Setting{Value: json.RawMessage(`"` + tc.issued + `"`)}
+		}
+		r := Resolve(discipline(t, "architecture"), skeleton(t), facts(t, "work_type=new", "class=2"), s)
+		if q := r.Fields["questions_close"]; q.Value != tc.want || q.Source != "default" {
+			t.Fatalf("issued %q: questions_close = %+v, want %s default", tc.issued, q, tc.want)
 		}
 	}
 }
