@@ -699,6 +699,11 @@ func getMailPart(w http.ResponseWriter, r *http.Request, deps Deps) {
 	}
 	for _, p := range m.Parts {
 		if fmt.Sprint(p.N) == r.PathValue("n") && p.SHA256 != nil {
+			// A part filed as a tender sealed until closing is not opened
+			// from its message either (tender plan, D7).
+			if p.DocumentID != "" && sealedRefused(r.Context(), w, deps, session.OrgID, p.DocumentID) {
+				return
+			}
 			serveFile(w, r, deps, p.SHA256, safePartType(p.ContentType), p.Filename)
 			return
 		}

@@ -233,7 +233,7 @@ func resolveScopeSources(ctx context.Context, tx pgx.Tx, org, project string, re
  FROM documents d JOIN files f ON f.org_id=d.org_id AND f.id=d.file_id
  LEFT JOIN passages p ON p.org_id=d.org_id AND p.document_id=d.id AND p.id=NULLIF($4,'')::uuid
  LEFT JOIN passage_sources ps ON ps.org_id=p.org_id AND ps.passage_id=p.id
- WHERE d.org_id=$1::uuid AND d.project_id=$2::uuid AND d.id=$3::uuid AND ($4='' OR p.id IS NOT NULL)`, org, project, ref.DocumentID, ref.PassageID).Scan(&src.DocumentID, &src.FileSHA256, &src.Filename, &src.DocumentNumber, &src.Revision, &src.PassageID, &src.Excerpt, &src.Page, &src.Location, &src.Section, &src.StartOffset, &src.EndOffset)
+ WHERE d.org_id=$1::uuid AND d.project_id=$2::uuid AND d.id=$3::uuid AND ($4='' OR p.id IS NOT NULL) AND NOT `+sealedDocSQL("d")+``, org, project, ref.DocumentID, ref.PassageID).Scan(&src.DocumentID, &src.FileSHA256, &src.Filename, &src.DocumentNumber, &src.Revision, &src.PassageID, &src.Excerpt, &src.Page, &src.Location, &src.Section, &src.StartOffset, &src.EndOffset)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil, ErrNotFound
 		}

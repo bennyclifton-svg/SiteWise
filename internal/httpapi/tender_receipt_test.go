@@ -280,6 +280,17 @@ SELECT org_id, project_id, id, now() + interval '1 hour', now() - interval '1 da
 	refused(http.MethodPost, "/api/documents/"+doc+"/filing", nil, "retry filing")
 	refused(http.MethodPost, "/api/documents/"+doc+"/details/reprocess", nil, "reprocess")
 	refused(http.MethodGet, "/api/documents/"+sheet+"/file", nil, "a sheet's download")
+	// The same file as a part of a message that carried it in.
+	mailID := newUUID(t)
+	if _, err := f.conn.Exec(ctx, `INSERT INTO mail_messages (org_id,id,project_id,message_id,webhook_token,sender,status,thread_id) VALUES ($1::uuid,$2::uuid,$3::uuid,$4,$4,'acme@example.test','filed',$2::uuid)`,
+		f.m.orgID, mailID, f.project, "<"+mailID+"@example.test>"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.conn.Exec(ctx, `INSERT INTO mail_parts (org_id,message_id,n,filename,sha256,byte_size,document_id)
+SELECT d.org_id,$2::uuid,1,'sealed.pdf',fl.sha256,fl.byte_size,d.id FROM documents d JOIN files fl ON fl.org_id=d.org_id AND fl.id=d.file_id WHERE d.org_id=$1::uuid AND d.id=$3::uuid`, f.m.orgID, mailID, doc); err != nil {
+		t.Fatal(err)
+	}
+	refused(http.MethodGet, project+"/mail/"+mailID+"/parts/1", nil, "a message's part")
 	// The guest link made before the seal neither lists nor gives it.
 	guest := f.guest(t, docToken)
 	if code, body := guest.raw(t, http.MethodGet, "/api/guest", nil, false); code != http.StatusOK || strings.Contains(body, doc) {
@@ -352,6 +363,18 @@ SELECT org_id, project_id, id, now() + interval '1 hour', now() - interval '1 da
 	if chatSees() {
 		t.Fatal("chat sees a sealed tender")
 	}
+	// Nor do the profile's source records (each passage's text).
+	sourcesShow := func() bool {
+		t.Helper()
+		code, body := f.m.text(t, http.MethodGet, project+"/profile/sources", nil)
+		if code != http.StatusOK {
+			t.Fatalf("profile sources = %d %s", code, body)
+		}
+		return strings.Contains(body, "sealed study")
+	}
+	if sourcesShow() {
+		t.Fatal("the profile's sources show a sealed tender's text")
+	}
 	// The profile never reads it while sealed, even set to read.
 	labels := func() int {
 		t.Helper()
@@ -385,8 +408,14 @@ SELECT org_id, project_id, id, now() + interval '1 hour', now() - interval '1 da
 	if code, _ := f.m.text(t, http.MethodGet, project+"/submissions/"+sub+"/file", nil); code != http.StatusOK {
 		t.Fatalf("submission file after closing: %d", code)
 	}
+	if code, _ := f.m.text(t, http.MethodGet, project+"/mail/"+mailID+"/parts/1", nil); code != http.StatusOK {
+		t.Fatalf("message part after closing: %d", code)
+	}
 	if !chatSees() {
 		t.Fatal("chat does not see the tender after closing")
+	}
+	if !sourcesShow() {
+		t.Fatal("the profile's sources do not show the tender after closing")
 	}
 	if n := labels(); n != 1 {
 		t.Fatalf("profile reading after closing: %d label jobs", n)

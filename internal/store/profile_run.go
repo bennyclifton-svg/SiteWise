@@ -178,7 +178,7 @@ func profileFinds(ctx context.Context, q rowQuerier, org, project string, docume
  JOIN documents d ON d.org_id=p.org_id AND d.id=p.document_id AND d.project_id=$2::uuid
  JOIN passage_calls pc ON pc.org_id=p.org_id AND pc.passage_id=p.id AND pc.stage IN ('label','evidence')
  LEFT JOIN passage_sources ps ON ps.org_id=p.org_id AND ps.passage_id=p.id
- WHERE p.org_id=$1::uuid AND p.document_id = ANY($3::uuid[]) AND pc.created_at > $4
+ WHERE p.org_id=$1::uuid AND p.document_id = ANY($3::uuid[]) AND pc.created_at > $4 AND NOT `+sealedDocSQL("d")+`
  ORDER BY pc.created_at, pc.passage_id, pc.stage
  LIMIT $5`, org, project, documents, after, maxFinds)
 	if err != nil {

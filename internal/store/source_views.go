@@ -106,6 +106,7 @@ func (s *Store) SourceRecords(ctx context.Context, org, project, system, outcome
  LEFT JOIN passage_sources ps ON ps.org_id=p.org_id AND ps.passage_id=p.id
  WHERE d.org_id=$1::uuid AND d.project_id=$2::uuid
  AND NOT EXISTS(SELECT 1 FROM supersessions ss WHERE ss.org_id=d.org_id AND ss.prior_document_id=d.id)
+ AND NOT `+sealedDocSQL("d")+`
  AND ($3='' OR EXISTS(SELECT 1 FROM passage_systems ss WHERE ss.org_id=p.org_id AND ss.passage_id=p.id AND ss.system_id=$3))
  AND ($4='' OR ($4='needs_mapping' AND COALESCE(ps.outcome,'pending') IN ('needs_mapping','pending')) OR ps.outcome=$4)
  ORDER BY d.id,p.ordinal LIMIT 51 OFFSET $5`, org, project, system, outcome, offset)
