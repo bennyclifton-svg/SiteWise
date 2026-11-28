@@ -444,6 +444,51 @@ longer edits the closing itself; the closing is on the page.
     widened PATCH fields (the route is classed pending); the bench row for
     PATCH with 40 documents.
 
+- **Slice 2 (screens), built 29 November 2026 on branch
+  `tender/assembly`, not merged.**
+  - Procurement: Consultants | Trades | **Tenders** (`Procurement.tsx`,
+    `TendersTab.tsx`). The tab lists every live package (a combined
+    member's tender is its group's) with a tender row or a tender
+    document, from the board's tender figures; a row opens the Tender
+    page; the Document cell opens the RFP or RFT, or the own file. The
+    empty state says what a tender is. **+ New tender** is the tab's
+    ground-line action; its `ConfirmDialog` offers live packages not yet
+    released, catalogue disciplines with no row, or a typed title with
+    works or services, and calls `POST /tenders`.
+  - The Consultants and Trades tender cell reads "Draft" once a tender row
+    exists (`cellWords`).
+  - The Tender page (`TenderSheet.tsx`, bands in `TenderBands.tsx`, pure
+    logic in `tenderAssembly.ts`): before Release, Project (project
+    rename, `profileApi.setSite`, `profileApi.set("proj.client")`, Open
+    Profile), Tender (tender document select, Your document with
+    Upload…, On Release, questions close with its default, closing date
+    and time, the late switch), Documents (Select in Documents, Add
+    selected from Documents, a drop zone filing through `api.upload` with
+    progress per file and the 200 MB cap, Remove per row), Tenderers with
+    + Add firm (the invited-firms route), and the Release check (Go's
+    blockers, each with its action). After Release: the summary strip
+    and Issued documents. The Release dialog shows the page's closing and
+    late switch read-only and sends them as before.
+  - RFP / RFT: the transmittal is read-only with **Change on the tender**
+    (`RfpTransmittal` `onChangeOnTender`; the RFI sheet keeps its
+    buttons); the dates group shows what the knowledge left (release
+    date); the band reads **Finalise**, the button **Finalise revision**,
+    with the plan's copy; `unreviewed_clauses` and `moved_to_tender` show
+    the plan's words with **Open the tender**; the draft-rules note also
+    offers it.
+  - Chat: the browser registers a `tenders` dialog that shows the tab.
+  - Tests: `web/src/tenderAssembly.test.ts` (18 cases);
+    `web/tests/tender-assembly.spec.ts` (the thin-project journey and the
+    RFP's read-only transmittal); specs updated for the page's closing,
+    "Ready", Finalise and the tender's transmittal (`tender-sheet`,
+    `tender-journey`, `rfp-editor`, `rfp-group`, `rfp-issue-blockers`,
+    `rfp-allowances`, `hydraulic-rfp`). Evidence:
+    `docs/evidence/2026-11-29-tender-assembly.md`.
+  - Left for slice 3: chat operations for `POST /tenders` and the widened
+    PATCH (with change-log Undo), `tenders` in Go's view tool, the bench
+    row for PATCH with 40 documents, `AGENTS.md` and `PRODUCT.md`, the
+    whole-branch review and the live harness re-run.
+
 ## Deviations
 
 - **`tender_released`** is sent as the `X-Error-Code` header on a plain
@@ -467,3 +512,28 @@ longer edits the closing itself; the closing is on the page.
 - **The questions term** of both skeletons is reworded to point to the
   invitation (its `{field:questions_close}` slot is gone), and it now
   always prints. It stays `status: draft` for the owner's review.
+- **Undo on the Tender page is a reverse write** (slice 2): `PATCH
+  …/tender` returns no change id, so each field's Undo writes the values
+  it replaced at the tender's new version. The change log's Undo comes
+  with slice 3's operations.
+- **"Ready", not "Issued"** (slice 2): the status chip and the Tenders tab
+  read Draft, Ready, Out to tender, Closed, Awarded; "issued" now means a
+  tender document is chosen, not that an RFP was issued.
+- **Before Release the Particulars and Addenda bands are hidden** (slice
+  2): the assembly bands carry the same facts; Queries and History stay.
+- **The RFP's state in the Tender document select** shows only while the
+  RFP is the tender document: with an own document chosen the sheet's
+  particulars carry no issue number.
+- **The own tender document** is chosen from the documents already on the
+  list, or by Upload… beside it; a drop goes on the Documents band.
+- **Opening an RFP no longer selects its documents in the repository**:
+  the list is the tender's and is changed there.
+- **"acknowledged x of y"** counts each tender that came after an addendum
+  against that addendum (Go's `to_check` or `acknowledged`).
+- **The Tenders tab** uses the Procurement table's grammar
+  (`procurement-table tenders-table`, 1000 px minimum, scrolling inside
+  its panel) rather than the cost grid's classes.
+- **The Project band reads the whole profile** (`GET /profile`) for the
+  client field; it is read once per page open.
+- **The `tenders` chat dialog** is registered in the browser only; Go's
+  view tool learns the name in slice 3.
