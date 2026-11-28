@@ -98,6 +98,14 @@ VALUES ($1::uuid,$2::uuid,$3::uuid,$4::uuid,1,'issued','2026-11-24','{}'::jsonb,
 		f.m.orgID, f.rftIssue, f.rft, f.project, string(sections), pdf.SHA256, f.user); err != nil {
 		t.Fatal(err)
 	}
+	// The transmittal is the tender's (tender assembly 4.1): the same list
+	// the issue printed, so the release check passes. Written as it stood
+	// before the screen's checks (a document may turn commercial after it
+	// was listed); PATCH's own refusals are tender_assembly_test.go's.
+	if _, err := f.conn.Exec(ctx, `INSERT INTO package_tenders (org_id,project_id,package_id,document_ids) VALUES ($1::uuid,$2::uuid,$3::uuid,$4::text[]::uuid[])`,
+		f.m.orgID, f.project, f.pkg, f.docs); err != nil {
+		t.Fatal(err)
+	}
 }
 
 func (f *tenderFixture) base() string {
@@ -166,15 +174,17 @@ func TestTenderReleaseSendsEachFirmOnlyItsOwn(t *testing.T) {
 	f := newTenderFixture(t, 4)
 	hits := f.a.jevHits.Load()
 	s := f.sheet(t)
-	if s.Tender.Status != store.TenderIssued || s.Tender.ClosesState != "proposed" || !s.Release.Ready || len(s.Tenderers) != 4 || s.Tenderers[0].Status != store.TendererInvited ||
-		s.Particulars.ProposedClosesOn != "2099-12-11" || s.Particulars.ProposedClosesTime != "17:00" || s.Particulars.Contact != "Jo Smith" ||
+	// The issue's own closes field no longer pre-fills anything: the
+	// closing is the tender's (tender assembly 4.3).
+	if s.Tender.Status != store.TenderIssued || s.Tender.ClosesState != "none" || !s.Release.Ready || len(s.Tenderers) != 4 || s.Tenderers[0].Status != store.TendererInvited ||
+		s.Particulars.ProposedClosesOn != "" || s.Particulars.ProposedClosesTime != "17:00" || s.Particulars.Contact != "Jo Smith" ||
 		s.Particulars.QuestionsClose != "" || s.Particulars.QuestionsCloseDefault || len(s.Particulars.DocumentIDs) != 2 || s.Addenda == nil || s.Queries == nil {
 		t.Fatalf("sheet before release %+v", s)
 	}
-	// The late switch alone leaves the closing proposed; clearing it is
+	// The late switch alone leaves the closing unnamed; clearing it is
 	// cleared, with nothing pre-filled; naming one sets it.
 	f.m.call(t, http.MethodPatch, f.base(), []byte(`{"accept_late":true}`), http.StatusOK, nil)
-	if s = f.sheet(t); s.Tender.ClosesState != "proposed" || s.Particulars.ProposedClosesOn != "2099-12-11" {
+	if s = f.sheet(t); s.Tender.ClosesState != "none" || s.Particulars.ProposedClosesOn != "" {
 		t.Fatalf("after the late switch: %s %q", s.Tender.ClosesState, s.Particulars.ProposedClosesOn)
 	}
 	f.m.call(t, http.MethodPatch, f.base(), []byte(`{"closes_on":null}`), http.StatusOK, nil)
@@ -420,7 +430,7 @@ func TestTenderReleaseRefusedUnissuedOrAwarded(t *testing.T) {
 	if s := f.sheet(t); s.Tender.Status != store.TenderDraft || s.Release.Ready {
 		t.Fatalf("unissued sheet %+v %+v", s.Tender, s.Release)
 	}
-	if code, text := f.release(t, map[string]any{}); code != http.StatusConflict || !strings.Contains(text, "Issue") {
+	if code, text := f.release(t, map[string]any{}); code != http.StatusConflict || !strings.Contains(text, "Choose the tender document") {
 		t.Fatalf("unissued release = %d %s", code, text)
 	}
 	f.nothingReleased(t, "unissued")

@@ -52,6 +52,13 @@ func TestReleaseRefusesACommercialDocument(t *testing.T) {
 		t.Fatalf("release = %d %s", code, text)
 	}
 	f.nothingReleased(t, "a commercial document on the transmittal")
+	// The tender page refuses to list it at all.
+	raw, _ := json.Marshal(map[string]any{"document_ids": []string{plan[0], fee}})
+	if resp := f.m.do(t, http.MethodPatch, f.base(), raw); resp.StatusCode != http.StatusConflict {
+		t.Fatalf("listing a fee proposal = %d", resp.StatusCode)
+	} else {
+		resp.Body.Close()
+	}
 
 	// The package's own earlier proposal (a submission's document, filed as
 	// a drawing because it cites one): refused by name, not as "sealed".
@@ -187,9 +194,9 @@ func TestQuestionsNeverCloseBeforeRelease(t *testing.T) {
 	}
 }
 
-// F56: an RFP's default transmittal is the drawings and reports. A fee
-// proposal filed in the repository is left out until the PM chooses it,
-// and then Release refuses it by name.
+// F56, since tender assembly: the RFP prints the tender's list, empty until
+// the PM chooses documents on the tender page, which never lists a fee
+// proposal.
 func TestRFPDefaultTransmittalLeavesOutAFeeProposal(t *testing.T) {
 	a := newApp(t, withProfile(t))
 	m := a.member(t, newUUID(t))
@@ -204,6 +211,12 @@ func TestRFPDefaultTransmittalLeavesOutAFeeProposal(t *testing.T) {
 	m.call(t, http.MethodPost, "/api/projects/"+project+"/reports", raw, http.StatusCreated, &r)
 	var draft store.ReportDraft
 	m.call(t, http.MethodPost, "/api/reports/"+r.ID+"/draft", []byte(`{"use_last_completed":true}`), http.StatusOK, &draft)
+	tender := "/api/projects/" + project + "/packages/" + p.ID + "/tender"
+	m.call(t, http.MethodPatch, tender, []byte(`{"document_ids":["`+plan.ID+`","`+fee.ID+`"]}`), http.StatusConflict, nil)
+	m.call(t, http.MethodPatch, tender, []byte(`{"document_ids":["`+plan.ID+`"]}`), http.StatusOK, nil)
+	var view store.ReportView
+	m.getJSON(t, "/api/reports/"+r.ID, &view)
+	draft = *view.Draft
 	for _, section := range draft.Sections {
 		for _, block := range section.Blocks {
 			if block.ID != "rfp:project:information" {

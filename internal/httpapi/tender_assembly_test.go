@@ -1,0 +1,218 @@
+package httpapi_test
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"io"
+	"net/http"
+	"strings"
+	"testing"
+
+	"sitewise/internal/procurement"
+	"sitewise/internal/store"
+)
+
+// Tender assembly, slice 1 (docs/plans/2026-11-29-tender-assembly.md,
+// sections 4.1 and 4.2): a tender started on the tender page with the PM's
+// own tender document, its list set on the tender, and the firm's link
+// admitting only what Release froze (plus an issued addendum's documents).
+// Every firm and document is invented.
+
+// newOwnTender starts a tender with POST /tenders on a titled package and
+// invites n firms with emails; it becomes the fixture's package.
+func (f *tenderFixture) newOwnTender(t *testing.T, title, kind string, n int) {
+	t.Helper()
+	ctx := context.Background()
+	var out struct {
+		Package procurement.Package `json:"package"`
+		Tender  store.PackageTender `json:"tender"`
+	}
+	body, _ := json.Marshal(map[string]string{"title": title, "kind": kind})
+	f.m.call(t, http.MethodPost, "/api/projects/"+f.project+"/tenders", body, http.StatusCreated, &out)
+	if out.Package.ID == "" || out.Package.Title != title || !out.Tender.HasTender || out.Tender.RequestKind != "" {
+		t.Fatalf("new tender %+v", out)
+	}
+	// Once per package: a second press keeps the row.
+	again, _ := json.Marshal(map[string]string{"package_id": out.Package.ID})
+	f.m.call(t, http.MethodPost, "/api/projects/"+f.project+"/tenders", again, http.StatusOK, nil)
+	f.pkg = out.Package.ID
+	f.firms, f.names, f.emails = nil, nil, nil
+	for i := 0; i < n; i++ {
+		name := fmt.Sprintf("Firm %c Joinery %s", 'A'+i, f.pkg[:6])
+		var inv struct {
+			FirmID string `json:"firm_id"`
+		}
+		f.m.call(t, http.MethodPost, "/api/projects/"+f.project+"/procurement/packages/"+f.pkg+"/invitations", []byte(`{"name":"`+name+`"}`), http.StatusCreated, &inv)
+		email := fmt.Sprintf("tenders%d-%s@joinery%c.example", i, f.pkg[:6], 'a'+i)
+		if _, err := f.conn.Exec(ctx, `UPDATE firms SET email=$3 WHERE org_id=$1::uuid AND id=$2::uuid`, f.m.orgID, inv.FirmID, email); err != nil {
+			t.Fatal(err)
+		}
+		f.firms, f.names, f.emails = append(f.firms, inv.FirmID), append(f.names, name), append(f.emails, email)
+	}
+}
+
+func (f *tenderFixture) patchTender(t *testing.T, body map[string]any, want int) string {
+	t.Helper()
+	raw, _ := json.Marshal(body)
+	resp := f.m.do(t, http.MethodPatch, f.base(), raw)
+	defer resp.Body.Close()
+	text, _ := io.ReadAll(resp.Body)
+	if resp.StatusCode != want {
+		t.Fatalf("PATCH %s = %d %s, want %d", raw, resp.StatusCode, text, want)
+	}
+	return resp.Header.Get("X-Error-Code")
+}
+
+func guestDownload(t *testing.T, g *guest, doc string) int {
+	t.Helper()
+	code, _ := g.raw(t, http.MethodGet, "/api/guest/documents/"+doc+"/file", nil, false)
+	return code
+}
+
+func blocked(s store.TenderSheet, words string) bool {
+	for _, b := range s.Release.Blockers {
+		if strings.Contains(b, words) {
+			return true
+		}
+	}
+	return false
+}
+
+func TestTenderAssemblyOwnDocument(t *testing.T) {
+	f := newTenderFixture(t, 1)
+	hits := f.a.jevHits.Load()
+	f.newOwnTender(t, "Joinery", "works", 2)
+	own := f.doc(t, f.m, f.project, "Joinery tender.pdf", "T-001", "A", []byte("%PDF own tender document"))
+	drawing := f.doc(t, f.m, f.project, "J-101 Joinery.pdf", "J-101", "B", []byte("%PDF joinery drawing"))
+	draftOnly := f.doc(t, f.m, f.project, "J-102 Draft.pdf", "J-102", "A", []byte("%PDF joinery draft"))
+	foreign := f.a.member(t, newUUID(t))
+	foreignProject := foreign.createProject(t, "Foreign")
+	foreignDoc := f.doc(t, foreign, foreignProject, "Foreign.pdf", "F-1", "A", []byte("%PDF foreign"))
+
+	// Nothing to send yet.
+	if s := f.sheet(t); s.Tender.Status != store.TenderDraft || !blocked(s, "Choose the tender document.") || s.Release.Ready {
+		t.Fatalf("empty tender %+v %+v", s.Tender, s.Release)
+	}
+	// A wrong org's document, a random id and another package's draft are refused.
+	f.patchTender(t, map[string]any{"document_ids": []string{foreignDoc}}, http.StatusNotFound)
+	f.patchTender(t, map[string]any{"document_ids": []string{newUUID(t)}}, http.StatusNotFound)
+	f.patchTender(t, map[string]any{"request": map[string]string{"kind": "document", "document_id": foreignDoc}}, http.StatusNotFound)
+	f.patchTender(t, map[string]any{"request": map[string]string{"kind": "nonsense"}}, http.StatusBadRequest)
+	// The own tender document and the list; the questions close is the PM's.
+	f.patchTender(t, map[string]any{"request": map[string]string{"kind": "document", "document_id": own}, "document_ids": []string{drawing, own},
+		"questions_close": "2099-12-01", "closes_on": "2099-12-11"}, http.StatusOK)
+	s := f.sheet(t)
+	if s.Tender.Status != store.TenderIssued || s.Tender.RequestKind != store.RequestOwnDocument || s.Tender.RequestID != own || s.Tender.RequestTitle != "Joinery tender.pdf" ||
+		s.Particulars.RequestDocument == nil || s.Particulars.Request != "rft" || s.Particulars.IssueID != "" || s.Particulars.QuestionsClose != "2099-12-01" || s.Particulars.QuestionsCloseDefault {
+		t.Fatalf("own tender sheet %+v %+v", s.Tender, s.Particulars)
+	}
+	// The own document is listed once, first.
+	if len(s.Particulars.DocumentIDs) != 2 || s.Particulars.DocumentIDs[0] != own || s.Particulars.DocumentIDs[1] != drawing || !s.Release.Ready {
+		t.Fatalf("list %v ready %v %v", s.Particulars.DocumentIDs, s.Release.Ready, s.Release.Blockers)
+	}
+	// A document added and taken off again before Release.
+	f.patchTender(t, map[string]any{"document_ids": []string{drawing, draftOnly}}, http.StatusOK)
+	f.patchTender(t, map[string]any{"document_ids": []string{drawing}}, http.StatusOK)
+
+	code, text := f.release(t, map[string]any{"closes_on": "2099-12-11", "closes_time": "17:00", "accept_late": false})
+	if code != http.StatusAccepted {
+		t.Fatalf("release = %d %s", code, text)
+	}
+	ms := f.released(t)
+	if len(ms) != 2 {
+		t.Fatalf("%d messages", len(ms))
+	}
+	for _, m := range ms {
+		// The contact is the releasing user; the questions close is the PM's.
+		if !strings.Contains(m.body, "Contact: "+f.email) || !strings.Contains(m.body, "Questions close: Tuesday 1 December 2099") || !strings.Contains(m.body, "Tenders close") {
+			t.Errorf("invitation body:\n%s", m.body)
+		}
+	}
+	s = f.sheet(t)
+	if s.Tender.Status != store.TenderOut || len(s.Particulars.DocumentIDs) != 2 || s.Particulars.DocumentIDs[0] != own {
+		t.Fatalf("released %+v %v", s.Tender, s.Particulars.DocumentIDs)
+	}
+
+	g := f.firmGuest(t, 0)
+	p, _ := guestPage(t, g)
+	if p.Title != "Joinery tender" || len(p.Issues) != 0 || len(p.Documents) != 2 || p.Documents[0].ID != own || !p.Documents[0].TenderDocument || p.Documents[1].ID != drawing ||
+		p.Quote == nil || p.Quote.Request != "rft" || p.Quote.QuestionsClose != "2099-12-01" {
+		t.Fatalf("link page %+v quote %+v", p, p.Quote)
+	}
+	for doc, want := range map[string]int{own: http.StatusOK, drawing: http.StatusOK, draftOnly: http.StatusNotFound, f.docs[0]: http.StatusNotFound, foreignDoc: http.StatusNotFound} {
+		if got := guestDownload(t, g, doc); got != want {
+			t.Errorf("download %s = %d, want %d", doc, got, want)
+		}
+	}
+	// After Release every assembly write is refused; documents go by addendum.
+	if code := f.patchTender(t, map[string]any{"document_ids": []string{drawing, draftOnly}}, http.StatusConflict); code != "tender_released" {
+		t.Errorf("error code %q", code)
+	}
+	f.patchTender(t, map[string]any{"request": nil}, http.StatusConflict)
+	f.patchTender(t, map[string]any{"questions_close": nil}, http.StatusConflict)
+	if got := guestDownload(t, g, draftOnly); got != http.StatusNotFound {
+		t.Fatalf("a document refused after Release = %d", got)
+	}
+	// An issued addendum lists it: then the firm may download it.
+	d := f.draft(t, map[string]any{"document_ids": []string{draftOnly}}, http.StatusOK)
+	if code, text := f.issue(t, d.ReportID); code != http.StatusAccepted {
+		t.Fatalf("addendum issue = %d %s", code, text)
+	}
+	if got := guestDownload(t, g, draftOnly); got != http.StatusOK {
+		t.Fatalf("an addendum's document = %d", got)
+	}
+	// No RFP issue is this link's: there is none, and none is served.
+	if code, _ := g.raw(t, http.MethodGet, "/api/guest/issues/"+f.rftIssue+"/file", nil, false); code != http.StatusNotFound {
+		t.Fatalf("another package's RFP issue = %d", code)
+	}
+	if got := f.a.jevHits.Load(); got != hits {
+		t.Fatalf("assembly called Jev %d times", got-hits)
+	}
+}
+
+// With the RFP as the tender document, its newest issue must print the
+// tender's list; a list changed after it blocks Release, and a share link
+// made before Release never admits the draft list.
+func TestTenderAssemblyReportListAndDraftLeak(t *testing.T) {
+	f := newTenderFixture(t, 1)
+	extra := f.doc(t, f.m, f.project, "A-301 Elevation.pdf", "A-301", "A", []byte("%PDF elevation"))
+	// A link shared before Release, as Share makes one.
+	gf := &guestFixture{a: f.a, m: f.m, project: f.project}
+	_, token := gf.share(t, map[string]any{"kind": "package", "shared_with": f.emails[0], "package_id": f.pkg, "firm_id": f.firms[0]})
+	g := gf.guest(t, token)
+
+	f.patchTender(t, map[string]any{"document_ids": append([]string{extra}, f.docs...)}, http.StatusOK)
+	s := f.sheet(t)
+	if !blocked(s, "Town planner RFP issue 1 lists other documents. Finalise a new revision, or put the list back.") || s.Release.Ready {
+		t.Fatalf("mismatch not blocked: %v", s.Release.Blockers)
+	}
+	if code, text := f.release(t, map[string]any{}); code != http.StatusConflict || !strings.Contains(text, "lists other documents") {
+		t.Fatalf("release = %d %s", code, text)
+	}
+	if n := f.count(t, `SELECT count(*) FROM package_tenders WHERE org_id=$1::uuid AND released_at IS NOT NULL`, f.m.orgID); n != 0 {
+		t.Fatal("the mismatch was released")
+	}
+	// Before Release the link admits the issue's transmittal, never the draft list.
+	if got := guestDownload(t, g, extra); got != http.StatusNotFound {
+		t.Fatalf("draft list document before Release = %d", got)
+	}
+	if got := guestDownload(t, g, f.docs[0]); got != http.StatusOK {
+		t.Fatalf("issued document before Release = %d", got)
+	}
+	// The list put back, Release goes; the link still admits nothing more.
+	f.patchTender(t, map[string]any{"document_ids": f.docs}, http.StatusOK)
+	if code, text := f.release(t, map[string]any{"closes_on": "2099-12-11"}); code != http.StatusAccepted {
+		t.Fatalf("release = %d %s", code, text)
+	}
+	if got := guestDownload(t, g, extra); got != http.StatusNotFound {
+		t.Fatalf("draft list document after Release = %d", got)
+	}
+	var frozen []string
+	if err := f.conn.QueryRow(context.Background(), `SELECT released_document_ids::text[] FROM package_tenders WHERE org_id=$1::uuid AND package_id=$2::uuid`, f.m.orgID, f.pkg).Scan(&frozen); err != nil {
+		t.Fatal(err)
+	}
+	if len(frozen) != 2 {
+		t.Fatalf("frozen %v", frozen)
+	}
+}

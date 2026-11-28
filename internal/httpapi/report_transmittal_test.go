@@ -5,9 +5,13 @@ import (
 	"net/http"
 	"sitewise/internal/procurement"
 	"sitewise/internal/store"
+	"strings"
 	"testing"
 )
 
+// The RFP's transmittal is the tender's list (tender assembly 4.3): set on
+// the tender, printed by the RFP's draft, refused as an RFP setting, and
+// never another org's or project's document.
 func TestRFPTransmittalIsolationAndSnapshot(t *testing.T) {
 	a := newApp(t, withProfile(t))
 	m := a.member(t, newUUID(t))
@@ -27,22 +31,24 @@ func TestRFPTransmittalIsolationAndSnapshot(t *testing.T) {
 	base := "/api/reports/" + r.ID
 	var draft store.ReportDraft
 	m.call(t, http.MethodPost, base+"/draft", []byte(`{"use_last_completed":true}`), http.StatusOK, &draft)
-	var view store.ReportView
+	tender := "/api/projects/" + project + "/packages/" + p.ID + "/tender"
 	put := func(ids []string, want int) {
 		t.Helper()
-		body, _ := json.Marshal(map[string]any{"value": ids, "version": draft.Version})
-		m.call(t, http.MethodPut, base+"/settings/transmittal", body, want, &view)
-		if want == http.StatusOK {
-			draft = *view.Draft
-		}
+		body, _ := json.Marshal(map[string]any{"document_ids": ids})
+		m.call(t, http.MethodPatch, tender, body, want, nil)
 	}
-	put([]string{foreignDoc.ID}, http.StatusBadRequest)
-	put([]string{otherDoc.ID}, http.StatusBadRequest)
-	put([]string{newUUID(t)}, http.StatusBadRequest)
-	put([]string{doc.ID, doc.ID}, http.StatusBadRequest)
-	put([]string{doc.ID}, http.StatusOK)
+	put([]string{foreignDoc.ID}, http.StatusNotFound)
+	put([]string{otherDoc.ID}, http.StatusNotFound)
+	put([]string{newUUID(t)}, http.StatusNotFound)
+	put([]string{doc.ID, doc.ID}, http.StatusOK)
 	check := func(want int, title string) {
 		t.Helper()
+		var view store.ReportView
+		m.getJSON(t, base, &view)
+		if view.Draft == nil {
+			t.Fatal("no draft")
+		}
+		draft = *view.Draft
 		for _, section := range draft.Sections {
 			for _, block := range section.Blocks {
 				if block.ID == "rfp:project:information" {
@@ -58,16 +64,30 @@ func TestRFPTransmittalIsolationAndSnapshot(t *testing.T) {
 		}
 		t.Fatal("missing transmittal")
 	}
+	// The PATCH rebuilt the draft: it prints the tender's list at once.
 	check(1, "Survey issued for pricing")
+	// A refresh prints the documents as they now read.
 	m.correct(t, doc.ID, "title", "Later title", http.StatusOK)
-	m.call(t, http.MethodPost, base+"/draft", []byte(`{"use_last_completed":true}`), http.StatusOK, &draft)
-	check(1, "Survey issued for pricing")
-	put([]string{doc.ID}, http.StatusOK)
+	m.call(t, http.MethodPost, base+"/draft", []byte(`{"use_last_completed":true}`), http.StatusOK, nil)
 	check(1, "Later title")
 	put([]string{}, http.StatusOK)
 	check(0, "")
-	m.call(t, http.MethodPost, base+"/draft", []byte(`{"use_last_completed":true}`), http.StatusOK, &draft)
+	m.call(t, http.MethodPost, base+"/draft", []byte(`{"use_last_completed":true}`), http.StatusOK, nil)
 	check(0, "")
+	// The RFP's own transmittal and dates are refused: they are the tender's.
+	for _, key := range []string{"transmittal", "field:closes", "field:questions_close"} {
+		body, _ := json.Marshal(map[string]any{"value": []string{}, "version": draft.Version})
+		if key != "transmittal" {
+			body, _ = json.Marshal(map[string]any{"value": "2099-12-01", "version": draft.Version})
+		}
+		resp := m.do(t, http.MethodPut, base+"/settings/"+key, body)
+		var out struct{ Error, Message string }
+		_ = json.NewDecoder(resp.Body).Decode(&out)
+		resp.Body.Close()
+		if resp.StatusCode != http.StatusConflict || out.Error != "moved_to_tender" || !strings.Contains(out.Message, "Set this on the tender") {
+			t.Fatalf("%s = %d %+v", key, resp.StatusCode, out)
+		}
+	}
 	raw, _ = json.Marshal(map[string]any{"value": []string{}, "version": draft.Version})
 	foreign.call(t, http.MethodPut, base+"/settings/transmittal", raw, http.StatusNotFound, nil)
 }

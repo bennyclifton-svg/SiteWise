@@ -758,6 +758,39 @@ func TestTenderJourney(t *testing.T) {
 		}
 	})
 
+	// Tender assembly (docs/plans/2026-11-29-tender-assembly.md, slice 1):
+	// a second tender on the same project, started on the tender page with
+	// the PM's own tender document and no RFP at all.
+	stage(t, "21_own_document_tender", func(t *testing.T) {
+		j.newOwnTender(t, "Joinery", "works", 2)
+		own := j.doc(t, j.m, j.project, "Joinery RFT.pdf", "JT-1", "A", []byte("%PDF journey own tender document"))
+		drawing := j.doc(t, j.m, j.project, "J-201 Joinery.pdf", "J-201", "C", []byte("%PDF journey joinery drawing"))
+		held := j.doc(t, j.m, j.project, "J-202 Joinery.pdf", "J-202", "A", []byte("%PDF journey joinery not issued"))
+		j.patchTender(t, map[string]any{"request": map[string]string{"kind": "document", "document_id": own}, "document_ids": []string{drawing}}, http.StatusOK)
+		if s := j.sheet(t); !s.Release.Ready || s.Tender.RequestKind != store.RequestOwnDocument {
+			t.Fatalf("own tender before Release %+v %v", s.Tender, s.Release.Blockers)
+		}
+		if code, text := j.release(t, map[string]any{"closes_on": j.closesOn, "closes_time": "17:00", "accept_late": false}); code != http.StatusAccepted {
+			t.Fatalf("release = %d %s", code, text)
+		}
+		j.guests[0] = j.firmGuest(t, 0)
+		p, _ := guestPage(t, j.guests[0])
+		if p.Title != "Joinery tender" || len(p.Issues) != 0 || len(p.Documents) != 2 || p.Documents[0].ID != own || !p.Documents[0].TenderDocument || p.Quote == nil || !p.Quote.TakesTender {
+			t.Fatalf("own tender page %+v", p)
+		}
+		// Only the frozen list: not a document held back, not the first tender's.
+		for doc, want := range map[string]int{own: http.StatusOK, drawing: http.StatusOK, held: http.StatusNotFound, j.docs[0]: http.StatusNotFound} {
+			if got := guestDownload(t, j.guests[0], doc); got != want {
+				t.Errorf("download %s = %d, want %d", doc, got, want)
+			}
+		}
+		j.lodge(t, 0, "Joinery tender A.pdf", "Joinery rates", 1500000)
+		s := j.sheet(t)
+		if s.Tender.Tenders != 1 || s.Tenderers[0].Status != store.TendererTendered {
+			t.Fatalf("lodged %+v %+v", s.Tender, s.Tenderers[0])
+		}
+	})
+
 	t.Logf("Jev calls during the journey: %d (the readings of %d lodgements)", j.a.jevHits.Load()-hits, len(j.lodged))
 }
 

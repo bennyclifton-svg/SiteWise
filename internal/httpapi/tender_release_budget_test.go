@@ -60,7 +60,9 @@ func TestTenderPeriodBudgets(t *testing.T) {
 		// The one write a sent message allows is the project's own delete;
 		// the bench takes it to start each sample from the same day's count.
 		for _, sql := range []string{`SET LOCAL sitewise.deleting_project = '1'`,
-			`DELETE FROM mail_messages WHERE org_id=$1::uuid`, `DELETE FROM guest_grants WHERE org_id=$1::uuid`, `DELETE FROM package_tenders WHERE org_id=$1::uuid`} {
+			`DELETE FROM mail_messages WHERE org_id=$1::uuid`, `DELETE FROM guest_grants WHERE org_id=$1::uuid`,
+			// The tender row keeps its list (tender assembly): only the release goes.
+			`UPDATE package_tenders SET released_at=NULL, released_document_ids=NULL, closes_at=NULL, closes_set=false WHERE org_id=$1::uuid`} {
 			args := []any{f.m.orgID}
 			if sql[0] == 'S' {
 				args = nil
