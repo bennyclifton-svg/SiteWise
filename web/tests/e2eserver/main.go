@@ -66,6 +66,9 @@ var orgs = map[string]string{
 	"d": "e2e00000-0000-4000-8000-00000000000d",
 	"e": "e2e00000-0000-4000-8000-00000000000e",
 	"f": "e2e00000-0000-4000-8000-00000000000f",
+	// The tender journey (simulation suite, layer 2): one tender from
+	// Release to the record, with four firms.
+	"g": "e2e00000-0000-4000-8000-000000000010",
 }
 
 var confidence = map[string]float64{
@@ -384,6 +387,39 @@ func run(addr, data string, programFixture bool) error {
 		}
 		w.WriteHeader(http.StatusNoContent)
 	})
+	// A free org sends ten messages a day (security review H3), and the
+	// tender journey sends in one run what a tender sends over weeks. This
+	// moves one e2e org's sent messages back a day, as the days between
+	// Release and closing would. A sent message is frozen by its trigger, so
+	// the table's triggers are off for this one update, in its transaction.
+	mux.HandleFunc("POST /__e2e/next-mail-day", func(w http.ResponseWriter, r *http.Request) {
+		org, ok := orgs[r.URL.Query().Get("org")]
+		if !ok {
+			http.Error(w, "org must be one of the e2e orgs", http.StatusBadRequest)
+			return
+		}
+		conn, err := pgx.Connect(r.Context(), dsn)
+		if err != nil {
+			http.Error(w, err.Error(), 500)
+			return
+		}
+		defer conn.Close(r.Context())
+		err = pgx.BeginFunc(r.Context(), conn, func(tx pgx.Tx) error {
+			if _, err := tx.Exec(r.Context(), `ALTER TABLE mail_messages DISABLE TRIGGER USER`); err != nil {
+				return err
+			}
+			if _, err := tx.Exec(r.Context(), `UPDATE mail_messages SET received_at=received_at-interval '1 day' WHERE org_id=$1::uuid AND number IS NOT NULL`, org); err != nil {
+				return err
+			}
+			_, err := tx.Exec(r.Context(), `ALTER TABLE mail_messages ENABLE TRIGGER USER`)
+			return err
+		})
+		if err != nil {
+			http.Error(w, err.Error(), 500)
+			return
+		}
+		w.WriteHeader(http.StatusNoContent)
+	})
 	mux.HandleFunc("POST /__e2e/award", func(w http.ResponseWriter, r *http.Request) {
 		conn, err := pgx.Connect(r.Context(), dsn)
 		if err != nil {
@@ -607,7 +643,7 @@ func (c *streamCutter) dropAll() {
 func invite(w http.ResponseWriter, r *http.Request, st *store.Store) {
 	orgID, ok := orgs[r.URL.Query().Get("org")]
 	if !ok {
-		http.Error(w, "org must be one of the e2e orgs (a to f)", http.StatusBadRequest)
+		http.Error(w, "org must be one of the e2e orgs (a to g)", http.StatusBadRequest)
 		return
 	}
 	email := "member@" + r.URL.Query().Get("org") + ".e2e.test"
