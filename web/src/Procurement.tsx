@@ -47,7 +47,7 @@ interface Row {
 
 interface Loaded { overview: PackageOverview; reports: SavedReport[]; board: Board }
 
-export function Procurement({ projectId, tick, onSignedOut, onOpenCostPlan, onOpenDocument, onOpenQuery, transmittal, documents = [] }: { transmittal?: TransmittalSelection; projectId: string; tick: number; onSignedOut: () => void; onOpenCostPlan?: () => void; onOpenDocument?: (documentId: string) => boolean;
+export function Procurement({ projectId, tick, onSignedOut, onOpenCostPlan, onOpenProfile, onOpenDocument, onOpenQuery, transmittal, documents = [] }: { transmittal?: TransmittalSelection; projectId: string; tick: number; onSignedOut: () => void; onOpenCostPlan?: () => void; /** An RFP check on a fact only Profile sets opens it. */ onOpenProfile?: () => void; onOpenDocument?: (documentId: string) => boolean;
   /** Opens a tender query's register sheet over the Tender sheet; from is the breadcrumb back. */ onOpenQuery?: (id: string, from: string) => void;
   /** Filed documents, for the Release dialog's list and the addendum's picker. */ documents?: TenderDocument[] }) {
   const [view, setView] = useState<View>({ at: "table" });
@@ -338,7 +338,7 @@ export function Procurement({ projectId, tick, onSignedOut, onOpenCostPlan, onOp
     catch (err) { fail(err); } finally { setBusyRow(""); }
   }
 
-  if (view.at === "report") return <Reports transmittal={transmittal} key={view.id} reportId={view.id} tick={tick} onBack={back} onSignedOut={onSignedOut} />;
+  if (view.at === "report") return <Reports transmittal={transmittal} key={view.id} reportId={view.id} tick={tick} onBack={back} onSignedOut={onSignedOut} onOpenProfile={onOpenProfile} onOpenCostPlan={onOpenCostPlan} />;
   if (view.at === "tender") {
     const pkg = data?.overview.items.find(p => p.id === view.pkg);
     const name = pkg ? disciplines.find(d => d.id === pkg.discipline_id)?.label ?? pkg.title : "Package";

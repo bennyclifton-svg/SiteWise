@@ -182,7 +182,7 @@ export function RfpTermsTable({ controls, block, selection: repo, busy, onWrite 
         const slots = slotsOf(t);
         const agreement = slots.includes(AGREEMENT);
         const editing = edit?.id === id;
-        return <tr key={id} className={`rfp-term rfp-line${agreement ? " rfp-terms-agreement" : ""}`} data-term={t.key} data-held={t.held || undefined}
+        return <tr key={id} className={`rfp-term rfp-line${agreement ? " rfp-terms-agreement" : ""}`} data-term={t.key} data-control={agreement ? AGREEMENT : undefined} data-held={t.held || undefined}
           data-edited={t.edited || undefined} data-blocked={slots.some(s => blocked.has(s)) || undefined} data-drop={(agreement && over) || undefined}
           data-selected={selected.has(id) || undefined} aria-selected={selected.has(id)} tabIndex={-1}
           title={t.held ? "Prints once its blank is filled" : undefined}
@@ -199,7 +199,7 @@ export function RfpTermsTable({ controls, block, selection: repo, busy, onWrite 
           </div></td>
         </tr>;
       })}
-      {loose.map(c => <tr key={c.key} className="rfp-terms-loose" data-blocked="true" {...(c.key === AGREEMENT ? dropAgreement : {})}>
+      {loose.map(c => <tr key={c.key} className="rfp-terms-loose" data-control={c.key} data-blocked="true" {...(c.key === AGREEMENT ? dropAgreement : {})}>
         <td className="rfp-terms-no" />
         <td className="rfp-term-text"><div className="rfp-term-line"><span>{c.label}: {field(c.key, "", 0)}</span>{c.key === AGREEMENT && agreementActions}</div></td>
       </tr>)}
@@ -239,16 +239,16 @@ function TermField({ slot, value, control: c, busy, onWrite }: { slot: string; v
   if (!c || c.locked) return <span className="rfp-term-value">{value}</span>;
   const save = (v: string) => void onWrite(c.key, v === "" ? null : v);
   const tone = current ? origin(c.source) : undefined;
-  if (c.kind === "number") return <span className="rfp-term-number" data-origin={tone}><Stepper label={c.label} name={c.label} value={current} placeholder="___" busy={busy} onCommit={save} /></span>;
-  return <TextField label={c.label} type={c.kind === "date" ? "date" : "text"} value={current} tone={tone} busy={busy} onCommit={save} />;
+  if (c.kind === "number") return <span className="rfp-term-number" data-control={c.key} data-origin={tone}><Stepper label={c.label} name={c.label} value={current} placeholder="___" busy={busy} onCommit={save} /></span>;
+  return <TextField control={c.key} label={c.label} type={c.kind === "date" ? "date" : "text"} value={current} tone={tone} busy={busy} onCommit={save} />;
 }
 
 // Typed text commits on blur or Enter, so a half-typed value is never saved.
-function TextField({ label, type, value, tone, busy, onCommit }: { label: string; type: string; value: string; tone?: string; busy: boolean; onCommit: (v: string) => void }) {
+function TextField({ control, label, type, value, tone, busy, onCommit }: { control?: string; label: string; type: string; value: string; tone?: string; busy: boolean; onCommit: (v: string) => void }) {
   const [draft, setDraft] = useState(value);
   useEffect(() => setDraft(value), [value]);
   const commit = () => { if (draft.trim() !== value) onCommit(draft.trim()); };
-  return <span className={`rfp-term-field${type === "date" ? " rfp-term-date" : ""}`} data-value={draft || "___"} data-origin={tone}>
+  return <span className={`rfp-term-field${type === "date" ? " rfp-term-date" : ""}`} data-control={control} data-value={draft || "___"} data-origin={tone}>
     <input type={type} aria-label={label} value={draft} placeholder="___" size={1} disabled={busy}
       onChange={e => setDraft(e.target.value)} onBlur={commit}
       onKeyDown={e => {

@@ -42,7 +42,8 @@ test("terms table: one numbered table, fields in their terms, rows edited in pla
   await expect(terms).toHaveCount(1);
   await expect(terms.locator("thead th")).toHaveText(["No.", "Term"]);
   await expect(terms.locator("tr.table-subhead")).toHaveCount(0);
-  await expect(page.getByText("Needed before issue", { exact: false })).toHaveCount(0);
+  // No banner in the sections; the Issue band lists every blocking item (28 Nov 2026).
+  await expect(page.locator(".report-section:not(.rfp-issue)").getByText("Needed before issue", { exact: false })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Edit wording: Terms", exact: true })).toHaveCount(0);
   const lines = terms.locator("tbody > tr.rfp-term");
   await expect(lines.locator("td.rfp-terms-no")).toHaveText(["1", "2", "3", "4", "5", "6", "7", "8", "9"]);

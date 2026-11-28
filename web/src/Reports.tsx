@@ -12,7 +12,8 @@ import { reportApi, type ReportView, type ReportReference, type ReportBlock, typ
 import { submissionApi } from "./submissionApi";
 import { registerDialog } from "./chatView";
 import { RfpStages } from "./PackageStages";
-import { ProjectPage, RfpReleaseDates, RfpIssue, RfpSectionEditor, SectionMarkers, controlSection, editableSections, type SettingChange, type Write } from "./RfpEditor";
+import { ProjectPage, RfpReleaseDates, RfpIssue, RfpSectionEditor, SectionMarkers, blockerID, checkGo, controlSection, editableSections, type RfpFocus, type SettingChange, type Write } from "./RfpEditor";
+import { motionAllowed } from "./ink";
 import "./reports.css";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { dialogOf } from "./chatView";
@@ -25,7 +26,7 @@ import { ReportTable, type RowChange } from "./ReportTable";
 
 function localDate() { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; }
 const referenceNames = { E: "Evidence", U: "User input", C: "Calculation", A: "Assumption" };
-export function Reports({ reportId, tick, onBack, onSignedOut, transmittal, backTo = "Procurement" }: { transmittal?: TransmittalSelection; reportId: string; tick: number; /** Absent when the report is a view of its own (the project report). */ onBack?: () => void; onSignedOut: () => void; backTo?: string }) {
+export function Reports({ reportId, tick, onBack, onSignedOut, transmittal, backTo = "Procurement", onOpenProfile, onOpenCostPlan }: { transmittal?: TransmittalSelection; reportId: string; tick: number; /** Absent when the report is a view of its own (the project report). */ onBack?: () => void; onSignedOut: () => void; backTo?: string; /** Where a check on a fact the RFP cannot set goes. */ onOpenProfile?: () => void; onOpenCostPlan?: () => void }) {
   const [issueDate, setIssueDate] = useState(localDate);
   // null until the user ticks or clears it: a consultant RFP prints the
   // budget by default (owner decision, 13 October 2026); a tender to
@@ -55,22 +56,52 @@ export function Reports({ reportId, tick, onBack, onSignedOut, transmittal, back
   const [reload, setReload] = useState(0);
   const [busyKey, setBusyKey] = useState("");
   // RFP sections whose controls are open under their heading, and a control
-  // to focus once its section has rendered.
+  // to focus once its section (or its stage in the scope table) has
+  // rendered. n makes a second press of the same item a new request.
   const [openEdits, setOpenEdits] = useState<Set<string>>(new Set());
-  const [focusKey, setFocusKey] = useState("");
+  const [focus, setFocus] = useState<RfpFocus | null>(null);
+  // A blocking check whose control a jump did not find: the Issue list says where it is set.
+  const [missed, setMissed] = useState("");
   const reader = useRef<HTMLDivElement>(null);
-  useEffect(() => { setOpenEdits(new Set()); }, [reportId]);
+  useEffect(() => { setOpenEdits(new Set()); setFocus(null); setMissed(""); }, [reportId]);
   useEffect(() => {
-    if (!focusKey || !reader.current) return;
-    const target = reader.current.querySelector<HTMLElement>(`[data-control="${CSS.escape(focusKey)}"]`);
-    if (!target) return;
-    for (let parent = target.parentElement; parent; parent = parent.parentElement) {
-      if (parent instanceof HTMLDetailsElement) parent.open = true;
-    }
-    target.scrollIntoView({ block: "center", behavior: "smooth" });
-    target.querySelector<HTMLElement>("input, select, button")?.focus({ preventScroll: true });
-    setFocusKey("");
-  }, [focusKey, openEdits, view]);
+    if (!focus) return;
+    // The section, a scope stage or a <details> may open a frame or two
+    // after the press, so look for a short while before giving up.
+    let frame = 0, tries = 0;
+    const find = () => {
+      for (const key of [focus.key, focus.alt]) {
+        const el = key ? reader.current?.querySelector<HTMLElement>(`[data-control="${CSS.escape(key)}"]`) : null;
+        if (el) return el;
+      }
+      return null;
+    };
+    const step = () => {
+      const target = find();
+      if (!target && ++tries < 30) { frame = requestAnimationFrame(step); return; }
+      const land = target ?? (focus.check ? document.getElementById(blockerID(focus.check)) : null);
+      if (!target) setMissed(focus.check ?? "");
+      // Done: a later remount of the scope table must not reopen its stage.
+      setFocus(null);
+      if (!land) return;
+      for (let parent = land.parentElement; parent; parent = parent.parentElement) {
+        if (parent instanceof HTMLDetailsElement) parent.open = true;
+      }
+      land.scrollIntoView({ block: "center", behavior: motionAllowed() ? "smooth" : "auto" });
+      if (target) {
+        const field = target.matches("input, select, textarea, button") ? target : target.querySelector<HTMLElement>("input:not([disabled]), select:not([disabled]), textarea:not([disabled]), button:not([disabled])");
+        // A row with nothing to type in (the agreement, chosen from the
+        // repository) takes the focus itself, so the keyboard lands there.
+        if (!field && !target.hasAttribute("tabindex")) target.setAttribute("tabindex", "-1");
+        (field ?? target).focus({ preventScroll: true });
+      }
+      // A brief mark so the eye finds what the press moved to.
+      land.setAttribute("data-focused", "true");
+      window.setTimeout(() => land.removeAttribute("data-focused"), 2000);
+    };
+    frame = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(frame);
+  }, [focus]);
   // The issue error names the open report's own page limit (consultant RFPs allow four).
   const pageLimit = useRef(2);
   const fail = useCallback((e: unknown) => {
@@ -194,17 +225,25 @@ export function Reports({ reportId, tick, onBack, onSignedOut, transmittal, back
   function toggleEdit(section: string) {
     setOpenEdits(old => { const next = new Set(old); if (next.has(section)) next.delete(section); else next.add(section); return next; });
   }
-  // A decision opens the section that holds its control and focuses it.
+  // A check's action: a fact the RFP cannot set opens Profile (or the
+  // Cost Plan); any other opens the section that holds its control and
+  // focuses it. A scope fact is found on its own row, or failing that on
+  // the service or stage it changes.
   function jump(key?: string) {
     if (!key || !view?.rfp) return;
+    const rfp = view.rfp;
+    const check = rfp.decisions.find(c => c.control === key) ?? rfp.checks.find(c => c.control === key);
+    const go = check ? checkGo(rfp, check) : "jump";
+    if (go === "profile" && onOpenProfile) { onOpenProfile(); return; }
+    if (go === "costs" && onOpenCostPlan) { onOpenCostPlan(); return; }
+    let alt: string | undefined;
     if (key.startsWith("fact:")) {
-      const check = view.rfp.decisions.find(c => c.control === key) ?? view.rfp.checks.find(c => c.control === key);
-      const row = view.rfp.groups.flatMap(g => g.controls).find(c => (c.key.startsWith("position:") || c.key.startsWith("stage:")) && check?.changes?.includes(c.label));
-      if (row) key = row.key;
+      alt = rfp.groups.flatMap(g => g.controls).find(c => (c.key.startsWith("position:") || c.key.startsWith("stage:")) && check?.changes?.includes(c.label))?.key;
     }
-    const section = controlSection(view.rfp, key);
-    if (section) setOpenEdits(old => new Set(old).add(section));
-    setFocusKey(key);
+    const sections = [controlSection(rfp, key), alt ? controlSection(rfp, alt) : ""].filter(Boolean);
+    if (sections.length) setOpenEdits(old => new Set([...old, ...sections]));
+    setMissed("");
+    setFocus({ key, alt, check: check?.blocking ? check.id : undefined, n: Date.now() });
   }
   async function confirmDiscipline() {
     const suggestion = view?.rfp_suggestion;
@@ -259,7 +298,7 @@ export function Reports({ reportId, tick, onBack, onSignedOut, transmittal, back
               if (!editing && controls && block.id === "rfp:terms" && !block.edited) return null;
               if (!editing && block.table?.meta && !block.text) return null;
               if (editing || !((controls && scopeTable(block)) || block.id === "rfp:positions")) return inline;
-              return <>{controls && scopeTable(block) ? <RfpScopeTable block={block} controls={controls} busy={busy || !!busyKey || !!editor} onWrite={onWrite} /> : <RfpScopePosition block={block} />}{<button type="button" className="btn btn-small" aria-label={`Edit wording: ${block.label}`} disabled={busy || !!editor || block.source_missing} onClick={() => setEditor({ target: block.id, text: block.text, version: draft.version })}>Edit wording</button>}</>;
+              return <>{controls && scopeTable(block) ? <RfpScopeTable block={block} controls={controls} busy={busy || !!busyKey || !!editor} onWrite={onWrite} reveal={focus} /> : <RfpScopePosition block={block} />}{<button type="button" className="btn btn-small" aria-label={`Edit wording: ${block.label}`} disabled={busy || !!editor || block.source_missing} onClick={() => setEditor({ target: block.id, text: block.text, version: draft.version })}>Edit wording</button>}</>;
             })()}
             {controls && allowanceTable(block) && editor?.target !== block.id && <RfpAllowanceTable block={block} controls={controls} busy={busy || !!busyKey || !!editor} onWrite={onWrite} />}
             {block.table?.meta && block.table.id && <ReportTable reportId={reportId} table={{ ...block.table, id: block.table.id, meta: block.table.meta }} label={block.label} busy={busy || !!editor} onWrite={writeRow} onDelete={deleteRow} />}
@@ -337,7 +376,7 @@ export function Reports({ reportId, tick, onBack, onSignedOut, transmittal, back
             {view.rfp && editable.has(section.id) && openEdits.has(section.id) && <div id={`rfp-edit-${section.id}`}><RfpSectionEditor controls={view.rfp} section={section.id} busyKey={busyKey} onWrite={writeSetting} /></div>}
             {view.rfp && section.id === "terms" && <RfpTermsTable controls={view.rfp} block={section.blocks?.find(b => b.id === "rfp:terms")} selection={transmittal} busy={busy || !!busyKey || !!editor} onWrite={ownWrite} />}
             {(section.blocks ?? []).filter(b => !(view.rfp && (b.id === OLD_TEAM_BLOCK || b.id === AGREEMENT_BLOCK))).map(b => blockView(b))}</section>)}
-          {view.rfp && <RfpIssue controls={view.rfp} busyKey={busyKey} onWrite={writeSetting} onJump={jump}>
+          {view.rfp && <RfpIssue controls={view.rfp} busyKey={busyKey} onWrite={writeSetting} onJump={jump} missed={missed}>
             {draft.sections.find(s => s.id === "issue_dates")?.blocks.filter(b => b.edited || b.source_missing).map(b => blockView(b))}
             <RfpReleaseDates controls={view.rfp} busyKey={busy || !!busyKey || !!editor ? "busy" : ""} onWrite={writeSetting} />
             {issueForm(draft.version, view.rfp.decisions.length > 0)}

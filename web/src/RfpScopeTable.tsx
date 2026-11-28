@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 import type { ReportBlock, RfpControls } from "./reportApi";
-import { ControlRow, type SettingChange, type Write } from "./RfpEditor";
+import { ControlRow, type RfpFocus, type SettingChange, type Write } from "./RfpEditor";
 import { InlineText } from "./InlineText";
 import { IconBin, IconRename, IconUndo } from "./icons";
 import { clickRow, emptySelection, prune, type Selection } from "./table/selection";
@@ -8,7 +8,7 @@ import { RowMenu, type MenuItem, type RowMenuAt } from "./table/RowMenu";
 
 type Service = { key: string; control?: string; label: string; edited?: boolean; value: string; group?: string; stage?: string; detail?: string; assumption?: string; party?: string; source: string; inactive?: boolean; notes?: {label:string;text:string}[] };
 type Stage = { key: string; name: string; summary?: string; state: string; source?: string; by?: string; text: string; assumption?: string; design_responsibility?: string; fee_basis?: string };
-type Props = { block: ReportBlock; controls: RfpControls; busy: boolean; onWrite: Write };
+type Props = { block: ReportBlock; controls: RfpControls; busy: boolean; onWrite: Write; /** A control the screen is jumping to: its stage opens. */ reveal?: RfpFocus | null };
 
 // The letters match the printed key above the issued table.
 const positionChoices = [["I", "I", "Included"], ["O", "O", "Optional price"], ["X", "X", "Excluded"], ["ask", "?", "Unknown"]] as const;
@@ -18,10 +18,10 @@ export function scopeTable(block: ReportBlock): boolean {
     && ["hydraulic_services", "hydraulic_stages", "scope_services", "scope_stages", "stage_scope"].includes(String(block.basis?.layout));
 }
 
-export function RfpScopeTable({ block, controls, busy, onWrite }: Props) {
+export function RfpScopeTable({ block, controls, busy, onWrite, reveal }: Props) {
   const [pending, setPending] = useState<{ key: string; value: string } | null>(null);
   useEffect(() => { if (!busy) setPending(null); }, [busy]);
-  if (block.basis?.layout === "stage_scope") return <StageScope block={block} controls={controls} busy={busy} onWrite={onWrite} />;
+  if (block.basis?.layout === "stage_scope") return <StageScope block={block} controls={controls} busy={busy} onWrite={onWrite} reveal={reveal} />;
   if (["hydraulic_stages", "scope_stages"].includes(String(block.basis?.layout))) return <StageFees block={block} controls={controls} busy={busy} onWrite={onWrite} />;
   const services = block.basis?.positions as Service[];
   const positions = controls.groups.flatMap(g => g.controls);
@@ -92,7 +92,7 @@ const items = (n: number) => `${n} ${n === 1 ? "item" : "items"}`;
  * Cost Plan, a click selects a row and a double-click edits it in place,
  * the cell keeping its size (owner direction, 8 November 2026).
  */
-function StageScope({ block, controls, busy, onWrite }: Props) {
+function StageScope({ block, controls, busy, onWrite, reveal }: Props) {
   const [open, setOpen] = useState<Set<string>>(new Set());
   const [showAll, setShowAll] = useState(false);
   const [edit, setEdit] = useState<{ id: string; text: string } | null>(null);
@@ -116,6 +116,24 @@ function StageScope({ block, controls, busy, onWrite }: Props) {
   const shown = stages.filter(s => showAll || applies(s));
   const hidden = stages.length - stages.filter(applies).length;
   const held = (key: string) => services.filter(s => (s.stage ?? "") === key && !s.inactive);
+  // A jump to a control on a closed stage opens that stage first: a scope
+  // fact sits under the service or stage it changes (its target).
+  useEffect(() => {
+    if (!reveal) return;
+    const fact = controls.groups.flatMap(g => g.controls).find(c => c.key === reveal.key);
+    let stage: string | undefined;
+    for (const key of [fact?.target, reveal.key, reveal.alt]) {
+      if (!key) continue;
+      if (key.startsWith("stage:")) { stage = key.slice(6); break; }
+      const service = services.find(s => (s.control ?? `position:${s.key}`) === key);
+      if (service) { stage = service.stage ?? ""; break; }
+    }
+    if (stage === undefined) return;
+    const at = stages.find(s => s.key === stage);
+    if (at && !applies(at)) setShowAll(true);
+    setOpen(old => old.has(stage!) ? old : new Set(old).add(stage!));
+    // Only a new press opens a stage; a re-render leaves the user's toggles alone.
+  }, [reveal?.n]);
   const toggle = (key: string) => setOpen(old => { const next = new Set(old); if (next.has(key)) next.delete(key); else next.add(key); return next; });
   const own = (s: ScopeStage) => (s.lines ?? []).filter(l => l.custom).map(l => ({ id: l.key, text: l.text, value: l.value }));
   const saveOwn = (s: ScopeStage, lines: { id: string; text: string; value: string }[]) => onWrite(`custom:${s.key}`, lines.length ? lines : null);

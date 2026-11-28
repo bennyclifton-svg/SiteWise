@@ -272,6 +272,9 @@
 .rfp-information .pf-row { grid-template-columns: minmax(84px, 8.5rem) minmax(0, 1fr); padding: 1px 4px; }
 .rfp-markers { display: grid; gap: 4px; margin: 10px 0 0; padding: 8px 12px; list-style: none; border-left: 3px solid var(--alert); background: var(--alert-soft); font-size: var(--fs-md); color: var(--ink-body); }
 .rfp-markers .cell-link { margin-left: 6px; }
+.rfp-markers .rfp-why { display: block; margin-top: 2px; }
+/* What a Show press moved to, marked for two seconds (Reports.tsx jump). */
+[data-focused] { outline: 2px solid var(--alert); outline-offset: 2px; border-radius: 2px; transition: outline-color 0.3s; }
 
 /* Allowances: item, what it covers, and a quantity nudged with arrows (owner, 8 Nov 2026). */
 .rfp-allowance-table { table-layout: fixed; }

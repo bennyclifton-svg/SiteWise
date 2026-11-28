@@ -9,6 +9,8 @@ import { RfpTransmittal, type TransmittalSelection } from "./RfpTransmittal";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import type { ReportBlock, RfpCheck, RfpChoice, RfpControl, RfpControls } from "./reportApi";
 
+/** A request to show a control: its key, a row to fall back to, the blocking check it answers, and a press counter. */
+export type RfpFocus = { key: string; alt?: string; check?: string; n: number };
 export type SettingChange = { key: string; value: unknown | null };
 /** Writes one RFP setting; `many` writes several in one round trip. */
 export type Write = ((key: string, value: unknown | null) => Promise<void>) & { many?: (changes: SettingChange[]) => Promise<void> };
@@ -69,13 +71,44 @@ export function SectionMarkers({ controls, section, busyKey, onWrite, onJump }: 
   </ul>;
 }
 
+/**
+ * What a check's action does: remove a setting the rules no longer hold,
+ * open Profile (a fact the RFP cannot set) or the Cost Plan (the budget),
+ * or jump to the control on this page. "" when the check names no control.
+ */
+export type CheckGo = "remove" | "profile" | "costs" | "jump" | "";
+export function checkGo(controls: RfpControls, check: RfpCheck): CheckGo {
+  const key = check.control;
+  if (!key) return "";
+  if (check.id.startsWith("orphan:")) return "remove";
+  const control = controls.groups.flatMap(g => g.controls).find(c => c.key === key);
+  if (control?.home === "cost_plan") return "costs";
+  if (control?.home === "link" || control?.home === "derived") return "profile";
+  if (key.startsWith("fact:") && (!control || control.locked)) return "profile";
+  return "jump";
+}
+
+/** Where a check's control is set, in words, for when it is not on screen. */
+export function checkWhere(controls: RfpControls, check: RfpCheck): string {
+  const go = checkGo(controls, check);
+  if (go === "profile") return "Set it in Project Profile.";
+  if (go === "costs") return "Set it in the Cost Plan.";
+  const group = controls.groups.find(g => g.controls.some(c => c.key === check.control));
+  return group ? `Set it under ${group.title}.` : "Set it in this RFP.";
+}
+
+/** The Issue list's id for a blocking check, so a missed jump can land on it. */
+export const blockerID = (check: string) => `rfp-blocker-${check.replace(/[^a-z0-9_-]+/gi, "-")}`;
+
 // A setting the rules no longer hold has no control to show; it is removed
-// once reviewed. Any other check jumps to its control.
-function CheckAction({ check, controls, busyKey, onWrite, onJump }: { check: RfpCheck; controls: RfpControls; busyKey: string; onWrite: Write; onJump: (key?: string) => void }) {
-  if (!check.control) return null;
-  if (check.id.startsWith("orphan:")) return <button type="button" className="cell-link" disabled={busyKey === check.control} onClick={() => void onWrite(check.control!, null)}>Remove the old setting</button>;
-  if (!controlSection(controls, check.control)) return null;
-  return <button type="button" className="cell-link" onClick={() => onJump(check.control)}>Show</button>;
+// once reviewed. A fact the RFP cannot set opens Profile; any other check
+// jumps to its control (Reports.tsx jump), never a dead button.
+function CheckAction({ check, controls, busyKey, onWrite, onJump, label }: { check: RfpCheck; controls: RfpControls; busyKey: string; onWrite: Write; onJump: (key?: string) => void; label?: string }) {
+  const go = checkGo(controls, check);
+  if (!go) return null;
+  if (go === "remove") return <button type="button" className="cell-link" disabled={busyKey === check.control} onClick={() => void onWrite(check.control!, null)}>Remove the old setting</button>;
+  const text = go === "profile" ? "Set in Profile" : go === "costs" ? "Set in Cost Plan" : "Show";
+  return <button type="button" className="cell-link" onClick={() => onJump(check.control)}>{label ?? text}</button>;
 }
 
 export function RfpSectionEditor({ controls, section, busyKey, onWrite }: { controls: RfpControls; section: string; busyKey: string; onWrite: Write }) {
@@ -180,7 +213,7 @@ function GridField({ control: c, id, busy, onWrite }: { control: RfpControl; id:
  * The RFP's closing section, on screen only: what still blocks issue, the
  * issue details, the advisory checks and the issue form itself.
  */
-export function RfpIssue({ controls, busyKey, onWrite, onJump, children }: { controls: RfpControls; busyKey: string; onWrite: Write; onJump: (key?: string) => void; children: ReactNode }) {
+export function RfpIssue({ controls, busyKey, onWrite, onJump, missed, children }: { controls: RfpControls; busyKey: string; onWrite: Write; onJump: (key?: string) => void; /** A blocking check whose control a jump did not find on the page. */ missed?: string; children: ReactNode }) {
   const n = controls.decisions.length;
   const draftRules = controls.status !== "reviewed";
   const issue: RfpControl[] = [];
@@ -190,12 +223,17 @@ export function RfpIssue({ controls, busyKey, onWrite, onJump, children }: { con
     <div className="report-section-head section-band">
       <h3 id="rs-issue">Issue</h3>
       <p className="rfp-status" role="status">{n ? `${n} ${n === 1 ? "item blocks" : "items block"} issue` : draftRules ? "Choices complete" : "Ready to issue"}
-        {n > 0 && controls.decisions[0].control && <> · <button type="button" className="cell-link" onClick={() => onJump(controls.decisions[0].control)}>Show first</button></>}</p>
+        {n > 0 && checkGo(controls, controls.decisions[0]) && <> · <CheckAction check={controls.decisions[0]} controls={controls} busyKey={busyKey} onWrite={onWrite} onJump={onJump} label={checkGo(controls, controls.decisions[0]) === "jump" ? "Show first" : undefined} /></>}</p>
     </div>
     {draftRules && <p className="rfp-rules-note">The {controls.title.toLowerCase()} rules are a draft. You can prepare and edit this RFP; issue stays blocked until the owner marks the rules reviewed.</p>}
-    <SectionMarkers controls={controls} section="issue_dates" busyKey={busyKey} onWrite={onWrite} onJump={onJump} />
-    <SectionMarkers controls={controls} section="issue" busyKey={busyKey} onWrite={onWrite} onJump={onJump} />
-    <SectionMarkers controls={controls} section="" busyKey={busyKey} onWrite={onWrite} onJump={onJump} />
+    {/* Every blocking item, wherever its control sits, each with an action
+        that goes there (owner, 28 Nov 2026: the count alone hid them). */}
+    {n > 0 && <ul className="rfp-markers rfp-blockers" aria-label="Blocks issue">
+      {controls.decisions.map(d => <li key={d.id} id={blockerID(d.id)} data-check={d.id} data-missed={missed === d.id || undefined}>
+        <strong>{d.label}.</strong> {d.text} <CheckAction check={d} controls={controls} busyKey={busyKey} onWrite={onWrite} onJump={onJump} />
+        {missed === d.id && <span className="rfp-why" role="status">Not shown on this page. {checkWhere(controls, d)}</span>}
+      </li>)}
+    </ul>}
     {issue.length > 0 && <div className="rfp-issue-grid" role="group" aria-label="Issue details">
       {issue.map(c => <ControlRow key={c.key} control={c} busy={busyKey === c.key} blocked={blocked.has(c.key)} onWrite={onWrite} />)}
     </div>}
