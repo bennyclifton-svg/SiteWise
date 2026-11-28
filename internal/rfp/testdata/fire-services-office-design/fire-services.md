@@ -92,7 +92,7 @@ Issued system/area allocation, strategy/BCA, hazard and supply/condition evidenc
 - Proposals close at the date and time stated in your invitation, Sydney time.
 - Download the documents and lodge your proposal through the link in your invitation email. You may lodge at any time before closing; a later lodgement replaces an earlier one. The time SiteWise records is the time of lodgement.
 - Late proposals: as stated in your invitation.
-- Send questions to the contact named here by 2026-10-21; later questions may not be answered.
+- Send questions to the contact named here by the questions close stated in your invitation; later questions may not be answered.
 - Your one point of contact for this request is Project manager. Do not contact anyone else about it.
 
 ### Returnable schedules: reply using this structure only
@@ -112,7 +112,7 @@ Reply in this order. The response form (Excel, issued with this RFP) has a table
 
 ### Proposal dates
 
-Release date: 2026-10-12 · Proposals close: 2026-10-30
+Release date: 2026-10-12
 
 ### Before issue — resolve or accept
 

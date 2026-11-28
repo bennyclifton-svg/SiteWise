@@ -96,7 +96,10 @@ func (b *builder) field(key string) string {
 
 func (b *builder) project() {
 	// The PDF title names the discipline; the header carries the issue details.
-	header := "Ref " + b.field("ref") + " · Issued " + b.field("issued") + " · Closes " + b.closesText() + " · Contact " + b.field("contact")
+	// The closing and the questions close are the tender's (tender
+	// assembly 4.3): the invitation and the link page state them, so a
+	// printed date can never go stale before Release.
+	header := "Ref " + b.field("ref") + " · Issued " + b.field("issued") + " · Contact " + b.field("contact")
 	b.add("project", "rfp:header", "", header, nil, map[string]any{"fields": b.r.Fields})
 	// Page one is the project, the same on every RFP: the opening sentence,
 	// the grid in the Profile card's columns, the site conditions with every

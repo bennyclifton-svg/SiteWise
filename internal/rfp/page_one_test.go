@@ -213,7 +213,7 @@ func TestControlsFollowThePage(t *testing.T) {
 		if section, terms := controlKeys(c, "terms"); section != "terms" || !strings.Contains(strings.Join(terms, ","), "field:agreement") || strings.Contains(strings.Join(terms, ","), "field:ref") {
 			t.Fatalf("%s terms controls = %s %v", id, section, terms)
 		}
-		if section, issue := controlKeys(c, "issue"); section != "issue_dates" || strings.Join(issue, ",") != "field:issued,field:closes,field:questions_close,field:contact" || strings.Contains(strings.Join(issue, ","), "field:pi") {
+		if section, issue := controlKeys(c, "issue"); section != "issue_dates" || strings.Join(issue, ",") != "field:issued,field:contact" || strings.Contains(strings.Join(issue, ","), "field:pi") {
 			t.Fatalf("%s issue controls = %s %v", id, section, issue)
 		}
 	}
@@ -258,22 +258,26 @@ func TestEmptyProjectAlwaysHasTransmittal(t *testing.T) {
 	}
 }
 
-// The questions-close default is 7 working days before closing, but never
-// before the release date (live certifier RFP, 28 Nov 2026: released 28/11,
-// default came out 26/11).
-func TestQuestionsCloseDefaultNeverBeforeRelease(t *testing.T) {
-	for _, tc := range []struct{ issued, want string }{
-		{"", "2026-11-20"},
-		{"2026-11-01", "2026-11-20"},
-		{"2026-11-28", "2026-11-28"},
-	} {
-		s := Settings{"field:closes": {Value: json.RawMessage(`"2026-12-01"`)}}
-		if tc.issued != "" {
-			s["field:issued"] = Setting{Value: json.RawMessage(`"` + tc.issued + `"`)}
+// The closing and the questions close are the tender's (tender assembly
+// 4.3): the RFP has no field for them and prints neither, so a printed date
+// never goes stale before Release. Its terms point to the invitation.
+func TestRFPPrintsNoTenderDates(t *testing.T) {
+	s := Settings{"field:issued": {Value: json.RawMessage(`"2026-11-01"`)}}
+	r := Resolve(discipline(t, "architecture"), skeleton(t), facts(t, "work_type=new", "class=2"), s)
+	for _, key := range []string{"closes", "questions_close"} {
+		if _, ok := r.Fields[key]; ok {
+			t.Fatalf("the RFP still has a %s field", key)
 		}
-		r := Resolve(discipline(t, "architecture"), skeleton(t), facts(t, "work_type=new", "class=2"), s)
-		if q := r.Fields["questions_close"]; q.Value != tc.want || q.Source != "default" {
-			t.Fatalf("issued %q: questions_close = %+v, want %s default", tc.issued, q, tc.want)
-		}
+	}
+	sections, err := Sections(r, consultantTemplate(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	text := Markdown(sections)
+	if strings.Contains(text, "Closes") || strings.Contains(text, "Proposals close:") {
+		t.Fatalf("the RFP prints a closing:\n%s", text)
+	}
+	if !strings.Contains(text, "by the questions close stated in your invitation") {
+		t.Fatal("the questions term does not point to the invitation")
 	}
 }

@@ -10,22 +10,14 @@ import (
 	"sitewise/internal/reports"
 )
 
-func proposalDateField(key string) bool { return key == "issued" || key == "closes" }
+// proposalDateField is the release date. The closing and the questions
+// close moved to the tender (tender assembly 4.3).
+func proposalDateField(key string) bool { return key == "issued" }
 
-// issueControlField is a field edited with the proposal dates: the dates,
-// the questions cut-off and the one contact (tender plan 5.1). Only the
-// dates are checked before issue.
+// issueControlField is a field edited with the release date: the date and
+// the one contact (tender plan 5.1).
 func issueControlField(key string) bool {
-	return proposalDateField(key) || key == "questions_close" || key == "contact"
-}
-
-// closesText is the closing as page one prints it: the date the PM set,
-// or the invitation's, since the closing is nominated at Release.
-func (b *builder) closesText() string {
-	if v := b.r.Fields["closes"].Value; v != "" {
-		return v
-	}
-	return "as stated in your invitation"
+	return proposalDateField(key) || key == "contact"
 }
 
 type scopeService struct {
@@ -44,7 +36,7 @@ func (b *builder) consultantLayout() {
 	for _, block := range project.Blocks {
 		switch block.ID {
 		case "rfp:header":
-			block.Text = "Release date: " + b.field("issued") + " · " + b.words().closes + ": " + b.closesText()
+			block.Text = "Release date: " + b.field("issued")
 			b.section["issue_dates"] = &reports.Section{ID: "issue_dates", Title: b.words().dates, Blocks: []reports.Block{block}, Essential: true}
 		case "rfp:project:information":
 			block.Label = ""

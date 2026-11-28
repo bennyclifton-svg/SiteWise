@@ -183,10 +183,21 @@ var (
 // documents, chosen from the repository as the transmittal's are.
 const AgreementDocs = "agreement_docs"
 
+// TransmittalSetting is the RFP's transmittal. Since tender assembly
+// (docs/plans/2026-11-29-tender-assembly.md, 4.3) it is the tender's list,
+// put in by the store when a draft resolves; the user never writes it.
+const TransmittalSetting = "transmittal"
+
+// MovedToTender reports whether a setting now lives on the tender: the
+// transmittal, the closing and the questions close. Writing one is refused.
+func MovedToTender(key string) bool {
+	return key == TransmittalSetting || key == "field:closes" || key == "field:questions_close"
+}
+
 // DocumentListSetting reports whether a setting holds repository documents:
 // the store turns the ids a user chose into document rows before saving.
 func DocumentListSetting(key string) bool {
-	return key == "transmittal" || key == AgreementDocs
+	return key == TransmittalSetting || key == AgreementDocs
 }
 
 // ValidateSetting checks a key and its value for the discipline. A key that

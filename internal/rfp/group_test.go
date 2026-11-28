@@ -357,10 +357,10 @@ func blockTableText(b *reports.Block) string {
 
 func TestSharedSettingsComeFromTheGroup(t *testing.T) {
 	sk := skeleton(t)
-	member := Settings{"field:closes": {Value: json.RawMessage(`"2026-01-01"`)}, "stage:schematic": {Value: json.RawMessage(`"exclude"`)}, "transmittal": {Value: json.RawMessage(`[]`)}}
-	group := Settings{"field:closes": {Value: json.RawMessage(`"2026-12-01"`)}, "stage:schematic": {Value: json.RawMessage(`"include"`)}}
+	member := Settings{"field:issued": {Value: json.RawMessage(`"2026-01-01"`)}, "stage:schematic": {Value: json.RawMessage(`"exclude"`)}, "transmittal": {Value: json.RawMessage(`[]`)}}
+	group := Settings{"field:issued": {Value: json.RawMessage(`"2026-12-01"`)}, "stage:schematic": {Value: json.RawMessage(`"include"`)}}
 	got := MergeSettings(sk, member, group)
-	if string(got["field:closes"].Value) != `"2026-12-01"` || string(got["stage:schematic"].Value) != `"exclude"` {
+	if string(got["field:issued"].Value) != `"2026-12-01"` || string(got["stage:schematic"].Value) != `"exclude"` {
 		t.Fatalf("merged %v", got)
 	}
 	if _, ok := got["transmittal"]; ok {

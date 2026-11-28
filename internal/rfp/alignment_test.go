@@ -186,7 +186,7 @@ func TestConsultantScopeInventoryPreserved(t *testing.T) {
 				t.Fatal("project not first or dates not last")
 			}
 			_, issue := controlKeys(c, "issue")
-			if !reflect.DeepEqual(issue, []string{"field:issued", "field:closes", "field:questions_close", "field:contact"}) {
+			if !reflect.DeepEqual(issue, []string{"field:issued", "field:contact"}) {
 				t.Errorf("issue fields %v", issue)
 			}
 			for _, p := range old.Positions {

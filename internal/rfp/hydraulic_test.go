@@ -106,12 +106,10 @@ func TestHydraulicPilotCombinedScheduleAndDates(t *testing.T) {
 		if g.ID == "weights" {
 			t.Fatal("evaluation controls remain")
 		}
-		if g.ID == "issue" && (len(g.Controls) != 4 || g.Section != "issue_dates") {
-			t.Fatal("issue details are not just top dates")
+		// The release date and the contact; the closing and the questions
+		// close are the tender's (tender assembly 4.3).
+		if g.ID == "issue" && (len(g.Controls) != 2 || g.Section != "issue_dates") {
+			t.Fatal("issue details are not just the release date and contact")
 		}
-	}
-	settings["field:closes"] = set("x", `"2026-10-01"`)["x"]
-	if !Resolve(d, sk, drivers, settings).HasCheck("proposal_dates") {
-		t.Fatal("closing before release must be corrected")
 	}
 }
