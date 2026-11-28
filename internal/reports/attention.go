@@ -50,14 +50,17 @@ const (
 	// Slice 3 (5.6 rule 5): a tender that does not acknowledge an addendum
 	// issued before it came. A line to check, never a hold on comparison.
 	RuleTenderAddendaToCheck = "procurement.tender_addenda_to_check"
-	RuleInvoiceNeedsReview   = "invoices.needs_review"
-	RuleInvoiceUnallocated   = "invoices.unallocated"
-	RuleDocumentNotFiled     = "documents.not_filed"
-	RuleProgramNoDuration    = "program.no_duration"
-	RuleApprovalPastTarget   = "approvals.submitted_past_target"
-	RuleCompletionLater      = "program.completion_later_than_report"
-	RuleRFIOverdue           = "register.rfi_overdue"
-	RuleRegisterToCheck      = "register.to_check"
+	// Slice 5: close-out letters not sent five business days after the
+	// award. A warning only; the PM presses Send in the close-out dialog.
+	RuleTenderLettersUnsent = "procurement.tender_letters_unsent"
+	RuleInvoiceNeedsReview  = "invoices.needs_review"
+	RuleInvoiceUnallocated  = "invoices.unallocated"
+	RuleDocumentNotFiled    = "documents.not_filed"
+	RuleProgramNoDuration   = "program.no_duration"
+	RuleApprovalPastTarget  = "approvals.submitted_past_target"
+	RuleCompletionLater     = "program.completion_later_than_report"
+	RuleRFIOverdue          = "register.rfi_overdue"
+	RuleRegisterToCheck     = "register.to_check"
 	// Correspondence between parties, first slice: an EOT claim or a letter
 	// past its response date, and an EOT claim due within two business
 	// days. Silence warns only: no rule here changes a figure.
@@ -162,6 +165,10 @@ type AttentionTender struct {
 	// AddendaToCheck is how many firms' tenders miss an addendum issued
 	// before they came.
 	AddendaToCheck int
+	// AwardedOn is the live award's Sydney date ("" when none);
+	// LettersUnsent the close-out letters still to send under it.
+	AwardedOn     string
+	LettersUnsent int
 }
 
 // AttentionFirm is one firm cell on the procurement board: a quote when
@@ -558,8 +565,8 @@ func tenderItems(pkgs []AttentionPackage, today string) []AttentionItem {
 	if !ok {
 		return nil
 	}
-	var closing, quiet, validity, late, thin, addenda []string
-	var closingWords, quietWords, validityWords, lateWords, thinWords, addendaWords []string
+	var closing, quiet, validity, late, thin, addenda, letters []string
+	var closingWords, quietWords, validityWords, lateWords, thinWords, addendaWords, lettersWords []string
 	quietFirms := 0
 	for _, p := range pkgs {
 		t := p.Tender
@@ -601,6 +608,12 @@ func tenderItems(pkgs []AttentionPackage, today string) []AttentionItem {
 			thin = append(thin, p.ID)
 			thinWords = append(thinWords, esc(p.Title)+": "+plural(t.Tenders, "tender", "tenders"))
 		}
+		if t.Status == "awarded" && t.LettersUnsent > 0 && t.AwardedOn != "" {
+			if due, ok := program.BusinessDayAfter(program.Calendar{}, t.AwardedOn, 5); ok && due <= today {
+				letters = append(letters, p.ID)
+				lettersWords = append(lettersWords, esc(p.Title)+": "+plural(t.LettersUnsent, "letter", "letters"))
+			}
+		}
 		if t.Status == "closed" && t.ValidUntil != "" && t.ValidUntil >= today && t.ValidUntil <= soon {
 			validity = append(validity, p.ID)
 			validityWords = append(validityWords, fmt.Sprintf("%s to %s", esc(p.Title), t.ValidUntil))
@@ -626,6 +639,10 @@ func tenderItems(pkgs []AttentionPackage, today string) []AttentionItem {
 	if len(thin) > 0 {
 		out = append(out, AttentionItem{Rule: RuleTenderFewerThanTwo, Source: "Procurement", Count: len(thin), IDs: thin,
 			Words: plural(len(thin), "tender closed", "tenders closed") + " with fewer than two tenders: " + strings.Join(thinWords, "; ")})
+	}
+	if len(letters) > 0 {
+		out = append(out, AttentionItem{Rule: RuleTenderLettersUnsent, Source: "Procurement", Count: len(letters), IDs: letters,
+			Words: plural(len(letters), "tender awarded five business days ago has", "tenders awarded five business days ago have") + " close-out letters not sent: " + strings.Join(lettersWords, "; ")})
 	}
 	if len(validity) > 0 {
 		out = append(out, AttentionItem{Rule: RuleTenderValidityEnds, Source: "Procurement", Count: len(validity), IDs: validity,

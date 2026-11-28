@@ -110,6 +110,10 @@ type PackageTender struct {
 	// AddendaToCheck is how many firms' standing tenders miss an addendum
 	// issued before they came (slice 3): to check, never a block.
 	AddendaToCheck int `json:"addenda_to_check"`
+	// AwardedAt is the live award's time; LettersUnsent how many close-out
+	// letters are still to send under it (slice 5).
+	AwardedAt     *time.Time `json:"awarded_at,omitempty"`
+	LettersUnsent int        `json:"letters_unsent,omitempty"`
 }
 
 // Tenderer is one firm on the package as the Tender sheet lists it.
@@ -211,6 +215,11 @@ type TenderSheet struct {
 	// Receipt is the receipt record at closing: every tender the package
 	// holds, by firm and side of the closing. Empty until it closes.
 	Receipt []TenderReceipt `json:"receipt"`
+	// CloseOut is the close-out letters (slice 5): set once awarded, or
+	// when letters were sent under an award since undone.
+	CloseOut *TenderCloseOut `json:"close_out,omitempty"`
+	// Clarifications are the clarifications sent, oldest first.
+	Clarifications []TenderLetter `json:"clarifications"`
 }
 
 // tenderState is everything one package's statuses are worked out from.
@@ -218,11 +227,16 @@ type tenderState struct {
 	pkg, title string
 	// cal is the project's Program calendar (Monday to Friday with none):
 	// the default questions close counts its working days.
-	cal         program.Calendar
-	tender      PackageTender
-	issued      bool
-	awarded     bool
-	awardFirm   string
+	cal       program.Calendar
+	tender    PackageTender
+	issued    bool
+	awarded   bool
+	awardFirm string
+	// awardID is the live award (slice 5: the close-out letters go under it).
+	awardID string
+	// letters are the clarifications and close-out letters sent on the
+	// package (tender_letters), oldest first.
+	letters     []TenderLetter
 	firms       []Tenderer
 	report      TenderParticulars
 	fields      map[string]string
@@ -287,10 +301,10 @@ func tenderStates(ctx context.Context, tx pgx.Tx, org, project, pkg string, now 
 	out := map[string]*tenderState{}
 	var order []string
 	rows, err := tx.Query(ctx, `SELECT p.id::text, p.title, t.closes_at, t.released_at, COALESCE(t.accept_late, true), COALESCE(t.version, 0), COALESCE(t.closes_set, false),
- EXISTS(SELECT 1 FROM awards a JOIN packages k ON k.org_id=a.org_id WHERE a.org_id=p.org_id AND k.id=p.id AND a.package_id IN (k.id, k.group_id) AND a.undone_at IS NULL),
- COALESCE((SELECT s.firm_id::text FROM awards a JOIN submissions s ON s.org_id=a.org_id AND s.id=a.submission_id
-   WHERE a.org_id=p.org_id AND a.package_id IN (p.id, p.group_id) AND a.undone_at IS NULL LIMIT 1), '')
+ aw.id IS NOT NULL, COALESCE(aw.firm, ''), COALESCE(aw.id, ''), aw.created_at
 FROM packages p LEFT JOIN package_tenders t ON t.org_id=p.org_id AND t.package_id=p.id
+LEFT JOIN LATERAL (SELECT a.id::text AS id, a.created_at, s.firm_id::text AS firm FROM awards a JOIN submissions s ON s.org_id=a.org_id AND s.id=a.submission_id
+   WHERE a.org_id=p.org_id AND a.package_id IN (p.id, p.group_id) AND a.undone_at IS NULL ORDER BY a.created_at LIMIT 1) aw ON true
 WHERE p.org_id=$1::uuid AND p.project_id=$2::uuid AND p.retired_at IS NULL AND ($3='' OR p.id::text=$3)
 ORDER BY p.id`, org, project, pkg)
 	if err != nil {
@@ -298,7 +312,7 @@ ORDER BY p.id`, org, project, pkg)
 	}
 	for rows.Next() {
 		st := &tenderState{fields: map[string]string{}, fieldSource: map[string]string{}, lodged: map[string]lodgement{}, acks: map[string]map[string]acknowledgement{}}
-		if err := rows.Scan(&st.pkg, &st.title, &st.tender.ClosesAt, &st.tender.ReleasedAt, &st.tender.AcceptLate, &st.tender.Version, &st.tender.closesSet, &st.awarded, &st.awardFirm); err != nil {
+		if err := rows.Scan(&st.pkg, &st.title, &st.tender.ClosesAt, &st.tender.ReleasedAt, &st.tender.AcceptLate, &st.tender.Version, &st.tender.closesSet, &st.awarded, &st.awardFirm, &st.awardID, &st.tender.AwardedAt); err != nil {
 			rows.Close()
 			return nil, nil, err
 		}
@@ -488,6 +502,9 @@ ORDER BY m.package_id, m.firm_id, m.received_at, m.id`, org, project, pkg)
 	if err := readAddenda(ctx, tx, org, project, pkg, out); err != nil {
 		return nil, nil, err
 	}
+	if err := readTenderLetters(ctx, tx, org, project, pkg, out); err != nil {
+		return nil, nil, err
+	}
 	cal, _, err := projectCalendar(ctx, tx, org, project)
 	if err != nil {
 		return nil, nil, err
@@ -496,6 +513,9 @@ ORDER BY m.package_id, m.firm_id, m.received_at, m.id`, org, project, pkg)
 		st.cal = cal
 		st.settle(now)
 		st.settleAddenda()
+		if st.awarded {
+			st.tender.LettersUnsent = st.closeOut("").Unsent
+		}
 		if st.draft != nil {
 			st.draft.NameWarnings = st.namesInDraft(st.draft.Answers)
 		}
@@ -704,6 +724,7 @@ func (st *tenderState) history(now time.Time) []TenderEvent {
 		}
 	}
 	h = append(h, st.addendaHistory()...)
+	h = append(h, st.lettersHistory()...)
 	if c, r := st.tender.ClosesAt, st.tender.ReleasedAt; c != nil && r != nil && !now.Before(*c) {
 		h = append(h, TenderEvent{At: *c, Kind: "closed", Words: "Closed with " + countWords(st.tender.Tenders, "tender")})
 	}
@@ -749,7 +770,8 @@ func (s *Store) ReadTenderSheet(ctx context.Context, org, project, pkg string, n
 		return TenderSheet{}, err
 	}
 	var archived bool
-	err = tx.QueryRow(ctx, `SELECT archived_at IS NOT NULL FROM projects WHERE org_id=$1::uuid AND id=$2::uuid`, org, project).Scan(&archived)
+	var projectName string
+	err = tx.QueryRow(ctx, `SELECT archived_at IS NOT NULL, name FROM projects WHERE org_id=$1::uuid AND id=$2::uuid`, org, project).Scan(&archived, &projectName)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return TenderSheet{}, ErrNotFound
 	}
@@ -787,6 +809,19 @@ func (s *Store) ReadTenderSheet(ctx context.Context, org, project, pkg string, n
 		return TenderSheet{}, err
 	}
 	sheet.History = withQueryHistory(sheet.History, sheet.Queries)
+	// Close out (slice 5): the dialog's letters once awarded, and the
+	// letters sent, which stay sent after an Undo of the award.
+	if st.awarded || len(st.letters) > 0 {
+		sheet.CloseOut = st.closeOut(projectName)
+	}
+	for _, l := range st.letters {
+		if l.Kind == LetterClarification {
+			sheet.Clarifications = append(sheet.Clarifications, l)
+		}
+	}
+	if sheet.Clarifications == nil {
+		sheet.Clarifications = []TenderLetter{}
+	}
 	if c := st.tender.ClosesAt; c != nil && st.tender.Status == TenderOut {
 		if w, inside := AddendumWindowAt(*c, now); inside {
 			sheet.AddendumWindow = &w
@@ -1225,6 +1260,9 @@ func TenderAttention(t PackageTender, firms []Tenderer, cards []FirmCard) (*repo
 	at := &reports.AttentionTender{Status: t.Status, ValidUntil: t.ValidUntil, Firms: t.Firms, Tenders: t.Tenders, Late: t.Late, AddendaToCheck: t.AddendaToCheck}
 	if t.ClosesAt != nil {
 		at.ClosesOn = SydneyDate(*t.ClosesAt)
+	}
+	if t.AwardedAt != nil {
+		at.AwardedOn, at.LettersUnsent = SydneyDate(*t.AwardedAt), t.LettersUnsent
 	}
 	byFirm := map[string]Tenderer{}
 	for _, f := range firms {

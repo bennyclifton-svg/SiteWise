@@ -10,6 +10,11 @@ import (
 // addendum, issued once and frozen, never a package's RFP or RFT.
 const KindAddendum = "addendum"
 
+// KindTenderRecord is the tender record (slice 5): one PDF of a package's
+// whole tender, printed from the records on request and never issued or
+// stored as a report.
+const KindTenderRecord = "tender_record"
+
 // AddendumAnswer is one question answered, in the PM's own words. The firm
 // that asked is never printed.
 type AddendumAnswer struct {

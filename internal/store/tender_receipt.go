@@ -202,6 +202,8 @@ type TenderReceiptFile struct {
 	LodgedAt     time.Time `json:"lodged_at"`
 	// Replaced: a later lodgement before closing replaced it.
 	Replaced bool `json:"replaced,omitempty"`
+	// Withdrawn: the PM marked the tender withdrawn.
+	Withdrawn bool `json:"withdrawn,omitempty"`
 }
 
 // tenderReceipts reads the receipt record of one package from its
@@ -226,6 +228,7 @@ ORDER BY COALESCE(s.lodged_at, s.created_at), s.id`, org, project, pkg)
 			return nil, err
 		}
 		f.Replaced = status == SubmissionSuperseded
+		f.Withdrawn = status == SubmissionWithdrawn
 		late := lodgedLate(lodged, closes)
 		key := fmt.Sprintf("%s/%t", firm, late)
 		if firm == "" {

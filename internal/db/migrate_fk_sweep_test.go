@@ -185,6 +185,8 @@ func TestNextWaveCompositeForeignKeys(t *testing.T) {
 		f["tender_acknowledgements"] = row{"org_id": org, "project_id": p, "submission_id": submission, "report_id": report, "source": "pm", "decided_by": u}
 		// The register's number counter (086).
 		f["delivery_numbers"] = row{"org_id": org, "project_id": p, "kind": "rfi", "last": 1}
+		// A close-out letter (087): its message, firm, package and award.
+		f["tender_letters"] = row{"org_id": org, "project_id": p, "package_id": pkg, "firm_id": firm, "message_id": id(5300 + n), "kind": "award", "award_id": award, "sent_at": "2026-11-28T00:00:00Z", "sent_by": u}
 		f["accommodation_lines"] = row{"org_id": org, "project_id": p, "id": id(3600 + n), "line_key": "offices#1", "name": "Office 1"}
 		f["schedule_items"] = row{"org_id": org, "project_id": p, "package_id": pkg, "key": "stage:design", "kind": "stage", "label": "Design", "base": true, "ordinal": 0, "source": "rfp"}
 		f["submissions"] = row{"org_id": org, "id": submission, "project_id": p, "package_id": pkg, "firm_id": firm, "filename": "proposal.pdf", "status": "received", "received_on": "2026-10-16"}

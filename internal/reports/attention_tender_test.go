@@ -82,3 +82,25 @@ func TestTenderAttentionAddenda(t *testing.T) {
 		t.Fatalf("addenda %+v", got)
 	}
 }
+
+// Slice 5: close-out letters not sent five business days after the award
+// warn; before then, or once every letter is sent, nothing.
+func TestTenderLettersUnsentAttention(t *testing.T) {
+	today := "2026-12-09" // a Wednesday; five business days back is Wednesday the 2nd
+	pkgs := []AttentionPackage{
+		{ID: "due", Title: "Roofing", Tender: &AttentionTender{Status: "awarded", AwardedOn: "2026-12-02", LettersUnsent: 2}},
+		{ID: "recent", Title: "Glazing", Tender: &AttentionTender{Status: "awarded", AwardedOn: "2026-12-03", LettersUnsent: 1}},
+		{ID: "sent", Title: "Lifts", Tender: &AttentionTender{Status: "awarded", AwardedOn: "2026-11-02"}},
+		{ID: "undone", Title: "Piling", Tender: &AttentionTender{Status: "closed", AwardedOn: "", LettersUnsent: 0}},
+	}
+	var found *AttentionItem
+	for _, it := range Attention(AttentionInput{Today: today, Packages: pkgs}) {
+		if it.Rule == RuleTenderLettersUnsent {
+			it := it
+			found = &it
+		}
+	}
+	if found == nil || strings.Join(found.IDs, ",") != "due" || !strings.Contains(found.Words, "Roofing: 2 letters") {
+		t.Fatalf("letters unsent %+v", found)
+	}
+}

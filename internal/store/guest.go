@@ -311,7 +311,8 @@ func (s *Store) TouchGuestGrant(ctx context.Context, g GuestGrant, opened, annou
 	if opened {
 		add = 1
 	}
-	_, err := s.pool.Exec(ctx, `UPDATE guest_grants SET opens=opens+$3, last_opened_at=CASE WHEN $3 > 0 THEN last_opened_at ELSE $4 END WHERE org_id=$1::uuid AND id=$2::uuid`, g.OrgID, g.ID, add, now)
+	_, err := s.pool.Exec(ctx, `UPDATE guest_grants SET opens=opens+$3, last_opened_at=CASE WHEN $3 > 0 THEN last_opened_at ELSE $4 END,
+ first_opened_at=CASE WHEN $3 > 0 THEN first_opened_at ELSE COALESCE(first_opened_at, $4) END WHERE org_id=$1::uuid AND id=$2::uuid`, g.OrgID, g.ID, add, now)
 	if err != nil || !announce || g.Kind != GuestPackage {
 		return err
 	}
@@ -659,7 +660,9 @@ func guestQuoteBox(ctx context.Context, tx pgx.Tx, g GuestGrant) (GuestQuoteBox,
 		return box, err
 	}
 	if awarded {
-		box.Closed = "This tender has been awarded."
+		// Decided, and nothing more: no firm's name and no figure. Each
+		// firm's own letter goes by email only (slice 5).
+		box.Closed = "This tender has been decided."
 	}
 	var released *time.Time
 	err := tx.QueryRow(ctx, `SELECT released_at, closes_at, accept_late FROM package_tenders WHERE org_id=$1::uuid AND package_id=`+linkTenderSQL, g.OrgID, g.PackageID).Scan(&released, &box.ClosesAt, &box.AcceptLate)
