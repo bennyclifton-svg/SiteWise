@@ -397,3 +397,73 @@ longer edits the closing itself; the closing is on the page.
 - **A released tender:** every assembly write is refused (409
   `tender_released`); documents go out by addendum.
 - **A wrong org or project in any id:** 404, as every route does.
+
+## Progress
+
+- **Slice 1 (model and rules), built 29 November 2026 on branch
+  `tender/assembly`, not merged.**
+  - Migration 095 (`internal/db/migrations/095_tender_assembly.sql`) and
+    its backfill test (`internal/db/migrate_tender_assembly_test.go`, which
+    runs 001 to 094 in its own schema, seeds the pre-095 shapes, runs 095
+    twice).
+  - Store: `internal/store/tender_assembly.go` (assembly, document
+    blockers, `CreateTender`, the RFP's tender transmittal);
+    `tenderStates`, `SetTender`, `ReleaseTender` and `PackageTender` in
+    `tender_release.go`; the guest rules in `guest.go`; the RFP draft is
+    rebuilt when the tender's list changes (`rebuildTenderRFPs`,
+    `report_rfp.go`); `createPackageTx` and `createDisciplinePackageTx`
+    split out of `packages.go` so `POST /tenders` is one transaction.
+  - Routes: `POST /projects/{id}/tenders` (pending operation,
+    procurement) and the widened `PATCH …/tender`; RFP settings
+    `transmittal`, `field:closes`, `field:questions_close` refused with
+    409 `moved_to_tender`.
+  - RFP: the issue-dates block prints the release date only; the
+    skeletons drop `closes` and `questions_close` (still `status: draft`),
+    and the questions term points to the invitation.
+  - Tests: `internal/httpapi/tender_assembly_test.go` (own document, wrong
+    org, draft list before and after Release, a document added after
+    Release refused until an addendum lists it, the report-list mismatch
+    blocker), `report_transmittal_test.go` rewritten for the tender's
+    list, and `TestTenderJourney` stage 21 (an own-document tender
+    released and lodged).
+  - Web: only the TypeScript types (`tenderPeriodApi.ts`,
+    `GuestPage.tsx`); the screens are slice 2.
+  - Results (29 November 2026, shared `sitewise_test`, `-p 1`):
+    `internal/rfp`, `internal/db`, `internal/latency` pass;
+    `internal/store` passes but for `TestTaxInvoiceLinkRuleCases`, which
+    also fails intermittently on a clean checkout of main;
+    `internal/httpapi` passes but for the known `TestTransmittalPools` and
+    `TestTransmittalFromAndGlobalCap` (the day's mail pool) and, once,
+    `TestMailBudgets` (`mail_inbound_accept` p50, passed on re-run).
+    `go vet ./...`, `go build ./...`, `npx tsc --noEmit` and
+    `tools/check_knowledge.py` pass. Budgets: tender_sheet p50 3.3 ms /
+    p90 6.9 ms, tender_edit_record 3.9 / 8.0 ms, tender_release 76 / 179 ms.
+  - Left for slice 2 and 3: the screens (Tenders tab, New tender, the
+    assembly bands, the strip, Issued documents, the RFP's read-only
+    transmittal and Finalise); chat operations for `POST /tenders` and the
+    widened PATCH fields (the route is classed pending); the bench row for
+    PATCH with 40 documents.
+
+## Deviations
+
+- **`tender_released`** is sent as the `X-Error-Code` header on a plain
+  text 409, not a JSON body: every tender route answers in plain words
+  the screen shows as they are (`api.ts` shows the body text).
+- **The proposed closing** is backfilled only when its date is still to
+  come; a past one would be refused by Release anyway. The
+  `closes_state` value `proposed` no longer arises (the type keeps it).
+- **The questions close** is also backfilled from the newest issue's
+  settings when there is no draft (an issued RFT has none until it is
+  refreshed); the plan named the draft only.
+- **A draft list set before 095** that was the RFP's default (every
+  drawing and report, no setting) is not carried: only a saved
+  transmittal setting, else the newest issue's printed list.
+- **Duplicate ids** in `document_ids` are folded into one, not refused.
+- **A refreshed RFP draft** prints its documents as they read now (the
+  old setting froze each row's identity until it was set again); an
+  issued revision is frozen as before.
+- **The own document's contact** is the releasing user's email: users
+  have no name field.
+- **The questions term** of both skeletons is reworded to point to the
+  invitation (its `{field:questions_close}` slot is gone), and it now
+  always prints. It stays `status: draft` for the owner's review.
