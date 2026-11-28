@@ -159,13 +159,13 @@
       "name": "tender_sheet",
       "p50_us": 100000,
       "p90_us": 250000,
-      "note": "the Tender sheet read with 8 firms: particulars, tenderers and statuses, history; no Jev, no model (docs/plans/2026-11-26-tender-management.md 5.7). Held by TestTenderPeriodBudgets"
+      "note": "the Tender sheet read with 8 firms: particulars, tenderers and statuses, history, and with 40 documents listed (tender assembly 4.7); no Jev, no model (docs/plans/2026-11-26-tender-management.md 5.7). Held by TestTenderPeriodBudgets and TestTenderAssemblyBudgets"
     },
     {
       "name": "tender_edit_record",
       "p50_us": 100000,
       "p90_us": 250000,
-      "note": "the closing and late switch before Release (PATCH tender), a firm's decline, a draft addendum's edit and the PM's tick of an acknowledgement, to the 200; no Jev, no model (plan 5.7). Held by TestTenderPeriodBudgets"
+      "note": "the closing and late switch before Release (PATCH tender), a firm's decline, a draft addendum's edit and the PM's tick of an acknowledgement, to the 200; and the tender page's assembly (docs/plans/2026-11-29-tender-assembly.md 4.7): PATCH tender listing 40 documents, the own tender document, and POST /tenders; no Jev, no model (plan 5.7). Held by TestTenderPeriodBudgets and TestTenderAssemblyBudgets"
     },
     {
       "name": "tender_release",
