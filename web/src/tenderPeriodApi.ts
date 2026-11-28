@@ -23,6 +23,9 @@ export interface PackageTender {
   late: number;
   /** Firms whose tender misses an addendum issued before it came (to check). */
   addenda_to_check: number;
+  /** The live award's time, and the close-out letters still to send under it (slice 5). */
+  awarded_at?: string;
+  letters_unsent?: number;
 }
 
 export interface Tenderer {
@@ -109,6 +112,37 @@ export interface TenderSheet {
   release: { ready: boolean; blockers: string[]; no_email: string[] };
   /** The receipt record, from the closing on; empty before. */
   receipt: TenderReceipt[];
+  /** Close-out letters (slice 5): once awarded, or when letters went under an award since undone. */
+  close_out?: TenderCloseOut;
+  /** Clarifications sent, oldest first. */
+  clarifications: TenderLetter[];
+}
+
+/** One clarification or close-out letter sent: a message in Messages, with its TR number. */
+export interface TenderLetter {
+  kind: "clarification" | "award" | "unsuccessful";
+  firm_id: string; firm_name: string; message_id: string; number: number; sent_at: string;
+  send_status: string; award_id?: string;
+  /** Sent under an award since undone: it stays sent. */
+  earlier?: boolean;
+}
+
+/** One close-out letter with Go's wording, and the letter already sent to that firm if one was. */
+export interface CloseOutLetter {
+  kind: "award" | "unsuccessful"; firm_id: string; firm_name: string; email: string;
+  subject: string; body: string; sent?: TenderLetter;
+}
+
+export interface TenderCloseOut {
+  awarded: boolean; awarded_at?: string;
+  /** The award letter first, then the unsuccessful notices. */
+  letters: CloseOutLetter[]; unsent: number;
+  /** Firms that get nothing: they did not tender, declined or withdrew. */
+  no_letter: string[];
+  /** Letters sent under an award since undone. */
+  earlier: TenderLetter[];
+  /** An award letter went to another firm under an earlier award; none goes again. */
+  award_letter_gone?: TenderLetter;
 }
 
 /** A closing as the screen sends it: a date ("" for none) and "HH:MM", Sydney time. */
@@ -137,7 +171,22 @@ export const tenderApi = {
     request<{ change_id?: string }>("POST", `/projects/${project}/ops`, { area: "delivery", ops: [{ op: "delivery.add", fields: { kind: "tender_query", package: pkg, question, ...(firm ? { firm } : {}) } }] }),
   acknowledge: (project: string, sub: string, addendum: string, acknowledged: boolean) =>
     request<Tenderer>("PUT", `/projects/${project}/submissions/${sub}/acknowledgements`, { addendum, acknowledged }),
+  /** The PM's press of Send in Close-out letters: every letter still to send, the award letter first. */
+  closeOut: (project: string, pkg: string, letters: { firm_id: string; body: string }[]) =>
+    request<{ messages: { id: string; number?: number; firm_id?: string }[] }>("POST", `${base(project, pkg)}/close-out`, { letters }),
+  /** The tender record PDF, printed from the records now. */
+  recordUrl: (project: string, pkg: string) => `/api${base(project, pkg)}/record`,
 };
+
+/** A clarification's neutral opening: to one firm, about its own tender only. */
+export function clarificationNote(firm: string, pkg: string): string {
+  return `${firm},
+
+We are reviewing your tender for ${pkg} and ask you to clarify the following, about your own tender only. Please reply to this email in writing.
+
+1. 
+`;
+}
 
 /** A draft addendum's parts as the dialog sends them; closes_on null for none. */
 export interface AddendumDraft { answers?: AddendumAnswer[]; document_ids?: string[]; closes_on?: string | null; closes_time?: string }

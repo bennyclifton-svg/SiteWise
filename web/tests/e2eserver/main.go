@@ -361,6 +361,43 @@ func run(addr, data string, programFixture bool) error {
 		}
 		w.WriteHeader(http.StatusNoContent)
 	})
+	// The tender plan's slice 5: move a released tender's closing into the
+	// past, as the clock would, and award it to a firm's standing tender
+	// as the award tests store one (the cost plan prepared by the spec).
+	mux.HandleFunc("POST /__e2e/close-tender", func(w http.ResponseWriter, r *http.Request) {
+		conn, err := pgx.Connect(r.Context(), dsn)
+		if err != nil {
+			http.Error(w, err.Error(), 500)
+			return
+		}
+		defer conn.Close(r.Context())
+		tag, err := conn.Exec(r.Context(), `UPDATE package_tenders SET closes_at=now()-interval '1 minute' WHERE package_id::text=$1 AND released_at IS NOT NULL`, r.URL.Query().Get("pkg"))
+		if err != nil || tag.RowsAffected() != 1 {
+			http.Error(w, fmt.Sprintf("no released tender: %v", err), 400)
+			return
+		}
+		w.WriteHeader(http.StatusNoContent)
+	})
+	mux.HandleFunc("POST /__e2e/award", func(w http.ResponseWriter, r *http.Request) {
+		conn, err := pgx.Connect(r.Context(), dsn)
+		if err != nil {
+			http.Error(w, err.Error(), 500)
+			return
+		}
+		defer conn.Close(r.Context())
+		q := r.URL.Query()
+		tag, err := conn.Exec(r.Context(), `WITH sub AS (SELECT s.org_id, s.project_id, s.package_id, s.id FROM submissions s JOIN firms f ON f.org_id=s.org_id AND f.id=s.firm_id
+  WHERE s.package_id::text=$1 AND f.name=$2 AND s.status NOT IN ('superseded','withdrawn','not_proposal') ORDER BY s.created_at DESC LIMIT 1),
+item AS (INSERT INTO cost_items (org_id,project_id,id,created_in_version_id)
+  SELECT c.org_id, c.project_id, gen_random_uuid(), c.draft_version_id FROM cost_plans c JOIN sub ON sub.org_id=c.org_id AND sub.project_id=c.project_id RETURNING id)
+INSERT INTO awards (org_id,id,project_id,package_id,submission_id,parent_item_id,parent_created,created_by)
+SELECT sub.org_id, gen_random_uuid(), sub.project_id, sub.package_id, sub.id, item.id, false, (SELECT u.id FROM users u WHERE u.org_id=sub.org_id ORDER BY u.created_at LIMIT 1) FROM sub, item`, q.Get("pkg"), q.Get("firm"))
+		if err != nil || tag.RowsAffected() != 1 {
+			http.Error(w, fmt.Sprintf("no tender to award: %v", err), 400)
+			return
+		}
+		w.WriteHeader(http.StatusNoContent)
+	})
 	contractRoutes(mux, st, dsn)
 	// Without billing every org is free, and a free account sends after a
 	// week (review MEDIUM-3): the spec ages its accounts before it sends.

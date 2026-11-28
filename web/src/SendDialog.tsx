@@ -23,6 +23,12 @@ export interface SendFields {
   issue?: string;
   /** The register's RFI this message sends. */
   rfi?: string;
+  /** A clarification (tender plan, slice 5): the package and the one firm it
+   * goes to, about its own tender. Go checks both; To is that firm alone. */
+  package?: string;
+  firm?: string;
+  /** The firm's name, for the dialog's words. */
+  firm_name?: string;
   /** Set by Go when chat filled this in after reading outside text. */
   warning?: string;
 }
@@ -66,6 +72,7 @@ export function SendDialog({ projectId, projectName, fields, documentOf, onSent,
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
+  const clarifying = !!(fields.firm && fields.package);
   const known = docs.map(id => documentOf(id) ?? { id, name: "Document" });
   const total = known.reduce((n, d) => n + (d.size ?? 0), 0);
   const recipients = split(to);
@@ -73,10 +80,11 @@ export function SendDialog({ projectId, projectName, fields, documentOf, onSent,
   const send = async () => {
     setBusy(true); setError("");
     try {
-      const body: Record<string, unknown> = { to: recipients, cc: split(cc), subject: subject.trim(), note, document_ids: docs };
+      const body: Record<string, unknown> = { to: recipients, cc: clarifying ? [] : split(cc), subject: subject.trim(), note, document_ids: docs };
       if (fields.reply_to) body.in_reply_to = fields.reply_to;
       if (fields.issue) body.issue = fields.issue;
       if (fields.rfi) body.rfi = fields.rfi;
+      if (fields.firm && fields.package) { body.package_id = fields.package; body.firm_id = fields.firm; }
       const m = await request<MailMessage>("POST", `/projects/${projectId}/transmittals`, body);
       onSent(m);
       onClose();
@@ -85,16 +93,21 @@ export function SendDialog({ projectId, projectName, fields, documentOf, onSent,
     } finally { setBusy(false); }
   };
   return (
-    <ConfirmDialog tone="plain" title={fields.reply_to ? "Reply" : "Send"}
-      message="A numbered transmittal sheet goes with the documents. The message is kept in Messages and can't be edited or deleted once sent."
+    <ConfirmDialog tone="plain" title={clarifying ? `Clarification to ${fields.firm_name || "one firm"}` : fields.reply_to ? "Reply" : "Send"}
+      message={clarifying
+        ? "It goes to this firm alone, about its own tender, and sits on its thread and the Tender sheet. You are copied in. It can't be edited or deleted once sent."
+        : "A numbered transmittal sheet goes with the documents. The message is kept in Messages and can't be edited or deleted once sent."}
       confirmLabel="Send" busy={busy} busyLabel="Sending…" confirmDisabled={recipients.length === 0 || tooBig}
       onConfirm={() => void send()} onCancel={onClose}>
       <div className="send-dialog">
         {fields.warning && <p className="send-error" role="note">{fields.warning}</p>}
         <label htmlFor="send-to">To</label>
-        <input id="send-to" className="input" list="send-firms" value={to} placeholder="name@example.com, another@example.com" onChange={e => setTo(e.target.value)} />
-        <label htmlFor="send-cc">Cc</label>
-        <input id="send-cc" className="input" list="send-firms" value={cc} placeholder="You are copied in" onChange={e => setCc(e.target.value)} />
+        {/* A clarification goes to one firm: its address is Go's, not typed. */}
+        <input id="send-to" className="input" list="send-firms" value={to} placeholder="name@example.com, another@example.com" readOnly={clarifying} onChange={e => setTo(e.target.value)} />
+        {!clarifying && <>
+          <label htmlFor="send-cc">Cc</label>
+          <input id="send-cc" className="input" list="send-firms" value={cc} placeholder="You are copied in" onChange={e => setCc(e.target.value)} />
+        </>}
         <FirmAddresses id="send-firms" />
         <label htmlFor="send-subject">Subject</label>
         <input id="send-subject" className="input" maxLength={300} value={subject} onChange={e => setSubject(e.target.value)} />

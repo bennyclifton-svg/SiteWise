@@ -324,7 +324,7 @@ export default function GuestPage() {
           </section>}
           {page.quote && <section className="guest-section" aria-label={tender ? "Your tender" : "Your quote"}>
             <h2 className="guest-head">{tender ? "Your tender" : "Your quote"}</h2>
-            {state === "closed" || state === "awarded" ? <p className="guest-note">{page.quote.closed || (state === "awarded" ? "This tender has been awarded." : "Tenders have closed.")}</p> : <div className="guest-drop file-drop" data-over={over ? "true" : undefined}
+            {state === "closed" || state === "awarded" ? <p className="guest-note">{page.quote.closed || (state === "awarded" ? "This tender has been decided." : "Tenders have closed.")}</p> : <div className="guest-drop file-drop" data-over={over ? "true" : undefined}
               onDragOver={e => { if (e.dataTransfer.types.includes("Files")) { e.preventDefault(); setOver(true); } }}
               onDragLeave={() => setOver(false)} onDrop={drop}>
               <p>Drop your {tender ? "tender" : "quote"} here, or</p>

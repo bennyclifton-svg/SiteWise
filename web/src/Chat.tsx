@@ -98,7 +98,7 @@ async function moveScreen(v: View, onShow: (view: WorkbenchView) => void, onShow
     dialog.open({ package: pkg, column });
     return "";
   }
-  if (v.dialog === "tender" || v.dialog === "release" || v.dialog === "addendum") {
+  if (v.dialog === "tender" || v.dialog === "release" || v.dialog === "addendum" || v.dialog === "clarification" || v.dialog === "closeout") {
     // The Tender sheet opens on Procurement; with release, its Release
     // dialog opens filled in from the sheet and the PM presses Release.
     const pkg = v.fields?.package ?? "";
@@ -107,6 +107,18 @@ async function moveScreen(v: View, onShow: (view: WorkbenchView) => void, onShow
     if (!sheet) return "The Tender sheet could not be opened. Open it from the package's row in Procurement.";
     sheet.open({ package: pkg });
     if (v.dialog === "tender") return "";
+    if (v.dialog === "closeout") {
+      // Close-out letters open with Go's wording; the PM presses Send.
+      const letters = await whenReady(() => dialogOf(`closeout:${pkg}`));
+      if (!letters) return "Close-out letters could not be opened. Press Close-out letters on the Tender sheet.";
+      return letters.open({ package: pkg }) || "";
+    }
+    if (v.dialog === "clarification") {
+      // Send opens To that one firm, with a neutral opening; the PM presses Send.
+      const clarify = await whenReady(() => dialogOf(`clarification:${pkg}`));
+      if (!clarify) return "Send a clarification could not be opened. Use it in the Tender sheet's menu.";
+      return clarify.open({ package: pkg, firm: v.fields?.firm ?? "" }) || "";
+    }
     if (v.dialog === "addendum") {
       // Add addendum opens with the draft chat wrote; the PM presses Issue.
       const add = await whenReady(() => dialogOf(`addendum:${pkg}`));

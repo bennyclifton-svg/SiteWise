@@ -234,6 +234,9 @@ button.register-chip.tender-ack[aria-pressed="true"] { color: var(--sw-text-prim
 .tender-addendum-draft > :is(th, td) { color: var(--sw-text-secondary); }
 .tender-addendum-answer { display: grid; gap: 4px; padding: 6px 0; border-bottom: 1px solid var(--sw-border-subtle); }
 .tender-addendum-answer textarea { width: 100%; resize: vertical; }
+/* Close-out letters (slice 5): one block per letter; a sent one is only its line. */
+.tender-closeout-letter { display: grid; gap: 4px; padding: 6px 0; border-bottom: 1px solid var(--sw-border-subtle); }
+.tender-closeout-letter textarea { width: 100%; resize: vertical; }
 .tender-addendum-picker { max-height: 11rem; overflow-y: auto; margin: 0; padding: 0; list-style: none; }
 .tender-addendum-picker li { padding: 2px 0; }
 /* Queries on the Tender sheet (slice 4): the question takes the width (a withdrawn row's muting is in states.css). */

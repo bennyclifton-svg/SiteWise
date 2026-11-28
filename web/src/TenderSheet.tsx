@@ -11,16 +11,23 @@
 // PM types one in here; Add addendum picks the open ones to answer once, to
 // all; a row opens its register sheet. Who asked is shown to the project
 // team only and is never printed to another firm.
+// Close out (slice 5): after closing, Send a clarification opens Send to one
+// firm that tendered, about its own tender. Once awarded, Close-out letters
+// lists the award letter first and an unsuccessful notice to every other
+// firm that tendered, in Go's wording the PM may edit; one press sends them
+// all, the award letter queued first. A letter is never sent twice. The
+// tender record is one PDF printed from the records. Chat opens Send and
+// the close-out dialog filled in; it never presses Send.
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { ApiError } from "./api";
 import { ConfirmDialog } from "./ConfirmDialog";
-import { registerDialog } from "./chatView";
+import { dialogOf, registerDialog } from "./chatView";
 import { BackButton, MoreMenu, PagePrimaryAction, type MenuItem } from "./PageActions";
 import { Band } from "./RegisterSheet";
 import {
-  clockWords, closingWords, shortDate, startingClosing, sydneyInputs, tenderApi, zoneWords,
-  type Addendum, type AddendumAnswer, type Tenderer, type TendererAddendum, type TenderQuery, type TenderSheet as Sheet,
+  clarificationNote, clockWords, closingWords, shortDate, startingClosing, sydneyInputs, tenderApi, zoneWords,
+  type Addendum, type AddendumAnswer, type CloseOutLetter, type Tenderer, type TendererAddendum, type TenderQuery, type TenderSheet as Sheet,
 } from "./tenderPeriodApi";
 import "./register.css";
 
@@ -58,6 +65,8 @@ export function TenderSheet({ projectId, pkg, label, tick, documents, onBack, on
   // Add addendum, or Extend closing (an addendum carrying only a new closing).
   const [addending, setAddending] = useState<"add" | "extend" | null>(null);
   const [asking, setAsking] = useState(false);
+  const [closingOut, setClosingOut] = useState(false);
+  const [clarifying, setClarifying] = useState(false);
 
   useEffect(() => {
     let stopped = false;
@@ -87,6 +96,34 @@ export function TenderSheet({ projectId, pkg, label, tick, documents, onBack, on
     return sheet ? `Add addendum is not open: an addendum goes only while out to tender, and this tender is ${STATUS[sheet.tender.status].toLowerCase()}.` : "";
   };
   useEffect(() => loaded ? registerDialog(`addendum:${pkg}`, { open: () => openAddendum.current() }) : undefined, [pkg, loaded]);
+  // Close-out letters once awarded (checkTenderDialog); the PM presses Send.
+  const canCloseOut = sheet?.tender.status === "awarded" && !!sheet.close_out?.awarded;
+  const openCloseOut = useRef((): string => "");
+  openCloseOut.current = () => {
+    if (canCloseOut) { setClosingOut(true); return ""; }
+    return sheet ? `Close-out letters are not open: this tender is ${STATUS[sheet.tender.status].toLowerCase()}; they go after award.` : "";
+  };
+  useEffect(() => loaded ? registerDialog(`closeout:${pkg}`, { open: () => openCloseOut.current() }) : undefined, [pkg, loaded]);
+  // A clarification goes after closing, to one firm that tendered.
+  const tendered = sheet ? sheet.tenderers.filter(f => !!f.submission_id && f.status !== "withdrawn") : [];
+  const canClarify = !!sheet && !sheet.tender.held && (!!sheet.tender.released_at || sheet.tender.status === "awarded") && tendered.length > 0;
+  const clarify = useRef((_f: Tenderer): string => "");
+  clarify.current = (f: Tenderer) => {
+    const send = dialogOf("send");
+    if (!sheet || !send) return "Send could not be opened.";
+    if (!f.email) return `Add an email for ${f.firm_name} first.`;
+    send.open({ to: f.email, subject: `Clarification: ${sheet.package_title} tender`, note: clarificationNote(f.firm_name, sheet.package_title), package: sheet.package_id, firm: f.firm_id, firm_name: f.firm_name });
+    return "";
+  };
+  const openClarify = useRef((_firm?: string): string => "");
+  openClarify.current = (firm?: string) => {
+    if (!canClarify) return sheet ? `A clarification is not open: it goes after closing to a firm that tendered, and this tender is ${STATUS[sheet.tender.status].toLowerCase()}.` : "";
+    const f = tendered.find(t => t.firm_id === firm);
+    if (f) return clarify.current(f);
+    setClarifying(true);
+    return "";
+  };
+  useEffect(() => loaded ? registerDialog(`clarification:${pkg}`, { open: f => openClarify.current(f?.firm) }) : undefined, [pkg, loaded]);
 
   const fail = useCallback((e: unknown, fallback: string) => {
     if (e instanceof ApiError && e.status === 401) { onSignedOut(); return; }
@@ -120,6 +157,9 @@ export function TenderSheet({ projectId, pkg, label, tick, documents, onBack, on
     // Held until closing (owner, D7): nothing to open until then.
     ...(t.held ? [] : [{ label: "Open prices", icon: null, onSelect: onOpenPrices }]),
     ...(canAddendum ? [{ label: "Extend closing", icon: null, onSelect: () => setAddending("extend") }] : []),
+    ...(canClarify ? [{ label: "Send a clarification…", icon: null, onSelect: () => setClarifying(true) }] : []),
+    // The record lists every lodgement, so it waits for closing as the figures do.
+    ...(t.held ? [] : [{ label: "Tender record (PDF)", icon: null, onSelect: () => { window.location.href = tenderApi.recordUrl(projectId, sheet.package_id); } }]),
   ];
   const why = canRelease ? (sheet.release.ready ? `Release to ${plural(going.length, "firm")}: each gets its own email and link.` : sheet.release.blockers.join(" ")) : "";
 
@@ -144,6 +184,7 @@ export function TenderSheet({ projectId, pkg, label, tick, documents, onBack, on
       <MoreMenu label={`${title} tender actions`} items={items} />
       {canRelease && <button type="button" className="btn btn-primary btn-small" disabled={busy} title={why} aria-describedby="tender-release-what" onClick={() => setReleasing(true)}>Release</button>}
       {canAddendum && <button type="button" className="btn btn-primary btn-small" disabled={busy} title="An addendum goes to every firm not declined" onClick={() => setAddending("add")}>Add addendum</button>}
+      {canCloseOut && <button type="button" className="btn btn-primary btn-small" disabled={busy} title="The award letter first, then a notice to every other firm that tendered" onClick={() => setClosingOut(true)}>Close-out letters</button>}
     </span></header>
     {why && <p id="tender-release-what" className="register-send-what" role="status" data-tone={sheet.release.ready ? undefined : "alert"}>{why}</p>}
     {error && <div className="banner" role="alert"><p>{error}</p></div>}
@@ -235,6 +276,8 @@ export function TenderSheet({ projectId, pkg, label, tick, documents, onBack, on
         </table></div>}
     </Band>
 
+    {sheet.close_out && <CloseOutBand co={sheet.close_out} />}
+
     <section className="report-section register-history-band">
       <div className="report-section-head section-band"><h3>History</h3></div>
       {sheet.history.length === 0 ? <p className="reg-empty">Nothing has happened on this tender yet.</p>
@@ -253,6 +296,11 @@ export function TenderSheet({ projectId, pkg, label, tick, documents, onBack, on
       onConflict={() => setReload(n => n + 1)} onSignedOut={onSignedOut} />}
     {asking && <QueryDialog firms={sheet.tenderers.filter(f => !f.declined_at)} busy={busy} onCancel={() => setAsking(false)}
       onConfirm={(question, firm) => { setAsking(false); void run(() => tenderApi.addQuery(projectId, sheet.package_id, question, firm), "Added the query. It is on the register.", "Could not add the query. Try again."); }} />}
+    {closingOut && sheet.close_out && <CloseOutDialog sheet={sheet} projectId={projectId} onCancel={() => setClosingOut(false)}
+      onSent={words => { setClosingOut(false); setError(""); setNotice(words); setReload(n => n + 1); }}
+      onConflict={() => setReload(n => n + 1)} onSignedOut={onSignedOut} />}
+    {clarifying && <ClarifyPicker firms={tendered} onCancel={() => setClarifying(false)}
+      onPick={f => { setClarifying(false); const why = clarify.current(f); if (why) setError(why); }} />}
     {declining && <DeclineDialog firm={declining} busy={busy} onCancel={() => setDeclining(null)}
       onConfirm={reason => { const f = declining; setDeclining(null); void decline(f, true, reason); }} />}
   </section>;
@@ -540,6 +588,89 @@ function AddendumDialog({ sheet, mode, documents, projectId, onCancel, onIssued,
         <p>The wording names {warn.join(", ")}, {warn.length === 1 ? "a firm" : "firms"} on this package. An addendum goes to every tenderer: reword it so no one can tell who asked.</p>
         <label className="tender-release-late"><input type="checkbox" checked={checked} onChange={e => setChecked(e.target.checked)} /> I have checked the wording: it does not identify who asked</label>
       </div>}
+      {error && <p className="send-error" role="alert">{error}</p>}
+    </div>
+  </ConfirmDialog>;
+}
+
+const LETTER: Record<CloseOutLetter["kind"], string> = { award: "Award letter", unsuccessful: "Unsuccessful notice" };
+const tr = (n: number) => `TR-${String(n).padStart(3, "0")}`;
+const letterWord = (kind: string) => LETTER[kind as CloseOutLetter["kind"]] ?? "Letter";
+
+// CloseOutBand lists the close-out letters and what was sent; after an Undo
+// of the award, the letters sent under it stay listed as sent.
+function CloseOutBand({ co }: { co: NonNullable<Sheet["close_out"]> }) {
+  return <Band title="Close-out letters">
+    {co.awarded && co.letters.length > 0 && <div className="tender-scroll"><table className="pl-table tender-letters" aria-label="Close-out letters">
+      <thead><tr><th scope="col">Letter</th><th scope="col">Firm</th><th scope="col">Sent</th></tr></thead>
+      <tbody>{co.letters.map(l => <tr key={l.firm_id}>
+        <th scope="row">{LETTER[l.kind]}</th><td>{l.firm_name}</td>
+        <td>{l.sent ? `${tr(l.sent.number)}, ${shortDate(l.sent.sent_at)} ${clockWords(l.sent.sent_at)}${l.sent.kind !== l.kind ? ` (${letterWord(l.sent.kind).toLowerCase()})` : ""}` : <span className="register-muted">Not sent</span>}</td>
+      </tr>)}</tbody>
+    </table></div>}
+    {co.awarded && co.letters.length === 0 && <p className="reg-empty">No firm is due a letter.</p>}
+    {co.awarded && co.no_letter.length > 0 && <p className="register-muted">No letter to {co.no_letter.join(", ")}: they did not tender, declined or withdrew.</p>}
+    {co.earlier.length > 0 && <p className="register-muted" role="note">Sent under an award since undone, and they stay sent: {co.earlier.map(l => `${letterWord(l.kind)} to ${l.firm_name} (${tr(l.number)})`).join("; ")}.</p>}
+  </Band>;
+}
+
+// ClarifyPicker chooses the firm a clarification goes to: one firm that
+// tendered. Send then opens filled in, To that firm alone.
+function ClarifyPicker({ firms, onCancel, onPick }: { firms: Tenderer[]; onCancel: () => void; onPick: (f: Tenderer) => void }) {
+  const [firm, setFirm] = useState(firms[0]?.firm_id ?? "");
+  const chosen = firms.find(f => f.firm_id === firm);
+  return <ConfirmDialog tone="plain" title="Send a clarification" message="A clarification goes in writing to one firm about its own tender. Send opens filled in, to that firm alone."
+    confirmLabel="Open Send" confirmDisabled={!chosen || !chosen.email} onCancel={onCancel} onConfirm={() => chosen && onPick(chosen)}>
+    <label className="register-field">Firm<select className="input" value={firm} onChange={e => setFirm(e.target.value)} aria-label="Firm">
+      {firms.map(f => <option key={f.firm_id} value={f.firm_id}>{f.firm_name}{f.email ? "" : " (no email)"}</option>)}</select></label>
+  </ConfirmDialog>;
+}
+
+// CloseOutDialog is Close-out letters (plan 3.3 item 7, D10): the award
+// letter first, then one unsuccessful notice per other firm that tendered,
+// each in Go's wording and editable here. One press sends every letter not
+// yet sent, the award letter queued first; a letter sent is shown as sent
+// and never goes again. Firms that did not tender get nothing.
+function CloseOutDialog({ sheet, projectId, onCancel, onSent, onConflict, onSignedOut }: {
+  sheet: Sheet; projectId: string; onCancel: () => void; onSent: (words: string) => void; onConflict: () => void; onSignedOut: () => void;
+}) {
+  const co = sheet.close_out!;
+  const due = co.letters.filter(l => !l.sent);
+  const [bodies, setBodies] = useState<Record<string, string>>(() => Object.fromEntries(due.map(l => [l.firm_id, l.body])));
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState("");
+  const missing = due.filter(l => !l.email.trim());
+  const empty = due.some(l => !(bodies[l.firm_id] ?? "").trim());
+  const send = async () => {
+    setSending(true); setError("");
+    try {
+      const r = await tenderApi.closeOut(projectId, sheet.package_id, due.map(l => ({ firm_id: l.firm_id, body: bodies[l.firm_id] ?? "" })));
+      const numbers = r.messages.flatMap(m => m.number ? [tr(m.number)] : []);
+      onSent(`Sent ${plural(r.messages.length, "letter")}${numbers.length ? ` (${numbers.join(", ")})` : ""}, the award letter first. Each message is in Messages.`);
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 401) { onSignedOut(); return; }
+      if (e instanceof ApiError && e.status === 409) onConflict();
+      setError(e instanceof ApiError && e.message && e.status !== 0 && e.status < 500 ? e.message
+        : e instanceof ApiError && e.status === 0 ? e.message : "The letters did not go. Nothing was sent. Try again.");
+    } finally { setSending(false); }
+  };
+  return <ConfirmDialog tone="plain" title={`Close-out letters for ${sheet.package_title}`}
+    message="The successful firm is told first: its letter is queued before the others. Each firm gets its own email; you are copied in. An unsuccessful notice names no other firm and no price."
+    confirmLabel={due.length === 0 ? "All sent" : `Send ${plural(due.length, "letter")}`} busy={sending} busyLabel="Sending…"
+    confirmDisabled={due.length === 0 || missing.length > 0 || empty} onCancel={onCancel} onConfirm={() => void send()}>
+    <div className="tender-release tender-closeout">
+      {co.award_letter_gone && <p className="register-muted" role="note">An award letter went to {co.award_letter_gone.firm_name} ({tr(co.award_letter_gone.number)}) under an earlier award. None goes again: write to the firm through Send.</p>}
+      {co.letters.map(l => <div key={l.firm_id} className="tender-closeout-letter" data-sent={l.sent ? "" : undefined}>
+        <h3>{LETTER[l.kind]} · {l.firm_name}</h3>
+        {l.sent
+          ? <p className="register-muted">Sent {shortDate(l.sent.sent_at)}, {clockWords(l.sent.sent_at)} ({tr(l.sent.number)}). It is not sent again.</p>
+          : <>
+            <p className="register-muted">To {l.email || <span className="send-error" role="alert">no email: add it on the sheet</span>} · {l.subject}</p>
+            <label className="register-field">Letter to {l.firm_name}<textarea className="input" rows={7} maxLength={10000} value={bodies[l.firm_id] ?? ""}
+              onChange={e => setBodies(b => ({ ...b, [l.firm_id]: e.target.value }))} /></label>
+          </>}
+      </div>)}
+      <p className="register-muted">{co.no_letter.length > 0 ? `Firms that did not tender get nothing: ${co.no_letter.join(", ")}.` : "Firms that did not tender get nothing."}</p>
       {error && <p className="send-error" role="alert">{error}</p>}
     </div>
   </ConfirmDialog>;

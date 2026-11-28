@@ -8,8 +8,8 @@ const origin = { Origin: "http://127.0.0.1:4173" };
 // the sheet's statuses follow; the firm's link page has Download all and a
 // receipt to the minute.
 
-async function issuedPackage(page: Page) {
-  const { token } = await (await page.request.post("/__e2e/invite?org=a")).json();
+async function issuedPackage(page: Page, org = "a") {
+  const { token } = await (await page.request.post(`/__e2e/invite?org=${org}`)).json();
   await page.goto(`/#token=${token}`);
   // A free account sends after a week (review MEDIUM-3).
   await page.request.post("/__e2e/age-accounts");
@@ -341,4 +341,101 @@ test("A firm's question on its link page is answered in an addendum", async ({ p
   await expect(listed).toContainText("Tender query");
   await expect(listed).toContainText("Acme Planning");
   await expect(listed).toContainText("Answered in Addendum 1");
+});
+
+// Slice 5: after closing, a clarification goes to one firm from the sheet's
+// three dots; after award, Close-out letters sends the award letter first
+// and a notice to the other firm, each to its own address; the tender
+// record downloads as one PDF.
+test("Close out: a clarification to one firm, the close-out letters, the tender record", async ({ page, browser }) => {
+  await page.setViewportSize({ width: 1600, height: 1000 });
+  // Org b: its own day of free-plan sends (ten), apart from the tests above.
+  const { project, pkg } = await issuedPackage(page, "b");
+  const base = `/api/projects/${project}/packages/${pkg}/tender`;
+  const before = await (await page.request.get(base)).json();
+  for (const [i, email] of ["tenders@acme.test", "office@bayside.test"].entries()) {
+    const f = before.tenderers[i];
+    expect((await page.request.put(`/api/projects/${project}/procurement/packages/${pkg}/invitations/${f.firm_id}/email`, { headers: origin, data: { email, version: f.firm_version } })).status()).toBe(200);
+  }
+  const already = ((await (await page.request.get("/__e2e/mail-sent")).json()).sent ?? []).length;
+  expect((await page.request.post(`${base}/release`, { headers: origin, data: { closes_on: "2099-12-11", closes_time: "17:00", accept_late: true } })).status()).toBe(202);
+  const since = async () => (((await (await page.request.get("/__e2e/mail-sent")).json()).sent ?? []) as { to: string[]; subject: string; link: string }[]).slice(already);
+  await expect.poll(async () => (await since()).filter(m => m.subject.startsWith("Invitation to tender")).length, { timeout: 10_000 }).toBe(2);
+  const invitations = (await since()).filter(m => m.subject.startsWith("Invitation to tender"));
+  // Both firms lodge on their own link pages.
+  for (const [firm, address] of [["Acme Planning", "tenders@acme.test"], ["Bayside Planning", "office@bayside.test"]]) {
+    const context = await browser.newContext();
+    const guest = await context.newPage();
+    await guest.goto(invitations.find(m => m.to.includes(address))!.link);
+    const pdf = await (await page.request.get(`/__e2e/proposal.pdf?firm=${encodeURIComponent(firm)}&abn=9&lines=${encodeURIComponent("Fee~100000")}`)).body();
+    await guest.locator('input[type="file"]').setInputFiles([{ name: `${firm}.pdf`, mimeType: "application/pdf", buffer: pdf }]);
+    await expect(guest.locator(".guest-received li")).toHaveCount(1, { timeout: 20_000 });
+    await context.close();
+  }
+  // The clock passes closing.
+  expect((await page.request.post(`/__e2e/close-tender?pkg=${pkg}`)).status()).toBe(204);
+  await page.reload();
+  await page.getByRole("button", { name: "Procurement", exact: true }).click();
+  const planner = page.getByRole("row", { name: /^Town Planner/ });
+  await planner.getByRole("button", { name: /^Tender for Town Planner: Closed/ }).click();
+  const sheet = page.getByRole("region", { name: /Town Planner tender/ });
+  await expect(sheet.locator(".register-status")).toHaveText("Closed");
+
+  // A clarification: chosen from the three dots, Send opens To that firm alone.
+  await sheet.getByRole("button", { name: "Town Planner tender actions" }).click();
+  await page.getByRole("menuitem", { name: "Send a clarification…" }).click();
+  let dialog = page.getByRole("dialog");
+  await dialog.getByLabel("Firm").selectOption({ label: "Bayside Planning" });
+  await dialog.getByRole("button", { name: "Open Send" }).click();
+  dialog = page.getByRole("dialog");
+  await expect(dialog.getByRole("heading", { name: "Clarification to Bayside Planning" })).toBeVisible();
+  await expect(dialog.getByLabel("To")).toHaveValue("office@bayside.test");
+  await expect(dialog.getByLabel("To")).toHaveAttribute("readonly", "");
+  await expect(dialog.getByLabel("Subject")).toHaveValue("Clarification: Town Planner tender");
+  await expect(dialog.getByLabel("Note")).toHaveValue(/^Bayside Planning,\n\nWe are reviewing your tender for Town Planner/);
+  const clarified = page.waitForResponse(r => r.url().endsWith(`/projects/${project}/transmittals`) && r.request().method() === "POST");
+  await dialog.getByRole("button", { name: "Send", exact: true }).click();
+  expect((await clarified).status()).toBe(202);
+  await page.reload();
+  await page.getByRole("button", { name: "Procurement", exact: true }).click();
+  await planner.getByRole("button", { name: /^Tender for Town Planner: Closed/ }).click();
+  await expect(sheet.getByLabel("History")).toContainText(/Clarification sent to Bayside Planning, TR-\d{3}/);
+
+  // Awarded to Acme: Close-out letters is the primary action.
+  expect((await page.request.post(`/api/projects/${project}/cost-plan/prepare`, { headers: origin, data: {} })).ok()).toBeTruthy();
+  expect((await page.request.post(`/__e2e/award?pkg=${pkg}&firm=${encodeURIComponent("Acme Planning")}`)).status()).toBe(204);
+  await page.reload();
+  await page.getByRole("button", { name: "Procurement", exact: true }).click();
+  await planner.getByRole("button", { name: /^Tender for Town Planner: Awarded/ }).click();
+  await expect(sheet.locator(".register-status")).toHaveText("Awarded");
+  await sheet.getByRole("button", { name: "Close-out letters" }).click();
+  dialog = page.getByRole("dialog");
+  const letters = dialog.locator(".tender-closeout-letter h3");
+  await expect(letters).toHaveText(["Award letter · Acme Planning", "Unsuccessful notice · Bayside Planning"]);
+  await expect(dialog).toContainText("Firms that did not tender get nothing.");
+  await expect(dialog.getByLabel("Letter to Bayside Planning")).toHaveValue(/not successful/);
+  await expect(dialog.getByLabel("Letter to Bayside Planning")).not.toHaveValue(/Acme/);
+  await page.screenshot({ path: "test-results/tender-close-out.png", fullPage: true });
+  const sent = page.waitForResponse(r => r.url().endsWith(`${base}/close-out`) && r.request().method() === "POST");
+  await dialog.getByRole("button", { name: "Send 2 letters" }).click();
+  expect((await sent).status()).toBe(202);
+  await expect(dialog).toHaveCount(0);
+  await expect(sheet.locator(".reg-notice")).toHaveText(/^Sent 2 letters \(TR-\d{3}, TR-\d{3}\), the award letter first\./);
+  const band = sheet.getByRole("table", { name: "Close-out letters" });
+  await expect(band.getByRole("row", { name: /Award letter/ })).toContainText(/TR-\d{3}/);
+  await expect(band.getByRole("row", { name: /Unsuccessful notice/ })).toContainText(/TR-\d{3}/);
+  await expect(sheet.getByRole("button", { name: "Close-out letters" })).toBeVisible();
+  await expect.poll(async () => (await since()).filter(m => m.subject === "Your tender for Town Planner").length, { timeout: 10_000 }).toBe(2);
+  const out = (await since()).filter(m => m.subject === "Your tender for Town Planner");
+  for (const m of out) expect(m.to.filter(a => a.endsWith("acme.test") || a.endsWith("bayside.test"))).toHaveLength(1);
+
+  // The tender record downloads as one PDF.
+  await sheet.getByRole("button", { name: "Town Planner tender actions" }).click();
+  const download = page.waitForEvent("download");
+  await page.getByRole("menuitem", { name: "Tender record (PDF)" }).click();
+  const file = await download;
+  expect(file.suggestedFilename()).toMatch(/^Tender record.*\.pdf$/);
+  const record = await page.request.get(`${base}/record`);
+  expect(record.status()).toBe(200);
+  expect((await record.body()).subarray(0, 4).toString()).toBe("%PDF");
 });
