@@ -9,6 +9,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"sitewise/internal/procurement"
+	"sitewise/internal/proposals"
 )
 
 // Tender assembly (docs/plans/2026-11-29-tender-assembly.md, slice 1): the
@@ -208,6 +209,37 @@ func sameSet(a, b []string) bool {
 		}
 	}
 	return true
+}
+
+// notProposals marks not_proposal each submission the proposal reader
+// opened on one of these documents that nobody placed: no firm or package
+// the PM (or a firm's own link) named. The PM listing a document on a
+// tender, or naming it the tender document, says it is not a firm's price
+// (tender assembly review I2). A placed proposal stays one and is refused.
+// Inside a marked change the move is captured (096), so Undo puts it back.
+func notProposals(ctx context.Context, tx pgx.Tx, org, project string, ids []string) error {
+	if len(ids) == 0 {
+		return nil
+	}
+	_, err := tx.Exec(ctx, `UPDATE submissions s SET status='not_proposal', updated_at=now(), version=version+1
+WHERE s.org_id=$1::uuid AND s.project_id=$2::uuid AND s.document_id::text=ANY($3::text[])
+  AND s.status IN ('reading','received','needs_review')
+  AND NOT EXISTS(SELECT 1 FROM submission_decisions d WHERE d.org_id=s.org_id AND d.submission_id=s.id AND d.decided_by='user' AND d.field IN ($4,$5))`,
+		org, project, lowerAll(ids), proposals.FieldPackage, proposals.FieldFirmName)
+	return err
+}
+
+// DocumentOnTender reports whether a document is on a tender's list, or is
+// a tender's own document: the proposal reader does not read it as a
+// proposal (review I2). The tender page lists a file it uploads before its
+// filing ends.
+func (s *Store) DocumentOnTender(ctx context.Context, org, doc string) (bool, error) {
+	if !validUUID(org) || !validUUID(doc) {
+		return false, nil
+	}
+	var on bool
+	err := s.pool.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM package_tenders WHERE org_id=$1::uuid AND ($2::uuid=ANY(document_ids) OR request_document_id=$2::uuid))`, org, strings.ToLower(doc)).Scan(&on)
+	return on, err
 }
 
 // checkTenderDocuments checks ids the PM lists on a tender (or names as

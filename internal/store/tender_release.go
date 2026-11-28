@@ -1060,6 +1060,18 @@ func (s *Store) SetTender(ctx context.Context, org, project, pkg string, in Tend
 	if in.SetQuestionsClose {
 		questions = in.QuestionsClose
 	}
+	// A document the PM puts on the tender is not a proposal the reader
+	// opened by itself (review I2); a placed one stays commercial below.
+	if in.SetDocuments {
+		if err := notProposals(ctx, tx, org, project, docs); err != nil {
+			return PackageTender{}, err
+		}
+	}
+	if in.SetRequest && request != "" {
+		if err := notProposals(ctx, tx, org, project, []string{request}); err != nil {
+			return PackageTender{}, err
+		}
+	}
 	// Each listed id is a document of this project and org, never a
 	// commercial document or a sealed tender (Release refuses them too).
 	if in.SetDocuments {

@@ -9,7 +9,9 @@ import (
 	"strings"
 	"testing"
 
+	"sitewise/internal/identity"
 	"sitewise/internal/procurement"
+	"sitewise/internal/proposals"
 	"sitewise/internal/store"
 )
 
@@ -275,5 +277,72 @@ func TestTenderListedDocumentStates(t *testing.T) {
 	}
 	if !listed || guestDownload(t, g, stored) != http.StatusOK {
 		t.Fatalf("the stored file is not the firm's: listed %v, page %+v", listed, p.Documents)
+	}
+}
+
+// An RFT of the PM's own uses a tender's words ("tender submission",
+// "response form", "fee schedule", "quotation"), so the proposal reader
+// would open it as a firm's proposal. Listed on the tender, or chosen as
+// its tender document, it is the tender's: the reader skips it, and a
+// submission the reader opened that nobody placed is marked not a proposal
+// in the tender's own change (Undo puts it back). A proposal placed on a
+// firm's cell stays commercial and is refused (review I2).
+func TestTenderOwnRFTIsNotAProposal(t *testing.T) {
+	ctx := context.Background()
+	words := []string{"Request for Tender RFT-07: Landscape works",
+		"Tender submission: complete the response form and the fee schedule, and return your quotation by the closing date."}
+	var runs []identity.Run
+	for _, w := range words {
+		runs = append(runs, identity.Run{Text: w})
+	}
+	if !proposals.Cue("RFT-07 Landscape works.pdf", identity.Text{TextLayer: true, Format: "pdf", Runs: runs}, "specification") {
+		t.Fatal("the RFT's words no longer cue the reader; this test no longer guards anything")
+	}
+	f := newTenderFixture(t, 1)
+	own := f.doc(t, f.m, f.project, "RFT-07 Landscape works.pdf", "RFT-07", "A", []byte("%PDF "+strings.Join(words, "\n")))
+	placed := f.doc(t, f.m, f.project, "Greenway quotation.pdf", "", "", []byte("%PDF quotation $48,000"))
+	auto, firmSub := newUUID(t), newUUID(t)
+	for _, sql := range []string{
+		// The reader's own opening: no package or firm the PM named.
+		`INSERT INTO submissions (org_id,id,project_id,filename,status,received_on,document_id) VALUES ($1::uuid,'` + auto + `'::uuid,$2::uuid,'RFT-07 Landscape works.pdf','received','2026-11-29','` + own + `'::uuid)`,
+		// A quote dropped on a firm's cell: the PM placed it.
+		`INSERT INTO submissions (org_id,id,project_id,package_id,firm_id,filename,status,received_on,document_id) VALUES ($1::uuid,'` + firmSub + `'::uuid,$2::uuid,'` + f.pkg + `'::uuid,'` + f.firms[0] + `'::uuid,'Greenway quotation.pdf','received','2026-11-29','` + placed + `'::uuid)`,
+		`INSERT INTO submission_decisions (org_id,project_id,submission_id,field,value,band,decided_by,question_version) VALUES ($1::uuid,$2::uuid,'` + firmSub + `'::uuid,'firm_name','Greenway','green','user','')`,
+	} {
+		if _, err := f.conn.Exec(ctx, sql, f.m.orgID, f.project); err != nil {
+			t.Fatal(err)
+		}
+	}
+	status := func(id string) string {
+		var s string
+		if err := f.conn.QueryRow(ctx, `SELECT status FROM submissions WHERE org_id=$1::uuid AND id=$2::uuid`, f.m.orgID, id).Scan(&s); err != nil {
+			t.Fatal(err)
+		}
+		return s
+	}
+	raw, _ := json.Marshal(map[string]any{"request": map[string]string{"kind": "document", "document_id": own}, "document_ids": []string{own, f.docs[0]}})
+	var out struct {
+		ChangeID string `json:"change_id"`
+	}
+	f.m.call(t, http.MethodPatch, f.base(), raw, http.StatusOK, &out)
+	if status(auto) != "not_proposal" || out.ChangeID == "" {
+		t.Fatalf("the reader's opening is %q, change %q", status(auto), out.ChangeID)
+	}
+	if s := f.sheet(t); !s.Release.Ready {
+		t.Fatalf("the own RFT blocks Release: %v", s.Release.Blockers)
+	}
+	var on bool
+	if err := f.conn.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM package_tenders WHERE org_id=$1::uuid AND $2::uuid=ANY(document_ids))`, f.m.orgID, own).Scan(&on); err != nil || !on {
+		t.Fatal("the own RFT is not listed, so the reader would not skip it")
+	}
+	// Undo puts the tender and the submission back.
+	f.m.undo(t, f.project, out.ChangeID, http.StatusOK)
+	if status(auto) != "received" {
+		t.Fatalf("undo left the submission %q", status(auto))
+	}
+	// A placed quote stays commercial: refused, and still a proposal.
+	f.patchTender(t, map[string]any{"document_ids": []string{placed}}, http.StatusConflict)
+	if status(firmSub) != "received" {
+		t.Fatalf("a placed quote was marked %q", status(firmSub))
 	}
 }

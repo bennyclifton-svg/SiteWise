@@ -88,6 +88,12 @@ func (r *proposalReader) Filed(orgID, documentID string, text identity.Text) {
 			if !proposals.Cue(doc.Filename, text, kind) {
 				return
 			}
+			// A document the PM put on a tender (listed, or its own tender
+			// document) is the tender's, not a firm's proposal: an RFT's
+			// words cue the reader, so it is skipped (review I2).
+			if on, err := r.store.DocumentOnTender(ctx, orgID, documentID); err != nil || on {
+				return
+			}
 			if id, err = r.store.OpenSubmission(ctx, orgID, doc.ProjectID, documentID, "", began); err != nil {
 				r.log.Printf("proposal open org=%s doc=%s: %v", orgID, documentID, err)
 				return

@@ -60,7 +60,7 @@ func TestTenderAssemblyBackfill(t *testing.T) {
 			continue
 		}
 		if strings.Compare(name, "migrations/095") > 0 {
-			t.Fatalf("%s comes after 095; seed this test in the shape before it", name)
+			continue // the schema as 095 found it
 		}
 		run(string(body))
 	}
