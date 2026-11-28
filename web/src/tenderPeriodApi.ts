@@ -48,7 +48,20 @@ export interface TendererAddendum {
   source?: "rule" | "pm" | "jev";
 }
 
-export interface AddendumAnswer { question: string; answer: string }
+/** One answer; query_id is the tender query it answers, which the issue marks answered. Never printed. */
+export interface AddendumAnswer { question: string; answer: string; query_id?: string }
+
+/**
+ * One tender query on the sheet (slice 4). The firm is the project team's
+ * to see. The due date, days late and the status words are Go's.
+ */
+export interface TenderQuery {
+  id: string; number: number; label: string; title: string; question: string;
+  firm_id?: string; firm_name?: string; asked_via: "link" | "typed"; asked_on?: string; asked_at?: string;
+  due?: string; due_basis?: "default" | "project" | "typed" | "questions_close"; late_days?: number;
+  status: "open" | "answered" | "withdrawn"; words: string;
+  private?: boolean; private_reason?: string; answered_in?: string; addendum?: number; version: number;
+}
 export interface AddendumDocument { id: string; number: string; title: string; revision: string; superseded?: boolean }
 
 /** One addendum: a draft (no number) or issued and frozen. */
@@ -88,7 +101,7 @@ export interface TenderSheet {
   package_id: string; package_title: string;
   tender: PackageTender; particulars: TenderParticulars; tenderers: Tenderer[];
   addenda: Addendum[]; addendum_draft?: Addendum; addendum_window?: AddendumWindow;
-  queries: unknown[]; history: TenderEvent[];
+  queries: TenderQuery[]; history: TenderEvent[];
   release: { ready: boolean; blockers: string[]; no_email: string[] };
   /** The receipt record, from the closing on; empty before. */
   receipt: TenderReceipt[];
@@ -114,6 +127,9 @@ export const tenderApi = {
   discardAddendum: (project: string, pkg: string, rep: string) => request<void>("DELETE", `${base(project, pkg)}/addenda/${rep}`),
   /** The PM's press of Issue: to every firm not declined, or nothing. */
   issueAddendum: (project: string, pkg: string, rep: string) => request<{ addendum: Addendum; messages: { id: string; number?: number }[] }>("POST", `${base(project, pkg)}/addenda/${rep}/issue`, {}),
+  /** A query the PM types in: a register row (delivery.add), so it has Undo there. */
+  addQuery: (project: string, pkg: string, question: string, firm: string) =>
+    request<{ change_id?: string }>("POST", `/projects/${project}/ops`, { area: "delivery", ops: [{ op: "delivery.add", fields: { kind: "tender_query", package: pkg, question, ...(firm ? { firm } : {}) } }] }),
   acknowledge: (project: string, sub: string, addendum: string, acknowledged: boolean) =>
     request<Tenderer>("PUT", `/projects/${project}/submissions/${sub}/acknowledgements`, { addendum, acknowledged }),
 };

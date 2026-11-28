@@ -193,11 +193,18 @@ func (s *Store) readRegisterTx(ctx context.Context, tx pgx.Tx, org, project stri
 	if err != nil {
 		return view, err
 	}
+	packages, err := queryPackages(ctx, tx, org, project, all)
+	if err != nil {
+		return view, err
+	}
 	counts := map[string]*RegisterKind{}
 	var order []string
 	for i := range all {
 		it := &all[i]
 		it.StatusWords = queryWords(it.Content, addenda)
+		if it.Kind == delivery.KindTenderQuery {
+			it.PackageTitle = packages[it.PackageID]
+		}
 		it.Transmittal = attached[it.ID]
 		it.Thread = threads[it.ID]
 		it.RaisedBy = raisers[it.ID]

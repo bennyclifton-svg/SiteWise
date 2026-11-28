@@ -7,6 +7,10 @@
 // So is an addendum's Issue (slice 3): chat drafts it and opens Add
 // addendum filled in; the PM presses Issue, which goes to every firm not
 // declined. There is no way to send an addendum to one firm.
+// Queries (slice 4) are register rows: a firm asks on its link page or the
+// PM types one in here; Add addendum picks the open ones to answer once, to
+// all; a row opens its register sheet. Who asked is shown to the project
+// team only and is never printed to another firm.
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { ApiError } from "./api";
@@ -16,7 +20,7 @@ import { BackButton, MoreMenu, PagePrimaryAction, type MenuItem } from "./PageAc
 import { Band } from "./RegisterSheet";
 import {
   clockWords, closingWords, shortDate, startingClosing, sydneyInputs, tenderApi, zoneWords,
-  type Addendum, type AddendumAnswer, type Tenderer, type TendererAddendum, type TenderSheet as Sheet,
+  type Addendum, type AddendumAnswer, type Tenderer, type TendererAddendum, type TenderQuery, type TenderSheet as Sheet,
 } from "./tenderPeriodApi";
 import "./register.css";
 
@@ -31,6 +35,8 @@ interface Props {
   onBack: () => void;
   onOpenPrices: () => void;
   onOpenReport: (id: string) => void;
+  /** Opens a query's register sheet, with the breadcrumb back to this sheet. */
+  onOpenQuery?: (id: string) => void;
   onSignedOut: () => void;
 }
 
@@ -40,7 +46,7 @@ export interface TenderDocument { id: string; title: string; number?: string; re
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 const live = (t: Tenderer) => t.invited && !t.declined_at;
 
-export function TenderSheet({ projectId, pkg, label, tick, documents, onBack, onOpenPrices, onOpenReport, onSignedOut }: Props) {
+export function TenderSheet({ projectId, pkg, label, tick, documents, onBack, onOpenPrices, onOpenReport, onOpenQuery, onSignedOut }: Props) {
   const [sheet, setSheet] = useState<Sheet | null>(null);
   const [error, setError] = useState("");
   const [loadError, setLoadError] = useState("");
@@ -51,6 +57,7 @@ export function TenderSheet({ projectId, pkg, label, tick, documents, onBack, on
   const [declining, setDeclining] = useState<Tenderer | null>(null);
   // Add addendum, or Extend closing (an addendum carrying only a new closing).
   const [addending, setAddending] = useState<"add" | "extend" | null>(null);
+  const [asking, setAsking] = useState(false);
 
   useEffect(() => {
     let stopped = false;
@@ -191,7 +198,20 @@ export function TenderSheet({ projectId, pkg, label, tick, documents, onBack, on
         </table></div>}
     </Band>}
 
-    <Band title="Queries"><p className="reg-empty">No queries</p></Band>
+    <Band title="Queries">
+      {sheet.queries.length === 0 ? <p className="reg-empty">No queries{released && t.status === "out_to_tender" ? ". Firms ask on their link page; a phone or email query is typed in here." : ""}</p>
+        : <div className="tender-scroll"><table className="pl-table tender-queries" aria-label="Queries">
+          <thead><tr><th scope="col">No.</th><th scope="col">Question</th><th scope="col">Firm</th><th scope="col">Due</th><th scope="col">Status</th></tr></thead>
+          <tbody>{sheet.queries.map(q => <tr key={q.id} data-closed={q.status === "withdrawn" ? "" : undefined}>
+            <th scope="row">{onOpenQuery ? <button type="button" className="cell-link" aria-label={`Open ${q.label}`} onClick={() => onOpenQuery(q.id)}>{q.label}</button> : q.label}</th>
+            <td className="tender-query-question">{q.title}</td>
+            <td>{q.firm_name || "—"}</td>
+            <td>{q.due ? shortDate(q.due) : "—"}{q.due_basis === "questions_close" && <span className="register-muted" title="The package's questions close, earlier than the response time"> · questions close</span>}</td>
+            <td><span className="register-chip" data-band={q.late_days ? "late" : undefined}>{q.words}{q.late_days ? ` · ${plural(q.late_days, "day")} late` : ""}</span></td>
+          </tr>)}</tbody>
+        </table></div>}
+      {t.status !== "draft" && t.status !== "awarded" && <p className="tender-band-action"><button type="button" className="table-action" disabled={busy} onClick={() => setAsking(true)}>+ Add query</button></p>}
+    </Band>
     <Band title="Addenda">
       {sheet.addenda.length === 0 && !sheet.addendum_draft ? <p className="reg-empty">No addenda issued</p>
         : <div className="tender-scroll"><table className="pl-table tender-addenda" aria-label="Addenda">
@@ -231,6 +251,8 @@ export function TenderSheet({ projectId, pkg, label, tick, documents, onBack, on
     {addending && <AddendumDialog sheet={sheet} mode={addending} documents={documents} projectId={projectId} onCancel={() => setAddending(null)}
       onIssued={words => { setAddending(null); setError(""); setNotice(words); setReload(n => n + 1); }}
       onConflict={() => setReload(n => n + 1)} onSignedOut={onSignedOut} />}
+    {asking && <QueryDialog firms={sheet.tenderers.filter(f => !f.declined_at)} busy={busy} onCancel={() => setAsking(false)}
+      onConfirm={(question, firm) => { setAsking(false); void run(() => tenderApi.addQuery(projectId, sheet.package_id, question, firm), "Added the query. It is on the register.", "Could not add the query. Try again."); }} />}
     {declining && <DeclineDialog firm={declining} busy={busy} onCancel={() => setDeclining(null)}
       onConfirm={reason => { const f = declining; setDeclining(null); void decline(f, true, reason); }} />}
   </section>;
@@ -328,6 +350,19 @@ function DeclineDialog({ firm, busy, onCancel, onConfirm }: { firm: Tenderer; bu
   </ConfirmDialog>;
 }
 
+// QueryDialog types in a query that came by phone or email: the question
+// and, when known, the firm. It becomes a register row (TQ-n).
+function QueryDialog({ firms, busy, onCancel, onConfirm }: { firms: Tenderer[]; busy: boolean; onCancel: () => void; onConfirm: (question: string, firm: string) => void }) {
+  const [question, setQuestion] = useState("");
+  const [firm, setFirm] = useState("");
+  return <ConfirmDialog tone="plain" title="Add a query" message="A question a firm asked by phone or email. It is numbered on the register; answer it in the next addendum, where the firm is never named."
+    confirmLabel="Add query" busy={busy} busyLabel="Saving…" confirmDisabled={!question.trim()} onCancel={onCancel} onConfirm={() => onConfirm(question.trim(), firm)}>
+    <label className="register-field">Firm (optional)<select className="input" value={firm} onChange={e => setFirm(e.target.value)} aria-label="Firm">
+      <option value="">Not recorded</option>{firms.map(f => <option key={f.firm_id} value={f.firm_id}>{f.firm_name}</option>)}</select></label>
+    <label className="register-field">Question<textarea className="input" rows={4} maxLength={2000} value={question} autoFocus onChange={e => setQuestion(e.target.value)} aria-label="Question" /></label>
+  </ConfirmDialog>;
+}
+
 // ReleaseDialog is Release's one confirmation (plan 6.3): the closing, the
 // late switch, each firm with the address it goes to, and the issued
 // documents, listed and not attached. A firm with no email blocks it.
@@ -402,7 +437,9 @@ function AddendumDialog({ sheet, mode, documents, projectId, onCancel, onIssued,
   const draft = sheet.addendum_draft;
   const w = sheet.addendum_window;
   const start = draft?.closes_at ? sydneyInputs(draft.closes_at) : w ? sydneyInputs(w.extend_to) : mode === "extend" && sheet.tender.closes_at ? sydneyInputs(sheet.tender.closes_at) : null;
-  const [answers, setAnswers] = useState<AddendumAnswer[]>(draft?.answers.length ? draft.answers : mode === "add" ? [{ question: "", answer: "" }] : []);
+  // Open queries not marked private can be answered here, once, to all.
+  const open = sheet.queries.filter(q => q.status === "open" && !q.private);
+  const [answers, setAnswers] = useState<AddendumAnswer[]>(draft?.answers.length ? draft.answers : mode === "add" && open.length === 0 ? [{ question: "", answer: "" }] : []);
   const [docs, setDocs] = useState<string[]>(draft?.documents.map(d => d.id) ?? []);
   const [extend, setExtend] = useState(!!(draft?.closes_at || w || mode === "extend"));
   const [on, setOn] = useState(start?.on ?? "");
@@ -422,7 +459,7 @@ function AddendumDialog({ sheet, mode, documents, projectId, onCancel, onIssued,
   const issue = async () => {
     setSending(true); setError("");
     try {
-      const parts = { answers: typed.map(a => ({ question: a.question.trim(), answer: a.answer.trim() })), document_ids: docs, ...closing };
+      const parts = { answers: typed.map(a => ({ question: a.question.trim(), answer: a.answer.trim(), ...(a.query_id ? { query_id: a.query_id } : {}) })), document_ids: docs, ...closing };
       const saved = draft ? await tenderApi.editAddendum(projectId, sheet.package_id, draft.report_id, parts, draft.version) : await tenderApi.draftAddendum(projectId, sheet.package_id, parts);
       const r = await tenderApi.issueAddendum(projectId, sheet.package_id, saved.report_id);
       onIssued(`Addendum ${r.addendum.number ?? next} issued to ${plural(r.messages.length, "firm")}. Each message is in Messages.`);
@@ -434,6 +471,12 @@ function AddendumDialog({ sheet, mode, documents, projectId, onCancel, onIssued,
     } finally { setSending(false); }
   };
   const setAnswer = (i: number, part: Partial<AddendumAnswer>) => setAnswers(list => list.map((a, j) => j === i ? { ...a, ...part } : a));
+  const queryOf = (id?: string): TenderQuery | undefined => id ? sheet.queries.find(q => q.id === id) : undefined;
+  // Picking a query adds an answer with its question filled in, to reword
+  // in neutral terms; unpicking takes that answer out.
+  const pick = (q: TenderQuery, on: boolean) => setAnswers(list => on
+    ? [...list.filter(a => a.question.trim() || a.answer.trim() || a.query_id), { question: q.question, answer: "", query_id: q.id }]
+    : list.filter(a => a.query_id !== q.id));
   const n = going.length;
   return <ConfirmDialog tone="plain" title={mode === "extend" ? `Extend closing for ${sheet.package_title}?` : `Addendum ${next} to ${sheet.package_title}`}
     message={`It goes to every firm not declined, each its own email with the notice attached, sent together or not at all. You are copied in. Once issued it is never changed.`}
@@ -444,8 +487,14 @@ function AddendumDialog({ sheet, mode, documents, projectId, onCancel, onIssued,
         <label className="tender-release-late"><input type="checkbox" checked={extend} onChange={e => { setExtend(e.target.checked); if (e.target.checked && !on) { const x = sydneyInputs(w.extend_to); setOn(x.on); setTime(x.time); } }} /> Extend to {closingWords(w.extend_to)}?</label></p>}
       {mode === "add" && <>
         <h3>Answers</h3>
-        <p className="register-muted">The question as asked and your answer. The firm that asked is never named.</p>
-        {answers.map((a, i) => <div key={i} className="tender-addendum-answer">
+        <p className="register-muted">The question in neutral words and your answer. The firm that asked is never named. It is not in the notice, the email or any firm's link page.</p>
+        {open.length > 0 && <fieldset className="tender-addendum-queries"><legend>Open queries</legend>
+          <ul className="tender-addendum-picker">{open.map(q => <li key={q.id}><label>
+            <input type="checkbox" checked={answers.some(a => a.query_id === q.id)} onChange={e => pick(q, e.target.checked)} />
+            {" "}{q.label} {q.title}{q.firm_name ? <span className="register-muted"> · {q.firm_name}</span> : null}</label></li>)}</ul>
+        </fieldset>}
+        {answers.map((a, i) => <div key={a.query_id ?? i} className="tender-addendum-answer">
+          {queryOf(a.query_id) && <p className="register-muted">Answers {queryOf(a.query_id)!.label}. Reword the question if it would identify the firm.</p>}
           <label className="register-field">Question {i + 1}<textarea className="input" rows={2} maxLength={2000} value={a.question} onChange={e => setAnswer(i, { question: e.target.value })} /></label>
           <label className="register-field">Answer {i + 1}<textarea className="input" rows={2} maxLength={4000} value={a.answer} onChange={e => setAnswer(i, { answer: e.target.value })} /></label>
           <button type="button" className="cell-link" onClick={() => setAnswers(list => list.filter((_, j) => j !== i))}>Remove</button>
@@ -460,6 +509,7 @@ function AddendumDialog({ sheet, mode, documents, projectId, onCancel, onIssued,
           {" "}{d.number ? `${d.number} ` : ""}{d.title}{d.revision ? ` rev ${d.revision}` : ""}{d.superseded && <span className="register-muted"> (superseded)</span>}</label></li>)}</ul>
         <p className="register-muted">Firms download these from their link; only the notice is attached.</p>
       </>}
+      {mode === "add" && sheet.queries.some(q => q.status === "open" && q.private) && <p className="register-muted">A query marked private is not listed: its answer goes to that firm alone.</p>}
       {mode === "extend" && draft && (draft.answers.length > 0 || draft.documents.length > 0) && <p className="register-muted">The open draft's {draft.contents.replace(" · new closing", "")} go with this extension.</p>}
       <fieldset className="tender-release-closing"><legend>{mode === "extend" ? "New closing" : "New closing (optional)"}</legend>
         {!w && mode === "add" && <label className="tender-release-late"><input type="checkbox" checked={extend} onChange={e => setExtend(e.target.checked)} /> Move the closing</label>}

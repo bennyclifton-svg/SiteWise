@@ -161,6 +161,34 @@ func queryDueTx(ctx context.Context, tx pgx.Tx, org, project, pkg string, askedO
 	return due, basis, nil
 }
 
+// queryPackages is the title of each package a tender query is on, for the
+// register sheet's Package line. Read only when the register has a query.
+func queryPackages(ctx context.Context, tx pgx.Tx, org, project string, items []delivery.Item) (map[string]string, error) {
+	var ids []string
+	for _, it := range items {
+		if it.Kind == delivery.KindTenderQuery && it.PackageID != "" {
+			ids = append(ids, it.PackageID)
+		}
+	}
+	out := map[string]string{}
+	if len(ids) == 0 {
+		return out, nil
+	}
+	rows, err := tx.Query(ctx, `SELECT id::text, title FROM packages WHERE org_id=$1::uuid AND project_id=$2::uuid AND id::text=ANY($3::text[])`, org, project, unique(ids))
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var id, title string
+		if err := rows.Scan(&id, &title); err != nil {
+			return nil, err
+		}
+		out[id] = title
+	}
+	return out, rows.Err()
+}
+
 // queryAddenda is each issued addendum's number by report id, read only
 // when a row is a tender query answered in one.
 func queryAddenda(ctx context.Context, tx pgx.Tx, org, project string, items []delivery.Item) (map[string]int, error) {
@@ -377,7 +405,7 @@ FROM project_delivery_items i WHERE i.org_id=$1::uuid AND i.project_id=$2::uuid 
 		case q.status != "open":
 			return QueryRefused{Words: q.label + " is no longer open. Take it out of the addendum."}
 		}
-		if firm := strings.ToLower(strings.TrimSpace(q.firm)); len([]rune(firm)) >= 3 &&
+		if firm := strings.ToLower(strings.TrimSpace(q.firm)); len([]rune(firm)) >= 5 &&
 			(strings.Contains(strings.ToLower(a.Question), firm) || strings.Contains(strings.ToLower(a.Answer), firm)) {
 			return QueryRefused{Words: "The question or answer for " + q.label + " names the firm that asked. Reword it: the asker is never named to the other tenderers."}
 		}

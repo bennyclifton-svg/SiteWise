@@ -343,6 +343,14 @@
 .guest-sending progress { width: 10rem; vertical-align: middle; }
 .guest-sending [data-state="failed"] { color: var(--sw-error-text); }
 .guest-sending [data-state="cancelled"] { color: var(--sw-text-tertiary); }
+/* Questions (tender plan slice 4): the firm's own questions, as the text it typed. */
+.guest-question { display: grid; gap: 6px; max-width: 44rem; }
+.guest-question textarea { width: 100%; resize: vertical; }
+.guest-question p { margin: 0; }
+.guest-asked { margin: 12px 0 0; padding: 0; list-style: none; display: grid; gap: 10px; max-width: 44rem; }
+.guest-asked li { padding-top: 8px; border-top: 1px solid var(--sw-border-subtle); }
+.guest-asked-question { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--sw-text-primary); }
+.guest-asked .guest-note { margin: 4px 0 0; }
 
 /* A tender link's addenda (tender plan 6.4): "New" until the link is opened after it. */
 .guest-new { margin-left: 6px; font-size: var(--fs-xs); font-weight: 600; color: var(--sw-text-primary); text-transform: uppercase; letter-spacing: 0.04em; }

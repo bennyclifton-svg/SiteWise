@@ -13,6 +13,10 @@ interface GuestDocument { id: string; number: string; title: string; revision: s
 interface GuestIssue { id: string; number: number; reporting_date: string }
 /** An issued addendum to the tender: its notice and the documents it issues; new until the link is opened after it. */
 interface GuestAddendum { id: string; number: number; issued_on: string; issued_at: string; new: boolean; documents: GuestDocument[] }
+/** One of this firm's own questions: sent, answered in an addendum, answered directly, or withdrawn. */
+interface GuestAsked { question: string; asked_at: string; state: "sent" | "answered" | "answered_privately" | "withdrawn"; addendum?: number }
+/** The Questions section: whether a question is taken now, and the firm's own questions. Never another firm's. */
+interface GuestQuestions { open: boolean; closed?: string; closes_on?: string; max: number; asked: GuestAsked[] }
 interface Page {
   /** The link this page was opened on; sent back on every download and upload. */
   share: string;
@@ -28,6 +32,8 @@ interface Page {
   issues: GuestIssue[];
   /** A tender link's addenda, newest first. */
   addenda?: GuestAddendum[];
+  /** A tender link's Questions; absent when the page shows none. */
+  questions?: GuestQuestions;
   quote?: {
     closed?: string; received: Received[];
     /** The link came with a Release: its closing (absent for none), the late rule, and whether it is out to tender now. */
@@ -137,6 +143,17 @@ function sendFile(file: File, share: string, onProgress: (sent: number) => void)
 
 const CANCELLED = "Cancelled.";
 
+/** What became of a question the firm asked, in the server's time. */
+function askedWords(a: GuestAsked): string {
+  const sent = `Sent ${receiptWords(a.asked_at)}.`;
+  switch (a.state) {
+    case "answered": return `${sent} Answered in Addendum ${a.addendum ?? ""}`.trim() + ".";
+    case "answered_privately": return `${sent} Answered to you directly.`;
+    case "withdrawn": return `${sent} Withdrawn.`;
+    default: return `${sent} The answer will reach every tenderer in an addendum.`;
+  }
+}
+
 export default function GuestPage() {
   const [page, setPage] = useState<Page | null>(null);
   const [error, setError] = useState("");
@@ -144,6 +161,9 @@ export default function GuestPage() {
   const [sending, setSending] = useState(false);
   const [files, setFiles] = useState<Sending[]>([]);
   const [over, setOver] = useState(false);
+  const [question, setQuestion] = useState("");
+  const [asking, setAsking] = useState(false);
+  const [askNote, setAskNote] = useState<{ error?: string; done?: string } | null>(null);
   const input = useRef<HTMLInputElement>(null);
   // The upload in flight, by file, so each can be cancelled.
   const aborts = useRef(new Map<string, () => void>());
@@ -221,6 +241,23 @@ export default function GuestPage() {
     const abort = aborts.current.get(key);
     if (abort) abort(); else setFiles(all => all.map(x => x.key === key ? { ...x, state: "cancelled", words: CANCELLED } : x));
   };
+  // A question goes as plain text; the server stamps the time and the page reads it back.
+  const sendQuestion = async () => {
+    const text = question.trim();
+    if (!text || asking) return;
+    setAsking(true); setAskNote(null);
+    try {
+      await guestCall("POST", "/question", JSON.stringify({ question: text }), true, page?.share ?? "");
+      setQuestion("");
+      setAskNote({ done: "Your question was sent." });
+      await load();
+    } catch (e) {
+      const words = e instanceof Error ? e.message : "Your question was not sent. Try again.";
+      if (words === GONE) { setPage(null); setError(GONE); return; }
+      setAskNote({ error: words });
+      await load();
+    } finally { setAsking(false); }
+  };
   const closing = page?.quote ? closingLine(page.quote, state) : null;
   // Download all: the issue and every document in one zip, beside the first list (not in its heading).
   const downloadAll = page && <p className="guest-all"><a className="btn btn-small" href={`/api/guest/documents.zip?share=${page.share}`} download>Download all</a></p>;
@@ -271,6 +308,20 @@ export default function GuestPage() {
             </table>
           </section>}
           {page.kind === "documents" && page.documents.length === 0 && <p className="guest-note">These documents are no longer shared.</p>}
+          {page.questions && <section className="guest-section" aria-label="Questions">
+            <h2 className="guest-head">Questions</h2>
+            {page.questions.open ? <form className="guest-question" onSubmit={e => { e.preventDefault(); void sendQuestion(); }}>
+              <p className="guest-note">Ask the project team a question about this tender{page.questions.closes_on ? `, up to ${shown(page.questions.closes_on)}` : ""}. Answers go to every tenderer in an addendum; no other tenderer is told who asked.</p>
+              <label className="sr-only" htmlFor="guest-question">Your question</label>
+              <textarea id="guest-question" className="input" rows={4} maxLength={page.questions.max} value={question} disabled={asking} placeholder="Type your question" onChange={e => setQuestion(e.target.value)} />
+              <p><button className="btn" disabled={asking || !question.trim()}>{asking ? "Sending…" : "Send question"}</button>
+                {question.length > page.questions.max - 200 && <span className="guest-note"> {page.questions.max - question.length} characters left</span>}</p>
+            </form> : page.questions.closed ? <p className="guest-note">{page.questions.closed}</p> : null}
+            {askNote && <p className="guest-note" role={askNote.error ? "alert" : "status"}>{askNote.error ?? askNote.done}</p>}
+            {page.questions.asked.length > 0 && <ul className="guest-asked" aria-label="Your questions">
+              {page.questions.asked.map((a, i) => <li key={i}><p className="guest-asked-question">{a.question}</p><p className="guest-note">{askedWords(a)}</p></li>)}
+            </ul>}
+          </section>}
           {page.quote && <section className="guest-section" aria-label={tender ? "Your tender" : "Your quote"}>
             <h2 className="guest-head">{tender ? "Your tender" : "Your quote"}</h2>
             {state === "closed" || state === "awarded" ? <p className="guest-note">{page.quote.closed || (state === "awarded" ? "This tender has been awarded." : "Tenders have closed.")}</p> : <div className="guest-drop file-drop" data-over={over ? "true" : undefined}

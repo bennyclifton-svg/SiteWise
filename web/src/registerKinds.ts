@@ -6,6 +6,7 @@ import { GATES, type ConditionDetails, type DeliveryRecord } from "./deliveryApi
 
 export const KIND: Record<string, [string, string]> = {
   rfi: ["RFI", "RFIs"], eot_claim: ["EOT claim", "EOT claims"], delay_notice: ["Notice of delay", "Notices of delay"], letter: ["Letter", "Letters"],
+  tender_query: ["Tender query", "Tender queries"],
   notice: ["Notice", "Notices"], action: ["Action", "Actions"], risk: ["Risk", "Risks"], issue: ["Issue", "Issues"],
   decision: ["Decision", "Decisions"], approval: ["Approval", "Approvals"], milestone: ["Hold point", "Hold points"],
   condition: ["Condition", "Conditions"],
@@ -13,6 +14,7 @@ export const KIND: Record<string, [string, string]> = {
 export const STATUSES: Record<string, string[]> = {
   rfi: ["draft", "open", "answered", "closed", "withdrawn"], notice: ["open", "closed", "withdrawn"],
   eot_claim: ["open", "assessed", "closed", "withdrawn"], delay_notice: ["open", "closed", "withdrawn"], letter: ["open", "answered", "closed", "withdrawn"],
+  tender_query: ["open", "answered", "withdrawn"],
   action: ["not_started", "in_progress", "blocked", "complete", "cancelled"], risk: ["open", "mitigating", "closed"],
   issue: ["open", "in_progress", "resolved", "closed"], decision: ["open", "decided", "superseded"],
   approval: ["not_submitted", "submitted", "approved", "rejected", "withdrawn"], milestone: ["planned", "achieved", "cancelled"],

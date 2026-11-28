@@ -280,6 +280,8 @@ export function Project({ projectId, catalog, projects, navigate, onSignedOut, o
   // The register row drilled in to from Correspondence; it covers the list
   // until closed. The project report Report shows (chat may name it).
   const [registerItem, setRegisterItem] = useState<string | null>(null);
+  /** Where the open register row's breadcrumb goes back to, when not Correspondence. */
+  const [registerBack, setRegisterBack] = useState("");
   const [reportId, setReportId] = useState<string | null>(null);
   const [sheetFill, setSheetFill] = useState<SheetFill | undefined>();
   const [repositoryOpenRequest, setRepositoryOpenRequest] = useState(0);
@@ -746,7 +748,7 @@ export function Project({ projectId, catalog, projects, navigate, onSignedOut, o
   // A mail event reads it again too: a reply joins its RFI's history.
   const register = useRegisterData(projectId, reportTick + mailTick, showCorrespondence || !!registerItem, onSignedOut);
   // A row drills in from Correspondence, so its breadcrumb goes back there.
-  const openRegisterItem = useCallback((id: string) => { showView("correspondence"); setCorrTab("register"); setRegisterItem(id); }, [showView]);
+  const openRegisterItem = useCallback((id: string) => { showView("correspondence"); setCorrTab("register"); setRegisterBack(""); setRegisterItem(id); }, [showView]);
   // Chat names the project report: Report shows it.
   useProjectReportDialog(id => { showView("report"); setReportId(id); });
   // Chat's Send for an RFI opens its sheet with To, Cc and Subject filled in.
@@ -758,7 +760,11 @@ export function Project({ projectId, catalog, projects, navigate, onSignedOut, o
   useEffect(() => registerHost("register", showRegisterPanel), [showRegisterPanel]);
   useEffect(() => registerHost("documents", showDocumentsPanel), [showDocumentsPanel]);
   useEffect(() => registerHost("messages", showMessagesPanel), [showMessagesPanel]);
-  const closeSheet = useCallback(() => { setRegisterItem(null); setSheetFill(undefined); }, []);
+  const closeSheet = useCallback(() => { setRegisterItem(null); setSheetFill(undefined); setRegisterBack(""); }, []);
+  // A tender query drills in from its package's Tender sheet, which stays
+  // as it was underneath, so its breadcrumb goes back there.
+  const reloadRegister = register.reload;
+  const openTenderQuery = useCallback((id: string, from: string) => { setRegisterBack(from); setRegisterItem(id); reloadRegister(); }, [reloadRegister]);
   // A message of an RFI's thread opens under its row in Correspondence's Messages.
   const openMessage = useCallback(async (id: string) => {
     showMessagesPanel();
@@ -861,12 +867,12 @@ export function Project({ projectId, catalog, projects, navigate, onSignedOut, o
       {costsOpened && <div className="project-reports" hidden={covered || !showCosts}><Costs projectId={projectId} tick={profileTick + reportTick} invoiceTick={invoiceTick} onSignedOut={onSignedOut} /></div>}
       {specificationsOpened && <div className="project-reports" hidden={covered || !showSpecifications}><Specifications projectId={projectId} tick={specificationTick+profileTick+reportTick} documents={Object.values(state.docs)} onSignedOut={onSignedOut} onOpenProfile={()=>showView("profile")} /></div>}
       {programOpened && <div className="project-reports" hidden={covered || !showProgram}><Program projectId={projectId} remoteVersion={programVersion} remoteTick={programTick} onProfileChanged={() => setProfileTick((t) => t + 1)} active={showProgram && !covered} onSignedOut={onSignedOut} /></div>}
-      {reportsOpened && <div className="project-reports" hidden={covered || !showReports}><Procurement transmittal={transmittal} documents={registerDocuments} projectId={projectId} tick={profileTick + reportTick} onSignedOut={onSignedOut} onOpenCostPlan={() => showView("costs")} onOpenDocument={id => { if (!state.docs[id]) return false; setOpenDocument(id); return true; }} /></div>}
+      {reportsOpened && <div className="project-reports" hidden={covered || !showReports}><Procurement transmittal={transmittal} documents={registerDocuments} projectId={projectId} tick={profileTick + reportTick} onSignedOut={onSignedOut} onOpenCostPlan={() => showView("costs")} onOpenDocument={id => { if (!state.docs[id]) return false; setOpenDocument(id); return true; }} onOpenQuery={openTenderQuery} /></div>}
       {opened.has("correspondence") && <div className="project-reports" hidden={covered || !showCorrespondence}><Correspondence tab={corrTab} onTab={setCorrTab} shown={showCorrespondence && !covered}
         data={register} projectId={projectId} mailTick={mailTick} mail={mail} onMail={setMail} raise={raiseRFI} onOpenRow={openRegisterItem} onShowView={showView} documents={registerDocuments}
         onOpenDocument={id => { if (!state.docs[id]) return false; setOpenDocument(id); return true; }} /></div>}
       {opened.has("report") && <div className="project-reports" hidden={covered || !showReport}><ProjectReport projectId={projectId} reportId={reportId} onReport={setReportId} tick={reportTick + readerTick} onSignedOut={onSignedOut} /></div>}
-      {registerItem && !viewingRow && <div className="project-reports"><RegisterSheet data={register} id={registerItem} projectId={projectId} backTo="Correspondence" onClose={closeSheet}
+      {registerItem && !viewingRow && <div className="project-reports"><RegisterSheet data={register} id={registerItem} projectId={projectId} backTo={registerBack || "Correspondence"} onClose={closeSheet}
         documents={registerDocuments} transmittal={transmittal} onOpenDocument={id => { if (state.docs[id]) setOpenDocument(id); }} onOpenMessage={id => void openMessage(id)}
         onSent={() => setMailTick(n => n + 1)} fill={sheetFill} /></div>}
       {viewingRow && <DocumentWorkspace key={viewingRow.key} row={viewingRow} catalog={catalog} backTo={middleLabel} priorLabel={priorLabel} onCorrect={correct} onRetry={retry} onSplit={split} onJump={jump} onDismiss={key => dispatch({ type: "dismiss", key })} onClose={() => {

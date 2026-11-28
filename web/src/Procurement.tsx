@@ -46,7 +46,8 @@ interface Row {
 
 interface Loaded { overview: PackageOverview; reports: SavedReport[]; board: Board }
 
-export function Procurement({ projectId, tick, onSignedOut, onOpenCostPlan, onOpenDocument, transmittal, documents = [] }: { transmittal?: TransmittalSelection; projectId: string; tick: number; onSignedOut: () => void; onOpenCostPlan?: () => void; onOpenDocument?: (documentId: string) => boolean;
+export function Procurement({ projectId, tick, onSignedOut, onOpenCostPlan, onOpenDocument, onOpenQuery, transmittal, documents = [] }: { transmittal?: TransmittalSelection; projectId: string; tick: number; onSignedOut: () => void; onOpenCostPlan?: () => void; onOpenDocument?: (documentId: string) => boolean;
+  /** Opens a tender query's register sheet over the Tender sheet; from is the breadcrumb back. */ onOpenQuery?: (id: string, from: string) => void;
   /** Filed documents, for the Release dialog's list and the addendum's picker. */ documents?: TenderDocument[] }) {
   const [view, setView] = useState<View>({ at: "table" });
   const [data, setData] = useState<Loaded | null>(null);
@@ -343,7 +344,7 @@ export function Procurement({ projectId, tick, onSignedOut, onOpenCostPlan, onOp
   if (view.at === "tender") {
     const pkg = data?.overview.items.find(p => p.id === view.pkg);
     const name = pkg ? disciplines.find(d => d.id === pkg.discipline_id)?.label ?? pkg.title : "Package";
-    return <TenderSheet key={view.pkg} projectId={projectId} pkg={view.pkg} label={name} tick={tick} documents={documents} onBack={back} onSignedOut={onSignedOut}
+    return <TenderSheet key={view.pkg} projectId={projectId} pkg={view.pkg} label={name} tick={tick} documents={documents} onBack={back} onSignedOut={onSignedOut} onOpenQuery={onOpenQuery ? id => onOpenQuery(id, `${name} tender`) : undefined}
       onOpenPrices={() => setView({ at: "prices", pkg: view.pkg, report: data?.reports.find(r => r.package_id === view.pkg && r.kind !== "pmp")?.id })}
       onOpenReport={id => setView({ at: "report", id })} />;
   }

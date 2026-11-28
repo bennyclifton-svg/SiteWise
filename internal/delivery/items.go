@@ -60,8 +60,10 @@ type Item struct {
 	DueBasis string `json:"due_basis,omitempty"`
 	// StatusWords is a tender query's status as the screen shows it
 	// ("Answered in Addendum 1", "Answered privately"). Computed at read.
-	StatusWords string    `json:"status_words,omitempty"`
-	Readings    []Reading `json:"readings,omitempty"`
+	StatusWords string `json:"status_words,omitempty"`
+	// PackageTitle is the package a tender query is on. Computed at read.
+	PackageTitle string    `json:"package_title,omitempty"`
+	Readings     []Reading `json:"readings,omitempty"`
 	// Transmittal is an RFI's attached documents as the RFP transmittal's
 	// rows (doc number, title, rev, date, discipline), in the order attached.
 	Transmittal [][]string `json:"transmittal,omitempty"`

@@ -42,6 +42,8 @@ export function statusItems(rows: DeliveryRecord[], busy: boolean, run: (status:
 /** The status chip's words: "Open · with MBM", or a condition's next step. */
 export function statusChip(r: DeliveryRecord): string {
   if (r.kind === "condition") return conditionStatus(r);
+  // A tender query's words are Go's ("Answered in Addendum 1").
+  if (r.kind === "tender_query") return r.status === "open" ? `${r.status_words || "Open"} · with you` : r.status_words || statusWords(r.status);
   const d = r.details as ClaimDetails;
   const status = r.kind === "eot_claim" && d.result ? `${statusWords(r.status)} · ${resultWords(d.result, d.days_claimed)}` : statusWords(r.status);
   if (!r.with) return status;
@@ -56,14 +58,14 @@ export function raisedBy(r: DeliveryRecord): string {
   const d = r.details as { raised_by?: string };
   if (r.kind === "rfi") return d.raised_by || "You";
   if (RECEIVED.has(r.kind)) return raised(r) ? "You" : d.raised_by || "";
-  if (r.kind === "notice") return d.raised_by || "";
+  if (r.kind === "notice" || r.kind === "tender_query") return d.raised_by || "";
   return "";
 }
 
 /** The day the row was issued: an RFI's raised date, the day an item was received or lodged. */
 export function issuedOn(r: DeliveryRecord): string {
-  const d = r.details as { raised_on?: string | null; received_on?: string | null };
-  return d.raised_on ?? d.received_on ?? "";
+  const d = r.details as { raised_on?: string | null; received_on?: string | null; asked_on?: string | null };
+  return d.raised_on ?? d.received_on ?? d.asked_on ?? "";
 }
 
 // The list's columns. The order is the viewer's own, kept in the browser.
@@ -262,6 +264,8 @@ export function RegisterList({ data, shown, tabs, raise, onOpen, onShowView, doc
   };
   const typicalDue = (r: DeliveryRecord) => r.due_basis === "default";
   const dueTitle = (r: DeliveryRecord) => !r.due_basis || r.due_basis === "typed" ? undefined
+    : r.due_basis === "questions_close" ? "The package's questions close, earlier than the response time: the answer can still go in an addendum"
+    : r.kind === "tender_query" ? `${view?.response_days} working days after it was asked (${r.due_basis === "default" ? "typical" : "the project's period"})`
     : r.kind === "eot_claim" ? `${view?.eot_days} days after it was ${raised(r) ? "lodged" : "received"} (${r.due_basis === "default" ? "SiteWise's default; check your contract" : "the project's period"})`
       : `${view?.response_days} working days after it was ${r.kind === "rfi" ? "raised" : raised(r) ? "sent" : "received"} (${r.due_basis === "default" ? "typical" : "the project's period"})`;
   const calendarWords = view?.calendar === "weekdays" ? "Monday to Friday; there is no Program" : "the Program's working days";
@@ -292,8 +296,9 @@ export function RegisterList({ data, shown, tabs, raise, onOpen, onShowView, doc
       case "status": {
         const check = r.kind === "condition" ? r.review_status === "proposed" : (r.readings?.length ?? 0) > 0;
         const d = r.details as ClaimDetails;
-        const words = r.kind === "condition" ? conditionStatus(r) : r.kind === "eot_claim" && d.result ? `${statusWords(r.status)} · ${resultWords(d.result, d.days_claimed)}` : statusWords(r.status);
-        const editable = r.kind !== "rfi" && r.kind !== "notice";
+        const words = r.kind === "condition" ? conditionStatus(r) : r.kind === "tender_query" ? r.status_words || statusWords(r.status) : r.kind === "eot_claim" && d.result ? `${statusWords(r.status)} · ${resultWords(d.result, d.days_claimed)}` : statusWords(r.status);
+        // A tender query is answered by its addendum, or on its sheet.
+        const editable = r.kind !== "rfi" && r.kind !== "notice" && r.kind !== "tender_query";
         return <td key={col} data-field="status" data-band={check ? "amber" : undefined} data-edit={editable || undefined} onDoubleClick={() => editable && start(r, "status")}>
           {editing === "status" ? editor(r, "status", r.status) : <span className="register-value">{words}
             {r.kind === "condition" && r.review_status === "proposed" ? <span className="register-check"> · to check</span> : null}

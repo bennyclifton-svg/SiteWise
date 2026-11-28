@@ -16,7 +16,11 @@ export interface DeliveryRecord extends DeliveryContent {
   id: string; version: number; origin: string; review_status: string; meaning: string; source_proposal_key?: string;
   number?: number; with?: string; late_days?: number; readings?: Reading[];
   /** How a worked-out due date was reached (Go): SiteWise's default, the project's period, or typed. */
-  due_basis?: "default" | "project" | "typed";
+  due_basis?: "default" | "project" | "typed" | "questions_close";
+  /** A tender query's status in words (Go): "Answered in Addendum 1", "Answered privately". */
+  status_words?: string;
+  /** The package a tender query is on (Go). */
+  package_title?: string;
   /** An RFI's attached documents as the RFP transmittal's rows (Go). */
   transmittal?: string[][];
   /** An RFI's mail: what went out and the filed replies in its thread, oldest first (Go). */
@@ -88,6 +92,16 @@ export interface ClaimDetails {
   body?: string; answer?: string;
 }
 
+/**
+ * A tender query's details (tender plan slice 4). The firm is the project
+ * team's to see and goes to no other firm. How it came, the addendum that
+ * answered it and how its due date was reached are Go's.
+ */
+export interface QueryDetails {
+  question?: string; firm_id?: string; raised_by?: string; asked_via?: "link" | "typed"; asked_on?: string | null; asked_at?: string;
+  private?: boolean; private_reason?: string; answered_in?: string; due_basis?: string; due_typed?: boolean;
+}
+
 /** The register's gates in project order, and their Due words. */
 export const GATES: [string, string][] = [["before_cc", "Before CC"], ["before_work", "Before work starts"], ["during_works", "During works"],
   ["before_occupation", "Before OC"], ["before_subdivision", "Before SC"], ["ongoing", "Ongoing after occupation"], ["throughout", "Throughout"]];
@@ -106,8 +120,8 @@ export const deliveryApi = {
 /** "RFI-007" */
 export const rfiNumber = (n?: number) => (n ? `RFI-${String(n).padStart(3, "0")}` : "");
 
-const PREFIX: Record<string, string> = { delay_notice: "NOD", eot_claim: "EOT", letter: "LTR" };
-/** A numbered row's number as shown: RFI-007, EOT-4, NOD-2, LTR-1; "" for a kind with no number. */
+const PREFIX: Record<string, string> = { delay_notice: "NOD", eot_claim: "EOT", letter: "LTR", tender_query: "TQ" };
+/** A numbered row's number as shown: RFI-007, EOT-4, NOD-2, LTR-1, TQ-3; "" for a kind with no number. */
 export const numberLabel = (kind: string, n?: number) => (kind === "rfi" ? rfiNumber(n) : n && PREFIX[kind] ? `${PREFIX[kind]}-${n}` : "");
 
 /** Today in Sydney, YYYY-MM-DD: the raised date of an RFI typed in the grey row. */

@@ -237,3 +237,107 @@ test("Add addendum from the Tender sheet reaches the firm's link page", async ({
   await expect(sheet.getByRole("table", { name: "Addenda" }).getByRole("row", { name: /^1 / })).toContainText("1 of 2");
   await expect(sheet.getByRole("row", { name: /^Acme Planning/ })).toContainText("A1 opened");
 });
+
+// Slice 4: a firm asks on its link page; the PM sees TQ-1 on the sheet,
+// opens its register sheet and comes back, answers it in an addendum; the
+// firm's page reads Answered in Addendum 1, and the other firm's page shows
+// neither the question as its own nor who asked.
+test("A firm's question on its link page is answered in an addendum", async ({ page, browser }) => {
+  await page.setViewportSize({ width: 1600, height: 1000 });
+  const { project, pkg } = await issuedPackage(page);
+  const base = `/api/projects/${project}/packages/${pkg}/tender`;
+  const before = await (await page.request.get(base)).json();
+  for (const [i, email] of ["tenders@acme.test", "office@bayside.test"].entries()) {
+    const f = before.tenderers[i];
+    expect((await page.request.put(`/api/projects/${project}/procurement/packages/${pkg}/invitations/${f.firm_id}/email`, { headers: origin, data: { email, version: f.firm_version } })).status()).toBe(200);
+  }
+  const already = ((await (await page.request.get("/__e2e/mail-sent")).json()).sent ?? []).length;
+  expect((await page.request.post(`${base}/release`, { headers: origin, data: { closes_on: "2099-12-11", closes_time: "17:00", accept_late: true } })).status()).toBe(202);
+  // This Release's two invitations: earlier tests released other projects to the same addresses.
+  const invitations = async () => (((await (await page.request.get("/__e2e/mail-sent")).json()).sent ?? []) as { to: string[]; subject: string; link: string }[])
+    .slice(already).filter(m => m.subject.startsWith("Invitation to tender"));
+  await expect.poll(async () => (await invitations()).length, { timeout: 10_000 }).toBe(2);
+  const sent = await invitations();
+  const acmeLink = sent.find(m => m.to.includes("tenders@acme.test"))!.link;
+  const baysideLink = sent.find(m => m.to.includes("office@bayside.test"))!.link;
+
+  // The firm asks on its own page; the receipt is the server's time.
+  const acmeContext = await browser.newContext();
+  const acme = await acmeContext.newPage();
+  await acme.goto(acmeLink);
+  const questions = acme.getByRole("region", { name: "Questions" });
+  await expect(questions.getByRole("heading", { name: "Questions" })).toBeVisible();
+  await expect(questions).toContainText("no other tenderer is told who asked");
+  await expect(questions.getByRole("button", { name: "Send question" })).toBeDisabled();
+  await questions.getByLabel("Your question").fill("Is <b>scaffold</b> by others?");
+  const asked = acme.waitForResponse(r => r.url().endsWith("/api/guest/question") && r.request().method() === "POST");
+  await questions.getByRole("button", { name: "Send question" }).click();
+  expect((await asked).status()).toBe(201);
+  const mine = questions.getByRole("list", { name: "Your questions" }).getByRole("listitem");
+  // Plain text: the markup shows as typed, never as HTML.
+  await expect(mine).toHaveCount(1);
+  await expect(mine.first()).toContainText("Is <b>scaffold</b> by others?");
+  await expect(mine.first()).toContainText(/Sent \d{1,2}:\d{2} [ap]m, \w+day \d{1,2} \w+ \d{4}\. The answer will reach every tenderer in an addendum\./);
+  await expect(questions.locator("b")).toHaveCount(0);
+  await acme.screenshot({ path: "test-results/tender-link-question.png", fullPage: true });
+
+  // The PM's sheet lists TQ-1 with the firm; the row opens its register sheet.
+  await page.reload();
+  await page.getByRole("button", { name: "Procurement", exact: true }).click();
+  const planner = page.getByRole("row", { name: /^Town Planner/ });
+  await planner.getByRole("button", { name: /^Tender for Town Planner: Out to tender/ }).click();
+  const sheet = page.getByRole("region", { name: /Town Planner tender/ });
+  const queries = sheet.getByRole("table", { name: "Queries" });
+  const tq1 = queries.getByRole("row", { name: /TQ-1/ });
+  await expect(tq1).toContainText("Is <b>scaffold</b> by others?");
+  await expect(tq1).toContainText("Acme Planning");
+  await expect(tq1.locator(".register-chip")).toHaveText("Open");
+  await expect(sheet.getByLabel("History")).toContainText("TQ-1 asked by Acme Planning");
+  await tq1.getByRole("button", { name: "Open TQ-1" }).click();
+  const row = page.getByRole("region", { name: /^TQ-1/ });
+  await expect(row.getByRole("heading", { level: 2 })).toContainText("TQ-1");
+  await expect(row).toContainText("seen by the project team only");
+  await expect(row).toContainText("on the firm's link");
+  await expect(row).toContainText("Answer it once, to every tenderer");
+  await page.screenshot({ path: "test-results/tender-query-sheet.png", fullPage: true });
+  await page.getByRole("navigation", { name: "Breadcrumb" }).getByRole("button", { name: "Town Planner tender" }).click();
+  await expect(queries).toBeVisible();
+
+  // Answer once, to all: the dialog offers the open query, its question filled in.
+  await sheet.getByRole("button", { name: "Add addendum" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("checkbox", { name: /TQ-1/ }).check();
+  await expect(dialog.getByLabel("Question 1")).toHaveValue("Is <b>scaffold</b> by others?");
+  await dialog.getByLabel("Question 1").fill("Is scaffold by others?");
+  await dialog.getByLabel("Answer 1").fill("No. Include all scaffold.");
+  const issued = page.waitForResponse(r => /\/tender\/addenda\/[0-9a-f-]{36}\/issue$/.test(r.url()) && r.request().method() === "POST");
+  await dialog.getByRole("button", { name: "Issue to 2 firms" }).click();
+  expect((await issued).status()).toBe(202);
+  await expect(dialog).toHaveCount(0);
+  await expect(tq1.locator(".register-chip")).toHaveText("Answered in Addendum 1");
+  await page.screenshot({ path: "test-results/tender-sheet-queries.png", fullPage: true });
+
+  // The firm that asked reads the answer's addendum; the other firm's page
+  // shows the addendum but not the question as anyone's, nor who asked.
+  await acme.reload();
+  await expect(mine.first()).toContainText("Answered in Addendum 1.");
+  await expect(acme.getByRole("region", { name: "Addenda" }).getByRole("row", { name: /Addendum 1/ })).toBeVisible();
+  await acmeContext.close();
+  const baysideContext = await browser.newContext();
+  const bayside = await baysideContext.newPage();
+  await bayside.goto(baysideLink);
+  await expect(bayside.getByRole("region", { name: "Addenda" }).getByRole("row", { name: /Addendum 1/ })).toBeVisible();
+  const theirs = bayside.getByRole("region", { name: "Questions" });
+  await expect(theirs.getByRole("button", { name: "Send question" })).toBeVisible();
+  await expect(theirs.getByRole("list", { name: "Your questions" })).toHaveCount(0);
+  await expect(bayside.locator("body")).not.toContainText("scaffold");
+  await expect(bayside.locator("body")).not.toContainText("Acme");
+  await baysideContext.close();
+
+  // On the register in Correspondence, it is a Tender query, answered.
+  await page.getByRole("button", { name: "Correspondence", exact: true }).click();
+  const listed = page.getByRole("row", { name: /TQ-1/ });
+  await expect(listed).toContainText("Tender query");
+  await expect(listed).toContainText("Acme Planning");
+  await expect(listed).toContainText("Answered in Addendum 1");
+});
