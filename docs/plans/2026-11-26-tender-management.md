@@ -716,3 +716,40 @@ words. The link's lifetime cap (50) counts one firm's questions on one
 package; its hourly limit (10) is kept in the server process's memory, so
 it starts again when the server restarts. A question loses control
 characters and bidirectional overrides before it is kept.
+
+Slice 5 as built (28 November 2026), where it differs from 5.3 to 6.4:
+migration 087 adds `tender_letters` (one row per clarification and
+close-out letter, keyed by its message, with the firm, the package and,
+for a close-out letter, the award it went under) and
+`guest_grants.first_opened_at`. It has no capture_change trigger, so Undo
+of an award leaves every letter sent under it recorded; the sheet and the
+record say "under an award since undone; it stays sent". One close-out
+letter per firm per package and one award letter per package, ever
+(unique indexes): after an Undo and a second award to another firm, no
+second award letter goes; the dialog says so and the PM writes through
+Send. Links are not withdrawn at award (the plan's slice line): they live
+until award plus 30 days (D5) so a firm can still download its receipt,
+and the page after award reads only "This tender has been decided." A
+clarification is Send with `package_id` and `firm_id`: the store refuses
+it while figures are held (or before Release), for a firm with no
+standing tender on the package (another org's firm included), and for
+any To but that firm's own address or any Cc but the sender; it is
+threaded on the firm's Release message. Close-out letters are one press
+(`POST …/tender/close-out`) over every letter still to send, each in
+Go's wording as the PM edited it; the award letter is queued first (the
+lowest TR number), and the sends then run in the background as every
+send does, so delivery order is not guaranteed. An unsuccessful notice
+naming another firm on the package, or with a dollar sign or an amount
+grouped in thousands or with cents, is refused; so is any letter naming
+another firm. The subject is the same for every firm ("Your tender for
+Roofing"). Silent, declined and withdrawn firms get nothing. The tender
+record is `GET …/tender/record`, printed now by the report renderer and
+never stored; it is refused with the held words while figures are held
+and allowed before Release or with no closing. It names the asker of each
+query (an internal record). The contract sum is the live award's cost
+lines, as ReadAward totals them; an award with none says "not recorded".
+A link opened before migration 087 shows only its last opening. Attention
+`procurement.tender_letters_unsent` warns five business days after the
+award while any letter is unsent. Chat opens `clarification` (package,
+firm) and `closeout` (package) and never sends; its tender read lists the
+clarifications and each letter's state.
