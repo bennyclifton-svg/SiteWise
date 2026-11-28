@@ -26,7 +26,7 @@ test("the project's address, a held message accepted, and a transmittal sent and
   await page.goto(`/#token=${token}`);
   // A free account sends after a week (review MEDIUM-3).
   await page.request.post("/__e2e/age-accounts");
-  await page.getByLabel("New project").fill("Mail house");
+  await page.getByLabel("New project").fill("Harbour house");
   await page.getByRole("button", { name: "Create project", exact: true }).click();
   await page.waitForURL(/\/projects\/[0-9a-f-]{36}$/);
   const project = new URL(page.url()).pathname.split("/").pop()!;
@@ -62,11 +62,12 @@ test("the project's address, a held message accepted, and a transmittal sent and
   await wall.getByRole("button", { name: "Accept" }).click();
   await expect(wall).not.toContainText("Not from your team", { timeout: 10_000 });
 
-  // The documents beside it: the accepted body landed as a document.
-  await expect(page.locator(".reg-doc").filter({ hasText: "Wall detail" })).toHaveCount(1, { timeout: 15_000 });
+  // The documents beside it: the accepted body landed as a document (the
+  // Messages table's rows share the reg-doc class, so look in the documents).
+  await expect(page.getByRole("complementary", { name: "Document register" }).locator(".reg-doc").filter({ hasText: "Wall detail" })).toHaveCount(1, { timeout: 15_000 });
 
   // Send… from the documents' right-click menu: the sink gets it, the record shows Out.
-  await page.locator(".reg-doc").filter({ hasText: "Wall detail" }).locator("tr.reg-line").click({ button: "right" });
+  await page.getByRole("complementary", { name: "Document register" }).locator(".reg-doc").filter({ hasText: "Wall detail" }).locator("tr.reg-line").click({ button: "right" });
   await page.getByRole("menuitem", { name: "Send…" }).click();
   const dialog = page.getByRole("dialog");
   await dialog.getByLabel("To").fill("engineer@consult.test");

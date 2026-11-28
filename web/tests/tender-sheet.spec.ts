@@ -8,7 +8,9 @@ const origin = { Origin: "http://127.0.0.1:4173" };
 // the sheet's statuses follow; the firm's link page has Download all and a
 // receipt to the minute.
 
-async function issuedPackage(page: Page, org = "a") {
+// Each test has its own e2e org: a free org sends ten messages a day, and
+// the other specs send from org a.
+async function issuedPackage(page: Page, org: string) {
   const { token } = await (await page.request.post(`/__e2e/invite?org=${org}`)).json();
   await page.goto(`/#token=${token}`);
   // A free account sends after a week (review MEDIUM-3).
@@ -30,7 +32,7 @@ async function issuedPackage(page: Page, org = "a") {
 
 test("Release from the Tender sheet: no email blocks it, the email cell writes the firm, each firm is sent its own", async ({ page, browser }) => {
   await page.setViewportSize({ width: 1600, height: 1000 });
-  const { pkg } = await issuedPackage(page);
+  const { pkg } = await issuedPackage(page, "c");
   await page.getByRole("button", { name: "Procurement", exact: true }).click();
   const planner = page.getByRole("row", { name: /^Town Planner/ });
   await planner.getByRole("button", { name: /^Tender for Town Planner: Release$/ }).click();
@@ -173,7 +175,7 @@ test("Release from the Tender sheet: no email blocks it, the email cell writes t
 // shows it, New until opened.
 test("Add addendum from the Tender sheet reaches the firm's link page", async ({ page, browser }) => {
   await page.setViewportSize({ width: 1600, height: 1000 });
-  const { project, pkg } = await issuedPackage(page);
+  const { project, pkg } = await issuedPackage(page, "d");
   const base = `/api/projects/${project}/packages/${pkg}/tender`;
   const before = await (await page.request.get(base)).json();
   for (const [i, email] of ["tenders@acme.test", "office@bayside.test"].entries()) {
@@ -244,7 +246,7 @@ test("Add addendum from the Tender sheet reaches the firm's link page", async ({
 // neither the question as its own nor who asked.
 test("A firm's question on its link page is answered in an addendum", async ({ page, browser }) => {
   await page.setViewportSize({ width: 1600, height: 1000 });
-  const { project, pkg } = await issuedPackage(page);
+  const { project, pkg } = await issuedPackage(page, "e");
   const base = `/api/projects/${project}/packages/${pkg}/tender`;
   const before = await (await page.request.get(base)).json();
   for (const [i, email] of ["tenders@acme.test", "office@bayside.test"].entries()) {
@@ -349,8 +351,7 @@ test("A firm's question on its link page is answered in an addendum", async ({ p
 // record downloads as one PDF.
 test("Close out: a clarification to one firm, the close-out letters, the tender record", async ({ page, browser }) => {
   await page.setViewportSize({ width: 1600, height: 1000 });
-  // Org b: its own day of free-plan sends (ten), apart from the tests above.
-  const { project, pkg } = await issuedPackage(page, "b");
+  const { project, pkg } = await issuedPackage(page, "f");
   const base = `/api/projects/${project}/packages/${pkg}/tender`;
   const before = await (await page.request.get(base)).json();
   for (const [i, email] of ["tenders@acme.test", "office@bayside.test"].entries()) {

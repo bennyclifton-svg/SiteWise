@@ -60,6 +60,12 @@ import (
 var orgs = map[string]string{
 	"a": "e2e00000-0000-4000-8000-00000000000a",
 	"b": "e2e00000-0000-4000-8000-00000000000b",
+	// One org per tender test: a free org sends ten messages a day, and the
+	// tender specs each send several (tender plan, slices 1 to 5).
+	"c": "e2e00000-0000-4000-8000-00000000000c",
+	"d": "e2e00000-0000-4000-8000-00000000000d",
+	"e": "e2e00000-0000-4000-8000-00000000000e",
+	"f": "e2e00000-0000-4000-8000-00000000000f",
 }
 
 var confidence = map[string]float64{
@@ -469,7 +475,13 @@ SELECT sub.org_id, gen_random_uuid(), sub.project_id, sub.package_id, sub.id, it
 	mux.HandleFunc("POST /__e2e/file-document", func(w http.ResponseWriter, r *http.Request) {
 		body, _ := io.ReadAll(io.LimitReader(r.Body, 1<<20))
 		q := r.URL.Query()
-		if _, err := chatfix.SeedDocuments(r.Context(), st, orgs["a"], q.Get("project"), []chatfix.Document{{Title: q.Get("title"), Kind: q.Get("kind"), Pages: []string{string(body)}}}); err != nil {
+		org := orgs["a"]
+		// The project's own org, so a spec on another e2e org files there.
+		if conn, err := pgx.Connect(r.Context(), dsn); err == nil {
+			_ = conn.QueryRow(r.Context(), `SELECT org_id::text FROM projects WHERE id::text=$1`, q.Get("project")).Scan(&org)
+			conn.Close(r.Context())
+		}
+		if _, err := chatfix.SeedDocuments(r.Context(), st, org, q.Get("project"), []chatfix.Document{{Title: q.Get("title"), Kind: q.Get("kind"), Pages: []string{string(body)}}}); err != nil {
 			http.Error(w, err.Error(), 500)
 			return
 		}
@@ -595,7 +607,7 @@ func (c *streamCutter) dropAll() {
 func invite(w http.ResponseWriter, r *http.Request, st *store.Store) {
 	orgID, ok := orgs[r.URL.Query().Get("org")]
 	if !ok {
-		http.Error(w, "org must be a or b", http.StatusBadRequest)
+		http.Error(w, "org must be one of the e2e orgs (a to f)", http.StatusBadRequest)
 		return
 	}
 	email := "member@" + r.URL.Query().Get("org") + ".e2e.test"

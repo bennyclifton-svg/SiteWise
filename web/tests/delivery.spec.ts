@@ -64,17 +64,18 @@ test("an RFI typed in the grey row is numbered and due in five working days; a p
   // Only the kind with rows is offered.
   await expect(page.getByLabel("Kind").locator("option")).toHaveText(["All kinds", "RFIs"]);
 
-  // Undo puts the register back as it was: empty.
+  // Undo puts the register back as it was: empty. The number is not reused
+  // (migration 086): the next RFI is RFI-002.
   await page.getByRole("button", { name: "Undo", exact: true }).click();
   await expect(page.getByText("Nothing is recorded yet.")).toBeVisible();
   await raise(page, "Basement wall waterproofing");
-  await expect(row.locator("th")).toHaveText("RFI-001");
+  await expect(row.locator("th")).toHaveText("RFI-002");
 
   // Sent by the PM outside SiteWise: Open. A reply citing it files.
   const rfi = await itemOf(page, project, "Basement wall waterproofing");
   const opened = await page.request.post(`/api/projects/${project}/ops`, { headers, data: { area: "delivery", ops: [{ op: "delivery.edit", fields: { item: rfi.id, version: rfi.version, status: "open", owner_text: "Northline Structural" } }] } });
   expect(opened.ok()).toBeTruthy();
-  expect((await page.request.post(`/__e2e/register-reply?project=${project}&text=${encodeURIComponent("Issued in response to RFI-001: sheet membrane, laps 150 mm.")}`)).ok()).toBeTruthy();
+  expect((await page.request.post(`/__e2e/register-reply?project=${project}&text=${encodeURIComponent("Issued in response to RFI-002: sheet membrane, laps 150 mm.")}`)).ok()).toBeTruthy();
   await page.reload();
   // The view is remembered for this viewer.
   await expect(views(page).getByRole("button", { name: "Correspondence" })).toHaveAttribute("aria-current", "page");
@@ -84,8 +85,8 @@ test("an RFI typed in the grey row is numbered and due in five working days; a p
   // The row drills in to its sheet; its history carries the possible answer.
   await row.locator('td[data-field="title"]').click();
   await expect(list(page)).toBeHidden();
-  await expect(page.getByRole("navigation", { name: "Breadcrumb" }).locator('[aria-current="page"]')).toHaveText("RFI-001");
-  await expect(sheet(page).getByRole("heading", { name: "RFI-001 · Basement wall waterproofing" })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Breadcrumb" }).locator('[aria-current="page"]')).toHaveText("RFI-002");
+  await expect(sheet(page).getByRole("heading", { name: "RFI-002 · Basement wall waterproofing" })).toBeVisible();
   await expect(sheet(page).locator(".register-sheet-head .register-status")).toHaveText("Open · with Northline Structural");
   const history = sheet(page).getByRole("list", { name: "History" });
   await expect(history.locator("li")).toHaveText([/Raised by .+@.+ · draft/, /Draft → Open/, /Possible answer: Engineer's reply/]);
