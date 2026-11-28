@@ -665,3 +665,33 @@ are never held again); with none in, it may. An extension raises each live
 package link's expiry to at least the new closing plus 30 days. Download
 all carries each addendum under Addenda/Addendum N/. Not done: a firm
 that tendered without being invited is sent no addendum.
+
+Slice 4 as built (27 November 2026), where it differs from 5.2 to 6.4:
+migration 085, not 083. A query's `details` also hold `asked_via` (`link`
+or `typed`), the day and the server's time it was asked, the firm's name
+as Go wrote it, and how the due date was reached. A query is on its
+tender's package (the group's, when combined). Its status is stored
+(open, answered, withdrawn) and is written to answered only by an
+addendum's issue, in the issue's transaction, or by the PM on a query
+marked private with a reason; a typed `answered_in` counts for nothing.
+The addendum's answers carry `query_id` in `addendum_parts`; the draft
+changes no query. A draft or an issue is refused when a picked query is
+private, no longer open or on another package, and when the question or
+the answer contains the name of the firm that asked (a guard the plan did
+not have; the firm's name of five characters or more, matched whole). A
+query answered in an issued addendum is not changed, reopened or removed.
+A question typed on the link page keeps the firm's own words: the PM
+rewords it in the addendum's answer, not on the row. The link page lists
+only the questions that firm typed there; a query the PM typed in for that
+firm is not shown on its page. A link asks at most 10 questions an hour
+and 50 in all. Due is the project's RFI response time from the day asked,
+or the package's questions close when that is earlier and not already
+past. Attention rule 3 is `register.tender_query_overdue`, beside the
+register's other overdue rules, and the register's "overdue" filter
+includes it. A private answer leaves through the existing Send dialog,
+opened from the query's sheet filled in To that firm; the PM presses Send
+and then marks the query answered (Send does not mark it). The typed
+query is added on the Tender sheet (+ Add query) and through
+`delivery.add`; the register list's grey add row does not offer it, since
+a query needs its package. The project report's register section does
+not list tender queries. Emailed queries are not built (intake is off).
