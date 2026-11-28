@@ -166,6 +166,9 @@ func (s *Store) CommitMissingDetails(ctx context.Context, orgID, documentID stri
 		return FilingOutcome{}, err
 	}
 	number, revision := identityOf(rows)
+	if number, revision, err = freeIdentity(ctx, tx, orgID, projectID, documentID, number, revision); err != nil {
+		return FilingOutcome{}, err
+	}
 	reason = "ocr_details_unchanged"
 	if changed {
 		reason = "ocr_details_review"

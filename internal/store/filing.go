@@ -3,6 +3,7 @@ package store
 import (
 	"context"
 	"errors"
+	"strings"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
@@ -252,6 +253,9 @@ func commitFilingTx(ctx context.Context, tx pgx.Tx, orgID, documentID string, in
 		return FilingOutcome{}, err
 	}
 	number, revision := identityOf(rows)
+	if number, revision, err = freeIdentity(ctx, tx, orgID, projectID, documentID, number, revision); err != nil {
+		return FilingOutcome{}, err
+	}
 	n, err := q.SetFiledIdentity(ctx, db.SetFiledIdentityParams{
 		DocumentNumber: strPtr(number),
 		Revision:       strPtr(revision),
@@ -373,6 +377,57 @@ func commitFilingTx(ctx context.Context, tx pgx.Tx, orgID, documentID string, in
 		return FilingOutcome{}, err
 	}
 	return out, nil
+}
+
+// freeIdentity is the number and revision a filing may take, so that no
+// filing stops on documents_identity_uq and leaves its document pending,
+// never read (F57). A proposal or tender (a submission's document) never
+// takes a number a repository document that is not a submission holds: a
+// tender that cites "Site plan A-101 Rev B" is not that drawing, and must
+// neither collide with it nor supersede it. When another document already
+// holds the same number, revision and identity page, this one files
+// without them, unless the holder is a submission's and this one is not:
+// then the submission gives the drawing its number back. Whichever goes
+// without has its number and revision decisions turned amber, to check;
+// nothing a user decided is changed.
+func freeIdentity(ctx context.Context, tx pgx.Tx, org, project, document, number, revision string) (string, string, error) {
+	if number == "" {
+		return number, revision, nil
+	}
+	const isSubmission = `EXISTS(SELECT 1 FROM submissions s WHERE s.org_id=x.org_id AND s.document_id=x.id AND s.status<>'not_proposal')`
+	var mine, cited bool
+	var holder *string
+	var holderSub bool
+	err := tx.QueryRow(ctx, `SELECT `+strings.ReplaceAll(isSubmission, "x.", "d.")+`,
+ EXISTS(SELECT 1 FROM documents o WHERE o.org_id=d.org_id AND o.project_id=d.project_id AND o.id<>d.id AND upper(o.document_number)=upper($4)
+   AND NOT `+strings.ReplaceAll(isSubmission, "x.", "o.")+`),
+ (SELECT o.id::text FROM documents o WHERE o.org_id=d.org_id AND o.project_id=d.project_id AND o.id<>d.id AND o.document_number=$4
+   AND $5<>'' AND o.revision=$5 AND o.identity_page=d.identity_page LIMIT 1),
+ EXISTS(SELECT 1 FROM documents o WHERE o.org_id=d.org_id AND o.project_id=d.project_id AND o.id<>d.id AND o.document_number=$4
+   AND $5<>'' AND o.revision=$5 AND o.identity_page=d.identity_page AND `+strings.ReplaceAll(isSubmission, "x.", "o.")+`)
+FROM documents d WHERE d.org_id=$1::uuid AND d.project_id=$2::uuid AND d.id=$3::uuid`, org, project, document, number, revision).Scan(&mine, &cited, &holder, &holderSub)
+	if err != nil {
+		return "", "", err
+	}
+	switch {
+	case mine && cited:
+	case holder != nil && holderSub && !mine:
+		if _, err := tx.Exec(ctx, `UPDATE documents SET document_number=NULL, revision=NULL WHERE org_id=$1::uuid AND id=$2::uuid`, org, *holder); err != nil {
+			return "", "", err
+		}
+		return number, revision, amberIdentity(ctx, tx, org, *holder)
+	case holder != nil:
+	default:
+		return number, revision, nil
+	}
+	return "", "", amberIdentity(ctx, tx, org, document)
+}
+
+// amberIdentity marks a document's number and revision to check.
+func amberIdentity(ctx context.Context, tx pgx.Tx, org, document string) error {
+	_, err := tx.Exec(ctx, `UPDATE decisions SET band='amber', version=version+1
+WHERE org_id=$1::uuid AND document_id=$2::uuid AND field IN ('number','revision') AND decided_by<>'user' AND band='green'`, org, document)
+	return err
 }
 
 func enqueueKind(ctx context.Context, q *db.Queries, orgID, documentID, kind string) error {
