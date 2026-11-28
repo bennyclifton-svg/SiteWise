@@ -130,7 +130,7 @@ VALUES($1,$2,$3,$4,$5,'draft','2026-11-24','{}'::jsonb,'rft',1,$6::jsonb)`, org,
 	// P6: only an issue, with its closing in the issue's settings; a
 	// closing already past is not carried (Release would refuse it).
 	p6 := pkg(6, false)
-	version(6, 1, []string{d2}, map[string]string{"field:closes": `"2099-03-03"`}, "2026-11-20T00:00:00Z")
+	version(6, 1, []string{d2}, map[string]string{"field:closes": `"2099-03-03"`, "field:questions_close": `"2099-02-20"`}, "2026-11-20T00:00:00Z")
 	p7 := pkg(7, false)
 	version(7, 1, nil, map[string]string{"field:closes": `"2020-03-03"`}, "")
 
@@ -190,7 +190,7 @@ VALUES($1,$2,$3,$4,$5,'draft','2026-11-24','{}'::jsonb,'rft',1,$6::jsonb)`, org,
 	if _, ok := read(p5); ok {
 		t.Error("P5 is retired and has a tender row")
 	}
-	if got, ok := read(p6); !ok || !same(got.docs, d2) || got.closes == nil || got.closes.In(syd).Format("2006-01-02") != "2099-03-03" {
+	if got, ok := read(p6); !ok || !same(got.docs, d2) || got.closes == nil || got.closes.In(syd).Format("2006-01-02") != "2099-03-03" || got.questions == nil || *got.questions != "2099-02-20" {
 		t.Errorf("P6 %+v %v: want the issue's list and closing", got, ok)
 	}
 	if got, ok := read(p7); !ok || got.closes != nil || got.closesSet {

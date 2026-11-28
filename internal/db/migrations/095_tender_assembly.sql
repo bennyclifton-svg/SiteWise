@@ -53,15 +53,27 @@ FROM (
 WHERE t.org_id = src.org_id AND t.package_id = src.package_id AND cardinality(t.document_ids) = 0
   AND src.ids IS NOT NULL AND cardinality(src.ids) > 0;
 
--- 3. The questions close the PM set on the newest draft.
-UPDATE package_tenders t SET questions_close = (rs.value #>> '{}')::date
-FROM reports r
-JOIN LATERAL (SELECT v.id FROM report_versions v WHERE v.org_id = r.org_id AND v.report_id = r.id AND v.status = 'draft' ORDER BY v.number DESC LIMIT 1) d ON true
-JOIN report_settings rs ON rs.org_id = r.org_id AND rs.report_version_id = d.id AND rs.key = 'field:questions_close'
-WHERE r.org_id = t.org_id AND r.package_id = t.package_id AND r.kind IN ('rfp','rft')
-  AND r.id = (SELECT r2.id FROM reports r2 WHERE r2.org_id = t.org_id AND r2.package_id = t.package_id AND r2.kind IN ('rfp','rft') ORDER BY r2.created_at, r2.id LIMIT 1)
-  AND t.questions_close IS NULL
-  AND jsonb_typeof(rs.value) = 'string' AND (rs.value #>> '{}') ~ '^\d{4}-\d{2}-\d{2}$';
+-- 3. The questions close the PM set: on the newest draft, else on the
+-- newest issue (an issued RFT has no draft until it is refreshed).
+UPDATE package_tenders t SET questions_close = src.day::date
+FROM (
+ SELECT k.org_id, k.package_id, c.day
+ FROM (
+  SELECT t2.org_id, t2.package_id,
+   (SELECT v.id FROM reports r JOIN report_versions v ON v.org_id = r.org_id AND v.report_id = r.id AND v.status = 'draft'
+     WHERE r.org_id = t2.org_id AND r.package_id = t2.package_id AND r.kind IN ('rfp','rft') ORDER BY r.created_at, r.id, v.number DESC LIMIT 1) AS draft_id,
+   (SELECT v.id FROM reports r JOIN report_versions v ON v.org_id = r.org_id AND v.report_id = r.id AND v.status = 'issued'
+     WHERE r.org_id = t2.org_id AND r.package_id = t2.package_id AND r.kind IN ('rfp','rft') ORDER BY r.created_at, r.id, v.number DESC LIMIT 1) AS issued_id
+  FROM package_tenders t2
+ ) k
+ JOIN LATERAL (
+  SELECT rs.value #>> '{}' AS day FROM report_settings rs
+  WHERE rs.org_id = k.org_id AND rs.report_version_id IN (k.draft_id, k.issued_id) AND rs.key = 'field:questions_close'
+    AND jsonb_typeof(rs.value) = 'string' AND (rs.value #>> '{}') ~ '^\d{4}-\d{2}-\d{2}$'
+  ORDER BY rs.report_version_id = k.draft_id DESC LIMIT 1
+ ) c ON true
+) src
+WHERE t.org_id = src.org_id AND t.package_id = src.package_id AND t.questions_close IS NULL;
 
 -- 4. The proposed closing Release would have pre-filled: the newest draft's
 -- (else the newest issue's) closes date at 5:00 pm Sydney, only where no
