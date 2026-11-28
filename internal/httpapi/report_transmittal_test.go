@@ -91,3 +91,30 @@ func TestRFPTransmittalIsolationAndSnapshot(t *testing.T) {
 	raw, _ = json.Marshal(map[string]any{"value": []string{}, "version": draft.Version})
 	foreign.call(t, http.MethodPut, base+"/settings/transmittal", raw, http.StatusNotFound, nil)
 }
+
+// Only a package's RFP or RFT sends its transmittal and dates to the
+// tender: another report (the project management plan) is not told to set
+// its settings on a tender it has none of (review M7).
+func TestTransmittalSettingMovesOnlyOnAPackage(t *testing.T) {
+	a := newApp(t, withProfile(t))
+	m := a.member(t, newUUID(t))
+	project := m.createProject(t, "Plan transmittal")
+	doc := m.upload(t, project, "identity-page.pdf", http.StatusCreated)
+	var r store.Report
+	m.call(t, http.MethodPost, "/api/projects/"+project+"/reports", []byte(`{"kind":"pmp"}`), http.StatusCreated, &r)
+	var draft store.ReportDraft
+	m.call(t, http.MethodPost, "/api/reports/"+r.ID+"/draft", []byte(`{"use_last_completed":true}`), http.StatusOK, &draft)
+	for _, key := range []string{"transmittal", "field:closes", "field:questions_close"} {
+		body, _ := json.Marshal(map[string]any{"value": []map[string]string{{"ID": doc.ID}}, "version": draft.Version})
+		if key != "transmittal" {
+			body, _ = json.Marshal(map[string]any{"value": "2099-12-01", "version": draft.Version})
+		}
+		resp := m.do(t, http.MethodPut, "/api/reports/"+r.ID+"/settings/"+key, body)
+		var out struct{ Error string }
+		_ = json.NewDecoder(resp.Body).Decode(&out)
+		resp.Body.Close()
+		if out.Error == "moved_to_tender" {
+			t.Fatalf("%s on a plan = %d moved_to_tender", key, resp.StatusCode)
+		}
+	}
+}

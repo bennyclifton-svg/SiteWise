@@ -216,8 +216,9 @@ func (s *Store) SetReportSettingInGroup(ctx context.Context, org, id, actor, key
 	return s.SetReportSettingsInGroup(ctx, org, id, actor, []SettingChange{{Key: key, Value: value}}, version)
 }
 
-// ErrMovedToTender refuses an RFP setting that now lives on the tender:
-// the transmittal, the closing and the questions close (tender assembly 4.3).
+// ErrMovedToTender refuses a package RFP's or RFT's setting that now lives
+// on the tender: the transmittal, the closing and the questions close
+// (tender assembly 4.3).
 var ErrMovedToTender = errors.New("set this on the tender")
 
 // SettingChange is one setting in a batch; a nil Value deletes it.
@@ -252,8 +253,11 @@ func (s *Store) SetReportSettingsInGroup(ctx context.Context, org, id, actor str
 	if err != nil {
 		return d, "", err
 	}
+	// Only a package's RFP or RFT has a tender to hold these; any other
+	// report (an RFI's transmittal) keeps its own (review M7).
+	onTender := r.PackageID != "" && (r.Kind == "rfp" || r.Kind == "rft")
 	for _, c := range changes {
-		if rfp.MovedToTender(c.Key) {
+		if onTender && rfp.MovedToTender(c.Key) {
 			return d, "", ErrMovedToTender
 		}
 	}
