@@ -87,6 +87,23 @@ an invited firm's cell is that firm's
 contract values only from the firm's priced cells. When the package's budget
 is blank or unknown, award adopts that contract sum as the budget (undo
 restores it); a budget the PM set is never changed.
+Tenders (`docs/plans/2026-11-26-tender-management.md`,
+`docs/plans/2026-11-29-tender-assembly.md`): Procurement's third tab,
+Tenders, lists every package with a tender, and New tender starts one on a
+package, a catalogue discipline or the PM's own title. The Tender page
+assembles the tender and releases it: the Profile's own name, site and
+client; the tender document (the package's RFP or RFT, finalised, or the
+PM's own document); the questions close, the closing and the late switch;
+the documents it sends (the transmittal lives on the tender, not the RFP);
+and the firms. The RFP or RFT keeps its words and prints the tender's list.
+The tab, New tender, every assembly write, the sheet and its release check
+call neither Jev nor the LLM; every date and status is Go's. Release, an
+addendum's issue and the close-out letters send mail and are the PM's press;
+chat starts and assembles a tender with Undo and opens Release filled in.
+Before Release a firm's link admits only an issued revision's transmittal;
+after it, only what Release froze (`released_document_ids`, the own
+document first) and issued addenda's documents, never the draft list. A
+document added after Release goes out by addendum.
 Program open, edit, drag, link, generate, review, stage sync, export and
 print do not call Jev; every date is computed in Go. Its three readings (a
 dropped program file, the R7 returnable after award, hold-point release
@@ -301,6 +318,11 @@ Before changing one of these surfaces, read its current note:
 - Project report in the owner's format:
   `docs/plans/2026-11-26-project-report-golden-format.md` (read "Progress"
   and "Deviations"; slices 0 to 6 built 28 November 2026, not committed).
+- Tenders and the Tender page: `docs/plans/2026-11-26-tender-management.md`,
+  `docs/plans/2026-11-29-tender-assembly.md` (read "Progress" and
+  "Deviations"; built 29 November 2026 on branch `tender/assembly`, not
+  merged), evidence in `docs/evidence/2026-11-28-tender-journey.md` and
+  `docs/evidence/2026-11-29-tender-assembly.md`.
 - Consent conditions (Register; built 18 November 2026 on branch
   `wave/conditions`): `docs/plans/2026-11-17-consent-conditions.md`,
   evidence in `docs/evidence/2026-11-18-consent-conditions.md`. The answer

@@ -189,7 +189,7 @@ The workbench, in navigation order:
   files, R7 returnables and hold-point evidence are read in the background
   as proposals. Exports to Excel and CSV and prints A3 landscape.
 - **Procurement.** One table of consultant and trade packages, under two
-  tabs: Consultants and Trades. Choosing a discipline saves the package.
+  tabs: Consultants and Trades, and a third, Tenders. Choosing a discipline saves the package.
   Create writes an RFP for a consultant and an RFT for a trade or a supply,
   both in the one format: page one is the project, section 2 the scope
   (stages for a consultant, the parts of the building for a trade), then
@@ -220,6 +220,18 @@ The workbench, in navigation order:
   invoice is allocated. A one-page comparison report holds price, non-price
   ratings the user sets, a recommendation and sign-off, and prints A4.
   An existing project management plan stays reachable.
+  **Tenders** lists every tender: its document, status, release and
+  closing, firms and what they lodged, queries and addenda. New tender
+  starts one on a package, a discipline or a title of the PM's own. Its
+  Tender page assembles it in one place: the project's name, site and
+  client (the Profile's own fields), the tender document (the RFP or RFT,
+  finalised, or the PM's own file), the questions close, the closing and
+  the late switch, the documents it sends (added from Documents or dropped
+  there), and the firms, with what still blocks Release listed beside its
+  fix. Each write has Undo. Release sends each firm its own email and
+  link; after it the page shows a summary strip and the issued documents,
+  and anything new goes out by addendum. The RFP or RFT keeps its words
+  and prints the tender's list; Finalise freezes a revision for it.
 - **Specifications.** An editable six-column schedule of materials, products,
   finishes, assemblies and equipment, organised by the Profiler's building
   hierarchy. Scope, work action and provider read through from Profiler; the

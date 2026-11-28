@@ -489,6 +489,38 @@ longer edits the closing itself; the closing is on the page.
     row for PATCH with 40 documents, `AGENTS.md` and `PRODUCT.md`, the
     whole-branch review and the live harness re-run.
 
+- **Slice 3 (layout, chat, bench, docs), built 29 November 2026 on branch
+  `tender/assembly`, not merged.**
+  - Layout (from the slice 2 screenshots): the Tenders tab wraps its cells
+    with short dates ("29 Nov", "11 Dec, 5 pm"); the Tender page wears
+    `PanelHead` (breadcrumb, title and chips, the one ground-line action
+    and the three dots on the title's row); the firms' table keeps Decline
+    whole; at 390 px field notes wrap and the page's tables scroll in their
+    band; date and time fields show focus. Screenshots re-taken, plus
+    `05-narrow-dark.png`; `tender-assembly` gains a 390 px, dark and
+    keyboard-only test and layout assertions.
+  - Chat: `procurement.start_tender` (POST /tenders) and the widened
+    `procurement.set_tender` (questions close as a date figure, tender
+    document, the whole list or adds and removes) are operations with the
+    change log's Undo; `POST /tenders` left `pendingOperation`. The
+    screen's PATCH records its own change and answers with `change_id`;
+    the Tender page's Undo is the change log's. An undo of a tender row
+    reprints its RFP or RFT draft (`refreshTenderAfterUndo`). The view
+    tool shows `tenders`; `Chat.tsx` opens the tab.
+  - Bench: `TestTenderAssemblyBudgets` holds PATCH with 40 documents, the
+    own document chosen, POST /tenders and the sheet with 40 listed to
+    `tender_edit_record` and `tender_sheet` (p50 5.1 ms / p90 6.5 ms and
+    2.6 / 2.9 ms against 100 / 250 ms).
+  - `AGENTS.md` (Tenders paragraph and the surface list) and `PRODUCT.md`
+    (Procurement's Tenders tab and the Tender page).
+  - Tests: `internal/httpapi/tender_assembly_chat_test.go`,
+    `tender_assembly_budget_test.go`; `tenderTime.test.ts`,
+    `tenderAssembly.test.ts`; Playwright `tender-assembly` (3 tests, Undo
+    pressed), heading levels in `tender-sheet`, `tender-journey`.
+    Evidence: `docs/evidence/2026-11-29-tender-assembly.md`, "Slice 3".
+  - Left: the whole-branch review (correctness, and security on 4.2) and
+    the layer 3 live harness re-run with an own-document package.
+
 ## Deviations
 
 - **`tender_released`** is sent as the `X-Error-Code` header on a plain
@@ -537,3 +569,22 @@ longer edits the closing itself; the closing is on the page.
   client field; it is read once per page open.
 - **The `tenders` chat dialog** is registered in the browser only; Go's
   view tool learns the name in slice 3.
+- **Firms and Lodged are one column** on the Tenders tab (slice 3): "1
+  invited" before Release, "0 of 1 held", "3 of 3 lodged · 1 late" after.
+  Nine one-word heads at the one head size could not fit the panel.
+- **The Tenders tab's least width is about 650 px** (slice 3): it reads
+  whole in the panel beside the documents on a 1600 px screen (about
+  750 px); on a 1440 px screen (a 590 px panel) it scrolls inside its own
+  panel. The heads keep the shared head size; their tracking is the cost
+  grid's (.03em).
+- **The Tender page's heading is level 1** (`PanelHead`), as the Register
+  sheet's is; the specs that looked for level 2 look for level 1.
+- **A tender that makes a new package waits for the click in chat**
+  (slice 3): packages carry no capture trigger, so Undo would take the
+  tender row and leave the package. On a live package it applies at once.
+- **No new bench row** (slice 3): plan 4.7 names `tender_edit_record` and
+  `tender_sheet` for the 40-document PATCH, POST /tenders and the sheet;
+  `TestTenderAssemblyBudgets` holds them there, so `gate_test.go` is
+  unchanged.
+- **The screen's PATCH answers `change_id` only when a row moved**: a
+  write that changed nothing records no change and offers no Undo.
