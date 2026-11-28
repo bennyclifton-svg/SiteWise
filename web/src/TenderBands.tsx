@@ -27,14 +27,31 @@ export interface ListedDocument { id: string; title: string; number?: string; re
   status?: string; source_id?: string; sheet_page?: number }
 
 /** A tender write: the parts, the words when it saved, and the parts that put it back. */
-/** Writes the parts named; the answer's change id gives the notice its Undo. */
-export type AssemblyWrite = (parts: TenderAssembly, done: string) => Promise<boolean>;
+/**
+ * Writes the parts named; the answer's change id gives the notice its Undo.
+ * A list change is a function of the sheet as the write before it left it,
+ * so writes in a queue never undo each other.
+ */
+export type AssemblyWrite = (parts: TenderAssembly | ((s: TenderSheet) => TenderAssembly), done: string) => Promise<boolean>;
 
 /** The guest page's cap on a tender file, kept for what the PM adds here (plan 4.5). */
 const MAX_FILE = 200 << 20;
 
 function Row({ label, children, htmlFor }: { label: string; children: ReactNode; htmlFor?: string }) {
   return <div className="pf-row"><label className="pf-label" htmlFor={htmlFor}>{label}</label><span className="pf-value">{children}</span></div>;
+}
+
+// DateField is a date that writes when it loses focus or on Enter, never
+// while it is typed: a year typed digit by digit passes through 0002-…
+// (review I3). It stays open while a write is saving; writes queue. Esc
+// puts the saved day back.
+function DateField({ id, label, value, onSave }: { id: string; label: string; value: string; onSave: (v: string) => void }) {
+  const [v, setV] = useState(value);
+  useEffect(() => setV(value), [value]);
+  return <input id={id} type="date" className="input register-date" aria-label={label} value={v}
+    onChange={e => setV(e.target.value)}
+    onBlur={() => { if (v !== value) onSave(v); }}
+    onKeyDown={e => { if (e.key === "Enter") e.currentTarget.blur(); if (e.key === "Escape") setV(value); }} />;
 }
 
 // TextField is a field that writes when it loses focus or on Enter, and
@@ -160,16 +177,15 @@ export function TenderBand({ sheet, report, documents, uploaded, busy, write, on
       </Row>}
       <Row label="Release">On Release</Row>
       <Row label="Questions close" htmlFor="tender-questions-close">
-        <input id="tender-questions-close" type="date" className="input register-date" aria-label="Questions close" disabled={busy}
-          value={p.questions_close && !p.questions_close_default ? p.questions_close : ""}
-          onChange={e => void write({ questions_close: e.target.value || null }, e.target.value ? `Questions close ${shortDate(e.target.value)}.` : "Questions close is SiteWise's default again.")} />
+        <DateField id="tender-questions-close" label="Questions close" value={p.questions_close && !p.questions_close_default ? p.questions_close : ""}
+          onSave={v => void write({ questions_close: v || null }, v ? `Questions close ${shortDate(v)}.` : "Questions close is SiteWise's default again.")} />
         {p.questions_close_default && p.questions_close ? <span className="register-muted">Default {shortDate(p.questions_close)}, 7 working days before closing</span>
           : !p.questions_close ? <span className="register-muted">Default: 7 working days before closing</span> : null}
       </Row>
       <Row label="Closes" htmlFor="tender-closes">
-        <input id="tender-closes" type="date" className="input register-date" aria-label="Closing date" disabled={busy} value={start?.on ?? ""}
-          onChange={e => void write({ closes_on: e.target.value || null, closes_time: time || "17:00" }, e.target.value ? `Closes ${shortDate(e.target.value)}.` : "No closing date.")} />
-        <input type="time" className="input register-date" aria-label="Closing time" disabled={busy || !start} value={time}
+        <DateField id="tender-closes" label="Closing date" value={start?.on ?? ""}
+          onSave={v => void write({ closes_on: v || null, closes_time: time || "17:00" }, v ? `Closes ${shortDate(v)}.` : "No closing date.")} />
+        <input type="time" className="input register-date" aria-label="Closing time" disabled={!start} value={time}
           onChange={e => setTime(e.target.value)}
           onBlur={() => { if (start && time && time !== start.time) void write({ closes_on: start.on, closes_time: time }, "Closing time saved."); }} />
         {start ? <span className="register-muted">Sydney time</span> : <span className="register-muted">Optional: with none, nothing is late.</span>}
@@ -215,7 +231,7 @@ export function DocumentsBand({ sheet, documents, uploaded, selection, busy, wri
   const drop = (e: DragEvent) => {
     e.preventDefault(); e.stopPropagation(); setOver(false);
     const filed = e.dataTransfer.getData(FILED_DOCUMENT_TYPE);
-    if (filed) { void write({ document_ids: withDocuments(list, [filed]) }, `Added ${doc(filed)?.title ?? "the document"}.`); return; }
+    if (filed) { void write(s => ({ document_ids: withDocuments(draftList(s.particulars), [filed]) }), `Added ${doc(filed)?.title ?? "the document"}.`); return; }
     const files = Array.from(e.dataTransfer.files);
     if (files.length) void addFiles(files);
   };
@@ -225,7 +241,7 @@ export function DocumentsBand({ sheet, documents, uploaded, selection, busy, wri
       {selection && <>
         <button type="button" className="btn btn-small" disabled={busy} title="Select the tender's documents in the repository" onClick={() => selection.onShowDocuments(list)}>Select in Documents</button>
         <button type="button" className="btn btn-small" disabled={busy || selected.length === 0} title={selected.length ? `${selected.length} selected in the repository` : "Select documents in the repository first"}
-          onClick={() => void write({ document_ids: withDocuments(list, selected) }, `Added ${selected.length} ${selected.length === 1 ? "document" : "documents"} from Documents.`)}>
+          onClick={() => void write(s => ({ document_ids: withDocuments(draftList(s.particulars), selected) }), `Added ${selected.length} ${selected.length === 1 ? "document" : "documents"} from Documents.`)}>
           Add selected from Documents{selected.length ? ` (${selected.length})` : ""}</button>
       </>}
     </div>
@@ -237,14 +253,14 @@ export function DocumentsBand({ sheet, documents, uploaded, selection, busy, wri
           <td>{d ? <>{onOpenDocument ? <button type="button" className="cell-link" onClick={() => onOpenDocument(id)}>{d.title}</button> : d.title}
               {state && <span className="register-muted"> · {state}</span>}
               {d.status === "split" && documents.some(x => x.source_id === id) && <> <button type="button" className="cell-link" disabled={busy}
-                onClick={() => void write({ document_ids: withSheets(list, id, documents) }, `Listed the sheets of ${d.title} in its place.`)}>Use its sheets</button></>}</>
+                onClick={() => void write(s => ({ document_ids: withSheets(draftList(s.particulars), id, documents) }), `Listed the sheets of ${d.title} in its place.`)}>Use its sheets</button></>}</>
             : uploaded[id] ? <span>{uploaded[id]} <span className="register-muted">· filing…</span></span>
             : tenderDoc ? <span>{p.request_document?.title || "Your document"} <span className="register-muted">· filing…</span></span>
             : <span className="register-muted">Removed from Documents</span>}
             {tenderDoc && <span className="register-chip tender-doc-mark">Tender document</span>}</td>
           <td>{d?.revision || "—"}</td><td>{d?.date || "—"}</td><td>{d?.discipline || "—"}</td>
           <td className="pl-num">{!tenderDoc && <button type="button" className="table-action" aria-label={`Remove ${d?.title ?? "the document"} from the tender`} disabled={busy}
-            onClick={() => void write({ document_ids: list.filter(x => x !== id) }, `Took ${d?.title ?? "the document"} off the tender.`)}>Remove</button>}</td>
+            onClick={() => void write(s => ({ document_ids: draftList(s.particulars).filter(x => x !== id) }), `Took ${d?.title ?? "the document"} off the tender.`)}>Remove</button>}</td>
         </tr>; })}</tbody>
     </table></div>
     <div className="tender-drop" data-over={over || undefined} aria-label="Drop files for the tender"

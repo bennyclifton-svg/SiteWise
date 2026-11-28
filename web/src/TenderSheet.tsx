@@ -172,14 +172,37 @@ export function TenderSheet({ projectId, pkg, label, tick, documents, onBack, on
   // The answer carries the new version, so the next write needs no read.
   const sheetRef = useRef(sheet);
   sheetRef.current = sheet;
-  const write: AssemblyWrite = async (parts, done) => {
-    const s = sheetRef.current;
-    if (!s) return false;
+  // Writes go one at a time (review M5): an upload that finishes while
+  // another write is saving waits its turn, and its parts are worked out
+  // from the sheet as that write left it. A version conflict (another tab,
+  // chat) reads the sheet again and tries once more.
+  const queue = useRef<Promise<unknown>>(Promise.resolve());
+  const write: AssemblyWrite = (parts, done) => {
+    const next = queue.current.then(() => writeNow(parts, done));
+    queue.current = next.catch(() => undefined);
+    return next;
+  };
+  const writeNow = async (parts: Parameters<AssemblyWrite>[0], done: string): Promise<boolean> => {
+    if (!sheetRef.current) return false;
     setBusy(true); setError(""); setNotice(""); setUndo(null);
     try {
-      const t = await tenderApi.assemble(projectId, pkg, parts, s.tender.version);
+      const send = async () => {
+        const s = sheetRef.current!;
+        const named = typeof parts === "function" ? parts(s) : parts;
+        return { s, named, t: await tenderApi.assemble(projectId, pkg, named, s.tender.version) };
+      };
+      let sent;
+      try { sent = await send(); }
+      catch (e) {
+        if (!(e instanceof ApiError && e.status === 409)) throw e;
+        const fresh = await tenderApi.sheet(projectId, pkg);
+        sheetRef.current = fresh;
+        setSheet(fresh);
+        sent = await send();
+      }
+      const { s, named: parts2, t } = sent;
       const own = s.particulars.request_document?.id;
-      const next = { ...s, tender: t, particulars: parts.document_ids ? { ...s.particulars, document_ids: [...(own ? [own] : []), ...parts.document_ids.filter(id => id !== own)] } : s.particulars };
+      const next = { ...s, tender: t, particulars: parts2.document_ids ? { ...s.particulars, document_ids: [...(own ? [own] : []), ...parts2.document_ids.filter(id => id !== own)] } : s.particulars };
       sheetRef.current = next;
       setSheet(next);
       setNotice(done);
@@ -205,10 +228,8 @@ export function TenderSheet({ projectId, pkg, label, tick, documents, onBack, on
   };
   const addFile = async (file: File, onProgress: (f: number) => void): Promise<string | null> => {
     const id = await fileOne(file, onProgress);
-    const s = sheetRef.current;
-    if (!id || !s) return null;
-    const list = draftList(s.particulars);
-    return await write({ document_ids: withDocuments(list, [id]) }, `Added ${file.name}. It is filed in Documents.`) ? id : null;
+    if (!id || !sheetRef.current) return null;
+    return await write(s => ({ document_ids: withDocuments(draftList(s.particulars), [id]) }), `Added ${file.name}. It is filed in Documents.`) ? id : null;
   };
   const invite = async (firm: Parameters<typeof submissionApi.invite>[2]) => {
     try { await submissionApi.invite(projectId, pkg, firm); setReload(n => n + 1); return true; }

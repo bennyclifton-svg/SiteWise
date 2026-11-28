@@ -1060,6 +1060,14 @@ func (s *Store) SetTender(ctx context.Context, org, project, pkg string, in Tend
 	if in.SetQuestionsClose {
 		questions = in.QuestionsClose
 	}
+	// The questions close is a day from today to the closing (review I3):
+	// a firm cannot ask by a day gone, or after tenders are in.
+	if in.SetQuestionsClose && questions != "" && questions < SydneyDate(now) {
+		return PackageTender{}, fmt.Errorf("%w: questions cannot close before today", ErrInvalidInput)
+	}
+	if questions != "" && closes != nil && questions > SydneyDate(*closes) {
+		return PackageTender{}, fmt.Errorf("%w: questions must close on or before the closing date (%s)", ErrInvalidInput, DateWords(SydneyDate(*closes)))
+	}
 	// A document the PM puts on the tender is not a proposal the reader
 	// opened by itself (review I2); a placed one stays commercial below.
 	if in.SetDocuments {

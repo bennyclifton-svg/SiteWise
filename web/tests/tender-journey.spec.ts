@@ -104,6 +104,7 @@ test("Tender journey: Release to the tender record, the PM and four firms in the
   // (tender assembly 4.5); the dialog reads them, with each firm's address.
   const closing = page.waitForResponse(r => r.url().endsWith(`/packages/${pkg}/tender`) && r.request().method() === "PATCH");
   await sheet.getByLabel("Closing date").fill("2099-12-11");
+  await sheet.getByLabel("Closing date").press("Enter");
   expect((await closing).ok()).toBeTruthy();
   await expect(sheet.getByLabel("Closing time")).toHaveValue("17:00");
   await expect(sheet.getByLabel("Accept late tenders")).toBeChecked();

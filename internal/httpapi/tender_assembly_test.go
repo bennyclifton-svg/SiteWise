@@ -346,3 +346,26 @@ func TestTenderOwnRFTIsNotAProposal(t *testing.T) {
 		t.Fatalf("a placed quote was marked %q", status(firmSub))
 	}
 }
+
+// The questions close is a day from today to the closing (review I3): a
+// year typed digit by digit (0002-12-01) or a day after the closing is
+// refused in plain words, and nothing is saved.
+func TestTenderQuestionsCloseBounds(t *testing.T) {
+	f := newTenderFixture(t, 1)
+	f.patchTender(t, map[string]any{"closes_on": "2099-12-11"}, http.StatusOK)
+	for day, words := range map[string]string{"0002-12-01": "before today", "2020-01-01": "before today", "2099-12-12": "on or before the closing date"} {
+		raw, _ := json.Marshal(map[string]any{"questions_close": day})
+		resp := f.m.do(t, http.MethodPatch, f.base(), raw)
+		text, _ := io.ReadAll(resp.Body)
+		resp.Body.Close()
+		if resp.StatusCode < 400 || resp.StatusCode >= 500 || !strings.Contains(string(text), words) {
+			t.Errorf("%s = %d %s", day, resp.StatusCode, text)
+		}
+	}
+	if s := f.sheet(t); !s.Particulars.QuestionsCloseDefault {
+		t.Fatalf("a refused day was saved: %+v", s.Particulars)
+	}
+	f.patchTender(t, map[string]any{"questions_close": "2099-12-11"}, http.StatusOK)
+	// The closing cannot then move before it.
+	f.patchTender(t, map[string]any{"closes_on": "2099-12-10"}, http.StatusUnprocessableEntity)
+}

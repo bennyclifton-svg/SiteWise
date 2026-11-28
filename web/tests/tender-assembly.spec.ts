@@ -134,6 +134,7 @@ test("a thin project tendered from the Tenders tab: own document, a document fro
 
   // The closing, on the page.
   await sheet.getByLabel("Closing date").fill("2099-12-11");
+  await sheet.getByLabel("Closing date").press("Enter");
   await expect(sheet.getByText(/^Closes 11 Dec 2099\./)).toBeVisible();
   await expect(sheet.getByLabel("Closing time")).toHaveValue("17:00");
 

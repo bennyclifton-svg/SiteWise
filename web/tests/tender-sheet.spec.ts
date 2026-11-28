@@ -78,6 +78,7 @@ test("Release from the Tender sheet: no email blocks it, the email cell writes t
   // The closing is set on the page (tender assembly 4.5); the dialog reads it.
   const closing = page.waitForResponse(r => r.url().endsWith(`/packages/${pkg}/tender`) && r.request().method() === "PATCH");
   await sheet.getByLabel("Closing date").fill("2099-12-11");
+  await sheet.getByLabel("Closing date").press("Enter");
   expect((await closing).ok()).toBeTruthy();
   await expect(sheet.getByLabel("Closing time")).toHaveValue("17:00");
   await expect(sheet.getByLabel("Accept late tenders")).toBeChecked();
