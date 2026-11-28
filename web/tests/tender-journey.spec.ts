@@ -88,7 +88,7 @@ test("Tender journey: Release to the tender record, the PM and four firms in the
   await page.reload();
   await procurement.click();
   await planner.getByRole("button", { name: /^Tender for Town Planner: Release$/ }).click();
-  await expect(sheet.locator(".register-status")).toHaveText("Issued");
+  await expect(sheet.locator(".register-status")).toHaveText("Ready");
   await expect(sheet.getByText(`Add an email for ${firm("A").name}, or remove it.`)).toBeVisible();
   for (const f of firms) {
     const cell = sheet.getByLabel(`Email for ${f.name}`);
@@ -100,13 +100,17 @@ test("Tender journey: Release to the tender record, the PM and four firms in the
   await expect(sheet.getByText("Release to 4 firms: each gets its own email and link.")).toBeVisible();
   await shot(page, "sheet-issued");
 
-  // 2. Release: the closing, the late switch on, each firm's own address.
+  // 2. Release: the closing and the late switch are set on the page
+  // (tender assembly 4.5); the dialog reads them, with each firm's address.
+  const closing = page.waitForResponse(r => r.url().endsWith(`/packages/${pkg}/tender`) && r.request().method() === "PATCH");
+  await sheet.getByLabel("Closing date").fill("2099-12-11");
+  expect((await closing).ok()).toBeTruthy();
+  await expect(sheet.getByLabel("Closing time")).toHaveValue("17:00");
+  await expect(sheet.getByLabel("Accept late tenders")).toBeChecked();
   await sheet.getByRole("button", { name: "Release", exact: true }).click();
   let dialog = page.getByRole("dialog");
   for (const f of firms) await expect(dialog).toContainText(`${f.name}: ${f.email}`);
-  await dialog.getByLabel("Closing date").fill("2099-12-11");
-  await expect(dialog.getByLabel("Closing time")).toHaveValue("17:00");
-  await expect(dialog.getByLabel("Accept late tenders")).toBeChecked();
+  await expect(dialog).toContainText("Friday 11 December 2099 at 5:00 pm AEDT");
   await shot(page, "release-dialog");
   await dialog.getByRole("button", { name: "Release to 4 firms" }).click();
   await expect(dialog).toHaveCount(0);

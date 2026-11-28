@@ -21,7 +21,8 @@ test("Hydraulic pilot: dates last, scope by stage, one fee per stage and persist
   await expect(page.getByRole("heading", { name: "Scope of services", exact: true })).toBeVisible();
   const dates = page.getByRole("group", { name: "Proposal dates", exact: true });
   await expect(dates.getByLabel("Release date", { exact: true })).toBeVisible();
-  await expect(dates.getByLabel("Proposals close", { exact: true })).toBeVisible();
+  // The closing is the tender's now (tender assembly 4.3).
+  await expect(dates.getByLabel("Proposals close", { exact: true })).toHaveCount(0);
   for (const label of ["RFP reference", "Contact for questions", "Questions in writing by", "Start by", "Reporting date"]) {
     await expect(page.getByLabel(label, { exact: true })).toHaveCount(0);
   }
@@ -67,15 +68,11 @@ test("Hydraulic pilot: dates last, scope by stage, one fee per stage and persist
   await dates.getByLabel("Release date", { exact: true }).fill("2026-10-12");
   await Promise.all([page.waitForResponse(r => r.request().method() === "PUT" && decodeURIComponent(r.url()).includes("/settings/field:issued")), dates.getByLabel("Release date", { exact: true }).blur()]);
   await expect(dates.getByLabel("Release date", { exact: true })).toBeEnabled();
-  await dates.getByLabel("Proposals close", { exact: true }).fill("2026-10-30");
-  await Promise.all([page.waitForResponse(r => r.request().method() === "PUT" && decodeURIComponent(r.url()).includes("/settings/field:closes")), dates.getByLabel("Proposals close", { exact: true }).blur()]);
-  await expect(dates.getByLabel("Proposals close", { exact: true })).toBeEnabled();
   await page.reload();
   await page.getByRole("button", { name: "Procurement", exact: true }).click();
   await page.getByRole("button", { name: "View RFP for Hydraulic", exact: true }).click();
   await expect(tender).toBeChecked();
   await expect(dates.getByLabel("Release date", { exact: true })).toHaveValue("2026-10-12");
-  await expect(dates.getByLabel("Proposals close", { exact: true })).toHaveValue("2026-10-30");
   await expect(page.getByRole("columnheader", { name: "Fee $", exact: true })).toHaveCount(1);
   const datesBox = await dates.boundingBox();
   const projectBox = await page.getByRole("region", { name: "Project", exact: true }).boundingBox();

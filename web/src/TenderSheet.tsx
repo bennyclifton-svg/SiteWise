@@ -87,8 +87,9 @@ export function TenderSheet({ projectId, pkg, label, tick, documents, onBack, on
   const [asking, setAsking] = useState(false);
   const [closingOut, setClosingOut] = useState(false);
   const [clarifying, setClarifying] = useState(false);
-  // The last assembly write and the parts that put it back (Undo).
-  const [undo, setUndo] = useState<TenderAssembly | null>(null);
+  // The last assembly write: its words and the parts that put it back
+  // (Undo). Undo shows only beside those words, never beside a later notice.
+  const [undo, setUndo] = useState<{ words: string; parts: TenderAssembly } | null>(null);
   const [addingFirm, setAddingFirm] = useState(false);
   // Files dropped here this visit, by document id, until they are filed.
   const [uploaded, setUploaded] = useState<Record<string, string>>({});
@@ -179,7 +180,7 @@ export function TenderSheet({ projectId, pkg, label, tick, documents, onBack, on
       sheetRef.current = next;
       setSheet(next);
       setNotice(done);
-      if (back) setUndo(back);
+      if (back) setUndo({ words: done, parts: back });
       setReload(n => n + 1);
       return true;
     } catch (e) { fail(e, "Could not save. Try again."); return false; } finally { setBusy(false); }
@@ -275,7 +276,7 @@ export function TenderSheet({ projectId, pkg, label, tick, documents, onBack, on
     {released && <SummaryStrip sheet={sheet} />}
     {why && <p id="tender-release-what" className="register-send-what" role="status">{why}</p>}
     {error && <div className="banner" role="alert"><p>{error}</p></div>}
-    {notice && <p className="reg-notice" role="status">{notice}{undo && <> <button type="button" className="cell-link" disabled={busy} onClick={() => { const back = undo; void write(back, "Undone."); }}>Undo</button></>}</p>}
+    {notice && <p className="reg-notice" role="status">{notice}{undo?.words === notice && <> <button type="button" className="cell-link" disabled={busy} onClick={() => { const back = undo.parts; void write(back, "Undone."); }}>Undo</button></>}</p>}
 
     {assembling && <>
       <ProjectBand projectId={projectId} project={project} onOpenProfile={onOpenProfile} onSignedOut={onSignedOut} />

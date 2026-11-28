@@ -29,7 +29,7 @@ test("Show first moves to and focuses each kind of blocking item", async ({ page
   await page.getByRole("button", { name: "Create RFP for Certifier", exact: true }).click();
   await expect(page.getByRole("button", { name: "Update", exact: true })).toBeVisible();
 
-  const issue = page.getByRole("region", { name: "Issue", exact: true });
+  const issue = page.getByRole("region", { name: "Finalise", exact: true });
   const status = issue.locator(".rfp-status");
   const list = issue.getByRole("list", { name: "Blocks issue" });
   const first = async () => (await list.locator("li").first().getAttribute("data-check")) ?? "";

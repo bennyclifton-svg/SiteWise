@@ -54,8 +54,8 @@ test("one RFP report: page one edited where it prints, checks beside their value
   await expect(pageOne.locator('.rfp-conditions [data-control^="fact:flag."]:not([data-blocked])')).toHaveCount(0);
 
   // A blocking check sits beside what it concerns; the Issue section counts them.
-  const issue = page.getByRole("region", { name: "Issue", exact: true });
-  await expect(issue.getByRole("button", { name: "Issue report", exact: true })).toBeDisabled();
+  const issue = page.getByRole("region", { name: "Finalise", exact: true });
+  await expect(issue.getByRole("button", { name: "Finalise revision", exact: true })).toBeDisabled();
   await expect(page.getByRole("group", { name: "Proposal dates" }).getByLabel("Release date", { exact: true })).toBeVisible();
   await expect(pageOne.locator('[data-control="fact:client"][data-blocked]')).toBeVisible();
 
@@ -158,9 +158,9 @@ test("a package titled Civil is offered the civil RFP and switches only when con
   await page.getByRole("button", { name: "Procurement", exact: true }).click();
   await page.getByRole("button", { name: "Create RFP for Civil", exact: true }).click();
   await expect(page.getByText("This package looks like civil engineering services", { exact: true })).toBeVisible();
-  await expect(page.getByRole("region", { name: "Issue", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "Finalise", exact: true })).toHaveCount(0);
   await page.getByRole("button", { name: "Use the civil engineering services RFP", exact: true }).click();
-  await expect(page.getByRole("region", { name: "Issue", exact: true })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Finalise", exact: true })).toBeVisible();
   await expect(page.getByText("This package looks like civil engineering services", { exact: true })).toHaveCount(0);
 });
 
@@ -203,7 +203,7 @@ test("electrical keeps its allocation schedule beside grouped positions, with se
 });
 
 
-test("transmittal follows repository selection, saves snapshots and stays inside report budgets", async ({ page }) => {
+test("the RFP prints the tender's transmittal, read-only, and its writes stay inside budget", async ({ page }) => {
   const project = await signIn(page, "Compact RFP transmittal");
   await page.setViewportSize({ width: 1900, height: 1000 });
   await page.getByTestId('file-input').setInputFiles([0,1,2].map(i => ({name: `transmittal-${i}.md`, mimeType: 'text/markdown', buffer: Buffer.from(`# Survey ${i}\nDocument number: T-10${i}\nRevision: A\n`)})));
@@ -220,84 +220,70 @@ test("transmittal follows repository selection, saves snapshots and stays inside
   const pkg = await (await page.request.post(`/api/projects/${project}/packages`, { headers: origin, data: {kind:'services', title:'Architect', discipline_id:'consultant.architect'} })).json();
   await page.getByRole('button', {name:'Procurement', exact:true}).click();
   await page.getByRole('button', {name:'Create RFP for Architect', exact:true}).click();
+  // The list is the tender's (tender assembly 4.3): none yet, and no way to
+  // change it here but Change on the tender.
   const transmittal = page.getByRole('region', {name:'Transmittal', exact:true});
-  await expect(transmittal.locator('tbody tr')).toHaveCount(3);
-  await expect(transmittal).toContainText('2026-10-28');
-  await expect(transmittal.locator('tbody tr td:nth-child(3)')).toHaveText(['B','B','B']);
+  await expect(transmittal).toContainText('No documents in this transmittal.');
+  await expect(transmittal.getByRole('button', {name:/Update Transmittal|Select transmittal documents/})).toHaveCount(0);
+  await expect(transmittal.getByRole('button', {name:'Change on the tender', exact:true})).toBeVisible();
   await expect(page.locator('.rfp-release-dates + .rfp-markers')).toHaveCount(0);
   await expect(page.locator('.report-head')).not.toContainText('Draft — not for issue');
   await expect(page.locator('.rfp-grid .pf-tb-head')).toHaveText(['Site and planning', 'The building', 'Delivery']);
   await expect(page.locator('.rfp-page-one .rfp-source')).toHaveCount(0);
-  // The button picks up the saved schedule (all three here), not the whole register.
-  // Document rows are selected by click and carry data-selected; the row
-  // checkboxes went on 4 Nov 2026 (register-edit.spec: "click selects").
-  await transmittal.getByRole('button', {name:'Select transmittal documents', exact:true}).click();
-  await expect(page.locator('tbody.reg-doc[data-selected]')).toHaveCount(3);
-  await repoRows.nth(1).locator('.reg-title').click({modifiers:['Control']});
-  await expect(page.locator('tbody.reg-doc[data-selected]')).toHaveCount(2);
-  const selected = await repoRows.evaluateAll(els => els.filter(el => el.hasAttribute('data-selected')).map(el => el.id.slice(4)));
-  await transmittal.getByRole('button', {name:'Update Transmittal', exact:true}).click();
+
+  // The tender's list, set on the tender, prints here.
+  const tender = `/api/projects/${project}/packages/${pkg.id}/tender`;
+  let sheet = await (await page.request.get(tender)).json();
+  const two = [docs[0].id, docs[2].id];
+  const set = await page.request.patch(tender, {headers:origin, data:{document_ids:two, version:sheet.tender.version}});
+  expect(set.ok(), await set.text()).toBeTruthy();
+  await page.reload();
+  await page.getByRole('button', {name:'Procurement', exact:true}).click();
+  // With a tender row the package's cell opens its tender; the RFP opens from there.
+  await page.getByRole('button', {name:'Tender for Architect: Draft', exact:true}).click();
+  await page.getByRole('region', {name:'Architect tender'}).locator('#tender-document-row').getByRole('button', {name:'Open', exact:true}).click();
   await expect(transmittal.locator('tbody tr')).toHaveCount(2);
+  await expect(transmittal).toContainText('2026-10-28');
+  await expect(transmittal.locator('tbody tr td:nth-child(3)')).toHaveText(['B','B']);
   const reports = await (await page.request.get(`/api/projects/${project}/reports`)).json();
   const report = reports.find((r: {package_id:string}) => r.package_id === pkg.id);
   const base = `/api/reports/${report.id}`;
   const block = (view: any) => view.draft.sections.flatMap((s: any) => s.blocks).find((b: any) => b.id === 'rfp:project:information');
   let view = await (await page.request.get(base)).json();
-  expect(block(view).basis.document_ids.sort()).toEqual(selected.sort());
-  const frozenRows = block(view).table.rows;
-  await refreshDraft(page);
-  view = await (await page.request.get(base)).json();
-  expect(block(view).table.rows).toEqual(frozenRows);
-  await page.screenshot({path:'../.tools/rfp-transmittal-desktop.png'});
+  expect(block(view).basis.document_ids.sort()).toEqual([...two].sort());
   await page.setViewportSize({width:390,height:844});
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
   expect((await transmittal.boundingBox())!.width).toBeLessThanOrEqual(390);
-  await transmittal.screenshot({path:'../.tools/rfp-transmittal-mobile.png'});
   await page.setViewportSize({width:1900,height:1000});
 
-  // Selecting again brings back the two saved documents only; Ctrl-click adds the third.
-  await transmittal.getByRole('button', {name:'Select transmittal documents', exact:true}).click();
-  await expect(page.locator('tbody.reg-doc[data-selected]')).toHaveCount(2);
-  await repoRows.nth(1).locator('.reg-title').click({modifiers:['Control']});
-  await expect(page.locator('tbody.reg-doc[data-selected]')).toHaveCount(3);
+  // The RFP's own setting is refused, and says where it went.
+  const moved = await page.request.put(`${base}/settings/transmittal`, {headers:origin, data:{value:[], version:view.draft.version}});
+  expect(moved.status()).toBe(409);
+  expect((await moved.json()).error).toBe('moved_to_tender');
 
-  // A failed write leaves both the previous saved schedule and the selection intact.
-  await page.route('**/settings/transmittal', route => route.fulfill({status:503,body:'Unavailable'}));
-  await transmittal.getByRole('button', {name:'Update Transmittal', exact:true}).click();
-  await expect(page.getByRole('alert')).toContainText('Could not load or save');
-  await expect(transmittal.locator('tbody tr')).toHaveCount(2);
-  await expect(page.locator('tbody.reg-doc[data-selected]')).toHaveCount(3);
-  await page.unroute('**/settings/transmittal');
-  await transmittal.getByRole('button', {name:'Update Transmittal', exact:true}).click();
-  await expect(transmittal.locator('tbody tr')).toHaveCount(3);
-  view = await (await page.request.get(base)).json();
-  for (const value of [[docs[0].id,docs[0].id], ['00000000-0000-0000-0000-000000000000'], {}, null]) {
-    const bad = await page.request.put(`${base}/settings/transmittal`, {headers:origin,data:{value,version:view.draft.version}});
-    expect(bad.status()).toBe(400);
-  }
-  const stale = await page.request.put(`${base}/settings/transmittal`, {headers:origin,data:{value:[],version:1}});
-  expect(stale.status()).toBe(409);
+  // Change on the tender opens the Tender page with the same list.
+  await transmittal.getByRole('button', {name:'Change on the tender', exact:true}).click();
+  const tenderSheet = page.getByRole('region', {name:'Architect tender'});
+  await expect(tenderSheet.getByRole('table', {name:'Tender documents'}).locator('tbody tr')).toHaveCount(2);
+
+  // The tender's write and the report's read stay inside their budgets.
   const timings: number[] = [], reads: number[] = [];
   for (let i = 0; i < 25; i++) {
+    sheet = await (await page.request.get(tender)).json();
     const started = performance.now();
-    const saved = await page.request.put(`${base}/settings/transmittal`, {headers:origin,data:{value:i % 2 ? docs.map((d:any) => d.id) : [],version:view.draft.version}});
+    const saved = await page.request.patch(tender, {headers:origin, data:{document_ids:i % 2 ? docs.map((d:any) => d.id) : [], version:sheet.tender.version}});
     expect(saved.ok(), await saved.text()).toBeTruthy();
     timings.push(performance.now() - started);
-    view = await saved.json();
     const readStarted = performance.now();
     const read = await page.request.get(base);
     expect(read.ok()).toBeTruthy();
     reads.push(performance.now() - readStarted);
+    view = await read.json();
   }
-  for (const [path, values] of [['report_setting', timings], ['report_read', reads]] as const) {
+  for (const [path, values] of [['tender_edit_record', timings], ['report_read', reads]] as const) {
     values.sort((a,b) => a-b);
     console.log(`${path} p50=${values[12].toFixed(1)}ms p90=${values[22].toFixed(1)}ms; budget 100/250ms`);
     expect(values[12]).toBeLessThanOrEqual(100); expect(values[22]).toBeLessThanOrEqual(250);
   }
   expect(block(view).table.rows).toEqual([]);
-  await page.reload();
-  await page.getByRole('button', {name:'Procurement', exact:true}).click();
-  const open = page.getByRole('button', {name:'View RFP for Architect', exact:true});
-  if (await open.count()) await open.click();
-  await expect(page.getByRole('region', {name:'Transmittal',exact:true})).toContainText('No documents in this transmittal.');
 });

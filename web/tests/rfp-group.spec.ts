@@ -104,12 +104,12 @@ test("a combined engagement has one RFP: each discipline's part edits its own RF
 
   // One Issue for the whole document: every member's checks are listed with
   // their discipline, and the draft rules keep it closed.
-  const issue = page.getByRole("region", { name: "Issue", exact: true });
+  const issue = page.getByRole("region", { name: "Finalise", exact: true });
   await expect(issue).toContainText("The civil and structural rules are a draft");
   await expect(issue).toContainText("Structural engineering services:");
   await expect(issue).toContainText("Civil engineering services:");
-  await expect(issue.getByRole("button", { name: "Issue report", exact: true })).toBeDisabled();
-  await expect(page.getByRole("button", { name: "Issue report", exact: true })).toHaveCount(1);
+  await expect(issue.getByRole("button", { name: "Finalise revision", exact: true })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Finalise revision", exact: true })).toHaveCount(1);
 
   // Back on Procurement the group row opens the same report.
   await page.getByRole("button", { name: "Back to Procurement", exact: true }).click();

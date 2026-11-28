@@ -41,8 +41,7 @@ test("Release from the Tender sheet: no email blocks it, the email cell writes t
   await expect(page.getByRole("navigation", { name: "Breadcrumb" })).toContainText("Procurement");
   await expect(page.getByRole("navigation", { name: "Breadcrumb" })).toContainText("Tender");
   await expect(sheet.getByRole("heading", { level: 2 })).toContainText("Town Planner");
-  await expect(sheet.locator(".register-status")).toHaveText("Issued");
-  await expect(sheet.getByText("No addenda issued")).toBeVisible();
+  await expect(sheet.locator(".register-status")).toHaveText("Ready");
   await expect(sheet.getByText("No queries")).toBeVisible();
 
   // No email: the sheet says so, and the dialog blocks Release by name.
@@ -76,16 +75,21 @@ test("Release from the Tender sheet: no email blocks it, the email cell writes t
   }
   await expect(sheet.getByText("Release to 2 firms: each gets its own email and link.")).toBeVisible();
 
-  // Release: each firm with its address, a closing, the one press.
+  // The closing is set on the page (tender assembly 4.5); the dialog reads it.
+  const closing = page.waitForResponse(r => r.url().endsWith(`/packages/${pkg}/tender`) && r.request().method() === "PATCH");
+  await sheet.getByLabel("Closing date").fill("2099-12-11");
+  expect((await closing).ok()).toBeTruthy();
+  await expect(sheet.getByLabel("Closing time")).toHaveValue("17:00");
+  await expect(sheet.getByLabel("Accept late tenders")).toBeChecked();
+
+  // Release: each firm with its address, the closing, the one press.
   // Mail from this test only: another spec may have released first.
   const already = ((await (await page.request.get("/__e2e/mail-sent")).json()).sent ?? []).length;
   await sheet.getByRole("button", { name: "Release", exact: true }).click();
   dialog = page.getByRole("dialog");
   await expect(dialog).toContainText("Acme Planning: tenders@acme.test");
   await expect(dialog).toContainText("Bayside Planning: office@bayside.test");
-  await dialog.getByLabel("Closing date").fill("2099-12-11");
-  await expect(dialog.getByLabel("Closing time")).toHaveValue("17:00");
-  await expect(dialog.getByLabel("Accept late tenders")).toBeChecked();
+  await expect(dialog).toContainText("Friday 11 December 2099 at 5:00 pm AEDT");
   const posted = page.waitForRequest(r => r.url().endsWith(`/packages/${pkg}/tender/release`) && r.method() === "POST");
   await dialog.getByRole("button", { name: "Release to 2 firms" }).click();
   expect((await posted).postDataJSON()).toEqual({ closes_on: "2099-12-11", closes_time: "17:00", accept_late: true });

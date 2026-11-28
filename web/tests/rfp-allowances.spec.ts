@@ -57,11 +57,12 @@ test("allowances in two pairs, plain quantities; transmittal buttons in its band
   const rowHeight = Math.min(...await table.locator("tbody tr").evaluateAll(rows => rows.map(r => r.getBoundingClientRect().height)));
   expect(Math.abs(rowHeight - lineHeight), `allowance ${rowHeight}, line ${lineHeight}`).toBeLessThanOrEqual(3);
 
-  // Transmittal: no instruction; buttons inside the band; table right under.
+  // Transmittal: no instruction; its one action (Change on the tender, tender
+  // assembly 4.3) inside the band; table right under.
   const section = page.locator(".report-section", { has: page.locator(".rfp-transmittal") });
   await expect(section.getByText(/Ctrl\/Cmd-click/)).toHaveCount(0);
   const band = (await section.locator(".section-band, .report-section-head, h3").first().boundingBox())!;
-  const update = (await section.getByRole("button", { name: /Update Transmittal/ }).boundingBox())!;
+  const update = (await section.getByRole("button", { name: "Change on the tender" }).boundingBox())!;
   expect(update.y).toBeGreaterThanOrEqual(band.y - 1);
   expect(update.y + update.height).toBeLessThanOrEqual(band.y + Math.max(band.height, 36) + 1);
   const head = (await section.locator(".rfp-transmittal-table thead").boundingBox())!;
