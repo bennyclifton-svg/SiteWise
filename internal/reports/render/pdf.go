@@ -140,7 +140,7 @@ func renderPDF(s reports.IssueSnapshot, gate bool) (Result, error) {
 			wrapped := []string{""}
 			if paragraph != "" {
 				var err error
-				if wrapped, err = gp.SplitTextWithWordWrap(paragraph, width); err != nil {
+				if wrapped, err = wrap(gp, paragraph, width); err != nil {
 					return err
 				}
 			}
@@ -264,7 +264,7 @@ func renderPDF(s reports.IssueSnapshot, gate bool) (Result, error) {
 							wrapped := []string{""}
 							if paragraph != "" {
 								var err error
-								if wrapped, err = gp.SplitTextWithWordWrap(paragraph, widths[col]-10); err != nil {
+								if wrapped, err = wrap(gp, paragraph, widths[col]-10); err != nil {
 									return out, err
 								}
 							}
