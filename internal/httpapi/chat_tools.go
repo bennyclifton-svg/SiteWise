@@ -206,6 +206,11 @@ func figureCheck(op operation, fields json.RawMessage, st *agent.State) *opError
 			continue
 		}
 		value := strings.TrimSpace(fmt.Sprint(raw))
+		// A date cleared in words ("none", "default") names no figure: the
+		// operation reads it as null (review M6).
+		if op.Figures[name] == "date" && (value == "" || strings.EqualFold(value, "none") || strings.EqualFold(value, "default")) {
+			continue
+		}
 		if n, isNum := raw.(float64); isNum {
 			value = strings.TrimSuffix(strings.TrimRight(fmt.Sprintf("%f", n), "0"), ".")
 		}

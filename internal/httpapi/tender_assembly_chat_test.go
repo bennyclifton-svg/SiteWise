@@ -186,7 +186,8 @@ func TestTenderAssemblyChatOperations(t *testing.T) {
 }
 
 // A questions close nobody gave is refused by the figure check, as every
-// date is; the PM's own date goes.
+// date is; the PM's own date goes; "default" clears it with no figure
+// (review M6).
 func TestChatRefusesAQuestionsCloseNobodyGave(t *testing.T) {
 	var pkg string
 	_, m, project, model := chatApp(t, func(n int, conv llm.Conversation) llm.Turn {
@@ -198,6 +199,8 @@ func TestChatRefusesAQuestionsCloseNobodyGave(t *testing.T) {
 				t.Errorf("the refusal was not fed back: %s", last)
 			}
 			return llm.Turn{Text: "When should questions close?"}
+		case 4:
+			return applyCall("procurement", true, op("procurement.set_tender", map[string]any{"package": pkg, "questions_close": "default"}))
 		}
 		return llm.Turn{Text: "Done."}
 	})
@@ -218,6 +221,10 @@ func TestChatRefusesAQuestionsCloseNobodyGave(t *testing.T) {
 	m.chat(t, project, "", "Questions on the planner tender close on 3 December 2099")
 	if s := sheet(); s.Particulars.QuestionsClose != "2099-12-03" || s.Particulars.QuestionsCloseDefault {
 		t.Fatalf("the PM's own date was not set: %+v", s.Particulars)
+	}
+	m.chat(t, project, "", "Put the planner tender's questions close back to the default")
+	if s := sheet(); !s.Particulars.QuestionsCloseDefault && s.Particulars.QuestionsClose != "" {
+		t.Fatalf("default did not clear it (%d calls): %+v", model.calls(), s.Particulars)
 	}
 }
 
