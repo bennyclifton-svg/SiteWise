@@ -131,6 +131,8 @@ export interface TenderLetter {
 export interface CloseOutLetter {
   kind: "award" | "unsuccessful"; firm_id: string; firm_name: string; email: string;
   subject: string; body: string; sent?: TenderLetter;
+  /** The letter sent to this firm was the other kind, under an award since undone; Go's words say so. */
+  other?: boolean; words?: string;
 }
 
 export interface TenderCloseOut {

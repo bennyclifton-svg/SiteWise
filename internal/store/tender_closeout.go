@@ -77,7 +77,11 @@ type CloseOutLetter struct {
 	Subject  string        `json:"subject"`
 	Body     string        `json:"body"`
 	Sent     *TenderLetter `json:"sent,omitempty"`
-	linked   string        // the firm's Release message, for the thread
+	// Other: the letter sent to this firm was the other kind, under an
+	// award since undone, so this one never goes; Words says so.
+	Other  bool   `json:"other,omitempty"`
+	Words  string `json:"words,omitempty"`
+	linked string // the firm's Release message, for the thread
 }
 
 // TenderCloseOut is the close-out dialog's read.
@@ -161,6 +165,10 @@ func (st *tenderState) closeOut(project string) *TenderCloseOut {
 			Subject: CloseOutSubject(kind, st.title), Body: CloseOutBody(kind, project, st.title, f.FirmName)}
 		if l := sent[f.FirmID]; l != nil {
 			c.Sent = l
+			if l.Kind != kind {
+				c.Other = true
+				c.Words = letterName(l.Kind) + " sent earlier (" + TransmittalNumber(l.Number) + "), under an award since undone; write through Send."
+			}
 		}
 		return c
 	}
@@ -189,6 +197,10 @@ func (st *tenderState) closeOut(project string) *TenderCloseOut {
 		}
 	}
 	return co
+}
+
+func letterName(kind string) string {
+	return map[string]string{LetterClarification: "Clarification", LetterAward: "Award letter", LetterUnsuccessful: "Unsuccessful notice"}[kind]
 }
 
 // CloseOutSubject is a letter's subject: the same words for the successful

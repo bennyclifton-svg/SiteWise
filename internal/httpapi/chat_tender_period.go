@@ -364,7 +364,9 @@ func readTenderSheet(ctx context.Context, d Deps, who opActor, project, ref stri
 			r.line("Close-out letters (the award letter first; the PM presses Send in the Close-out letters dialog, which chat may open):")
 			for _, l := range co.Letters {
 				state := "not sent"
-				if l.Sent != nil {
+				if l.Other {
+					state = l.Words
+				} else if l.Sent != nil {
 					state = "sent " + l.Sent.SentAt.In(store.SydneyLocation()).Format("2 Jan 2006, 3:04 pm") + ", " + store.TransmittalNumber(l.Sent.Number)
 				}
 				r.line("%s | %s | %s", map[string]string{store.LetterAward: "award letter", store.LetterUnsuccessful: "unsuccessful notice"}[l.Kind], l.FirmName, state)

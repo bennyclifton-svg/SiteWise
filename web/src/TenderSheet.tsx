@@ -605,7 +605,7 @@ function CloseOutBand({ co }: { co: NonNullable<Sheet["close_out"]> }) {
       <thead><tr><th scope="col">Letter</th><th scope="col">Firm</th><th scope="col">Sent</th></tr></thead>
       <tbody>{co.letters.map(l => <tr key={l.firm_id}>
         <th scope="row">{LETTER[l.kind]}</th><td>{l.firm_name}</td>
-        <td>{l.sent ? `${tr(l.sent.number)}, ${shortDate(l.sent.sent_at)} ${clockWords(l.sent.sent_at)}${l.sent.kind !== l.kind ? ` (${letterWord(l.sent.kind).toLowerCase()})` : ""}` : <span className="register-muted">Not sent</span>}</td>
+        <td>{l.other ? <span className="register-muted">{l.words}</span> : l.sent ? `${tr(l.sent.number)}, ${shortDate(l.sent.sent_at)} ${clockWords(l.sent.sent_at)}` : <span className="register-muted">Not sent</span>}</td>
       </tr>)}</tbody>
     </table></div>}
     {co.awarded && co.letters.length === 0 && <p className="reg-empty">No firm is due a letter.</p>}
@@ -662,7 +662,7 @@ function CloseOutDialog({ sheet, projectId, onCancel, onSent, onConflict, onSign
       {co.award_letter_gone && <p className="register-muted" role="note">An award letter went to {co.award_letter_gone.firm_name} ({tr(co.award_letter_gone.number)}) under an earlier award. None goes again: write to the firm through Send.</p>}
       {co.letters.map(l => <div key={l.firm_id} className="tender-closeout-letter" data-sent={l.sent ? "" : undefined}>
         <h3>{LETTER[l.kind]} · {l.firm_name}</h3>
-        {l.sent
+        {l.other ? <p className="register-muted">{l.words}</p> : l.sent
           ? <p className="register-muted">Sent {shortDate(l.sent.sent_at)}, {clockWords(l.sent.sent_at)} ({tr(l.sent.number)}). It is not sent again.</p>
           : <>
             <p className="register-muted">To {l.email || <span className="send-error" role="alert">no email: add it on the sheet</span>} · {l.subject}</p>

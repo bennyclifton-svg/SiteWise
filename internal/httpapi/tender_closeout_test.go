@@ -315,6 +315,10 @@ func TestCloseOutLettersAwardFirstOnceEach(t *testing.T) {
 	if co := s.CloseOut; co.Unsent != 0 || co.AwardLetterGone == nil || co.AwardLetterGone.FirmID != f.firms[0] {
 		t.Fatalf("re-award %+v", co)
 	}
+	// B's row is its award letter, and says the notice went instead.
+	if l := s.CloseOut.Letters[0]; l.FirmID != f.firms[1] || l.Kind != store.LetterAward || !l.Other || !strings.HasPrefix(l.Words, "Unsuccessful notice sent earlier (TR-") || !strings.HasSuffix(l.Words, "write through Send.") {
+		t.Fatalf("re-awarded firm's row %+v", l)
+	}
 	if code, text := f.closeOut(t, []map[string]string{{"firm_id": f.firms[1], "body": "Your tender is accepted."}}); code != http.StatusConflict {
 		t.Fatalf("second award letter = %d %s", code, text)
 	}
@@ -457,6 +461,12 @@ func TestChatOpensCloseOutAndClarificationNeverSends(t *testing.T) {
 	if v := view(f.m.chat(t, f.project, "", "Ask Firm A to clarify")); v != nil {
 		t.Fatalf("clarification opened while held: %+v", v.View)
 	}
+	// Out to tender, Add addendum opens filled in; the PM presses Issue.
+	dialog = "addendum"
+	if v := view(f.m.chat(t, f.project, "", "Open the addendum")); v == nil || v.View.Dialog != "addendum" || v.View.Fields["package"] != f.pkg || !strings.Contains(v.View.Line, "Press Issue there") {
+		t.Fatalf("addendum view %+v", v)
+	}
+	dialog = "clarification"
 	f.setClosing(t, time.Now().Add(-time.Minute))
 	before := f.count(t, `SELECT count(*) FROM mail_messages WHERE org_id=$1::uuid`, f.m.orgID)
 	v := view(f.m.chat(t, f.project, "", "Ask Firm A to clarify"))
