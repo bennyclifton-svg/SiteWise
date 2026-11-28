@@ -25,7 +25,8 @@ export interface ProjectFacts { name: string; rename: (name: string) => Promise<
 export interface ListedDocument { id: string; title: string; number?: string; revision?: string; date?: string; discipline?: string; superseded?: boolean }
 
 /** A tender write: the parts, the words when it saved, and the parts that put it back. */
-export type AssemblyWrite = (parts: TenderAssembly, done: string, undo?: TenderAssembly) => Promise<boolean>;
+/** Writes the parts named; the answer's change id gives the notice its Undo. */
+export type AssemblyWrite = (parts: TenderAssembly, done: string) => Promise<boolean>;
 
 /** The guest page's cap on a tender file, kept for what the PM adds here (plan 4.5). */
 const MAX_FILE = 200 << 20;
@@ -127,15 +128,14 @@ export function TenderBand({ sheet, report, documents, uploaded, busy, write, on
   const start = t.closes_at ? sydneyInputs(t.closes_at) : null;
   const [time, setTime] = useState(start?.time ?? (p.proposed_closes_time || "17:00"));
   useEffect(() => setTime(start?.time ?? (p.proposed_closes_time || "17:00")), [t.closes_at]); // eslint-disable-line react-hooks/exhaustive-deps
-  const was: TenderAssembly = { closes_on: start?.on ?? null, closes_time: start?.time ?? "17:00" };
   const fileInput = useRef<HTMLInputElement>(null);
   const chooseKind = (next: string) => {
     setMode(next as typeof mode);
-    if (next === "report" && p.request_kind !== "report") void write({ request: { kind: "report" } }, `${report?.title ?? `The ${kind}`} is the tender document.`, own ? { request: { kind: "document", document_id: own } } : undefined);
+    if (next === "report" && p.request_kind !== "report") void write({ request: { kind: "report" } }, `${report?.title ?? `The ${kind}`} is the tender document.`);
   };
   const chooseOwn = (id: string) => {
     if (!id || id === own) return;
-    void write({ request: { kind: "document", document_id: id } }, `${name(id)} is the tender document.`, own ? { request: { kind: "document", document_id: own } } : { request: { kind: "report" } });
+    void write({ request: { kind: "document", document_id: id } }, `${name(id)} is the tender document.`);
   };
   return <Band title="Tender">
     <div className="pf-grid register-grid tender-assembly-grid" id="tender-document-row">
@@ -160,22 +160,21 @@ export function TenderBand({ sheet, report, documents, uploaded, busy, write, on
       <Row label="Questions close" htmlFor="tender-questions-close">
         <input id="tender-questions-close" type="date" className="input register-date" aria-label="Questions close" disabled={busy}
           value={p.questions_close && !p.questions_close_default ? p.questions_close : ""}
-          onChange={e => void write({ questions_close: e.target.value || null }, e.target.value ? `Questions close ${shortDate(e.target.value)}.` : "Questions close is SiteWise's default again.",
-            { questions_close: p.questions_close && !p.questions_close_default ? p.questions_close : null })} />
+          onChange={e => void write({ questions_close: e.target.value || null }, e.target.value ? `Questions close ${shortDate(e.target.value)}.` : "Questions close is SiteWise's default again.")} />
         {p.questions_close_default && p.questions_close ? <span className="register-muted">Default {shortDate(p.questions_close)}, 7 working days before closing</span>
           : !p.questions_close ? <span className="register-muted">Default: 7 working days before closing</span> : null}
       </Row>
       <Row label="Closes" htmlFor="tender-closes">
         <input id="tender-closes" type="date" className="input register-date" aria-label="Closing date" disabled={busy} value={start?.on ?? ""}
-          onChange={e => void write({ closes_on: e.target.value || null, closes_time: time || "17:00" }, e.target.value ? `Closes ${shortDate(e.target.value)}.` : "No closing date.", was)} />
+          onChange={e => void write({ closes_on: e.target.value || null, closes_time: time || "17:00" }, e.target.value ? `Closes ${shortDate(e.target.value)}.` : "No closing date.")} />
         <input type="time" className="input register-date" aria-label="Closing time" disabled={busy || !start} value={time}
           onChange={e => setTime(e.target.value)}
-          onBlur={() => { if (start && time && time !== start.time) void write({ closes_on: start.on, closes_time: time }, "Closing time saved.", was); }} />
+          onBlur={() => { if (start && time && time !== start.time) void write({ closes_on: start.on, closes_time: time }, "Closing time saved."); }} />
         {start ? <span className="register-muted">Sydney time</span> : <span className="register-muted">Optional: with none, nothing is late.</span>}
       </Row>
       <Row label="Late tenders">
         <label className="tender-release-late"><input type="checkbox" checked={t.accept_late} disabled={busy}
-          onChange={e => void write({ accept_late: e.target.checked }, e.target.checked ? "Late tenders accepted, marked late." : "Late tenders refused after closing.", { accept_late: t.accept_late })} /> Accept late tenders</label>
+          onChange={e => void write({ accept_late: e.target.checked }, e.target.checked ? "Late tenders accepted, marked late." : "Late tenders refused after closing.")} /> Accept late tenders</label>
       </Row>
     </div>
   </Band>;
@@ -214,7 +213,7 @@ export function DocumentsBand({ sheet, documents, uploaded, selection, busy, wri
   const drop = (e: DragEvent) => {
     e.preventDefault(); e.stopPropagation(); setOver(false);
     const filed = e.dataTransfer.getData(FILED_DOCUMENT_TYPE);
-    if (filed) { void write({ document_ids: withDocuments(list, [filed]) }, `Added ${doc(filed)?.title ?? "the document"}.`, { document_ids: list }); return; }
+    if (filed) { void write({ document_ids: withDocuments(list, [filed]) }, `Added ${doc(filed)?.title ?? "the document"}.`); return; }
     const files = Array.from(e.dataTransfer.files);
     if (files.length) void addFiles(files);
   };
@@ -224,7 +223,7 @@ export function DocumentsBand({ sheet, documents, uploaded, selection, busy, wri
       {selection && <>
         <button type="button" className="btn btn-small" disabled={busy} title="Select the tender's documents in the repository" onClick={() => selection.onShowDocuments(list)}>Select in Documents</button>
         <button type="button" className="btn btn-small" disabled={busy || selected.length === 0} title={selected.length ? `${selected.length} selected in the repository` : "Select documents in the repository first"}
-          onClick={() => void write({ document_ids: withDocuments(list, selected) }, `Added ${selected.length} ${selected.length === 1 ? "document" : "documents"} from Documents.`, { document_ids: list })}>
+          onClick={() => void write({ document_ids: withDocuments(list, selected) }, `Added ${selected.length} ${selected.length === 1 ? "document" : "documents"} from Documents.`)}>
           Add selected from Documents{selected.length ? ` (${selected.length})` : ""}</button>
       </>}
     </div>
@@ -240,7 +239,7 @@ export function DocumentsBand({ sheet, documents, uploaded, selection, busy, wri
             {tenderDoc && <span className="register-chip tender-doc-mark">Tender document</span>}</td>
           <td>{d?.revision || "—"}</td><td>{d?.date || "—"}</td><td>{d?.discipline || "—"}</td>
           <td className="pl-num">{!tenderDoc && <button type="button" className="table-action" aria-label={`Remove ${d?.title ?? "the document"} from the tender`} disabled={busy}
-            onClick={() => void write({ document_ids: list.filter(x => x !== id) }, `Took ${d?.title ?? "the document"} off the tender.`, { document_ids: list })}>Remove</button>}</td>
+            onClick={() => void write({ document_ids: list.filter(x => x !== id) }, `Took ${d?.title ?? "the document"} off the tender.`)}>Remove</button>}</td>
         </tr>; })}</tbody>
     </table></div>
     <div className="tender-drop" data-over={over || undefined} aria-label="Drop files for the tender"

@@ -223,7 +223,16 @@ func patchTender(w http.ResponseWriter, r *http.Request, deps Deps) {
 		http.Error(w, msg, http.StatusBadRequest)
 		return
 	}
-	t, err := deps.Store.SetTender(r.Context(), session.OrgID, r.PathValue("id"), r.PathValue("pkg"), in, time.Now())
+	// The write is one change the change log can put back (tender
+	// assembly slice 3): from the screen it is marked here; from chat the
+	// operation has marked it already, and its card carries the Undo.
+	ctx := r.Context()
+	change, marked := store.ChangeOf(ctx)
+	if !marked {
+		change = store.Change{ID: store.NewChangeID(), OrgID: session.OrgID, ProjectID: r.PathValue("id"), Actor: session.UserID, Via: "screen", Area: "procurement"}
+		ctx = store.WithChange(ctx, change)
+	}
+	t, err := deps.Store.SetTender(ctx, session.OrgID, r.PathValue("id"), r.PathValue("pkg"), in, time.Now())
 	if err != nil {
 		tenderError(w, deps, err)
 		return
@@ -231,7 +240,20 @@ func patchTender(w http.ResponseWriter, r *http.Request, deps Deps) {
 	if deps.Broker != nil {
 		deps.Broker.Wake(session.OrgID)
 	}
-	writeJSON(w, http.StatusOK, t)
+	out := struct {
+		store.PackageTender
+		ChangeID string `json:"change_id,omitempty"`
+	}{PackageTender: t}
+	if !marked {
+		recorded, err := deps.Store.ChangeRecorded(r.Context(), session.OrgID, change.ID)
+		if err != nil {
+			deps.Log.Printf("tender: change %s not read back: %v", change.ID, err)
+		}
+		if recorded {
+			out.ChangeID = change.ID
+		}
+	}
+	writeJSON(w, http.StatusOK, out)
 }
 
 // postTender starts a tender (tender assembly 4.1): on an existing live

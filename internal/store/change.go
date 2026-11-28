@@ -71,3 +71,14 @@ func (s *Store) SetChangeOps(ctx context.Context, org, id string, ops []byte) er
 	}
 	return err
 }
+
+// ChangeRecorded reports whether a change captured any row: a write that
+// left every captured row as it was records none, and has nothing to undo.
+func (s *Store) ChangeRecorded(ctx context.Context, org, id string) (bool, error) {
+	if !validUUID(org) || !validUUID(id) {
+		return false, nil
+	}
+	var ok bool
+	err := s.pool.Pool.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM project_changes WHERE org_id=$1::uuid AND id=$2::uuid)`, org, id).Scan(&ok)
+	return ok, err
+}

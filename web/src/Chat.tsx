@@ -98,6 +98,13 @@ async function moveScreen(v: View, onShow: (view: WorkbenchView) => void, onShow
     dialog.open({ package: pkg, column });
     return "";
   }
+  if (v.dialog === "tenders") {
+    // Procurement's Tenders tab: every tender, its status, closing and firms.
+    onShow("procurement");
+    const tab = await whenReady(() => dialogOf("tenders"));
+    if (!tab) return "The Tenders tab could not be opened. Open Procurement and choose Tenders.";
+    return tab.open({}) || "";
+  }
   if (v.dialog === "tender" || v.dialog === "release" || v.dialog === "addendum" || v.dialog === "clarification" || v.dialog === "closeout") {
     // The Tender sheet opens on Procurement; with release, its Release
     // dialog opens filled in from the sheet and the PM presses Release.

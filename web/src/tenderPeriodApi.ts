@@ -184,7 +184,9 @@ export const tenderApi = {
   sheet: (project: string, pkg: string) => request<TenderSheet>("GET", base(project, pkg)),
   set: (project: string, pkg: string, c: Closing, version: number) => request<PackageTender>("PATCH", base(project, pkg), { ...c, version }),
   /** The tender's assembly before Release (plan 4.1): only the parts named are written. */
-  assemble: (project: string, pkg: string, a: TenderAssembly, version: number) => request<PackageTender>("PATCH", base(project, pkg), { ...a, version }),
+  assemble: (project: string, pkg: string, a: TenderAssembly, version: number) => request<PackageTender & { change_id?: string }>("PATCH", base(project, pkg), { ...a, version }),
+  /** Puts back one assembly write through the change log (its change_id). */
+  undo: (project: string, change: string) => request<{ undone: boolean }>("POST", `/projects/${project}/changes/${change}/undo`, {}),
   /** Starts a tender on a package, a catalogue discipline or a title of the PM's own; idempotent per package. */
   create: (project: string, body: { package_id: string } | { discipline_id: string } | { title: string; kind: "works" | "services" }) =>
     request<{ package: { id: string; title: string; kind: string }; tender: PackageTender }>("POST", `/projects/${project}/tenders`, body),

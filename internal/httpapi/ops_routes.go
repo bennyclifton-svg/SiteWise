@@ -77,7 +77,6 @@ var pendingOperation = map[string]string{
 	"POST /projects/{id}/packages/{pkg}/stage-sync":                                 "procurement",
 	"POST /projects/{id}/packages/{pkg}/stages":                                     "procurement",
 	"POST /projects/{id}/packages/{pkg}/uncombine":                                  "procurement",
-	"POST /projects/{id}/tenders":                                                   "procurement",
 	"POST /projects/{id}/packages/{pkg}/ungroup":                                    "procurement",
 	"POST /projects/{id}/procurement/adopt":                                         "procurement",
 	"POST /projects/{id}/procurement/dismiss":                                       "procurement",

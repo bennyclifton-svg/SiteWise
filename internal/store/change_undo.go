@@ -420,6 +420,13 @@ func (s *Store) refreshTenderAfterUndo(ctx context.Context, tx pgx.Tx, org, proj
 			break
 		}
 	}
+	// A tender's list put back is printed again on its RFP or RFT draft, as
+	// SetTender prints it, so the request and the tender never disagree.
+	for _, pkg := range rowField(log, map[string]string{"package_tenders": "package_id"}) {
+		if err := s.rebuildTenderRFPs(ctx, tx, org, project, pkg); err != nil {
+			return err
+		}
+	}
 	subs := rowField(log, map[string]string{"tender_lines": "submission_id", "tender_adjustment_amounts": "submission_id"})
 	pkgs := map[string]bool{}
 	for _, id := range rowField(log, map[string]string{"tender_adjustments": "package_id"}) {

@@ -38,7 +38,7 @@ import { PanelHead, PrimaryButton } from "./PanelHead";
 import { Band } from "./RegisterSheet";
 import {
   clarificationNote, clarificationSubject, clockWords, closingWords, shortDate, startingClosing, sydneyInputs, tenderApi, zoneWords,
-  type Addendum, type AddendumAnswer, type CloseOutLetter, type TenderAssembly, type Tenderer, type TendererAddendum, type TenderQuery, type TenderSheet as Sheet,
+  type Addendum, type AddendumAnswer, type CloseOutLetter, type Tenderer, type TendererAddendum, type TenderQuery, type TenderSheet as Sheet,
 } from "./tenderPeriodApi";
 
 export type { ProjectFacts };
@@ -88,9 +88,9 @@ export function TenderSheet({ projectId, pkg, label, tick, documents, onBack, on
   const [asking, setAsking] = useState(false);
   const [closingOut, setClosingOut] = useState(false);
   const [clarifying, setClarifying] = useState(false);
-  // The last assembly write: its words and the parts that put it back
-  // (Undo). Undo shows only beside those words, never beside a later notice.
-  const [undo, setUndo] = useState<{ words: string; parts: TenderAssembly } | null>(null);
+  // The last assembly write: its words and the change the change log puts
+  // back (Undo). Undo shows only beside those words, never beside a later notice.
+  const [undo, setUndo] = useState<{ words: string; change: string } | null>(null);
   const [addingFirm, setAddingFirm] = useState(false);
   // Files dropped here this visit, by document id, until they are filed.
   const [uploaded, setUploaded] = useState<Record<string, string>>({});
@@ -170,7 +170,7 @@ export function TenderSheet({ projectId, pkg, label, tick, documents, onBack, on
   // The answer carries the new version, so the next write needs no read.
   const sheetRef = useRef(sheet);
   sheetRef.current = sheet;
-  const write: AssemblyWrite = async (parts, done, back) => {
+  const write: AssemblyWrite = async (parts, done) => {
     const s = sheetRef.current;
     if (!s) return false;
     setBusy(true); setError(""); setNotice(""); setUndo(null);
@@ -181,11 +181,14 @@ export function TenderSheet({ projectId, pkg, label, tick, documents, onBack, on
       sheetRef.current = next;
       setSheet(next);
       setNotice(done);
-      if (back) setUndo({ words: done, parts: back });
+      if (t.change_id) setUndo({ words: done, change: t.change_id });
       setReload(n => n + 1);
       return true;
     } catch (e) { fail(e, "Could not save. Try again."); return false; } finally { setBusy(false); }
   };
+  // Undo is the change log's (tender assembly slice 3): it puts back the
+  // tender row as the write left it, or says what changed since.
+  const undoLast = (change: string) => run(() => tenderApi.undo(projectId, change), "Undone.", "Could not undo: the tender changed since. Read it again.");
   // A file dropped on the page is filed as a drop on Documents is, then listed.
   const fileOne = async (file: File, onProgress: (f: number) => void): Promise<string | null> => {
     try {
@@ -203,7 +206,7 @@ export function TenderSheet({ projectId, pkg, label, tick, documents, onBack, on
     const s = sheetRef.current;
     if (!id || !s) return null;
     const list = draftList(s.particulars);
-    return await write({ document_ids: withDocuments(list, [id]) }, `Added ${file.name}. It is filed in Documents.`, { document_ids: list }) ? id : null;
+    return await write({ document_ids: withDocuments(list, [id]) }, `Added ${file.name}. It is filed in Documents.`) ? id : null;
   };
   const invite = async (firm: Parameters<typeof submissionApi.invite>[2]) => {
     try { await submissionApi.invite(projectId, pkg, firm); setReload(n => n + 1); return true; }
@@ -279,7 +282,7 @@ export function TenderSheet({ projectId, pkg, label, tick, documents, onBack, on
     {released && <SummaryStrip sheet={sheet} />}
     {why && <p id="tender-release-what" className="register-send-what" role="status">{why}</p>}
     {error && <div className="banner" role="alert"><p>{error}</p></div>}
-    {notice && <p className="reg-notice" role="status">{notice}{undo?.words === notice && <> <button type="button" className="cell-link" disabled={busy} onClick={() => { const back = undo.parts; void write(back, "Undone."); }}>Undo</button></>}</p>}
+    {notice && <p className="reg-notice" role="status">{notice}{undo?.words === notice && <> <button type="button" className="cell-link" disabled={busy} onClick={() => void undoLast(undo.change)}>Undo</button></>}</p>}
 
     {assembling && <>
       <ProjectBand projectId={projectId} project={project} onOpenProfile={onOpenProfile} onSignedOut={onSignedOut} />

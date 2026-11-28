@@ -124,6 +124,13 @@ test("a thin project tendered from the Tenders tab: own document, a document fro
   await sheet.getByRole("button", { name: /^Add selected from Documents/ }).click();
   await expect(docs.locator("tbody tr")).toHaveCount(2);
   await expect(docs).toContainText("Site plan rev C");
+  // Undo is the change log's: the PATCH's change put back, then added again.
+  const undone = page.waitForResponse(r => /\/changes\/[0-9a-f-]{36}\/undo$/.test(r.url()) && r.request().method() === "POST");
+  await sheet.getByRole("button", { name: "Undo", exact: true }).click();
+  expect((await undone).ok()).toBeTruthy();
+  await expect(docs.locator("tbody tr")).toHaveCount(1);
+  await sheet.getByRole("button", { name: /^Add selected from Documents/ }).click();
+  await expect(docs.locator("tbody tr")).toHaveCount(2);
 
   // The closing, on the page.
   await sheet.getByLabel("Closing date").fill("2099-12-11");

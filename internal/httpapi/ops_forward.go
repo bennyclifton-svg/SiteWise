@@ -29,6 +29,9 @@ type forward struct {
 	Also                []string // other routes the same operation stands for
 	Undo, Click         bool
 	Figures             map[string]string
+	// Hold, when set, says why one call of an Undo operation waits for the
+	// PM's click (operation.Hold); "" applies it at once.
+	Hold func(ctx context.Context, d Deps, who opActor, project string, fields json.RawMessage) (string, error)
 	// Send turns the fields into what the screen would send: values for the
 	// route's path variables, a query string, and the JSON body. Nil sends
 	// the fields as the body, taking path variables from fields of the same
@@ -159,6 +162,9 @@ func (fw forward) operation() operation {
 		op.Hold = func(context.Context, Deps, opActor, string, json.RawMessage) (string, error) {
 			return "This cannot be undone from chat yet, so it waits for your click.", nil
 		}
+	}
+	if fw.Hold != nil {
+		op.Hold = fw.Hold
 	}
 	if fw.Card != nil {
 		op.Card = func(ctx context.Context, d Deps, who opActor, project string, raw json.RawMessage) (string, error) {

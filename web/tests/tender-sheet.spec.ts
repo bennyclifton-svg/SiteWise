@@ -305,7 +305,7 @@ test("A firm's question on its link page is answered in an addendum", async ({ p
   await expect(sheet.getByLabel("History")).toContainText("TQ-1 asked by Acme Planning");
   await tq1.getByRole("button", { name: "Open TQ-1" }).click();
   const row = page.getByRole("region", { name: /^TQ-1/ });
-  await expect(row.getByRole("heading", { level: 2 })).toContainText("TQ-1");
+  await expect(row.getByRole("heading", { level: 1 })).toContainText("TQ-1");
   await expect(row).toContainText("seen by the project team only");
   await expect(row).toContainText("on the firm's link");
   await expect(row).toContainText("Answer it once, to every tenderer");
