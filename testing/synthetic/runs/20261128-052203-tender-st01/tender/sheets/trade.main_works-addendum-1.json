@@ -1,0 +1,284 @@
+{
+ "package_id": "f918237d-72d3-4301-8ec0-62bb782f98d3",
+ "package_title": "Main Works",
+ "tender": {
+  "package_id": "f918237d-72d3-4301-8ec0-62bb782f98d3",
+  "status": "out_to_tender",
+  "words": "Out to tender · closes today",
+  "released_at": "2026-11-28T16:23:46.960074+11:00",
+  "closes_at": "2026-11-28T16:34:00+11:00",
+  "accept_late": true,
+  "version": 1,
+  "firms": 5,
+  "tenders": 1,
+  "valid_until": "2027-02-26",
+  "closes_state": "set",
+  "held": true,
+  "late": 0,
+  "addenda_to_check": 0
+ },
+ "particulars": {
+  "report_id": "811d5cd2-302e-4f89-a47f-71e868474fc9",
+  "report_title": "RFT — Main Works",
+  "issue_id": "4e7c1653-4921-49a3-94f4-1136fd067acb",
+  "issue_number": 1,
+  "issued_at": "2026-11-28T16:23:42.414025+11:00",
+  "document_ids": [
+   "1a68cd7f-8a1c-4caf-9179-939480338498",
+   "5754e961-7856-4545-9b7e-82340a910b95",
+   "f651e806-e1c5-458b-87b6-baff491161d1",
+   "2d4e0241-1675-4751-990f-c5f468ec02e2",
+   "8c445887-807d-4c17-af52-7313e3a0efa2",
+   "dd55b071-0c3d-4351-b471-5897f2add7da",
+   "64a4622c-afda-4408-8a4d-5dac497c21b9",
+   "13453b89-4205-4b34-9d3b-b1a7b8105939",
+   "3c63ba94-b7ed-4de2-964f-44333e252947"
+  ],
+  "questions_close": "2026-11-28",
+  "validity_days": 90,
+  "valid_until": "2027-02-26",
+  "proposed_closes_on": "2026-11-28",
+  "proposed_closes_time": "16:34",
+  "time_zone": "Australia/Sydney"
+ },
+ "tenderers": [
+  {
+   "firm_id": "7de091c8-60be-406a-b0ac-4a338b2c03b0",
+   "firm_name": "Kestrel Built Pty Ltd",
+   "contact": "",
+   "email": "rhys@kestrelbuilt.example.com.au",
+   "phone": "",
+   "invited": true,
+   "status": "opened",
+   "words": "Opened 28 Nov",
+   "sent_at": "2026-11-28T16:23:46.960074+11:00",
+   "send_status": "sent",
+   "message_id": "602a7f68-75e0-451c-9043-d733a20555da",
+   "transmittal": 1,
+   "linked": true,
+   "opened_at": "2026-11-28T16:25:57.616607+11:00",
+   "firm_version": 2,
+   "addenda": [
+    {
+     "report_id": "69b1ceb3-d021-443d-9a95-5bdab21be6f3",
+     "number": 1,
+     "state": "not_opened"
+    }
+   ]
+  },
+  {
+   "firm_id": "cb89cf3b-6459-4173-95d7-24f1e366755c",
+   "firm_name": "Marlow & Hext Constructions Pty Ltd",
+   "contact": "",
+   "email": "estimating@marlowhext.example.com.au",
+   "phone": "",
+   "invited": true,
+   "status": "tendered",
+   "words": "Tendered 28 Nov 2026, 4:25 pm",
+   "sent_at": "2026-11-28T16:23:46.960074+11:00",
+   "send_status": "sent",
+   "message_id": "9075fd9f-5c6b-47b8-a752-b3646938939b",
+   "transmittal": 2,
+   "linked": true,
+   "opened_at": "2026-11-28T16:25:57.717096+11:00",
+   "tendered_at": "2026-11-28T16:25:50.995676+11:00",
+   "submission_id": "aecc2a47-ad43-4d4a-98de-f9c5479de284",
+   "firm_version": 2,
+   "addenda": [
+    {
+     "report_id": "69b1ceb3-d021-443d-9a95-5bdab21be6f3",
+     "number": 1,
+     "state": "after_tender"
+    }
+   ]
+  },
+  {
+   "firm_id": "d0126f77-0de1-4466-8be0-4050cca7e3d7",
+   "firm_name": "Halvorsen Building Group Pty Ltd",
+   "contact": "",
+   "email": "tenders@halvorsen.example.com.au",
+   "phone": "",
+   "invited": true,
+   "status": "opened",
+   "words": "Opened 28 Nov",
+   "sent_at": "2026-11-28T16:23:46.960074+11:00",
+   "send_status": "sent",
+   "message_id": "962b2305-d20a-4231-a6c2-2b840c56b45d",
+   "transmittal": 3,
+   "linked": true,
+   "opened_at": "2026-11-28T16:26:05.887398+11:00",
+   "firm_version": 2,
+   "addenda": [
+    {
+     "report_id": "69b1ceb3-d021-443d-9a95-5bdab21be6f3",
+     "number": 1,
+     "state": "not_opened"
+    }
+   ]
+  },
+  {
+   "firm_id": "82e46735-e4b2-46e3-93fc-55b39beeaa6a",
+   "firm_name": "Northgate Residential Pty Ltd",
+   "contact": "",
+   "email": "kiri@northgateres.example.com.au",
+   "phone": "",
+   "invited": true,
+   "status": "sent",
+   "words": "Sent 28 Nov",
+   "sent_at": "2026-11-28T16:23:46.960074+11:00",
+   "send_status": "sent",
+   "message_id": "d993ad0c-ec9e-45ad-8f01-58122fef90f2",
+   "transmittal": 4,
+   "linked": true,
+   "firm_version": 2,
+   "addenda": [
+    {
+     "report_id": "69b1ceb3-d021-443d-9a95-5bdab21be6f3",
+     "number": 1,
+     "state": "not_opened"
+    }
+   ]
+  },
+  {
+   "firm_id": "016c9edc-b085-4b4d-8deb-f4d1dc23e76f",
+   "firm_name": "Pellbrook Homes Pty Ltd",
+   "contact": "",
+   "email": "owen@pellbrook.example.com.au",
+   "phone": "",
+   "invited": true,
+   "status": "declined",
+   "words": "Declined",
+   "sent_at": "2026-11-28T16:23:46.960074+11:00",
+   "send_status": "sent",
+   "message_id": "03cd1b09-e367-48c3-a5a4-75b8fcea0ea7",
+   "transmittal": 5,
+   "linked": true,
+   "opened_at": "2026-11-28T16:25:57.674713+11:00",
+   "declined_at": "2026-11-28T16:25:17.817616+11:00",
+   "declined_reason": "Our estimating team is fully committed to two other tenders closing the same week.",
+   "firm_version": 2,
+   "addenda": [
+    {
+     "report_id": "69b1ceb3-d021-443d-9a95-5bdab21be6f3",
+     "number": 1,
+     "state": "not_sent"
+    }
+   ]
+  },
+  {
+   "firm_id": "74211262-3a7b-4781-b471-3a771043ab4e",
+   "firm_name": "Durand Constructions Pty Ltd",
+   "contact": "",
+   "email": "office@durandcon.example.com.au",
+   "phone": "",
+   "invited": true,
+   "status": "sent",
+   "words": "Sent 28 Nov",
+   "sent_at": "2026-11-28T16:23:46.960074+11:00",
+   "send_status": "sent",
+   "message_id": "cc9f0d26-4ddf-4561-8f23-eb39f2ea8f99",
+   "transmittal": 6,
+   "linked": true,
+   "firm_version": 2,
+   "addenda": [
+    {
+     "report_id": "69b1ceb3-d021-443d-9a95-5bdab21be6f3",
+     "number": 1,
+     "state": "not_opened"
+    }
+   ]
+  }
+ ],
+ "addenda": [
+  {
+   "report_id": "69b1ceb3-d021-443d-9a95-5bdab21be6f3",
+   "number": 1,
+   "status": "issued",
+   "title": "Addendum 1",
+   "issued_at": "2026-11-28T16:26:47.872222+11:00",
+   "version_id": "783bff53-3491-4cdd-b159-86906e19d49c",
+   "answers": [
+    {
+     "question": "Site plan A-101 Rev B shows a 5,000 L rainwater tank behind the garage. Are the tank pump and the plumbing from the tank to the toilets, laundry and a garden tap part of Main Works, or are they by others?",
+     "answer": "The rainwater tank, its pump and the plumbing from the tank to the toilets, the laundry and one garden tap are part of Main Works. Price them in Hydraulic services.",
+     "query_id": "fdd8c417-dcae-439d-9e44-14d24d9d2167"
+    }
+   ],
+   "documents": [],
+   "closes_before": "2026-11-28T16:34:00+11:00",
+   "contents": "1 answer",
+   "recipients": 5,
+   "opened_by": 0,
+   "version": 2
+  }
+ ],
+ "addendum_window": {
+  "working_days_left": 0,
+  "extend_to": "2026-12-04T16:34:00+11:00"
+ },
+ "queries": [
+  {
+   "id": "fdd8c417-dcae-439d-9e44-14d24d9d2167",
+   "number": 2,
+   "label": "TQ-2",
+   "title": "Site plan A-101 Rev B shows a 5,000 L rainwater tank behind the garage. Are the tank pump and the plumbing from the tan…",
+   "question": "Site plan A-101 Rev B shows a 5,000 L rainwater tank behind the garage. Are the tank pump and the plumbing from the tank to the toilets, laundry and a garden tap part of Main Works, or are they by others?",
+   "firm_id": "7de091c8-60be-406a-b0ac-4a338b2c03b0",
+   "firm_name": "Kestrel Built Pty Ltd",
+   "asked_via": "link",
+   "asked_on": "2026-11-28",
+   "asked_at": "2026-11-28T05:24:47Z",
+   "due": "2026-11-28",
+   "due_basis": "questions_close",
+   "status": "answered",
+   "words": "Answered in Addendum 1",
+   "answered_in": "69b1ceb3-d021-443d-9a95-5bdab21be6f3",
+   "addendum": 1,
+   "version": 2
+  }
+ ],
+ "history": [
+  {
+   "at": "2026-11-28T16:23:42.414025+11:00",
+   "kind": "issued",
+   "words": "RFT — Main Works issue 1 issued"
+  },
+  {
+   "at": "2026-11-28T16:23:46.960074+11:00",
+   "kind": "released",
+   "words": "Released to 6 firms (TR-001, TR-002, TR-003, TR-004, TR-005, TR-006)"
+  },
+  {
+   "at": "2026-11-28T16:24:47.7738373+11:00",
+   "kind": "query",
+   "words": "TQ-2 asked by Kestrel Built Pty Ltd",
+   "firm_id": "7de091c8-60be-406a-b0ac-4a338b2c03b0"
+  },
+  {
+   "at": "2026-11-28T16:25:17.817616+11:00",
+   "kind": "declined",
+   "words": "Pellbrook Homes Pty Ltd declined: Our estimating team is fully committed to two other tenders closing the same week.",
+   "firm_id": "016c9edc-b085-4b4d-8deb-f4d1dc23e76f"
+  },
+  {
+   "at": "2026-11-28T16:25:50.995676+11:00",
+   "kind": "tendered",
+   "words": "Tender received from Marlow & Hext Constructions Pty Ltd, 28 Nov 2026, 4:25 pm",
+   "firm_id": "cb89cf3b-6459-4173-95d7-24f1e366755c"
+  },
+  {
+   "at": "2026-11-28T16:26:47.872222+11:00",
+   "kind": "addendum",
+   "words": "Addendum 1 issued to 5 firms"
+  }
+ ],
+ "release": {
+  "ready": false,
+  "blockers": [
+   "Released 28 Nov 2026, 4:23 pm."
+  ],
+  "no_email": []
+ },
+ "receipt": [],
+ "clarifications": []
+}

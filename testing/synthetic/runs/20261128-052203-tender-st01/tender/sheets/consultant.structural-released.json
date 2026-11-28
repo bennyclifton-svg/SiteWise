@@ -1,0 +1,196 @@
+{
+ "package_id": "e6db68e0-db66-4bbc-86be-43e526cbc167",
+ "package_title": "Structural",
+ "tender": {
+  "package_id": "e6db68e0-db66-4bbc-86be-43e526cbc167",
+  "status": "out_to_tender",
+  "words": "Out to tender · closes today",
+  "released_at": "2026-11-28T16:23:47.061666+11:00",
+  "closes_at": "2026-11-28T16:34:00+11:00",
+  "accept_late": true,
+  "version": 1,
+  "firms": 6,
+  "tenders": 1,
+  "valid_until": "2027-02-26",
+  "closes_state": "set",
+  "held": true,
+  "late": 0,
+  "addenda_to_check": 0
+ },
+ "particulars": {
+  "report_id": "9830841c-a458-4ab2-a714-2e7ebfc6f428",
+  "report_title": "RFP — Structural",
+  "issue_id": "6a8e43b2-36c7-480f-9748-c9797709fee2",
+  "issue_number": 1,
+  "issued_at": "2026-11-28T16:23:43.343787+11:00",
+  "document_ids": [
+   "1a68cd7f-8a1c-4caf-9179-939480338498",
+   "5754e961-7856-4545-9b7e-82340a910b95",
+   "f651e806-e1c5-458b-87b6-baff491161d1",
+   "2d4e0241-1675-4751-990f-c5f468ec02e2",
+   "8c445887-807d-4c17-af52-7313e3a0efa2",
+   "dd55b071-0c3d-4351-b471-5897f2add7da",
+   "64a4622c-afda-4408-8a4d-5dac497c21b9",
+   "13453b89-4205-4b34-9d3b-b1a7b8105939",
+   "3c63ba94-b7ed-4de2-964f-44333e252947"
+  ],
+  "questions_close": "2026-11-28",
+  "validity_days": 90,
+  "valid_until": "2027-02-26",
+  "proposed_closes_on": "2026-11-28",
+  "proposed_closes_time": "16:34",
+  "time_zone": "Australia/Sydney"
+ },
+ "tenderers": [
+  {
+   "firm_id": "a370b5cf-f4c0-4e03-aeff-a2128ab75024",
+   "firm_name": "Okoro Structural Pty Ltd",
+   "contact": "",
+   "email": "chidi@okorostructural.example.com.au",
+   "phone": "",
+   "invited": true,
+   "status": "sent",
+   "words": "Sent 28 Nov",
+   "sent_at": "2026-11-28T16:23:47.061666+11:00",
+   "send_status": "sent",
+   "message_id": "65bb6885-ad3f-49af-9f59-c0c507f20e3e",
+   "transmittal": 7,
+   "linked": true,
+   "firm_version": 2,
+   "addenda": []
+  },
+  {
+   "firm_id": "7c80e8e7-71f8-4524-b948-536ad7be9992",
+   "firm_name": "Lindqvist Engineering Pty Ltd",
+   "contact": "",
+   "email": "annika@lindqvisteng.example.com.au",
+   "phone": "",
+   "invited": true,
+   "status": "sent",
+   "words": "Sent 28 Nov",
+   "sent_at": "2026-11-28T16:23:47.061666+11:00",
+   "send_status": "sent",
+   "message_id": "19689719-cb05-4e56-ad46-3b85eaa1b5fc",
+   "transmittal": 8,
+   "linked": true,
+   "firm_version": 2,
+   "addenda": []
+  },
+  {
+   "firm_id": "dd08d204-862b-495d-94f5-31eb32d974e0",
+   "firm_name": "Castellan Engineers Pty Ltd",
+   "contact": "",
+   "email": "paolo@castellan.example.com.au",
+   "phone": "",
+   "invited": true,
+   "status": "sent",
+   "words": "Sent 28 Nov",
+   "sent_at": "2026-11-28T16:23:47.061666+11:00",
+   "send_status": "sent",
+   "message_id": "f300dbdf-1caf-4eba-ae2f-8518d7286525",
+   "transmittal": 9,
+   "linked": true,
+   "firm_version": 2,
+   "addenda": []
+  },
+  {
+   "firm_id": "17c3adb0-b35a-4e7a-9e89-7b342fd44154",
+   "firm_name": "Varga Structures Pty Ltd",
+   "contact": "",
+   "email": "eszter@vargastructures.example.com.au",
+   "phone": "",
+   "invited": true,
+   "status": "sent",
+   "words": "Sent 28 Nov",
+   "sent_at": "2026-11-28T16:23:47.061666+11:00",
+   "send_status": "sent",
+   "message_id": "7a0c0dc8-dec1-4a38-9000-84ca6193f2fd",
+   "transmittal": 10,
+   "linked": true,
+   "firm_version": 2,
+   "addenda": []
+  },
+  {
+   "firm_id": "0f5016f6-0b17-4c80-8f96-6f91212c5f56",
+   "firm_name": "Ashcombe Engineering Pty Ltd",
+   "contact": "",
+   "email": "hugh@ashcombe.example.com.au",
+   "phone": "",
+   "invited": true,
+   "status": "sent",
+   "words": "Sent 28 Nov",
+   "sent_at": "2026-11-28T16:23:47.061666+11:00",
+   "send_status": "sent",
+   "message_id": "00441a80-319d-430a-9432-a65fa6c21393",
+   "transmittal": 11,
+   "linked": true,
+   "firm_version": 2,
+   "addenda": []
+  },
+  {
+   "firm_id": "14dc0f5d-04fc-4ea5-b97b-824819f93c3e",
+   "firm_name": "Tierney Structural Engineers Pty Ltd",
+   "contact": "",
+   "email": "niamh@tierneyse.example.com.au",
+   "phone": "",
+   "invited": true,
+   "status": "sent",
+   "words": "Sent 28 Nov",
+   "sent_at": "2026-11-28T16:23:47.061666+11:00",
+   "send_status": "sent",
+   "message_id": "5e844383-7f9b-4af3-a8c4-8949501fdf8a",
+   "transmittal": 12,
+   "linked": true,
+   "firm_version": 2,
+   "addenda": []
+  },
+  {
+   "firm_id": "0fc60532-f64e-4ea1-ad80-cbd606f368d6",
+   "firm_name": "Tallow Consulting Engineers Pty Ltd",
+   "contact": "",
+   "email": "marcus.feld.tallow@example.com",
+   "phone": "02 9874 1150",
+   "invited": false,
+   "status": "tendered",
+   "words": "Tendered 28 Nov 2026, 4:22 pm",
+   "linked": false,
+   "tendered_at": "2026-11-28T16:22:58.527756+11:00",
+   "submission_id": "57f42650-6ec0-4a24-b049-07a53052866b",
+   "firm_version": 1,
+   "addenda": []
+  }
+ ],
+ "addenda": [],
+ "addendum_window": {
+  "working_days_left": 0,
+  "extend_to": "2026-12-04T16:34:00+11:00"
+ },
+ "queries": [],
+ "history": [
+  {
+   "at": "2026-11-28T16:22:58.527756+11:00",
+   "kind": "tendered",
+   "words": "Tender received from Tallow Consulting Engineers Pty Ltd, 28 Nov 2026, 4:22 pm",
+   "firm_id": "0fc60532-f64e-4ea1-ad80-cbd606f368d6"
+  },
+  {
+   "at": "2026-11-28T16:23:43.343787+11:00",
+   "kind": "issued",
+   "words": "RFP — Structural issue 1 issued"
+  },
+  {
+   "at": "2026-11-28T16:23:47.061666+11:00",
+   "kind": "released",
+   "words": "Released to 6 firms (TR-007, TR-008, TR-009, TR-010, TR-011, TR-012)"
+  }
+ ],
+ "release": {
+  "ready": false,
+  "blockers": [
+   "Released 28 Nov 2026, 4:23 pm."
+  ],
+  "no_email": []
+ },
+ "receipt": [],
+ "clarifications": []
+}

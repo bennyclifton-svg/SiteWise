@@ -1,0 +1,150 @@
+data: {"type":"text","text":"I need to know which"}
+
+data: {"type":"text","text":" Structural firms were"}
+
+data: {"type":"text","text":" unsuccessful before"}
+
+data: {"type":"text","text":" op"}
+
+data: {"type":"text","text":"ening the send"}
+
+data: {"type":"text","text":" d"}
+
+data: {"type":"text","text":"ialog. I'll read the"}
+
+data: {"type":"text","text":" procurement area for the Struct"}
+
+data: {"type":"text","text":"ural package."}
+
+data: {"type":"tool","tool":"read"}
+
+data: {"type":"text","text":"The tender sheet shows"}
+
+data: {"type":"text","text":" who"}
+
+data: {"type":"text","text":" was sent the package"}
+
+data: {"type":"text","text":" and who is"}
+
+data: {"type":"text","text":" un"}
+
+data: {"type":"text","text":"successful. I'"}
+
+data: {"type":"text","text":"ll open it"}
+
+data: {"type":"text","text":"."}
+
+data: {"type":"tool","tool":"read"}
+
+data: {"type":"text","text":"I need"}
+
+data: {"type":"text","text":" the award"}
+
+data: {"type":"text","text":" and the messages to see who is"}
+
+data: {"type":"text","text":" unsuccessful and"}
+
+data: {"type":"text","text":" what"}
+
+data: {"type":"text","text":" the not"}
+
+data: {"type":"text","text":"ice drafts say"}
+
+data: {"type":"text","text":". I'll check the messages"}
+
+data: {"type":"text","text":" for"}
+
+data: {"type":"text","text":" this"}
+
+data: {"type":"text","text":" package and"}
+
+data: {"type":"text","text":" open the Send"}
+
+data: {"type":"text","text":" dialog on"}
+
+data: {"type":"text","text":" the"}
+
+data: {"type":"text","text":" unsuccessful fir"}
+
+data: {"type":"text","text":"ms'"}
+
+data: {"type":"text","text":" notices."}
+
+data: {"type":"tool","tool":"messages"}
+
+data: {"type":"text","text":"I can't y"}
+
+data: {"type":"text","text":"et t"}
+
+data: {"type":"text","text":"ell which"}
+
+data: {"type":"text","text":" Structural firms are unsu"}
+
+data: {"type":"text","text":"ccessful."}
+
+data: {"type":"text","text":" The package"}
+
+data: {"type":"text","text":"'s tender com"}
+
+data: {"type":"text","text":"parison shows three"}
+
+data: {"type":"text","text":" firms (Lindqv"}
+
+data: {"type":"text","text":"ist Engineering, Cast"}
+
+data: {"type":"text","text":"ellan Engineers and"}
+
+data: {"type":"text","text":" Okoro Structural) but"}
+
+data: {"type":"text","text":" n"}
+
+data: {"type":"text","text":"othing in"}
+
+data: {"type":"text","text":" the record says which"}
+
+data: {"type":"text","text":" one was"}
+
+data: {"type":"text","text":" awarded, so no"}
+
+data: {"type":"text","text":" fir"}
+
+data: {"type":"text","text":"m is marked unsucc"}
+
+data: {"type":"text","text":"essful. I"}
+
+data: {"type":"text","text":" haven't opened any not"}
+
+data: {"type":"text","text":"ice.\n\nPlease tell me"}
+
+data: {"type":"text","text":" which fir"}
+
+data: {"type":"text","text":"ms are unsuccessful"}
+
+data: {"type":"text","text":", or"}
+
+data: {"type":"text","text":" which fir"}
+
+data: {"type":"text","text":"m was awarded so"}
+
+data: {"type":"text","text":" I can work"}
+
+data: {"type":"text","text":" out the rest. Once you"}
+
+data: {"type":"text","text":" name them I"}
+
+data: {"type":"text","text":"'ll open the Send dial"}
+
+data: {"type":"text","text":"og"}
+
+data: {"type":"text","text":" for you"}
+
+data: {"type":"text","text":" to"}
+
+data: {"type":"text","text":" press"}
+
+data: {"type":"text","text":" Send."}
+
+data: {"type":"answer","answer":{"text":"I can't yet tell which Structural firms are unsuccessful. The package's tender comparison shows three firms (Lindqvist Engineering, Castellan Engineers and Okoro Structural) but nothing in the record says which one was awarded, so no firm is marked unsuccessful. I haven't opened any notice.\n\nPlease tell me which firms are unsuccessful, or which firm was awarded so I can work out the rest. Once you name them I'll open the Send dialog for you to press Send.","marks":[{"start":96,"end":101,"kind":"seen"}],"unchecked":0}}
+
+data: {"type":"done","conversation_id":"bd4684ac-2626-4bb7-95f3-47e823ff73c3","turn_id":"b7f24e79-bbc5-4855-9f60-d31a250b44b7","rounds":4,"millis":4386,"first_millis":785,"in_tokens":28340,"out_tokens":491,"cache_read_tokens":49317,"cache_write_tokens":16439}
+

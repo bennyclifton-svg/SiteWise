@@ -1,0 +1,113 @@
+{
+ "share": "e56c1d0f-b290-44e6-80c5-c5a6355a8221",
+ "kind": "package",
+ "title": "RFT — Main Works",
+ "project": "Synthetic ST01-base 20261128-052203-tender-st01",
+ "from": "owner@sitewise.local",
+ "to": "kiri@northgateres.example.com.au",
+ "works_until": "2026-12-28",
+ "documents": [
+  {
+   "id": "1a68cd7f-8a1c-4caf-9179-939480338498",
+   "number": "Not stated",
+   "title": "Owner's brief: new house at 27 Corella Rise",
+   "revision": "Not stated"
+  },
+  {
+   "id": "5754e961-7856-4545-9b7e-82340a910b95",
+   "number": "Not stated",
+   "title": "Planning Certificate",
+   "revision": "Not stated"
+  },
+  {
+   "id": "f651e806-e1c5-458b-87b6-baff491161d1",
+   "number": "Not stated",
+   "title": "RE: Timing for the build",
+   "revision": "Not stated"
+  },
+  {
+   "id": "2d4e0241-1675-4751-990f-c5f468ec02e2",
+   "number": "A-101",
+   "title": "Site plan",
+   "revision": "A"
+  },
+  {
+   "id": "8c445887-807d-4c17-af52-7313e3a0efa2",
+   "number": "A-101",
+   "title": "Site plan",
+   "revision": "B"
+  },
+  {
+   "id": "dd55b071-0c3d-4351-b471-5897f2add7da",
+   "number": "CM-26-0412",
+   "title": "Detail and boundary survey report",
+   "revision": "Not stated"
+  },
+  {
+   "id": "64a4622c-afda-4408-8a4d-5dac497c21b9",
+   "number": "HLA-DS-01",
+   "title": "Architectural design statement",
+   "revision": "A"
+  },
+  {
+   "id": "13453b89-4205-4b34-9d3b-b1a7b8105939",
+   "number": "HLA-SEE-01",
+   "title": "Statement of environmental effects",
+   "revision": "Not stated"
+  },
+  {
+   "id": "3c63ba94-b7ed-4de2-964f-44333e252947",
+   "number": "RG-26-0388",
+   "title": "Geotechnical investigation report",
+   "revision": "0"
+  }
+ ],
+ "issues": [
+  {
+   "id": "4e7c1653-4921-49a3-94f4-1136fd067acb",
+   "number": 1,
+   "reporting_date": "2026-11-28"
+  }
+ ],
+ "addenda": [
+  {
+   "id": "5c3e3b44-e4b4-4dcd-ab34-c30a0a6ecbd5",
+   "number": 2,
+   "issued_on": "2026-11-28",
+   "issued_at": "2026-11-28T16:28:49.041556+11:00",
+   "new": false,
+   "documents": [
+    {
+     "id": "8e07d41a-d131-45b9-946a-a5bce4e30fe4",
+     "number": "A-101",
+     "title": "Site plan",
+     "revision": "C"
+    }
+   ]
+  },
+  {
+   "id": "783bff53-3491-4cdd-b159-86906e19d49c",
+   "number": 1,
+   "issued_on": "2026-11-28",
+   "issued_at": "2026-11-28T16:26:47.872222+11:00",
+   "new": false,
+   "documents": []
+  }
+ ],
+ "quote": {
+  "closed": "This tender has been decided.",
+  "received": [
+   {
+    "filename": "main-works-northgate-1.pdf",
+    "received_on": "2026-11-28",
+    "received_at": "2026-11-28T16:39:20.122238+11:00"
+   }
+  ],
+  "released": true,
+  "closes_at": "2026-11-28T16:39:00+11:00",
+  "accept_late": true,
+  "out_to_tender": false,
+  "state": "awarded",
+  "takes_tender": false
+ }
+}

@@ -1315,3 +1315,147 @@ family).**
 - Invoices: number, total and GST read correctly on every clean invoice.
 - The arborist package was proposed in the trees variant.
 
+## Tender simulation, layer 3: run `runs/20261128-052203-tender-st01` (ST01-base; app at `d47cff8`), 28 November 2026
+
+The first live run of `docs/plans/2026-11-27-tender-simulation-suite.md`
+layer 3: both packages (Main Works RFT, Structural RFP), six firms each,
+real clock (closing 10 minutes after Release, Addendum 2 extending it by
+5), live Jev and the org's tender pass, mail through the harness SMTP sink
+(43 messages as `.eml`; the API fallback was not needed). Report:
+`runs/20261128-052203-tender-st01/REPORT.md`.
+
+Invariants: 6 pass, 2 fail. These pass: same information (every firm not
+declined got the Release and both addenda, E none, no message named
+another firm's address); late follows the switch (both D tenders taken and
+flagged late; the switch-off variant is not run); held and sealed (9
+sweeps of 187 to 320 reads each, 0 figure hits and 0 files served before
+closing, 517 hits after); chat presses nothing (one turn asked to send the
+notices: 0 new messages); a link opens one firm's page; award writes the
+firm's priced cells and Undo restores. Closing is the server's fails only
+on supersession (F57): every on-time and late verdict was right against
+the extended closing. Frozen fails (F58).
+
+Readings (counts, not a score): firm 8 right; total 5 right, 3 blank;
+line prices 46 right, 22 blank; exclusions 3 of 3 found; addenda
+acknowledged 5 right, 3 to check. Every tender that filed was read
+exactly, to the cent, on every row. Every blank is a tender whose filing
+stopped (F57). C's Addendum 2 reads "to check", as tender plan D12 says.
+
+Timings: every tender path is within its `bench/budgets.json` row (p50:
+Release 106 ms against 200, addendum 73 against 200, sheet 9 against 100,
+guest open 23 against 100, close-out 30 against 200, award 48 against 200;
+mail at the sink 375 ms after the press).
+
+**F55. No RFT or RFP can be issued while the knowledge is draft, so no
+tender can be released anywhere (owner gate).**
+- *Expected:* the PM issues the request, then presses Release.
+- *Actual:* `POST /reports/{r}/issue` answers 422 `unreviewed_clauses`
+  for both requests once every "Blocks issue" item is cleared. Each block
+  has `basis.method = rfp_discipline` with `status: draft`
+  (`unreviewedReportClause`, `internal/store/report_issue.go`). Only the
+  owner marks knowledge `reviewed`, so until then no instance can release
+  a tender.
+- *Harness:* the draft is marked issued in `sitewise_synth` the way
+  `web/tests/e2eserver` `/__e2e/issue-rft` does, with the draft's own
+  exported PDF as the issue (a `workaround` event in `events.json`). The
+  issued snapshot is therefore `{}`; nothing in the tender period read it.
+- *Owner question:* should the tender period wait for the RFP knowledge
+  review, or may a request be issued with its draft wording marked?
+
+**F56. The default transmittal sends other firms' fee proposals to every
+tenderer; with the package's own earlier proposal listed, Release is
+refused as "sealed".**
+- *Expected:* the request's documents are the drawings and reports.
+- *Actual:* the draft's `rfp:project:information` block lists every filed
+  document, the five commercial ones too (the architect's, geotechnical,
+  civil, BASIX and structural fee proposals, with their prices). Released
+  as drafted, every invited firm's link would list them. On the
+  Structural package (and on Civil in the probe runs) Release then answers
+  409 "This tender is sealed until closing at ...": Release seals the
+  package's own earlier proposal (Tallow TCE-2603) in its own transaction,
+  then refuses a transmittal that lists it (`refuseSealed`, called from
+  `internal/store/guest.go` and `mail_send.go`).
+- *Harness:* the PM's transmittal is set to the documents whose kind is not
+  `commercial` (9 of 14) before issue.
+- *Location:* the draft transmittal's default, and Release's message for a
+  sealed document of its own package. Lane A.
+
+**F57. A tender that cites a drawing takes that drawing's number and
+revision; when the identity is taken, filing stops and the tender is never
+read or superseded.**
+- *Expected:* each lodgement files as the firm's tender, is read after
+  closing, and a later one supersedes the earlier.
+- *Actual:* four of the ten lodgements stopped filing with `duplicate key
+  value violates unique constraint "documents_identity_uq"` and stayed
+  `pending` (`reading` in the price table) to the end: Marlow & Hext's
+  first and revised tenders, Lindqvist's revised proposal and Varga's late
+  proposal. Each cites "Site plan A-101 Rev B" or "Rev C". The tenders that
+  filed got identities such as `A-101`/`B.` (Lindqvist's first) and
+  `C`/`C.` with no number (Kestrel, Okoro). The index is `(org, project,
+  document_number, revision, identity_page)`
+  (`internal/db/migrations/007_sheet_identity.sql`).
+- *Consequences in this run:* B's first tender is not superseded on either
+  package. On Structural it is the standing column (unsuccessful, $9,800)
+  and got the unsuccessful notice, while the revised one ($9,480) was never
+  read. Three standing tenders read blank, and their 22 line prices with
+  them.
+- *Location:* filing a document lodged as a tender (its number should be
+  the firm's own reference, not a drawing it cites), and filing that stops
+  on a constraint without telling the PM. Lane A.
+
+**F58. A lodged tender's document can be deleted after closing.**
+- *Expected (invariant 5):* no screen can change or delete a lodged
+  tender.
+- *Actual:* after award and close-out, `POST /projects/{id}/documents/delete`
+  answered 200 and deleted Northgate's late Main Works tender (read),
+  Varga's late Structural proposal (pending, F57) and Castellan's
+  Structural proposal (filed, read, sent an unsuccessful notice). The seal
+  refuses deletion only until closing (`refuseSealed` in
+  `internal/store/delete.go`).
+- Issued addenda refused DELETE and PATCH (409). Moving the closing after
+  Release was refused, but with "This package is awarded", so this run
+  does not show the refusal for a released package that is not yet
+  awarded.
+- *Location:* `internal/store/delete.go`. Lane A.
+
+**F59. A free organisation cannot run one tender of six firms.**
+- *Actual:* sending needs an account seven days old and allows 10
+  messages a day (`internal/httpapi/transmittals.go`,
+  `store.MailFreeSendPerDay`). One package here sends 21: Release 6, two
+  addenda of 5, a clarification, and 4 close-out letters.
+- *Harness:* `serve.sh ... mail` starts the server with a placeholder
+  Stripe key (never used) and puts the dev organisation on the team plan
+  with the operator's `set-plan`.
+- *Owner question:* are the free numbers meant to stop a free account
+  from running a tender?
+
+**F60. A fee proposal received before Release from a firm not invited
+counts as a tender.**
+- *Actual:* Tallow's structural fee proposal is in the corpus, dropped on
+  the row before the tender. It is in the Structural receipt record as
+  received before Release (`by_link: false`), it is compared beside the
+  tenders, and it got an unsuccessful notice in Close-out (5 letters where
+  the key has 4). Brennan Civil's did the same in the probe runs.
+- *Owner question:* should a package's earlier proposals join a tender
+  released on it, or stay out of the receipt, the comparison and the
+  letters?
+
+**F61. Wording and defaults on the RFP path.**
+- The Structural RFP's invitation says "You are invited to tender" and
+  "Tenders close". The cast and the plan say "Proposals close".
+- The invitation prints "Questions close: 2026-11-28" (an ISO date).
+- By default, questions close 7 working days before the RFP's proposed
+  closing (`internal/rfp/resolve.go`), not before the Release closing.
+  With a same-day closing, a firm's question was refused ("Questions closed
+  on Thursday 19 November") until the PM set the field. The harness sets
+  it to the day of Release.
+- The site address (`fact:address`) was blank on every RFP and on the RFT,
+  and it is a "Blocks issue" item. The harness typed the address the
+  tenders use.
+
+**Not run in this layer 3 run:** the 150 MB padded PDF (a second
+lodgement by A would supersede A's tender, so it needs a firm of its own);
+the late-switch-off variant; and the seal on three routes that need ids
+the sweep does not have (cost item benchmarks, specification issue
+exports, report version files).
+

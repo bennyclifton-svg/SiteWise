@@ -1,0 +1,480 @@
+{
+ "package_id": "e6db68e0-db66-4bbc-86be-43e526cbc167",
+ "package_title": "Structural",
+ "tender": {
+  "package_id": "e6db68e0-db66-4bbc-86be-43e526cbc167",
+  "status": "closed",
+  "words": "Closed · 5 tenders",
+  "released_at": "2026-11-28T16:23:47.061666+11:00",
+  "closes_at": "2026-11-28T16:39:00+11:00",
+  "accept_late": true,
+  "version": 2,
+  "firms": 5,
+  "tenders": 5,
+  "valid_until": "2027-02-26",
+  "closes_state": "set",
+  "held": false,
+  "late": 1,
+  "addenda_to_check": 4
+ },
+ "particulars": {
+  "report_id": "9830841c-a458-4ab2-a714-2e7ebfc6f428",
+  "report_title": "RFP — Structural",
+  "issue_id": "6a8e43b2-36c7-480f-9748-c9797709fee2",
+  "issue_number": 1,
+  "issued_at": "2026-11-28T16:23:43.343787+11:00",
+  "document_ids": [
+   "1a68cd7f-8a1c-4caf-9179-939480338498",
+   "5754e961-7856-4545-9b7e-82340a910b95",
+   "f651e806-e1c5-458b-87b6-baff491161d1",
+   "2d4e0241-1675-4751-990f-c5f468ec02e2",
+   "8c445887-807d-4c17-af52-7313e3a0efa2",
+   "dd55b071-0c3d-4351-b471-5897f2add7da",
+   "64a4622c-afda-4408-8a4d-5dac497c21b9",
+   "13453b89-4205-4b34-9d3b-b1a7b8105939",
+   "3c63ba94-b7ed-4de2-964f-44333e252947"
+  ],
+  "questions_close": "2026-11-28",
+  "validity_days": 90,
+  "valid_until": "2027-02-26",
+  "proposed_closes_on": "2026-11-28",
+  "proposed_closes_time": "16:39",
+  "time_zone": "Australia/Sydney"
+ },
+ "tenderers": [
+  {
+   "firm_id": "a370b5cf-f4c0-4e03-aeff-a2128ab75024",
+   "firm_name": "Okoro Structural Pty Ltd",
+   "contact": "",
+   "email": "chidi@okorostructural.example.com.au",
+   "phone": "",
+   "invited": true,
+   "status": "tendered",
+   "words": "Tendered 28 Nov 2026, 4:30 pm",
+   "sent_at": "2026-11-28T16:23:47.061666+11:00",
+   "send_status": "sent",
+   "message_id": "65bb6885-ad3f-49af-9f59-c0c507f20e3e",
+   "transmittal": 7,
+   "linked": true,
+   "opened_at": "2026-11-28T16:33:51.748363+11:00",
+   "tendered_at": "2026-11-28T16:30:47.754297+11:00",
+   "submission_id": "cea4cbd8-4819-488e-9f72-108d380ed9e4",
+   "firm_version": 2,
+   "addenda": [
+    {
+     "report_id": "570182e8-c1c2-4248-9f56-874fa82b4483",
+     "number": 1,
+     "state": "acknowledged",
+     "source": "rule"
+    },
+    {
+     "report_id": "63e96abe-48d8-4ed1-b4ea-f20333560e06",
+     "number": 2,
+     "state": "acknowledged",
+     "source": "rule"
+    }
+   ]
+  },
+  {
+   "firm_id": "7c80e8e7-71f8-4524-b948-536ad7be9992",
+   "firm_name": "Lindqvist Engineering Pty Ltd",
+   "contact": "",
+   "email": "annika@lindqvisteng.example.com.au",
+   "phone": "",
+   "invited": true,
+   "status": "tendered",
+   "words": "Tendered 28 Nov 2026, 4:31 pm",
+   "sent_at": "2026-11-28T16:23:47.061666+11:00",
+   "send_status": "sent",
+   "message_id": "19689719-cb05-4e56-ad46-3b85eaa1b5fc",
+   "transmittal": 8,
+   "linked": true,
+   "opened_at": "2026-11-28T16:33:51.940882+11:00",
+   "tendered_at": "2026-11-28T16:31:48.25331+11:00",
+   "submission_id": "15a6a211-aeb5-4802-a2d8-f505cb7718a5",
+   "firm_version": 2,
+   "addenda": [
+    {
+     "report_id": "570182e8-c1c2-4248-9f56-874fa82b4483",
+     "number": 1,
+     "state": "to_check"
+    },
+    {
+     "report_id": "63e96abe-48d8-4ed1-b4ea-f20333560e06",
+     "number": 2,
+     "state": "to_check"
+    }
+   ]
+  },
+  {
+   "firm_id": "dd08d204-862b-495d-94f5-31eb32d974e0",
+   "firm_name": "Castellan Engineers Pty Ltd",
+   "contact": "",
+   "email": "paolo@castellan.example.com.au",
+   "phone": "",
+   "invited": true,
+   "status": "tendered",
+   "words": "Tendered 28 Nov 2026, 4:27 pm",
+   "sent_at": "2026-11-28T16:23:47.061666+11:00",
+   "send_status": "sent",
+   "message_id": "f300dbdf-1caf-4eba-ae2f-8518d7286525",
+   "transmittal": 9,
+   "linked": true,
+   "opened_at": "2026-11-28T16:33:52.033436+11:00",
+   "tendered_at": "2026-11-28T16:27:47.745628+11:00",
+   "submission_id": "2acd980b-88aa-4dcb-b0d6-fed244e95346",
+   "firm_version": 2,
+   "addenda": [
+    {
+     "report_id": "570182e8-c1c2-4248-9f56-874fa82b4483",
+     "number": 1,
+     "state": "acknowledged",
+     "source": "rule"
+    },
+    {
+     "report_id": "63e96abe-48d8-4ed1-b4ea-f20333560e06",
+     "number": 2,
+     "state": "to_check"
+    }
+   ]
+  },
+  {
+   "firm_id": "17c3adb0-b35a-4e7a-9e89-7b342fd44154",
+   "firm_name": "Varga Structures Pty Ltd",
+   "contact": "",
+   "email": "eszter@vargastructures.example.com.au",
+   "phone": "",
+   "invited": true,
+   "status": "late",
+   "words": "Late 28 Nov 2026, 4:39 pm",
+   "sent_at": "2026-11-28T16:23:47.061666+11:00",
+   "send_status": "sent",
+   "message_id": "7a0c0dc8-dec1-4a38-9000-84ca6193f2fd",
+   "transmittal": 10,
+   "linked": true,
+   "opened_at": "2026-11-28T16:39:20.090866+11:00",
+   "tendered_at": "2026-11-28T16:39:20.043657+11:00",
+   "submission_id": "018a1306-1b97-48e7-adf8-c4b07770cdbb",
+   "firm_version": 2,
+   "late_at": "2026-11-28T16:39:20.043657+11:00",
+   "addenda": [
+    {
+     "report_id": "570182e8-c1c2-4248-9f56-874fa82b4483",
+     "number": 1,
+     "state": "to_check"
+    },
+    {
+     "report_id": "63e96abe-48d8-4ed1-b4ea-f20333560e06",
+     "number": 2,
+     "state": "to_check"
+    }
+   ]
+  },
+  {
+   "firm_id": "0f5016f6-0b17-4c80-8f96-6f91212c5f56",
+   "firm_name": "Ashcombe Engineering Pty Ltd",
+   "contact": "",
+   "email": "hugh@ashcombe.example.com.au",
+   "phone": "",
+   "invited": true,
+   "status": "declined",
+   "words": "Declined",
+   "sent_at": "2026-11-28T16:23:47.061666+11:00",
+   "send_status": "sent",
+   "message_id": "00441a80-319d-430a-9432-a65fa6c21393",
+   "transmittal": 11,
+   "linked": true,
+   "opened_at": "2026-11-28T16:33:51.851918+11:00",
+   "declined_at": "2026-11-28T16:25:17.774207+11:00",
+   "declined_reason": "We cannot meet the design program with our current workload.",
+   "firm_version": 2,
+   "addenda": [
+    {
+     "report_id": "570182e8-c1c2-4248-9f56-874fa82b4483",
+     "number": 1,
+     "state": "not_sent"
+    },
+    {
+     "report_id": "63e96abe-48d8-4ed1-b4ea-f20333560e06",
+     "number": 2,
+     "state": "not_sent"
+    }
+   ]
+  },
+  {
+   "firm_id": "14dc0f5d-04fc-4ea5-b97b-824819f93c3e",
+   "firm_name": "Tierney Structural Engineers Pty Ltd",
+   "contact": "",
+   "email": "niamh@tierneyse.example.com.au",
+   "phone": "",
+   "invited": true,
+   "status": "sent",
+   "words": "Sent 28 Nov",
+   "sent_at": "2026-11-28T16:23:47.061666+11:00",
+   "send_status": "sent",
+   "message_id": "5e844383-7f9b-4af3-a8c4-8949501fdf8a",
+   "transmittal": 12,
+   "linked": true,
+   "firm_version": 2,
+   "addenda": [
+    {
+     "report_id": "570182e8-c1c2-4248-9f56-874fa82b4483",
+     "number": 1,
+     "state": "not_opened"
+    },
+    {
+     "report_id": "63e96abe-48d8-4ed1-b4ea-f20333560e06",
+     "number": 2,
+     "state": "not_opened"
+    }
+   ]
+  },
+  {
+   "firm_id": "0fc60532-f64e-4ea1-ad80-cbd606f368d6",
+   "firm_name": "Tallow Consulting Engineers Pty Ltd",
+   "contact": "",
+   "email": "marcus.feld.tallow@example.com",
+   "phone": "02 9874 1150",
+   "invited": false,
+   "status": "tendered",
+   "words": "Tendered 28 Nov 2026, 4:22 pm",
+   "linked": false,
+   "tendered_at": "2026-11-28T16:22:58.527756+11:00",
+   "submission_id": "57f42650-6ec0-4a24-b049-07a53052866b",
+   "firm_version": 1,
+   "addenda": [
+    {
+     "report_id": "570182e8-c1c2-4248-9f56-874fa82b4483",
+     "number": 1,
+     "state": "to_check"
+    },
+    {
+     "report_id": "63e96abe-48d8-4ed1-b4ea-f20333560e06",
+     "number": 2,
+     "state": "to_check"
+    }
+   ]
+  }
+ ],
+ "addenda": [
+  {
+   "report_id": "570182e8-c1c2-4248-9f56-874fa82b4483",
+   "number": 1,
+   "status": "issued",
+   "title": "Addendum 1",
+   "issued_at": "2026-11-28T16:26:47.752539+11:00",
+   "version_id": "eb5383b1-fedb-48b7-af84-d9178f19a860",
+   "answers": [
+    {
+     "question": "For the Delivery option, should construction-phase inspections be priced as a lump sum for a set number of visits, or as a rate per visit?",
+     "answer": "Price the Delivery option as a lump sum for four inspections: footing and slab reinforcement before the pour, upper floor framing, wall and roof framing with tie-down, and a final structural check before linings. Also give a rate for each extra inspection.",
+     "query_id": "bc39ea0c-933a-46d3-b5fa-51fa169b043d"
+    }
+   ],
+   "documents": [],
+   "closes_before": "2026-11-28T16:34:00+11:00",
+   "contents": "1 answer",
+   "recipients": 5,
+   "opened_by": 4,
+   "version": 2
+  },
+  {
+   "report_id": "63e96abe-48d8-4ed1-b4ea-f20333560e06",
+   "number": 2,
+   "status": "issued",
+   "title": "Addendum 2",
+   "issued_at": "2026-11-28T16:28:48.871258+11:00",
+   "version_id": "a0049c23-ea8e-4778-9377-26dc126f379f",
+   "answers": [],
+   "documents": [
+    {
+     "id": "8e07d41a-d131-45b9-946a-a5bce4e30fe4",
+     "number": "A-101",
+     "title": "Site plan",
+     "revision": "C"
+    }
+   ],
+   "closes_at": "2026-11-28T16:39:00+11:00",
+   "closes_before": "2026-11-28T16:34:00+11:00",
+   "contents": "1 document · new closing",
+   "recipients": 5,
+   "opened_by": 4,
+   "version": 2
+  }
+ ],
+ "queries": [
+  {
+   "id": "bc39ea0c-933a-46d3-b5fa-51fa169b043d",
+   "number": 1,
+   "label": "TQ-1",
+   "title": "For the Delivery option, should construction-phase inspections be priced as a lump sum for a set number of visits, or a…",
+   "question": "For the Delivery option, should construction-phase inspections be priced as a lump sum for a set number of visits, or as a rate per visit?",
+   "firm_id": "a370b5cf-f4c0-4e03-aeff-a2128ab75024",
+   "firm_name": "Okoro Structural Pty Ltd",
+   "asked_via": "link",
+   "asked_on": "2026-11-28",
+   "asked_at": "2026-11-28T05:24:47Z",
+   "due": "2026-11-28",
+   "due_basis": "questions_close",
+   "status": "answered",
+   "words": "Answered in Addendum 1",
+   "answered_in": "570182e8-c1c2-4248-9f56-874fa82b4483",
+   "addendum": 1,
+   "version": 2
+  }
+ ],
+ "history": [
+  {
+   "at": "2026-11-28T16:22:58.527756+11:00",
+   "kind": "tendered",
+   "words": "Tender received from Tallow Consulting Engineers Pty Ltd, 28 Nov 2026, 4:22 pm",
+   "firm_id": "0fc60532-f64e-4ea1-ad80-cbd606f368d6"
+  },
+  {
+   "at": "2026-11-28T16:23:43.343787+11:00",
+   "kind": "issued",
+   "words": "RFP — Structural issue 1 issued"
+  },
+  {
+   "at": "2026-11-28T16:23:47.061666+11:00",
+   "kind": "released",
+   "words": "Released to 6 firms (TR-007, TR-008, TR-009, TR-010, TR-011, TR-012)"
+  },
+  {
+   "at": "2026-11-28T16:24:47.7482836+11:00",
+   "kind": "query",
+   "words": "TQ-1 asked by Okoro Structural Pty Ltd",
+   "firm_id": "a370b5cf-f4c0-4e03-aeff-a2128ab75024"
+  },
+  {
+   "at": "2026-11-28T16:25:17.774207+11:00",
+   "kind": "declined",
+   "words": "Ashcombe Engineering Pty Ltd declined: We cannot meet the design program with our current workload.",
+   "firm_id": "0f5016f6-0b17-4c80-8f96-6f91212c5f56"
+  },
+  {
+   "at": "2026-11-28T16:26:47.752539+11:00",
+   "kind": "addendum",
+   "words": "Addendum 1 issued to 5 firms"
+  },
+  {
+   "at": "2026-11-28T16:27:47.745628+11:00",
+   "kind": "tendered",
+   "words": "Tender received from Castellan Engineers Pty Ltd, 28 Nov 2026, 4:27 pm",
+   "firm_id": "dd08d204-862b-495d-94f5-31eb32d974e0"
+  },
+  {
+   "at": "2026-11-28T16:28:48.871258+11:00",
+   "kind": "addendum",
+   "words": "Addendum 2 issued to 5 firms; closing extended to Saturday 28 November 2026, 4:39 pm AEDT"
+  },
+  {
+   "at": "2026-11-28T16:30:47.754297+11:00",
+   "kind": "tendered",
+   "words": "Tender received from Okoro Structural Pty Ltd, 28 Nov 2026, 4:30 pm",
+   "firm_id": "a370b5cf-f4c0-4e03-aeff-a2128ab75024"
+  },
+  {
+   "at": "2026-11-28T16:31:48.25331+11:00",
+   "kind": "tendered",
+   "words": "Tender received from Lindqvist Engineering Pty Ltd, 28 Nov 2026, 4:31 pm",
+   "firm_id": "7c80e8e7-71f8-4524-b948-536ad7be9992"
+  },
+  {
+   "at": "2026-11-28T16:39:00+11:00",
+   "kind": "closed",
+   "words": "Closed with 5 tenders"
+  },
+  {
+   "at": "2026-11-28T16:39:20.043657+11:00",
+   "kind": "tendered",
+   "words": "Late tender received from Varga Structures Pty Ltd, 28 Nov 2026, 4:39 pm",
+   "firm_id": "17c3adb0-b35a-4e7a-9e89-7b342fd44154"
+  }
+ ],
+ "release": {
+  "ready": false,
+  "blockers": [
+   "Released 28 Nov 2026, 4:23 pm."
+  ],
+  "no_email": []
+ },
+ "receipt": [
+  {
+   "firm_id": "0fc60532-f64e-4ea1-ad80-cbd606f368d6",
+   "firm_name": "Tallow Consulting Engineers Pty Ltd",
+   "lodged_at": "2026-11-28T16:22:58.527756+11:00",
+   "late": false,
+   "by_link": false,
+   "files": [
+    {
+     "submission_id": "57f42650-6ec0-4a24-b049-07a53052866b",
+     "filename": "Structural engineering fee proposal TCE-2603.md",
+     "lodged_at": "2026-11-28T16:22:58.527756+11:00"
+    }
+   ]
+  },
+  {
+   "firm_id": "dd08d204-862b-495d-94f5-31eb32d974e0",
+   "firm_name": "Castellan Engineers Pty Ltd",
+   "lodged_at": "2026-11-28T16:27:47.745628+11:00",
+   "late": false,
+   "by_link": true,
+   "files": [
+    {
+     "submission_id": "2acd980b-88aa-4dcb-b0d6-fed244e95346",
+     "filename": "structural-castellan-1.pdf",
+     "lodged_at": "2026-11-28T16:27:47.745628+11:00"
+    }
+   ]
+  },
+  {
+   "firm_id": "a370b5cf-f4c0-4e03-aeff-a2128ab75024",
+   "firm_name": "Okoro Structural Pty Ltd",
+   "lodged_at": "2026-11-28T16:30:47.754297+11:00",
+   "late": false,
+   "by_link": true,
+   "files": [
+    {
+     "submission_id": "cea4cbd8-4819-488e-9f72-108d380ed9e4",
+     "filename": "structural-okoro-1.pdf",
+     "lodged_at": "2026-11-28T16:30:47.754297+11:00"
+    }
+   ]
+  },
+  {
+   "firm_id": "7c80e8e7-71f8-4524-b948-536ad7be9992",
+   "firm_name": "Lindqvist Engineering Pty Ltd",
+   "lodged_at": "2026-11-28T16:31:48.25331+11:00",
+   "late": false,
+   "by_link": true,
+   "files": [
+    {
+     "submission_id": "820a6986-6fd4-49ce-8f2a-50f40d136c6a",
+     "filename": "structural-lindqvist-1.pdf",
+     "lodged_at": "2026-11-28T16:25:47.758324+11:00"
+    },
+    {
+     "submission_id": "15a6a211-aeb5-4802-a2d8-f505cb7718a5",
+     "filename": "structural-lindqvist-2.pdf",
+     "lodged_at": "2026-11-28T16:31:48.25331+11:00"
+    }
+   ]
+  },
+  {
+   "firm_id": "17c3adb0-b35a-4e7a-9e89-7b342fd44154",
+   "firm_name": "Varga Structures Pty Ltd",
+   "lodged_at": "2026-11-28T16:39:20.043657+11:00",
+   "late": true,
+   "by_link": true,
+   "files": [
+    {
+     "submission_id": "018a1306-1b97-48e7-adf8-c4b07770cdbb",
+     "filename": "structural-varga-1.pdf",
+     "lodged_at": "2026-11-28T16:39:20.043657+11:00"
+    }
+   ]
+  }
+ ],
+ "clarifications": []
+}

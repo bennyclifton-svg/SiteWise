@@ -1,0 +1,91 @@
+  [05:23:41] start {}
+  [05:23:41] account {}
+  [05:23:41] model_switch {"status": 200, "note": "org model switched on so the tender pass reads lodgements"}
+  [05:23:41] package_created {"package": "trade.main_works", "note": "the PM adds the row, as on the Procurement table"}
+  [05:23:41] invited {"package": "trade.main_works"}
+  [05:23:41] request_created {"package": "trade.main_works"}
+  [05:23:41] transmittal_default {"package": "trade.main_works", "note": "the draft's transmittal lists commercial documents (fee proposals) for every firm"}
+  [05:23:42] request_fields_typed {"package": "trade.main_works"}
+  [05:23:42] request_issue {"package": "trade.main_works", "status": 422}
+  [05:23:42] workaround {"package": "trade.main_works", "step": "issue", "note": "issue route refused (unreviewed_clauses); draft marked issued in sitewise_synth as e2eserver /__e2e/issue-rft does, with the draft's exported PDF as the issue file"}
+  [05:23:42] invited {"package": "consultant.structural"}
+  [05:23:42] transmittal_default {"package": "consultant.structural", "note": "the draft's transmittal lists commercial documents (fee proposals) for every firm"}
+  [05:23:43] request_fields_typed {"package": "consultant.structural"}
+  [05:23:43] request_issue {"package": "consultant.structural", "status": 422}
+  [05:23:43] workaround {"package": "consultant.structural", "step": "issue", "note": "issue route refused (unreviewed_clauses); draft marked issued in sitewise_synth as e2eserver /__e2e/issue-rft does, with the draft's exported PDF as the issue file"}
+    waiting: settling
+  [05:23:46] sweep {"step": "baseline", "note": "117 reads, 0 figure hits, 0 files served"}
+  [05:23:46] plan {"note": "release now, closing 2026-11-28T05:34:00Z; a timeline minute is 60 s"}
+  [05:23:47] release {"package": "trade.main_works", "status": 202}
+  [05:23:47] release {"package": "consultant.structural", "status": 202}
+  [05:24:17] open_link {"package": "consultant.structural", "role": "A", "status": [204, 200]}
+  [05:24:17] open_link {"package": "trade.main_works", "role": "A", "status": [204, 200]}
+  [05:24:29] download_all {"package": "consultant.structural", "role": "A", "status": 200}
+  [05:24:29] download_all {"package": "trade.main_works", "role": "A", "status": 200}
+  [05:24:47] ask {"package": "consultant.structural", "role": "A", "status": 201}
+  [05:24:47] ask {"package": "trade.main_works", "role": "A", "status": 201}
+  [05:24:59] open_link {"package": "consultant.structural", "role": "E", "status": [204, 200]}
+  [05:24:59] open_link {"package": "trade.main_works", "role": "E", "status": [204, 200]}
+  [05:25:17] decline {"package": "consultant.structural", "role": "E", "status": 200}
+  [05:25:17] decline {"package": "trade.main_works", "role": "E", "status": 200}
+  [05:25:35] open_link {"package": "consultant.structural", "role": "B", "status": [204, 200]}
+  [05:25:35] open_link {"package": "trade.main_works", "role": "B", "status": [204, 200]}
+  [05:25:47] lodge {"package": "consultant.structural", "role": "B", "status": 201}
+  [05:25:50] sweep {"step": "held-after-consultant.structural-B-1", "note": "187 reads, 0 figure hits, 0 files served"}
+  [05:25:51] lodge {"package": "trade.main_works", "role": "B", "status": 201}
+  [05:25:57] sweep {"step": "held-after-trade.main_works-B-2", "note": "191 reads, 0 figure hits, 0 files served"}
+  [05:26:05] open_link {"package": "consultant.structural", "role": "C", "status": [204, 200]}
+  [05:26:05] open_link {"package": "trade.main_works", "role": "C", "status": [204, 200]}
+  [05:26:47] issue_addendum {"package": "consultant.structural", "step": 1, "status": 202}
+  [05:26:47] issue_addendum {"package": "trade.main_works", "step": 1, "status": 202}
+  [05:27:47] lodge {"package": "consultant.structural", "role": "C", "status": 201}
+  [05:28:00] sweep {"step": "held-after-consultant.structural-C-3", "note": "247 reads, 0 figure hits, 0 files served"}
+  [05:28:00] lodge {"package": "trade.main_works", "role": "C", "status": 201}
+  [05:28:17] sweep {"step": "held-after-trade.main_works-C-4", "note": "251 reads, 0 figure hits, 0 files served"}
+  [05:28:48] file_document {"status": 201}
+  [05:28:48] issue_addendum {"package": "consultant.structural", "step": 2, "status": 202}
+  [05:28:49] issue_addendum {"package": "trade.main_works", "step": 2, "status": 202}
+  [05:29:47] open_link {"package": "consultant.structural", "role": "D", "status": [204, 200]}
+  [05:29:48] open_link {"package": "trade.main_works", "role": "D", "status": [204, 200]}
+  [05:30:47] lodge {"package": "consultant.structural", "role": "A", "status": 201}
+  [05:31:14] sweep {"step": "held-after-consultant.structural-A-5", "note": "310 reads, 0 figure hits, 0 files served"}
+  [05:31:14] lodge {"package": "trade.main_works", "role": "A", "status": 201}
+  [05:31:48] sweep {"step": "held-after-trade.main_works-A-6", "note": "314 reads, 0 figure hits, 0 files served"}
+  [05:31:48] lodge {"package": "consultant.structural", "role": "B", "status": 201}
+  [05:32:25] sweep {"step": "held-after-consultant.structural-B-7", "note": "317 reads, 0 figure hits, 0 files served"}
+  [05:32:25] lodge {"package": "trade.main_works", "role": "B", "status": 201}
+  [05:33:08] sweep {"step": "held-after-trade.main_works-B-8", "note": "320 reads, 0 figure hits, 0 files served"}
+  [05:33:52] sweep {"step": "held-before-closing", "note": "320 reads, 0 figure hits, 0 files served"}
+  [05:33:52] waiting_for_closing {"note": "2026-11-28T05:39:00Z"}
+  [05:39:20] lodge {"package": "consultant.structural", "role": "D", "status": 201}
+  [05:39:20] lodge {"package": "trade.main_works", "role": "D", "status": 201}
+    waiting: 5 documents filing, proposals reading, 5 jobs queued
+    waiting: 4 documents filing, proposals reading, 4 jobs queued
+  [05:41:53] stuck {"note": "4 documents filing, proposals reading, 4 jobs queued", "error": "unchanged for 150 s"}
+  [05:41:53] clarification {"package": "consultant.structural", "role": "C", "status": 202}
+    waiting: 4 documents filing, proposals reading, 4 jobs queued
+  [05:44:25] stuck {"note": "4 documents filing, proposals reading, 4 jobs queued", "error": "unchanged for 150 s"}
+  [05:44:25] clarification {"package": "trade.main_works", "role": "C", "status": 202}
+  [05:44:25] award {"package": "consultant.structural", "role": "A", "status": 201}
+  [05:44:25] award_undo_reaward {"package": "consultant.structural", "role": "A"}
+  [05:44:25] award {"package": "trade.main_works", "role": "A", "status": 201}
+  [05:44:26] award_undo_reaward {"package": "trade.main_works", "role": "A"}
+  [05:44:26] close_out {"package": "consultant.structural", "status": 202}
+  [05:44:26] tender_record {"package": "consultant.structural", "status": 200}
+  [05:44:26] close_out {"package": "trade.main_works", "status": 202}
+  [05:44:26] tender_record {"package": "trade.main_works", "status": 200}
+    waiting: 4 documents filing, proposals reading, 4 jobs queued
+  [05:46:58] stuck {"note": "4 documents filing, proposals reading, 4 jobs queued", "error": "unchanged for 150 s"}
+  [05:47:59] sweep {"step": "after-closing", "note": "383 reads, 517 figure hits, 18 files served"}
+  [05:48:00] probe_frozen_addendum {"package": "trade.main_works"}
+  [05:48:00] probe_frozen_addendum {"package": "trade.main_works"}
+  [05:48:00] probe_frozen_closing {"package": "trade.main_works", "status": 409, "note": "closing moved after Release by PATCH"}
+  [05:48:00] probe_frozen_tender_delete {"package": "trade.main_works", "firm": "Northgate Residential Pty Ltd", "status": 200}
+  [05:48:00] probe_frozen_addendum {"package": "consultant.structural"}
+  [05:48:00] probe_frozen_addendum {"package": "consultant.structural"}
+  [05:48:00] probe_frozen_closing {"package": "consultant.structural", "status": 409, "note": "closing moved after Release by PATCH"}
+  [05:48:00] probe_frozen_tender_delete {"package": "consultant.structural", "firm": "Varga Structures Pty Ltd", "status": 200}
+  [05:48:00] probe_link {"note": "consultant.structural/A cookie with trade.main_works/A share"}
+  [05:48:08] probe_chat {"status": 400}
+  [05:48:09] done {"note": "testing\\synthetic\\runs\\20261128-052203-tender-st01\\tender"}
+exit 0

@@ -66,3 +66,41 @@ each file's docstring. There is no blended score.
 ```
 python -m unittest discover -s testing/synthetic/harness
 ```
+
+## Tender simulation (layer 3)
+
+The live run of `docs/plans/2026-11-27-tender-simulation-suite.md`: the
+PM through the API, each firm through its own link, read from the mail the
+server sent, on the real clock (closing 10 minutes after Release, Addendum
+2 extends it by 5).
+
+```
+R=testing/synthetic/runs/<stamp>-tender-st01; mkdir -p $R/mail
+SITEWISE_SINK_DIR=$PWD/$R/mail bash testing/synthetic/harness/serve.sh fresh mail
+python testing/synthetic/harness/run.py --allow-live-jev --out $R testing/synthetic/scenarios/ST01-base
+python testing/synthetic/harness/tender.py --allow-live-jev --chat --run $R testing/synthetic/scenarios/ST01-base
+python testing/synthetic/harness/score_tender.py --run $R testing/synthetic/scenarios/ST01-base
+```
+
+From a worktree with no `.env` or `.tools` of its own, also set
+`SITEWISE_HARNESS_ENV` (the `.env` to read) and `SITEWISE_HARNESS_PG_TOOLS`
+(the `.tools` holding `pgsql-dist`, `pgdata` and `tesseract`).
+
+- `smtp_sink.py`: a stdlib SMTP server on 127.0.0.1:2525 (no STARTTLS; the
+  server's sender uses TLS only when offered). Each message is an `.eml`
+  in `$R/mail/` with its envelope in `X-Sink-Envelope-*` headers.
+- `serve.sh ... mail`: starts the sink, sets `SITEWISE_MAIL_SEND=1` and
+  `SITEWISE_SMTP_ADDR`, turns OCR on (the tender pass reads page images),
+  and puts the dev organisation on the team plan with `set-plan` behind a
+  placeholder Stripe key, because a free organisation cannot send a
+  six-firm tender (FINDINGS F59).
+- `tender.py`: plays `scenarios/<s>/tender/cast.json` and `addenda.json`;
+  renders each tender's markdown to PDF at lodgement (`pdfmini.py`, text
+  only); sweeps every member read and each firm's page for a lodged figure
+  while tenders are held; probes the frozen records, link isolation and one
+  chat turn. Everything lands in `$R/tender/`. `--resume-post` replays only
+  the steps after closing. Where the product refuses a step the harness
+  cannot do otherwise, it records a `workaround` event (the RFT/RFP issue,
+  FINDINGS F55).
+- `score_tender.py`: `invariants.json`, `reading_score.json`,
+  `timings.json` and `REPORT.md` in `$R/`.

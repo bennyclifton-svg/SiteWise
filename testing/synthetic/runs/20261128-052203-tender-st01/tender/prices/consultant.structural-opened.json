@@ -1,0 +1,2356 @@
+{
+ "builder": false,
+ "package_id": "e6db68e0-db66-4bbc-86be-43e526cbc167",
+ "title": "Structural",
+ "discipline_id": "consultant.structural",
+ "lifecycle_status": "planned",
+ "items": [
+  {
+   "key": "stage:brief_concept",
+   "kind": "stage",
+   "label": "Brief and concept",
+   "detail": "Adequacy assessment of the existing structures the works load or connect to: extent, missing drawings, testing and opening-up needed, findings and limitations; Strengthening design is priced separately until the extent is known",
+   "base": true,
+   "ordinal": 0,
+   "source": "default",
+   "retired": false,
+   "custom": false
+  },
+  {
+   "key": "stage:schematic_design",
+   "kind": "stage",
+   "label": "Schematic design",
+   "detail": "Briefing; site visit; review of existing information and authority requirements; geotechnical brief and liaison; structural scheme (grid, column and wall layout and sizes, floor and roof depths, lateral stability, floor and wall system options, roof steel, transfer evaluation); input for the QS; preliminary CAD drawings for coordination",
+   "base": true,
+   "ordinal": 1,
+   "source": "default",
+   "retired": false,
+   "custom": false
+  },
+  {
+   "key": "stage:planning",
+   "kind": "stage",
+   "label": "Planning",
+   "detail": "Structural design statement for the application; responses to authority requests during assessment, up to 1; Specialist engineering assessment for building over or next to the water authority's assets; rail corridor interface assessment where the site adjoins rail; Program: 2 to 6 months to prepare and 3 to 6 months for the authority's review (estimate)",
+   "base": true,
+   "ordinal": 2,
+   "source": "default",
+   "retired": false,
+   "custom": false
+  },
+  {
+   "key": "stage:design_development",
+   "kind": "stage",
+   "label": "Design development",
+   "detail": "Coordinated design; member sizes; concrete outlines; loading plans; stairs, cantilevers and roof framing; services coordination; costing review and options; value management input",
+   "base": true,
+   "ordinal": 3,
+   "source": "default",
+   "retired": false,
+   "custom": false
+  },
+  {
+   "key": "stage:tender_documentation",
+   "kind": "stage",
+   "label": "Tender documentation",
+   "detail": "You hold the structural design except the contractor-designed elements.; Drawings, specification and tender schedules; typical connection details; safety in design report; tender queries and addenda",
+   "base": true,
+   "ordinal": 4,
+   "source": "default",
+   "retired": false,
+   "custom": false
+  },
+  {
+   "key": "stage:design_finalisation",
+   "kind": "stage",
+   "label": "Design finalisation",
+   "detail": "Construction issue; design certification for the construction certificate; 1 round(s) of peer review or certifier comments",
+   "base": true,
+   "ordinal": 5,
+   "source": "default",
+   "retired": false,
+   "custom": false
+  },
+  {
+   "key": "stage:delivery",
+   "kind": "stage",
+   "label": "Delivery",
+   "detail": "6 inspections at the hold points in your inspection schedule; RFIs; shop drawing review including contractor-designed elements; certificate of completion of the structural works based on the inspections made",
+   "base": true,
+   "ordinal": 6,
+   "source": "default",
+   "retired": false,
+   "custom": false
+  },
+  {
+   "key": "reimbursables",
+   "kind": "reimbursable",
+   "label": "Reimbursables",
+   "detail": "Included in the fee, or each item with its rate (R9)",
+   "base": true,
+   "ordinal": 7,
+   "source": "default",
+   "retired": false,
+   "custom": false
+  },
+  {
+   "key": "rate:director",
+   "kind": "rate",
+   "label": "Director",
+   "detail": "Hourly rate excl. GST",
+   "base": false,
+   "ordinal": 8,
+   "source": "default",
+   "retired": false,
+   "custom": false
+  },
+  {
+   "key": "rate:associate",
+   "kind": "rate",
+   "label": "Associate",
+   "detail": "Hourly rate excl. GST",
+   "base": false,
+   "ordinal": 9,
+   "source": "default",
+   "retired": false,
+   "custom": false
+  },
+  {
+   "key": "rate:senior_engineer",
+   "kind": "rate",
+   "label": "Senior engineer",
+   "detail": "Hourly rate excl. GST",
+   "base": false,
+   "ordinal": 10,
+   "source": "default",
+   "retired": false,
+   "custom": false
+  },
+  {
+   "key": "rate:engineer",
+   "kind": "rate",
+   "label": "Engineer",
+   "detail": "Hourly rate excl. GST",
+   "base": false,
+   "ordinal": 11,
+   "source": "default",
+   "retired": false,
+   "custom": false
+  },
+  {
+   "key": "rate:drafting_or_bim_lead",
+   "kind": "rate",
+   "label": "Drafting or BIM lead",
+   "detail": "Hourly rate excl. GST",
+   "base": false,
+   "ordinal": 12,
+   "source": "default",
+   "retired": false,
+   "custom": false
+  },
+  {
+   "key": "rate:drafter",
+   "kind": "rate",
+   "label": "Drafter",
+   "detail": "Hourly rate excl. GST",
+   "base": false,
+   "ordinal": 13,
+   "source": "default",
+   "retired": false,
+   "custom": false
+  },
+  {
+   "key": "criterion:r2",
+   "kind": "criterion",
+   "label": "Deliverables list",
+   "detail": "Each deliverable with its format, stage, review rounds and recipient; whether editable files are included and what reliance others may place on them. Drawing list by stage, specification, reports and certificates.",
+   "base": false,
+   "ordinal": 14,
+   "source": "default",
+   "retired": false,
+   "custom": false
+  },
+  {
+   "key": "criterion:r4",
+   "kind": "criterion",
+   "label": "Team",
+   "detail": "Named lead, % time by stage, subconsultants; resources must match R7. Named director and project engineer; CPEng or NER.",
+   "base": false,
+   "ordinal": 15,
+   "source": "default",
+   "retired": false,
+   "custom": false
+  },
+  {
+   "key": "criterion:r5",
+   "kind": "criterion",
+   "label": "Experience",
+   "detail": "Two or three comparable projects in the last five years, each with a referee. Projects with the same class and structure type.",
+   "base": false,
+   "ordinal": 16,
+   "source": "default",
+   "retired": false,
+   "custom": false
+  },
+  {
+   "key": "criterion:r7",
+   "kind": "criterion",
+   "label": "Program",
+   "detail": "Weeks by stage, separating your time, authority time and the dates you need inputs.",
+   "base": false,
+   "ordinal": 17,
+   "source": "default",
+   "retired": false,
+   "custom": false
+  },
+  {
+   "key": "criterion:r8",
+   "kind": "criterion",
+   "label": "Insurance and compliance",
+   "detail": "PI $10 million and PL $20 million with insurer and expiry; workers compensation; quality, safety and environmental systems (ISO 9001, 45001, 14001 or an equivalent you describe); conflicts of interest.",
+   "base": false,
+   "ordinal": 18,
+   "source": "default",
+   "retired": false,
+   "custom": false
+  },
+  {
+   "key": "criterion:r6",
+   "kind": "criterion",
+   "label": "Departures",
+   "detail": "Each departure from sections 2–5 or the agreement: clause or item, proposed change, effect on fee and time; or \"nil\". A general exclusion not listed here is non-compliant.",
+   "base": false,
+   "ordinal": 19,
+   "source": "default",
+   "retired": false,
+   "custom": false
+  },
+  {
+   "key": "tender:not_broken_down",
+   "kind": "stage",
+   "label": "Not broken down",
+   "detail": "What the firm did not break down, and anything its lines do not add up to",
+   "base": true,
+   "ordinal": 20,
+   "source": "generic",
+   "retired": false,
+   "custom": false
+  }
+ ],
+ "earlier": [],
+ "columns": [
+  {
+   "appointment_rows": [
+    {
+     "id": "quote:a1",
+     "label": "Concept and DA structural advice",
+     "amount": "1500.00",
+     "state": "priced",
+     "included": true,
+     "quote_id": "a1",
+     "keys": [
+      "stage:schematic_design",
+      "stage:planning"
+     ],
+     "source_label": "Concept and DA structural advice",
+     "source": "| Concept and DA structural advice | $1,500 |",
+     "mapping_suggested": true
+    },
+    {
+     "id": "quote:a2",
+     "label": "Detailed design and CC documentation",
+     "amount": "6500.00",
+     "state": "priced",
+     "included": true,
+     "quote_id": "a2",
+     "keys": [
+      "stage:design_development",
+      "stage:design_finalisation"
+     ],
+     "source_label": "Detailed design and CC documentation",
+     "source": "| Detailed design and CC documentation | $6,500 |",
+     "mapping_suggested": true
+    },
+    {
+     "id": "item:stage:brief_concept",
+     "label": "Brief and concept",
+     "amount": null,
+     "state": "not_priced",
+     "included": false,
+     "item_key": "stage:brief_concept",
+     "keys": [
+      "stage:brief_concept"
+     ]
+    },
+    {
+     "id": "item:stage:tender_documentation",
+     "label": "Tender documentation",
+     "amount": null,
+     "state": "not_priced",
+     "included": false,
+     "item_key": "stage:tender_documentation",
+     "keys": [
+      "stage:tender_documentation"
+     ]
+    },
+    {
+     "id": "item:stage:delivery",
+     "label": "Delivery",
+     "amount": null,
+     "state": "not_priced",
+     "included": false,
+     "item_key": "stage:delivery",
+     "keys": [
+      "stage:delivery"
+     ]
+    },
+    {
+     "id": "item:reimbursables",
+     "label": "Reimbursables",
+     "amount": null,
+     "state": "not_priced",
+     "included": false,
+     "item_key": "reimbursables",
+     "keys": [
+      "reimbursables"
+     ]
+    }
+   ],
+   "appointment_total": "8000.00",
+   "appointment_basis": "reconciled",
+   "quote": {
+    "fees": [
+     {
+      "id": "a1",
+      "label": "Concept and DA structural advice",
+      "printed": "$1,500",
+      "amount": "1500.00",
+      "role": "Package / fee — scope awaiting alignment",
+      "page": 0,
+      "source": "| Concept and DA structural advice | $1,500 |",
+      "heading": "Fees",
+      "suggestion": "Current offer"
+     },
+     {
+      "id": "a2",
+      "label": "Detailed design and CC documentation",
+      "printed": "$6,500",
+      "amount": "6500.00",
+      "role": "Package / fee — scope awaiting alignment",
+      "page": 0,
+      "source": "| Detailed design and CC documentation | $6,500 |",
+      "heading": "Fees",
+      "suggestion": "Current offer"
+     },
+     {
+      "id": "a3",
+      "label": "Total",
+      "printed": "$8,000",
+      "amount": "8000.00",
+      "role": "Package / total — do not add to its breakdown",
+      "page": 0,
+      "source": "| Total | $8,000 |",
+      "heading": "Fees",
+      "suggestion": "Current offer"
+     },
+     {
+      "id": "a5",
+      "label": "Total",
+      "printed": "$8,000",
+      "amount": "8000.00",
+      "role": "Package / total — do not add to its breakdown",
+      "page": 0,
+      "source": "Total $8,000 + GST.",
+      "heading": "Fees",
+      "suggestion": "Current offer"
+     }
+    ],
+    "coverage": {
+     "reimbursables": {
+      "fee_id": "",
+      "status": "Coverage unclear"
+     },
+     "stage:brief_concept": {
+      "fee_id": "",
+      "status": "Coverage unclear"
+     },
+     "stage:delivery": {
+      "fee_id": "a5",
+      "status": "Partial scope only — check source"
+     },
+     "stage:design_development": {
+      "fee_id": "a2",
+      "status": "Partial scope only — check source"
+     },
+     "stage:design_finalisation": {
+      "fee_id": "a2",
+      "status": "Partial scope only — check source"
+     },
+     "stage:planning": {
+      "fee_id": "a1",
+      "status": "Partial scope only — check source"
+     },
+     "stage:schematic_design": {
+      "fee_id": "a1",
+      "status": "Partial scope only — check source"
+     },
+     "stage:tender_documentation": {
+      "fee_id": "",
+      "status": "Coverage unclear"
+     }
+    },
+    "issues": [],
+    "terms": [
+     {
+      "kind": "scope",
+      "heading": "Scope",
+      "text": "Scope",
+      "page": 0
+     },
+     {
+      "kind": "exclusions and qualifications",
+      "heading": "Exclusions",
+      "text": "Exclusions\n- Geotechnical investigation\n- Stormwater and civil design\n- Design of fences, paving and other external works\n- Changes to the architectural design after our detailed design has started",
+      "page": 0
+     }
+    ]
+   },
+   "undo_alignment": false,
+   "submission": {
+    "id": "57f42650-6ec0-4a24-b049-07a53052866b",
+    "project_id": "6c2c5607-3e76-45ab-8e18-c3f89cc3abc5",
+    "package_id": "e6db68e0-db66-4bbc-86be-43e526cbc167",
+    "firm_id": "0fc60532-f64e-4ea1-ad80-cbd606f368d6",
+    "document_id": "0ee259fc-9011-420f-a340-e10d46eedbc5",
+    "filename": "Structural engineering fee proposal TCE-2603.md",
+    "kind": "fee_proposal",
+    "status": "received",
+    "received_on": "2026-03-12",
+    "superseded_by": "",
+    "gst_basis": "ex",
+    "flags": [],
+    "created_at": "2026-11-28T16:22:58.527756+11:00",
+    "version": 2
+   },
+   "firm": {
+    "id": "0fc60532-f64e-4ea1-ad80-cbd606f368d6",
+    "name": "Tallow Consulting Engineers Pty Ltd",
+    "abn": "25999583278",
+    "address": "Suite 4, 9 Rowe Street, Eastwood NSW 2122",
+    "contact": "",
+    "email": "marcus.feld.tallow@example.com",
+    "phone": "02 9874 1150",
+    "status": "draft",
+    "version": 1
+   },
+   "cells": {
+    "rate:associate": {
+     "id": "bebc1581-1d79-4fcc-a88f-902ac41c94cb",
+     "item_key": "rate:associate",
+     "label": "Associate",
+     "state": "",
+     "band": "blank",
+     "decided_by": "jev",
+     "amount": null
+    },
+    "rate:director": {
+     "id": "cf8193a2-f038-47f7-b657-03a6dbeac923",
+     "item_key": "rate:director",
+     "label": "Director",
+     "state": "",
+     "band": "blank",
+     "decided_by": "jev",
+     "amount": null
+    },
+    "rate:drafter": {
+     "id": "f6df96c1-b04f-475a-9577-2344a32ab529",
+     "item_key": "rate:drafter",
+     "label": "Drafter",
+     "state": "",
+     "band": "blank",
+     "decided_by": "jev",
+     "amount": null
+    },
+    "rate:drafting_or_bim_lead": {
+     "id": "cfe1075b-00af-4350-85bf-26fe1b906e90",
+     "item_key": "rate:drafting_or_bim_lead",
+     "label": "Drafting or BIM lead",
+     "state": "",
+     "band": "blank",
+     "decided_by": "jev",
+     "amount": null
+    },
+    "rate:engineer": {
+     "id": "b759d2be-b031-408b-9b42-50529d1af4b4",
+     "item_key": "rate:engineer",
+     "label": "Engineer",
+     "state": "",
+     "band": "blank",
+     "decided_by": "jev",
+     "amount": null
+    },
+    "rate:senior_engineer": {
+     "id": "38a4a38c-9b2f-4bba-8187-b451378a0a3e",
+     "item_key": "rate:senior_engineer",
+     "label": "Senior engineer",
+     "state": "",
+     "band": "blank",
+     "decided_by": "jev",
+     "amount": null
+    },
+    "reimbursables": {
+     "id": "cd679827-f703-4121-a167-2f59e3f4628a",
+     "item_key": "reimbursables",
+     "label": "Reimbursables",
+     "state": "not_priced",
+     "band": "green",
+     "decided_by": "jev",
+     "amount": null
+    },
+    "stage:brief_concept": {
+     "id": "28990ecf-e1c8-46b1-84e3-9143e878978e",
+     "item_key": "stage:brief_concept",
+     "label": "Brief and concept",
+     "state": "not_priced",
+     "band": "green",
+     "decided_by": "jev",
+     "amount": null
+    },
+    "stage:delivery": {
+     "id": "36209e21-ce03-4f47-bfe8-4420040edc1c",
+     "item_key": "stage:delivery",
+     "label": "Delivery",
+     "state": "",
+     "band": "blank",
+     "decided_by": "jev",
+     "amount": null
+    },
+    "stage:design_development": {
+     "id": "4aa7c565-9432-4328-835d-1cb01ab75ca0",
+     "item_key": "stage:design_development",
+     "label": "Design development",
+     "state": "not_priced",
+     "band": "amber",
+     "decided_by": "jev",
+     "amount": null
+    },
+    "stage:design_finalisation": {
+     "id": "b3f011e4-f7df-431e-a3e7-00e173e49313",
+     "item_key": "stage:design_finalisation",
+     "label": "Design finalisation",
+     "state": "included",
+     "band": "green",
+     "decided_by": "jev",
+     "amount": null
+    },
+    "stage:planning": {
+     "id": "cbc34f52-6d2e-4a2c-b1f3-9a61c10a5e33",
+     "item_key": "stage:planning",
+     "label": "Planning",
+     "state": "not_priced",
+     "band": "amber",
+     "decided_by": "jev",
+     "amount": null
+    },
+    "stage:schematic_design": {
+     "id": "82d73ccb-fed4-4f67-a243-658f949bb0c6",
+     "item_key": "stage:schematic_design",
+     "label": "Schematic design",
+     "state": "",
+     "band": "blank",
+     "decided_by": "jev",
+     "amount": null
+    },
+    "stage:tender_documentation": {
+     "id": "9720045e-4e9f-4f18-93be-da03c9d590d4",
+     "item_key": "stage:tender_documentation",
+     "label": "Tender documentation",
+     "state": "not_priced",
+     "band": "green",
+     "decided_by": "jev",
+     "amount": null
+    }
+   },
+   "others": [
+    {
+     "id": "aad462ca-9f22-421c-87e5-5b3e55ef5caf",
+     "item_key": "",
+     "label": "| Concept and DA structural advice |  |",
+     "state": "priced",
+     "passage": "| Concept and DA structural advice | $1,500 |",
+     "band": "amber",
+     "decided_by": "rule",
+     "amount": "1500.00"
+    },
+    {
+     "id": "dfea8280-2ca8-42e6-b7eb-ccd25900ba9f",
+     "item_key": "",
+     "label": "| Detailed design and CC documentation |  |",
+     "state": "priced",
+     "passage": "| Detailed design and CC documentation | $6,500 |",
+     "band": "amber",
+     "decided_by": "rule",
+     "amount": "6500.00"
+    }
+   ],
+   "totals": {
+    "base_total": null,
+    "known_base": "0.00",
+    "not_priced": 0,
+    "unread": 1,
+    "options_total": "0.00",
+    "others_total": "0.00",
+    "stated_total": "8000.00",
+    "gap": null,
+    "lowest": false
+   },
+   "needs_review": true,
+   "fields": {
+    "firm_abn": {
+     "field": "firm_abn",
+     "value": "25999583278",
+     "band": "green",
+     "decided_by": "rule"
+    },
+    "firm_address": {
+     "field": "firm_address",
+     "value": "Suite 4, 9 Rowe Street, Eastwood NSW 2122",
+     "band": "green",
+     "decided_by": "rule"
+    },
+    "firm_email": {
+     "field": "firm_email",
+     "value": "marcus.feld.tallow@example.com",
+     "band": "green",
+     "decided_by": "rule"
+    },
+    "firm_name": {
+     "field": "firm_name",
+     "value": "Tallow Consulting Engineers Pty Ltd",
+     "band": "green",
+     "decided_by": "rule"
+    },
+    "firm_phone": {
+     "field": "firm_phone",
+     "value": "02 9874 1150",
+     "band": "green",
+     "decided_by": "rule"
+    }
+   }
+  },
+  {
+   "appointment_total": null,
+   "undo_alignment": false,
+   "submission": {
+    "id": "820a6986-6fd4-49ce-8f2a-50f40d136c6a",
+    "project_id": "6c2c5607-3e76-45ab-8e18-c3f89cc3abc5",
+    "package_id": "e6db68e0-db66-4bbc-86be-43e526cbc167",
+    "firm_id": "7c80e8e7-71f8-4524-b948-536ad7be9992",
+    "document_id": "768b7f8d-c0be-49c8-96bf-76a175e4e5ad",
+    "filename": "structural-lindqvist-1.pdf",
+    "kind": "fee_proposal",
+    "status": "received",
+    "received_on": "2026-11-28",
+    "superseded_by": "",
+    "gst_basis": "ex",
+    "flags": [
+     "abn_invalid"
+    ],
+    "created_at": "2026-11-28T16:25:47.758555+11:00",
+    "version": 2,
+    "lodged_at": "2026-11-28T16:25:47.758324+11:00"
+   },
+   "firm": {
+    "id": "7c80e8e7-71f8-4524-b948-536ad7be9992",
+    "name": "Lindqvist Engineering Pty Ltd",
+    "abn": "",
+    "address": "",
+    "contact": "",
+    "email": "annika@lindqvisteng.example.com.au",
+    "phone": "",
+    "status": "confirmed",
+    "version": 2
+   },
+   "cells": {
+    "rate:associate": {
+     "id": "3b929d34-b838-4498-96df-747a48d0574e",
+     "item_key": "rate:associate",
+     "label": "Associate",
+     "state": "priced",
+     "page": 1,
+     "passage": "Principal $220; engineer $165; drafter $115.",
+     "band": "amber",
+     "decided_by": "jev",
+     "amount": "165.00"
+    },
+    "rate:director": {
+     "id": "529109e5-6804-40df-9f5b-15990aad9957",
+     "item_key": "rate:director",
+     "label": "Director",
+     "state": "priced",
+     "page": 1,
+     "passage": "Principal $220; engineer $165; drafter $115.",
+     "band": "amber",
+     "decided_by": "jev",
+     "amount": "220.00"
+    },
+    "rate:drafter": {
+     "id": "4c52ad03-4917-443a-8704-558e5daf4f39",
+     "item_key": "rate:drafter",
+     "label": "Drafter",
+     "state": "priced",
+     "page": 1,
+     "passage": "Principal $220; engineer $165; drafter $115.",
+     "band": "amber",
+     "decided_by": "jev",
+     "amount": "115.00"
+    },
+    "rate:drafting_or_bim_lead": {
+     "id": "e5c416f6-28dc-4b74-a836-616617089489",
+     "item_key": "rate:drafting_or_bim_lead",
+     "label": "Drafting or BIM lead",
+     "state": "priced",
+     "page": 1,
+     "passage": "Principal $220; engineer $165; drafter $115.",
+     "band": "amber",
+     "decided_by": "jev",
+     "amount": "115.00"
+    },
+    "rate:engineer": {
+     "id": "8f1e6a8b-c5b0-441e-9391-8ff9adf55a78",
+     "item_key": "rate:engineer",
+     "label": "Engineer",
+     "state": "priced",
+     "page": 1,
+     "passage": "Principal $220; engineer $165; drafter $115.",
+     "band": "amber",
+     "decided_by": "jev",
+     "amount": "165.00"
+    },
+    "rate:senior_engineer": {
+     "id": "db56d2f8-9473-46bf-abe7-265bb65d41e4",
+     "item_key": "rate:senior_engineer",
+     "label": "Senior engineer",
+     "state": "priced",
+     "page": 1,
+     "passage": "Principal $220; engineer $165; drafter $115.",
+     "band": "amber",
+     "decided_by": "jev",
+     "amount": "165.00"
+    },
+    "stage:design_development": {
+     "id": "90a0b21c-5d3b-4f0e-9a1f-df764a83590c",
+     "item_key": "stage:design_development",
+     "label": "Design development",
+     "state": "priced",
+     "basis": "1 line",
+     "page": 1,
+     "band": "green",
+     "decided_by": "rule",
+     "amount": "2350.00"
+    },
+    "stage:design_finalisation": {
+     "id": "ce806046-873e-4e0c-9323-b6108d0f4837",
+     "item_key": "stage:design_finalisation",
+     "label": "Design finalisation",
+     "state": "priced",
+     "basis": "1 line",
+     "page": 1,
+     "band": "green",
+     "decided_by": "rule",
+     "amount": "1650.00"
+    },
+    "stage:planning": {
+     "id": "15782a7d-1418-4481-8ad0-7d6e41df70f3",
+     "item_key": "stage:planning",
+     "label": "Planning",
+     "state": "priced",
+     "basis": "1 line",
+     "page": 1,
+     "band": "green",
+     "decided_by": "rule",
+     "amount": "750.00"
+    },
+    "stage:schematic_design": {
+     "id": "3b5f392a-013c-4f08-9799-8546c519b4f0",
+     "item_key": "stage:schematic_design",
+     "label": "Schematic design",
+     "state": "priced",
+     "basis": "1 line",
+     "page": 1,
+     "band": "green",
+     "decided_by": "rule",
+     "amount": "1600.00"
+    },
+    "stage:tender_documentation": {
+     "id": "db8b08b8-5b19-4605-9eef-f111bc953fe0",
+     "item_key": "stage:tender_documentation",
+     "label": "Tender documentation",
+     "state": "priced",
+     "basis": "1 line",
+     "page": 1,
+     "band": "green",
+     "decided_by": "rule",
+     "amount": "3450.00"
+    }
+   },
+   "others": [
+    {
+     "id": "008a3b5a-5f17-4b1f-b127-ef66f83257ae",
+     "item_key": "",
+     "label": "Base fee, ex GST",
+     "state": "priced",
+     "page": 1,
+     "passage": "Base fee, ex GST  $9,800",
+     "band": "amber",
+     "decided_by": "rule",
+     "amount": "9800.00"
+    }
+   ],
+   "totals": {
+    "base_total": "9800.00",
+    "known_base": "9800.00",
+    "not_priced": 0,
+    "unread": 0,
+    "options_total": "0.00",
+    "others_total": "0.00",
+    "stated_total": null,
+    "gap": null,
+    "lowest": false
+   },
+   "needs_review": true,
+   "fields": {
+    "firm_email": {
+     "field": "firm_email",
+     "value": "annika@lindqvisteng.example.com.au",
+     "band": "green",
+     "decided_by": "rule"
+    },
+    "firm_name": {
+     "field": "firm_name",
+     "value": "Lindqvist Engineering Pty Ltd",
+     "band": "green",
+     "decided_by": "user"
+    }
+   }
+  },
+  {
+   "appointment_total": null,
+   "undo_alignment": false,
+   "submission": {
+    "id": "2acd980b-88aa-4dcb-b0d6-fed244e95346",
+    "project_id": "6c2c5607-3e76-45ab-8e18-c3f89cc3abc5",
+    "package_id": "e6db68e0-db66-4bbc-86be-43e526cbc167",
+    "firm_id": "dd08d204-862b-495d-94f5-31eb32d974e0",
+    "document_id": "343369e8-779d-4323-8d4b-de94bd6081a5",
+    "filename": "structural-castellan-1.pdf",
+    "kind": "",
+    "status": "received",
+    "received_on": "2026-11-28",
+    "superseded_by": "",
+    "gst_basis": "ex",
+    "flags": [
+     "abn_invalid"
+    ],
+    "created_at": "2026-11-28T16:27:47.745669+11:00",
+    "version": 2,
+    "lodged_at": "2026-11-28T16:27:47.745628+11:00"
+   },
+   "firm": {
+    "id": "dd08d204-862b-495d-94f5-31eb32d974e0",
+    "name": "Castellan Engineers Pty Ltd",
+    "abn": "",
+    "address": "",
+    "contact": "",
+    "email": "paolo@castellan.example.com.au",
+    "phone": "",
+    "status": "confirmed",
+    "version": 2
+   },
+   "cells": {
+    "rate:associate": {
+     "id": "e0105da6-6305-4a99-88d4-6ac5b0366850",
+     "item_key": "rate:associate",
+     "label": "Associate",
+     "state": "priced",
+     "page": 1,
+     "passage": "Director $195; engineer $150; drafter $110.",
+     "band": "amber",
+     "decided_by": "jev",
+     "amount": "150.00"
+    },
+    "rate:director": {
+     "id": "edf89d00-e6e4-44cc-84ed-1e0fd86be83e",
+     "item_key": "rate:director",
+     "label": "Director",
+     "state": "priced",
+     "page": 1,
+     "passage": "Director $195; engineer $150; drafter $110.",
+     "band": "amber",
+     "decided_by": "jev",
+     "amount": "195.00"
+    },
+    "rate:drafter": {
+     "id": "bdf8d984-b9ea-4c64-ba6c-d9920600bc58",
+     "item_key": "rate:drafter",
+     "label": "Drafter",
+     "state": "priced",
+     "page": 1,
+     "passage": "Director $195; engineer $150; drafter $110.",
+     "band": "amber",
+     "decided_by": "jev",
+     "amount": "110.00"
+    },
+    "rate:drafting_or_bim_lead": {
+     "id": "dcabe4af-41b4-4682-97e6-849ac0a9b2bb",
+     "item_key": "rate:drafting_or_bim_lead",
+     "label": "Drafting or BIM lead",
+     "state": "priced",
+     "page": 1,
+     "passage": "Director $195; engineer $150; drafter $110.",
+     "band": "amber",
+     "decided_by": "jev",
+     "amount": "110.00"
+    },
+    "rate:engineer": {
+     "id": "a964f146-dcb5-4421-b87e-808cb2eb8711",
+     "item_key": "rate:engineer",
+     "label": "Engineer",
+     "state": "priced",
+     "page": 1,
+     "passage": "Director $195; engineer $150; drafter $110.",
+     "band": "amber",
+     "decided_by": "jev",
+     "amount": "150.00"
+    },
+    "rate:senior_engineer": {
+     "id": "4028dc8c-c70f-4a36-be44-67d6e30b0010",
+     "item_key": "rate:senior_engineer",
+     "label": "Senior engineer",
+     "state": "priced",
+     "page": 1,
+     "passage": "Director $195; engineer $150; drafter $110.",
+     "band": "amber",
+     "decided_by": "jev",
+     "amount": "150.00"
+    },
+    "stage:design_development": {
+     "id": "ecdb95cc-2c2b-4358-8cd6-270c7af6359e",
+     "item_key": "stage:design_development",
+     "label": "Design development",
+     "state": "priced",
+     "basis": "1 line",
+     "page": 1,
+     "band": "green",
+     "decided_by": "rule",
+     "amount": "2000.00"
+    },
+    "stage:design_finalisation": {
+     "id": "f61e41e7-907c-43b0-872e-2e9d43e33838",
+     "item_key": "stage:design_finalisation",
+     "label": "Design finalisation",
+     "state": "priced",
+     "basis": "1 line",
+     "page": 1,
+     "band": "green",
+     "decided_by": "rule",
+     "amount": "1400.00"
+    },
+    "stage:planning": {
+     "id": "a96019f8-6c38-4f79-b120-35e6f111f96f",
+     "item_key": "stage:planning",
+     "label": "Planning",
+     "state": "priced",
+     "basis": "1 line",
+     "page": 1,
+     "band": "green",
+     "decided_by": "rule",
+     "amount": "700.00"
+    },
+    "stage:schematic_design": {
+     "id": "534a81a0-f0a1-4ae5-8f58-09ccb2451105",
+     "item_key": "stage:schematic_design",
+     "label": "Schematic design",
+     "state": "priced",
+     "basis": "1 line",
+     "page": 1,
+     "band": "green",
+     "decided_by": "rule",
+     "amount": "1300.00"
+    },
+    "stage:tender_documentation": {
+     "id": "2bb5a1d7-25c6-43c8-8655-bc87de6185b6",
+     "item_key": "stage:tender_documentation",
+     "label": "Tender documentation",
+     "state": "priced",
+     "basis": "1 line",
+     "page": 1,
+     "band": "green",
+     "decided_by": "rule",
+     "amount": "3050.00"
+    }
+   },
+   "others": [
+    {
+     "id": "6f3e74f5-4783-4bf8-a66b-045b681bf878",
+     "item_key": "",
+     "label": "Planning (includes provisional sum, below)",
+     "state": "priced",
+     "page": 1,
+     "passage": "Planning (includes provisional sum, below)  $700",
+     "band": "amber",
+     "decided_by": "rule",
+     "amount": "700.00"
+    },
+    {
+     "id": "ce283ecd-78fa-49c0-af72-acaf1010c0b4",
+     "item_key": "",
+     "label": "Provisional sum:  ex GST is included in Planning for responding to any structural request from",
+     "state": "priced",
+     "page": 1,
+     "passage": "Provisional sum: $400 ex GST is included in Planning for responding to any structural request from",
+     "band": "amber",
+     "decided_by": "rule",
+     "amount": "400.00"
+    }
+   ],
+   "totals": {
+    "base_total": "8450.00",
+    "known_base": "8450.00",
+    "not_priced": 0,
+    "unread": 0,
+    "options_total": "0.00",
+    "others_total": "0.00",
+    "stated_total": "8450.00",
+    "gap": null,
+    "lowest": true
+   },
+   "needs_review": true,
+   "fields": {
+    "firm_email": {
+     "field": "firm_email",
+     "value": "paolo@castellan.example.com.au",
+     "band": "green",
+     "decided_by": "rule"
+    },
+    "firm_name": {
+     "field": "firm_name",
+     "value": "Castellan Engineers Pty Ltd",
+     "band": "green",
+     "decided_by": "user"
+    }
+   }
+  },
+  {
+   "appointment_total": null,
+   "undo_alignment": false,
+   "submission": {
+    "id": "cea4cbd8-4819-488e-9f72-108d380ed9e4",
+    "project_id": "6c2c5607-3e76-45ab-8e18-c3f89cc3abc5",
+    "package_id": "e6db68e0-db66-4bbc-86be-43e526cbc167",
+    "firm_id": "a370b5cf-f4c0-4e03-aeff-a2128ab75024",
+    "document_id": "a03a955c-eed2-49a6-a6a9-4d72bf1c8815",
+    "filename": "structural-okoro-1.pdf",
+    "kind": "fee_proposal",
+    "status": "received",
+    "received_on": "2026-11-28",
+    "superseded_by": "",
+    "gst_basis": "ex",
+    "flags": [
+     "abn_invalid"
+    ],
+    "created_at": "2026-11-28T16:30:47.754337+11:00",
+    "version": 2,
+    "lodged_at": "2026-11-28T16:30:47.754297+11:00"
+   },
+   "firm": {
+    "id": "a370b5cf-f4c0-4e03-aeff-a2128ab75024",
+    "name": "Okoro Structural Pty Ltd",
+    "abn": "",
+    "address": "",
+    "contact": "",
+    "email": "chidi@okorostructural.example.com.au",
+    "phone": "",
+    "status": "confirmed",
+    "version": 2
+   },
+   "cells": {
+    "rate:associate": {
+     "id": "ccdc9441-1811-4966-833c-69bcec36bd1f",
+     "item_key": "rate:associate",
+     "label": "Associate",
+     "state": "priced",
+     "page": 1,
+     "passage": "Director $210; senior engineer $175; drafter $120.",
+     "band": "amber",
+     "decided_by": "jev",
+     "amount": "175.00"
+    },
+    "rate:director": {
+     "id": "2a716578-499d-4b4e-8541-22117915d8c3",
+     "item_key": "rate:director",
+     "label": "Director",
+     "state": "priced",
+     "page": 1,
+     "passage": "Director $210; senior engineer $175; drafter $120.",
+     "band": "amber",
+     "decided_by": "jev",
+     "amount": "210.00"
+    },
+    "rate:drafter": {
+     "id": "474b2ad1-c9f0-4b0e-b000-45287c1dc50c",
+     "item_key": "rate:drafter",
+     "label": "Drafter",
+     "state": "priced",
+     "page": 1,
+     "passage": "Director $210; senior engineer $175; drafter $120.",
+     "band": "amber",
+     "decided_by": "jev",
+     "amount": "120.00"
+    },
+    "rate:drafting_or_bim_lead": {
+     "id": "b747505b-eb41-4733-b785-573643e95755",
+     "item_key": "rate:drafting_or_bim_lead",
+     "label": "Drafting or BIM lead",
+     "state": "priced",
+     "page": 1,
+     "passage": "Director $210; senior engineer $175; drafter $120.",
+     "band": "amber",
+     "decided_by": "jev",
+     "amount": "120.00"
+    },
+    "rate:engineer": {
+     "id": "0750fb7e-f2c2-44ba-85f4-82c4f64b41a1",
+     "item_key": "rate:engineer",
+     "label": "Engineer",
+     "state": "priced",
+     "page": 1,
+     "passage": "Director $210; senior engineer $175; drafter $120.",
+     "band": "amber",
+     "decided_by": "jev",
+     "amount": "175.00"
+    },
+    "rate:senior_engineer": {
+     "id": "a07ca19b-477d-4f38-80c1-eedd888a313b",
+     "item_key": "rate:senior_engineer",
+     "label": "Senior engineer",
+     "state": "priced",
+     "page": 1,
+     "passage": "Director $210; senior engineer $175; drafter $120.",
+     "band": "amber",
+     "decided_by": "jev",
+     "amount": "175.00"
+    },
+    "stage:design_development": {
+     "id": "03b4d244-6aeb-4f23-a239-233a04c4a5b6",
+     "item_key": "stage:design_development",
+     "label": "Design development",
+     "state": "priced",
+     "basis": "1 line",
+     "page": 1,
+     "band": "green",
+     "decided_by": "rule",
+     "amount": "2100.00"
+    },
+    "stage:design_finalisation": {
+     "id": "6335c389-b2f7-4fa6-ba39-625827aea1ee",
+     "item_key": "stage:design_finalisation",
+     "label": "Design finalisation",
+     "state": "priced",
+     "basis": "1 line",
+     "page": 1,
+     "band": "green",
+     "decided_by": "rule",
+     "amount": "1500.00"
+    },
+    "stage:planning": {
+     "id": "ef5320ab-388c-42de-93c3-f7d2d4e74b43",
+     "item_key": "stage:planning",
+     "label": "Planning",
+     "state": "priced",
+     "basis": "1 line",
+     "page": 1,
+     "band": "green",
+     "decided_by": "rule",
+     "amount": "600.00"
+    },
+    "stage:schematic_design": {
+     "id": "7fa1e2c2-65fa-4879-a31a-8e181d72bf05",
+     "item_key": "stage:schematic_design",
+     "label": "Schematic design",
+     "state": "priced",
+     "basis": "1 line",
+     "page": 1,
+     "band": "green",
+     "decided_by": "rule",
+     "amount": "1400.00"
+    },
+    "stage:tender_documentation": {
+     "id": "17160738-b601-477c-b447-bccef992f6fd",
+     "item_key": "stage:tender_documentation",
+     "label": "Tender documentation",
+     "state": "priced",
+     "basis": "1 line",
+     "page": 1,
+     "band": "green",
+     "decided_by": "rule",
+     "amount": "3200.00"
+    }
+   },
+   "others": [
+    {
+     "id": "9d487df3-f36f-4adf-ab39-9a9bc5f0d6e2",
+     "item_key": "",
+     "label": "Delivery: four construction-phase inspections (footing and slab reinforcement before the pour, upper",
+     "state": "priced",
+     "page": 1,
+     "passage": "Delivery: four construction-phase inspections (footing and slab reinforcement before the pour, upper  $1,600",
+     "band": "amber",
+     "decided_by": "rule",
+     "amount": "1600.00"
+    }
+   ],
+   "totals": {
+    "base_total": "8800.00",
+    "known_base": "8800.00",
+    "not_priced": 0,
+    "unread": 0,
+    "options_total": "0.00",
+    "others_total": "0.00",
+    "stated_total": "8800.00",
+    "gap": null,
+    "lowest": false
+   },
+   "needs_review": true,
+   "fields": {
+    "firm_email": {
+     "field": "firm_email",
+     "value": "chidi@okorostructural.example.com.au",
+     "band": "green",
+     "decided_by": "rule"
+    },
+    "firm_name": {
+     "field": "firm_name",
+     "value": "Okoro Structural Pty Ltd",
+     "band": "green",
+     "decided_by": "user"
+    }
+   }
+  },
+  {
+   "appointment_total": null,
+   "undo_alignment": false,
+   "submission": {
+    "id": "15a6a211-aeb5-4802-a2d8-f505cb7718a5",
+    "project_id": "6c2c5607-3e76-45ab-8e18-c3f89cc3abc5",
+    "package_id": "e6db68e0-db66-4bbc-86be-43e526cbc167",
+    "firm_id": "7c80e8e7-71f8-4524-b948-536ad7be9992",
+    "document_id": "e0388bf7-f341-4c88-914f-98a9d93b8154",
+    "filename": "structural-lindqvist-2.pdf",
+    "kind": "",
+    "status": "reading",
+    "received_on": "2026-11-28",
+    "superseded_by": "",
+    "gst_basis": "unknown",
+    "flags": [],
+    "created_at": "2026-11-28T16:31:48.253701+11:00",
+    "version": 1,
+    "lodged_at": "2026-11-28T16:31:48.25331+11:00"
+   },
+   "firm": {
+    "id": "7c80e8e7-71f8-4524-b948-536ad7be9992",
+    "name": "Lindqvist Engineering Pty Ltd",
+    "abn": "",
+    "address": "",
+    "contact": "",
+    "email": "annika@lindqvisteng.example.com.au",
+    "phone": "",
+    "status": "confirmed",
+    "version": 2
+   },
+   "cells": {},
+   "others": [],
+   "totals": {
+    "base_total": null,
+    "known_base": "0.00",
+    "not_priced": 0,
+    "unread": 8,
+    "options_total": "0.00",
+    "others_total": "0.00",
+    "stated_total": null,
+    "gap": null,
+    "lowest": false
+   },
+   "needs_review": true,
+   "fields": {
+    "firm_name": {
+     "field": "firm_name",
+     "value": "Lindqvist Engineering Pty Ltd",
+     "band": "green",
+     "decided_by": "user"
+    }
+   }
+  },
+  {
+   "appointment_total": null,
+   "undo_alignment": false,
+   "submission": {
+    "id": "018a1306-1b97-48e7-adf8-c4b07770cdbb",
+    "project_id": "6c2c5607-3e76-45ab-8e18-c3f89cc3abc5",
+    "package_id": "e6db68e0-db66-4bbc-86be-43e526cbc167",
+    "firm_id": "17c3adb0-b35a-4e7a-9e89-7b342fd44154",
+    "document_id": "2eb2e3fd-b6a4-4d82-b58d-f00e2a23cbb6",
+    "filename": "structural-varga-1.pdf",
+    "kind": "",
+    "status": "reading",
+    "received_on": "2026-11-28",
+    "superseded_by": "",
+    "gst_basis": "unknown",
+    "flags": [],
+    "created_at": "2026-11-28T16:39:20.043686+11:00",
+    "version": 1,
+    "lodged_at": "2026-11-28T16:39:20.043657+11:00"
+   },
+   "firm": {
+    "id": "17c3adb0-b35a-4e7a-9e89-7b342fd44154",
+    "name": "Varga Structures Pty Ltd",
+    "abn": "",
+    "address": "",
+    "contact": "",
+    "email": "eszter@vargastructures.example.com.au",
+    "phone": "",
+    "status": "confirmed",
+    "version": 2
+   },
+   "cells": {},
+   "others": [],
+   "totals": {
+    "base_total": null,
+    "known_base": "0.00",
+    "not_priced": 0,
+    "unread": 8,
+    "options_total": "0.00",
+    "others_total": "0.00",
+    "stated_total": null,
+    "gap": null,
+    "lowest": false
+   },
+   "needs_review": true,
+   "fields": {
+    "firm_name": {
+     "field": "firm_name",
+     "value": "Varga Structures Pty Ltd",
+     "band": "green",
+     "decided_by": "user"
+    }
+   }
+  }
+ ],
+ "award": null,
+ "tender": {
+  "on": true,
+  "version": 7,
+  "rows": [
+   {
+    "key": "stage:brief_concept",
+    "label": "Brief and concept",
+    "system": false
+   },
+   {
+    "key": "stage:schematic_design",
+    "label": "Schematic design",
+    "system": false
+   },
+   {
+    "key": "stage:planning",
+    "label": "Planning",
+    "system": false
+   },
+   {
+    "key": "stage:design_development",
+    "label": "Design development",
+    "system": false
+   },
+   {
+    "key": "stage:tender_documentation",
+    "label": "Tender documentation",
+    "system": false
+   },
+   {
+    "key": "stage:design_finalisation",
+    "label": "Design finalisation",
+    "system": false
+   },
+   {
+    "key": "stage:delivery",
+    "label": "Delivery",
+    "system": false
+   },
+   {
+    "key": "reimbursables",
+    "label": "Reimbursables",
+    "system": false
+   },
+   {
+    "key": "tender:not_broken_down",
+    "label": "Not broken down",
+    "system": true
+   }
+  ],
+  "columns": [
+   {
+    "submission_id": "820a6986-6fd4-49ce-8f2a-50f40d136c6a",
+    "state": "read",
+    "error": "",
+    "basis": "fixed",
+    "tender_sum": "9800.00",
+    "tender_sum_how": "the printed total, which the lines add up to",
+    "tender_sum_by": "rule",
+    "remainder_why": "",
+    "like_for_like": "9800.00",
+    "applied_total": "0.00",
+    "applied_rows": 0,
+    "lowest": false,
+    "checked": false,
+    "checked_at": null,
+    "flags": [
+     {
+      "code": "options_offered",
+      "text": "The firm offers options, alternatives or savings. They are not in the tender sum."
+     }
+    ],
+    "notes": [
+     "Base fee of $9,800 ex GST is a fixed fee covering five stages; GST is not added in the printed lines.",
+     "Construction-phase inspections are an optional extra at $450 per visit, not in the base fee.",
+     "Hourly rates are listed for variations and are not included in the base fee.",
+     "Program excludes council and builder time."
+    ],
+    "exclusions": [
+     {
+      "p": 1,
+      "text": "Construction-phase inspections are an option at $450 per visit ex GST, as required; not in base fee."
+     },
+     {
+      "p": 1,
+      "text": "Program excludes time taken by the council and the builder."
+     },
+     {
+      "p": 1,
+      "text": "Proposal based on request and drawings including Site plan A-101 Rev B; no addenda received."
+     }
+    ],
+    "cells": {
+     "stage:design_development": {
+      "state": "priced",
+      "amount": "2350.00",
+      "lines": 1,
+      "mark": "",
+      "to_check": false
+     },
+     "stage:design_finalisation": {
+      "state": "priced",
+      "amount": "1650.00",
+      "lines": 1,
+      "mark": "",
+      "to_check": false
+     },
+     "stage:planning": {
+      "state": "priced",
+      "amount": "750.00",
+      "lines": 1,
+      "mark": "",
+      "to_check": false
+     },
+     "stage:schematic_design": {
+      "state": "priced",
+      "amount": "1600.00",
+      "lines": 1,
+      "mark": "",
+      "to_check": false
+     },
+     "stage:tender_documentation": {
+      "state": "priced",
+      "amount": "3450.00",
+      "lines": 1,
+      "mark": "",
+      "to_check": false
+     }
+    },
+    "lines": [
+     {
+      "id": "189ca285-8989-495e-9ae0-07fc1dafce3f",
+      "ordinal": 0,
+      "page": 1,
+      "label": "Schematic design",
+      "printed": "$1,600",
+      "amount": "1600.00",
+      "gst": "ex",
+      "state": "priced",
+      "kind": "base",
+      "placed": "sum",
+      "heading": "Fee by stage",
+      "row": "stage:schematic_design",
+      "note": "",
+      "counted": true,
+      "flags": [],
+      "decided_by": "model",
+      "split_of": "",
+      "slot": 0
+     },
+     {
+      "id": "4129f133-10b8-41e7-a393-cc9f2eabfac7",
+      "ordinal": 1,
+      "page": 1,
+      "label": "Planning",
+      "printed": "$750",
+      "amount": "750.00",
+      "gst": "ex",
+      "state": "priced",
+      "kind": "base",
+      "placed": "sum",
+      "heading": "Fee by stage",
+      "row": "stage:planning",
+      "note": "",
+      "counted": true,
+      "flags": [],
+      "decided_by": "model",
+      "split_of": "",
+      "slot": 0
+     },
+     {
+      "id": "6bb02944-f3ee-4e09-a952-26b11a6d6a72",
+      "ordinal": 2,
+      "page": 1,
+      "label": "Design development",
+      "printed": "$2,350",
+      "amount": "2350.00",
+      "gst": "ex",
+      "state": "priced",
+      "kind": "base",
+      "placed": "sum",
+      "heading": "Fee by stage",
+      "row": "stage:design_development",
+      "note": "",
+      "counted": true,
+      "flags": [],
+      "decided_by": "model",
+      "split_of": "",
+      "slot": 0
+     },
+     {
+      "id": "6a88f970-0c14-450d-b27c-5c5725f52167",
+      "ordinal": 3,
+      "page": 1,
+      "label": "Tender documentation",
+      "printed": "$3,450",
+      "amount": "3450.00",
+      "gst": "ex",
+      "state": "priced",
+      "kind": "base",
+      "placed": "sum",
+      "heading": "Fee by stage",
+      "row": "stage:tender_documentation",
+      "note": "",
+      "counted": true,
+      "flags": [],
+      "decided_by": "model",
+      "split_of": "",
+      "slot": 0
+     },
+     {
+      "id": "7f121934-e448-4817-aea8-c64f1154dba8",
+      "ordinal": 4,
+      "page": 1,
+      "label": "Design finalisation",
+      "printed": "$1,650",
+      "amount": "1650.00",
+      "gst": "ex",
+      "state": "priced",
+      "kind": "base",
+      "placed": "sum",
+      "heading": "Fee by stage",
+      "row": "stage:design_finalisation",
+      "note": "",
+      "counted": true,
+      "flags": [],
+      "decided_by": "model",
+      "split_of": "",
+      "slot": 0
+     },
+     {
+      "id": "a23d4f8c-a180-4140-b3f6-2b6c75ca849e",
+      "ordinal": 5,
+      "page": 1,
+      "label": "Base fee, ex GST",
+      "printed": "$9,800",
+      "amount": "9800.00",
+      "gst": "ex",
+      "state": "priced",
+      "kind": "total",
+      "placed": "inside",
+      "heading": "Fee by stage",
+      "row": "",
+      "note": "",
+      "counted": false,
+      "flags": [],
+      "decided_by": "model",
+      "split_of": "",
+      "slot": -1
+     },
+     {
+      "id": "d7b53566-dd92-4735-aeaf-76921a3b94a5",
+      "ordinal": 6,
+      "page": 1,
+      "label": "Option: construction-phase inspections, per visit",
+      "printed": "$450",
+      "amount": "450.00",
+      "gst": "ex",
+      "state": "priced",
+      "kind": "option",
+      "placed": "outside",
+      "heading": "Delivery",
+      "row": "stage:delivery",
+      "note": "as required, ex GST",
+      "counted": false,
+      "flags": [],
+      "decided_by": "model",
+      "split_of": "",
+      "slot": 0
+     },
+     {
+      "id": "8c8bd3dd-493f-49f6-bd8d-8352f4c8876d",
+      "ordinal": 7,
+      "page": 1,
+      "label": "Principal hourly rate",
+      "printed": "$220",
+      "amount": "220.00",
+      "gst": "ex",
+      "state": "priced",
+      "kind": "rate",
+      "placed": "outside",
+      "heading": "Hourly rates",
+      "row": "reimbursables",
+      "note": "",
+      "counted": false,
+      "flags": [],
+      "decided_by": "model",
+      "split_of": "",
+      "slot": -1
+     },
+     {
+      "id": "14769101-2133-412b-b436-8241f3c6194f",
+      "ordinal": 8,
+      "page": 1,
+      "label": "Engineer hourly rate",
+      "printed": "$165",
+      "amount": "165.00",
+      "gst": "ex",
+      "state": "priced",
+      "kind": "rate",
+      "placed": "outside",
+      "heading": "Hourly rates",
+      "row": "reimbursables",
+      "note": "",
+      "counted": false,
+      "flags": [],
+      "decided_by": "model",
+      "split_of": "",
+      "slot": -1
+     },
+     {
+      "id": "47e1843f-5dca-4619-86db-e9daa3313c21",
+      "ordinal": 9,
+      "page": 1,
+      "label": "Drafter hourly rate",
+      "printed": "$115",
+      "amount": "115.00",
+      "gst": "ex",
+      "state": "priced",
+      "kind": "rate",
+      "placed": "outside",
+      "heading": "Hourly rates",
+      "row": "reimbursables",
+      "note": "",
+      "counted": false,
+      "flags": [],
+      "decided_by": "model",
+      "split_of": "",
+      "slot": -1
+     }
+    ]
+   },
+   {
+    "submission_id": "2acd980b-88aa-4dcb-b0d6-fed244e95346",
+    "state": "read",
+    "error": "",
+    "basis": "fixed",
+    "tender_sum": "8450.00",
+    "tender_sum_how": "the printed total, which the lines add up to",
+    "tender_sum_by": "rule",
+    "remainder_why": "",
+    "like_for_like": "8450.00",
+    "applied_total": "0.00",
+    "applied_rows": 0,
+    "lowest": true,
+    "checked": false,
+    "checked_at": null,
+    "flags": [
+     {
+      "code": "options_offered",
+      "text": "The firm offers options, alternatives or savings. They are not in the tender sum."
+     }
+    ],
+    "notes": [
+     "Base fee total is $8,450 ex GST; GST is not added to any amount on the page.",
+     "The $400 provisional sum sits inside the Planning fee and is only claimed if council makes requests.",
+     "Four construction inspections are a priced option at $1,400 ex GST, outside the base fee.",
+     "Extra inspection visits cost $350 each at the printed rate.",
+     "Proposal is valid for 60 days."
+    ],
+    "exclusions": [
+     {
+      "p": 1,
+      "text": "Review or certification of the frame and truss supplier's design; by the supplier's engineer."
+     }
+    ],
+    "cells": {
+     "stage:design_development": {
+      "state": "priced",
+      "amount": "2000.00",
+      "lines": 1,
+      "mark": "",
+      "to_check": false
+     },
+     "stage:design_finalisation": {
+      "state": "priced",
+      "amount": "1400.00",
+      "lines": 1,
+      "mark": "",
+      "to_check": false
+     },
+     "stage:planning": {
+      "state": "priced",
+      "amount": "700.00",
+      "lines": 1,
+      "mark": "",
+      "to_check": false
+     },
+     "stage:schematic_design": {
+      "state": "priced",
+      "amount": "1300.00",
+      "lines": 1,
+      "mark": "",
+      "to_check": false
+     },
+     "stage:tender_documentation": {
+      "state": "priced",
+      "amount": "3050.00",
+      "lines": 1,
+      "mark": "",
+      "to_check": false
+     }
+    },
+    "lines": [
+     {
+      "id": "9662ed8c-ca6a-4cbd-9225-742699ae23e3",
+      "ordinal": 0,
+      "page": 1,
+      "label": "Schematic design",
+      "printed": "$1,300",
+      "amount": "1300.00",
+      "gst": "ex",
+      "state": "priced",
+      "kind": "base",
+      "placed": "sum",
+      "heading": "Fees (excluding GST)",
+      "row": "stage:schematic_design",
+      "note": "fee table",
+      "counted": true,
+      "flags": [],
+      "decided_by": "model",
+      "split_of": "",
+      "slot": 0
+     },
+     {
+      "id": "929f9966-4af7-461c-af07-18a55c58d656",
+      "ordinal": 1,
+      "page": 1,
+      "label": "Planning (includes provisional sum)",
+      "printed": "$700",
+      "amount": "700.00",
+      "gst": "ex",
+      "state": "priced",
+      "kind": "base",
+      "placed": "sum",
+      "heading": "Fees (excluding GST)",
+      "row": "stage:planning",
+      "note": "fee table; includes PS",
+      "counted": true,
+      "flags": [],
+      "decided_by": "model",
+      "split_of": "",
+      "slot": 0
+     },
+     {
+      "id": "fc8394b2-7047-49b9-ad8e-71be5cfca1fe",
+      "ordinal": 2,
+      "page": 1,
+      "label": "Design development",
+      "printed": "$2,000",
+      "amount": "2000.00",
+      "gst": "ex",
+      "state": "priced",
+      "kind": "base",
+      "placed": "sum",
+      "heading": "Fees (excluding GST)",
+      "row": "stage:design_development",
+      "note": "fee table",
+      "counted": true,
+      "flags": [],
+      "decided_by": "model",
+      "split_of": "",
+      "slot": 0
+     },
+     {
+      "id": "d45d581e-6b62-4c68-a110-2263536eca25",
+      "ordinal": 3,
+      "page": 1,
+      "label": "Tender documentation",
+      "printed": "$3,050",
+      "amount": "3050.00",
+      "gst": "ex",
+      "state": "priced",
+      "kind": "base",
+      "placed": "sum",
+      "heading": "Fees (excluding GST)",
+      "row": "stage:tender_documentation",
+      "note": "fee table",
+      "counted": true,
+      "flags": [],
+      "decided_by": "model",
+      "split_of": "",
+      "slot": 0
+     },
+     {
+      "id": "0b7a0db1-bb7e-4b68-8c61-9e6ef518ada5",
+      "ordinal": 4,
+      "page": 1,
+      "label": "Design finalisation",
+      "printed": "$1,400",
+      "amount": "1400.00",
+      "gst": "ex",
+      "state": "priced",
+      "kind": "base",
+      "placed": "sum",
+      "heading": "Fees (excluding GST)",
+      "row": "stage:design_finalisation",
+      "note": "fee table",
+      "counted": true,
+      "flags": [],
+      "decided_by": "model",
+      "split_of": "",
+      "slot": 0
+     },
+     {
+      "id": "038f0062-9119-4b22-b80e-48e5566e98cb",
+      "ordinal": 5,
+      "page": 1,
+      "label": "Total base fee ex GST",
+      "printed": "$8,450",
+      "amount": "8450.00",
+      "gst": "ex",
+      "state": "priced",
+      "kind": "total",
+      "placed": "inside",
+      "heading": "Fees (excluding GST)",
+      "row": "",
+      "note": "printed total of stage fees",
+      "counted": false,
+      "flags": [],
+      "decided_by": "model",
+      "split_of": "",
+      "slot": -1
+     },
+     {
+      "id": "fe968503-2693-45db-9aa1-1dd500668769",
+      "ordinal": 6,
+      "page": 1,
+      "label": "Provisional sum: council request responses during DA",
+      "printed": "",
+      "amount": null,
+      "gst": "ex",
+      "state": "included",
+      "kind": "ps",
+      "placed": "inside",
+      "heading": "Provisional sum",
+      "row": "stage:planning",
+      "note": "included in Planning; claimed only if used",
+      "counted": false,
+      "flags": [],
+      "decided_by": "model",
+      "split_of": "",
+      "slot": 1
+     },
+     {
+      "id": "9adefd76-bbd0-478c-91b1-a91fc20ebfc0",
+      "ordinal": 7,
+      "page": 1,
+      "label": "Delivery: four construction inspections",
+      "printed": "$1,400",
+      "amount": "1400.00",
+      "gst": "ex",
+      "state": "priced",
+      "kind": "option",
+      "placed": "outside",
+      "heading": "Option, Delivery",
+      "row": "stage:delivery",
+      "note": "option; priced as four visits",
+      "counted": false,
+      "flags": [],
+      "decided_by": "model",
+      "split_of": "",
+      "slot": 0
+     },
+     {
+      "id": "34f99040-e7d9-4720-b0fa-bd282a10a6f7",
+      "ordinal": 8,
+      "page": 1,
+      "label": "Extra inspection visit, per visit",
+      "printed": "$350",
+      "amount": "350.00",
+      "gst": "ex",
+      "state": "priced",
+      "kind": "rate",
+      "placed": "outside",
+      "heading": "Option, Delivery",
+      "row": "stage:delivery",
+      "note": "rate for extra visits",
+      "counted": false,
+      "flags": [],
+      "decided_by": "model",
+      "split_of": "",
+      "slot": -1
+     },
+     {
+      "id": "01b934b4-5214-4db8-a07c-1966c35c91e0",
+      "ordinal": 9,
+      "page": 1,
+      "label": "Director hourly rate",
+      "printed": "$195",
+      "amount": "195.00",
+      "gst": "ex",
+      "state": "priced",
+      "kind": "rate",
+      "placed": "outside",
+      "heading": "Hourly rates (ex GST)",
+      "row": "",
+      "note": "hourly rate",
+      "counted": false,
+      "flags": [],
+      "decided_by": "model",
+      "split_of": "",
+      "slot": -1
+     },
+     {
+      "id": "d1143681-b910-4403-83b9-877e4b32af73",
+      "ordinal": 10,
+      "page": 1,
+      "label": "Engineer hourly rate",
+      "printed": "$150",
+      "amount": "150.00",
+      "gst": "ex",
+      "state": "priced",
+      "kind": "rate",
+      "placed": "outside",
+      "heading": "Hourly rates (ex GST)",
+      "row": "",
+      "note": "hourly rate",
+      "counted": false,
+      "flags": [],
+      "decided_by": "model",
+      "split_of": "",
+      "slot": -1
+     },
+     {
+      "id": "a60143f2-fca5-46e2-b282-11d4de20e1df",
+      "ordinal": 11,
+      "page": 1,
+      "label": "Drafter hourly rate",
+      "printed": "$110",
+      "amount": "110.00",
+      "gst": "ex",
+      "state": "priced",
+      "kind": "rate",
+      "placed": "outside",
+      "heading": "Hourly rates (ex GST)",
+      "row": "",
+      "note": "hourly rate",
+      "counted": false,
+      "flags": [],
+      "decided_by": "model",
+      "split_of": "",
+      "slot": -1
+     }
+    ]
+   },
+   {
+    "submission_id": "cea4cbd8-4819-488e-9f72-108d380ed9e4",
+    "state": "read",
+    "error": "",
+    "basis": "fixed",
+    "tender_sum": "8800.00",
+    "tender_sum_how": "the total found on the document",
+    "tender_sum_by": "rule",
+    "remainder_why": "",
+    "like_for_like": "8800.00",
+    "applied_total": "0.00",
+    "applied_rows": 0,
+    "lowest": false,
+    "checked": false,
+    "checked_at": null,
+    "flags": [
+     {
+      "code": "options_offered",
+      "text": "The firm offers options, alternatives or savings. They are not in the tender sum."
+     }
+    ],
+    "notes": [
+     "Base fee is $8,800 ex GST; Delivery option of $1,600 is totalled separately and not included in base.",
+     "Extra inspections are $400 each at the rate stated for extra visits.",
+     "Program and validity are not price items; proposal valid for 90 days.",
+     "Reimbursables are not priced in this submission."
+    ],
+    "exclusions": [
+     {
+      "p": 1,
+      "text": "Fees exclude GST; GST added at 10%."
+     },
+     {
+      "p": 2,
+      "text": "Departures: nil."
+     },
+     {
+      "p": 1,
+      "text": "Delivery inspections are an option priced separately from the base fee."
+     }
+    ],
+    "cells": {
+     "stage:design_development": {
+      "state": "priced",
+      "amount": "2100.00",
+      "lines": 1,
+      "mark": "",
+      "to_check": false
+     },
+     "stage:design_finalisation": {
+      "state": "priced",
+      "amount": "1500.00",
+      "lines": 1,
+      "mark": "",
+      "to_check": false
+     },
+     "stage:planning": {
+      "state": "priced",
+      "amount": "600.00",
+      "lines": 1,
+      "mark": "",
+      "to_check": false
+     },
+     "stage:schematic_design": {
+      "state": "priced",
+      "amount": "1400.00",
+      "lines": 1,
+      "mark": "",
+      "to_check": false
+     },
+     "stage:tender_documentation": {
+      "state": "priced",
+      "amount": "3200.00",
+      "lines": 1,
+      "mark": "",
+      "to_check": false
+     }
+    },
+    "lines": [
+     {
+      "id": "3ec69a18-4874-42dd-9de9-86a3a3189b80",
+      "ordinal": 0,
+      "page": 1,
+      "label": "Schematic design",
+      "printed": "$1,400",
+      "amount": "1400.00",
+      "gst": "ex",
+      "state": "priced",
+      "kind": "base",
+      "placed": "sum",
+      "heading": "R1 Fee by stage",
+      "row": "stage:schematic_design",
+      "note": "",
+      "counted": true,
+      "flags": [],
+      "decided_by": "model",
+      "split_of": "",
+      "slot": 0
+     },
+     {
+      "id": "d9738ce7-e032-4e3d-bd49-74c541ad025e",
+      "ordinal": 1,
+      "page": 1,
+      "label": "Planning",
+      "printed": "$600",
+      "amount": "600.00",
+      "gst": "ex",
+      "state": "priced",
+      "kind": "base",
+      "placed": "sum",
+      "heading": "R1 Fee by stage",
+      "row": "stage:planning",
+      "note": "",
+      "counted": true,
+      "flags": [],
+      "decided_by": "model",
+      "split_of": "",
+      "slot": 0
+     },
+     {
+      "id": "e3123b1f-752e-4ade-b189-27cd83d7c750",
+      "ordinal": 2,
+      "page": 1,
+      "label": "Design development",
+      "printed": "$2,100",
+      "amount": "2100.00",
+      "gst": "ex",
+      "state": "priced",
+      "kind": "base",
+      "placed": "sum",
+      "heading": "R1 Fee by stage",
+      "row": "stage:design_development",
+      "note": "",
+      "counted": true,
+      "flags": [],
+      "decided_by": "model",
+      "split_of": "",
+      "slot": 0
+     },
+     {
+      "id": "ac7cac30-5e60-447a-932f-86ca288703e1",
+      "ordinal": 3,
+      "page": 1,
+      "label": "Tender documentation",
+      "printed": "$3,200",
+      "amount": "3200.00",
+      "gst": "ex",
+      "state": "priced",
+      "kind": "base",
+      "placed": "sum",
+      "heading": "R1 Fee by stage",
+      "row": "stage:tender_documentation",
+      "note": "",
+      "counted": true,
+      "flags": [],
+      "decided_by": "model",
+      "split_of": "",
+      "slot": 0
+     },
+     {
+      "id": "40908fd6-701e-49ac-bd85-6535d65de19a",
+      "ordinal": 4,
+      "page": 1,
+      "label": "Design finalisation",
+      "printed": "$1,500",
+      "amount": "1500.00",
+      "gst": "ex",
+      "state": "priced",
+      "kind": "base",
+      "placed": "sum",
+      "heading": "R1 Fee by stage",
+      "row": "stage:design_finalisation",
+      "note": "",
+      "counted": true,
+      "flags": [],
+      "decided_by": "model",
+      "split_of": "",
+      "slot": 0
+     },
+     {
+      "id": "9e8eff38-e1f7-4f65-a916-97aeca809f28",
+      "ordinal": 5,
+      "page": 1,
+      "label": "Base fee total (ex GST)",
+      "printed": "$8,800",
+      "amount": "8800.00",
+      "gst": "ex",
+      "state": "priced",
+      "kind": "subtotal",
+      "placed": "inside",
+      "heading": "R1 Fee by stage",
+      "row": "",
+      "note": "",
+      "counted": false,
+      "flags": [],
+      "decided_by": "model",
+      "split_of": "",
+      "slot": -1
+     },
+     {
+      "id": "bc9f05b8-a0d4-4578-ba3e-3f6ad467eab4",
+      "ordinal": 6,
+      "page": 1,
+      "label": "Delivery: four construction-phase inspections with short reports and certificates",
+      "printed": "$1,600",
+      "amount": "1600.00",
+      "gst": "ex",
+      "state": "priced",
+      "kind": "option",
+      "placed": "outside",
+      "heading": "R1 Option",
+      "row": "stage:delivery",
+      "note": "totalled separately from base fee",
+      "counted": false,
+      "flags": [],
+      "decided_by": "model",
+      "split_of": "",
+      "slot": 0
+     },
+     {
+      "id": "cbbb1f35-fff2-4edb-bc4d-a8848fdd209e",
+      "ordinal": 7,
+      "page": 1,
+      "label": "Each extra inspection",
+      "printed": "$400",
+      "amount": "400.00",
+      "gst": "ex",
+      "state": "priced",
+      "kind": "rate",
+      "placed": "outside",
+      "heading": "R1 Option",
+      "row": "stage:delivery",
+      "note": "rate for extra visits",
+      "counted": false,
+      "flags": [],
+      "decided_by": "model",
+      "split_of": "",
+      "slot": -1
+     },
+     {
+      "id": "c92c8a06-49eb-40f1-9f74-bc7cf01884bf",
+      "ordinal": 8,
+      "page": 1,
+      "label": "Director hourly rate",
+      "printed": "$210",
+      "amount": "210.00",
+      "gst": "ex",
+      "state": "priced",
+      "kind": "rate",
+      "placed": "outside",
+      "heading": "R3 Hourly rates (ex GST)",
+      "row": "",
+      "note": "",
+      "counted": false,
+      "flags": [],
+      "decided_by": "model",
+      "split_of": "",
+      "slot": -1
+     },
+     {
+      "id": "545b12e1-6541-4992-9b2b-38a8d8bdd48b",
+      "ordinal": 9,
+      "page": 1,
+      "label": "Senior engineer hourly rate",
+      "printed": "$175",
+      "amount": "175.00",
+      "gst": "ex",
+      "state": "priced",
+      "kind": "rate",
+      "placed": "outside",
+      "heading": "R3 Hourly rates (ex GST)",
+      "row": "",
+      "note": "",
+      "counted": false,
+      "flags": [],
+      "decided_by": "model",
+      "split_of": "",
+      "slot": -1
+     },
+     {
+      "id": "4e6349d2-aecb-4001-add2-5dd5c7690d59",
+      "ordinal": 10,
+      "page": 1,
+      "label": "Drafter hourly rate",
+      "printed": "$120",
+      "amount": "120.00",
+      "gst": "ex",
+      "state": "priced",
+      "kind": "rate",
+      "placed": "outside",
+      "heading": "R3 Hourly rates (ex GST)",
+      "row": "",
+      "note": "",
+      "counted": false,
+      "flags": [],
+      "decided_by": "model",
+      "split_of": "",
+      "slot": -1
+     }
+    ]
+   }
+  ],
+  "adjustments": [
+   {
+    "id": "1a7df7b8-2635-41d4-958f-0b172d0fa0ea",
+    "label": "Option: construction-phase inspections, per visit",
+    "note": "",
+    "origin": "system",
+    "reason": "option",
+    "row": "",
+    "amounts": {
+     "820a6986-6fd4-49ce-8f2a-50f40d136c6a": {
+      "amount": "450.00",
+      "state": "suggested",
+      "source": "firm",
+      "line_id": "d7b53566-dd92-4735-aeaf-76921a3b94a5",
+      "page": 1
+     }
+    },
+    "others": {}
+   },
+   {
+    "id": "f04ab68e-e32a-4b58-973e-0a7a78aff4a1",
+    "label": "Option: Delivery: four construction inspections",
+    "note": "",
+    "origin": "system",
+    "reason": "option",
+    "row": "",
+    "amounts": {
+     "2acd980b-88aa-4dcb-b0d6-fed244e95346": {
+      "amount": "1400.00",
+      "state": "suggested",
+      "source": "firm",
+      "line_id": "9adefd76-bbd0-478c-91b1-a91fc20ebfc0",
+      "page": 1
+     }
+    },
+    "others": {}
+   },
+   {
+    "id": "9be0bfd9-358c-454a-8d1f-2a80fdd00742",
+    "label": "Option: Delivery: four construction-phase inspections with short reports and certificates",
+    "note": "",
+    "origin": "system",
+    "reason": "option",
+    "row": "",
+    "amounts": {
+     "cea4cbd8-4819-488e-9f72-108d380ed9e4": {
+      "amount": "1600.00",
+      "state": "suggested",
+      "source": "firm",
+      "line_id": "bc9f05b8-a0d4-4578-ba3e-3f6ad467eab4",
+      "page": 1
+     }
+    },
+    "others": {}
+   }
+  ],
+  "suggested": 3
+ }
+}

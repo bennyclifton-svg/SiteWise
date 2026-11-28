@@ -1,0 +1,35 @@
+X-Sink-Envelope-From: tenders@harness.example.com.au
+X-Sink-Envelope-To: chidi@okorostructural.example.com.au, owner@sitewise.local
+X-Sink-Received: 2026-11-28T05:44:26Z
+From: "SiteWise" <tenders@harness.example.com.au>
+To: <chidi@okorostructural.example.com.au>
+Cc: <owner@sitewise.local>
+Reply-To: <owner@sitewise.local>, <synthetic_st01_base_20261128_052203_tend@sitewise.au>
+Subject: Your tender for Structural
+Date: Sat, 28 Nov 2026 16:44:26 +1100
+Message-ID: <a3c8ac49-ecc0-4578-a22e-636ad3f9b21a@sitewise.au>
+In-Reply-To: <65bb6885-ad3f-49af-9f59-c0c507f20e3e@sitewise.au>
+References: <65bb6885-ad3f-49af-9f59-c0c507f20e3e@sitewise.au>
+MIME-Version: 1.0
+X-Auto-Response-Suppress: All
+Content-Type: multipart/mixed; boundary=53bf64b5292ed3fcee7916a65dcff6c87124f077c4df8f1c20a29c645751
+
+--53bf64b5292ed3fcee7916a65dcff6c87124f077c4df8f1c20a29c645751
+Content-Transfer-Encoding: quoted-printable
+Content-Type: text/plain; charset=utf-8
+
+Okoro Structural Pty Ltd,
+
+Thank you for your tender for Structural on Synthetic ST01-base 20261128-05=
+2203-tender-st01.
+
+We are pleased to tell you that your tender has been accepted, subject to t=
+he contract being signed. We will send the contract documents and the next =
+steps shortly. Please do not start work until the contract is signed.
+
+Tenderers who were not successful will be told after you.
+
+--
+Sent by owner@sitewise.local of Local dev using SiteWise.
+
+--53bf64b5292ed3fcee7916a65dcff6c87124f077c4df8f1c20a29c645751--

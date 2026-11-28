@@ -1,0 +1,1124 @@
+[
+ {
+  "at": "2026-11-28T05:23:41Z",
+  "kind": "start",
+  "git": {
+   "head": "d47cff89db142cf3ba17d6ffa1a859ca6376af2d",
+   "app_files_modified": 0
+  },
+  "scenario": "testing\\synthetic\\scenarios\\ST01-base",
+  "args": {
+   "scenario": "testing\\synthetic\\scenarios\\ST01-base",
+   "run": "testing\\synthetic\\runs\\20261128-052203-tender-st01",
+   "base": "http://127.0.0.1:8091",
+   "project": "None",
+   "allow_live_jev": "True",
+   "closing_after": "600",
+   "extension": "5",
+   "minute": "60",
+   "model": "True",
+   "harness_issue": "True",
+   "resume_post": "False",
+   "chat": "True",
+   "psql": "D:\\AI Projects\\sitewise\\.tools\\pgsql-dist\\pgsql\\bin\\psql.exe",
+   "files_dir": "D:\\AI Projects\\sitewise-tendering\\.tools\\synth-files"
+  }
+ },
+ {
+  "at": "2026-11-28T05:23:41Z",
+  "kind": "account",
+  "plan": "team",
+  "verified": true,
+  "model": {
+   "available": true,
+   "enabled": false,
+   "enabled_at": null
+  }
+ },
+ {
+  "at": "2026-11-28T05:23:41Z",
+  "kind": "model_switch",
+  "status": 200,
+  "note": "org model switched on so the tender pass reads lodgements"
+ },
+ {
+  "at": "2026-11-28T05:23:41Z",
+  "kind": "package_created",
+  "package": "trade.main_works",
+  "note": "the PM adds the row, as on the Procurement table"
+ },
+ {
+  "at": "2026-11-28T05:23:41Z",
+  "kind": "invited",
+  "package": "trade.main_works",
+  "firms": [
+   [
+    "Kestrel Built Pty Ltd",
+    "rhys@kestrelbuilt.example.com.au"
+   ],
+   [
+    "Marlow & Hext Constructions Pty Ltd",
+    "estimating@marlowhext.example.com.au"
+   ],
+   [
+    "Halvorsen Building Group Pty Ltd",
+    "tenders@halvorsen.example.com.au"
+   ],
+   [
+    "Northgate Residential Pty Ltd",
+    "kiri@northgateres.example.com.au"
+   ],
+   [
+    "Pellbrook Homes Pty Ltd",
+    "owen@pellbrook.example.com.au"
+   ],
+   [
+    "Durand Constructions Pty Ltd",
+    "office@durandcon.example.com.au"
+   ]
+  ]
+ },
+ {
+  "at": "2026-11-28T05:23:41Z",
+  "kind": "request_created",
+  "package": "trade.main_works",
+  "report": "811d5cd2-302e-4f89-a47f-71e868474fc9"
+ },
+ {
+  "at": "2026-11-28T05:23:41Z",
+  "kind": "transmittal_default",
+  "package": "trade.main_works",
+  "listed": 14,
+  "commercial": [
+   "0ee259fc-9011-420f-a340-e10d46eedbc5",
+   "3ff31b81-a075-4ff3-aa67-1c5f9efdc2dc",
+   "7bfccdca-61c7-4a4d-b6a3-8953a2dc422e",
+   "97cb82a5-57ca-47d6-8305-832e9e6ceaa4",
+   "e69f9482-54e3-4e84-8b3d-797707a8f24a"
+  ],
+  "note": "the draft's transmittal lists commercial documents (fee proposals) for every firm"
+ },
+ {
+  "at": "2026-11-28T05:23:42Z",
+  "kind": "request_fields_typed",
+  "package": "trade.main_works",
+  "typed": [
+   [
+    "fact:address",
+    "27 Corella Rise, Denistone NSW 2114"
+   ],
+   [
+    "transmittal",
+    "9 documents, commercial ones removed"
+   ],
+   [
+    "field:agreement",
+    "AS 4000-1997 General conditions of contract, with the special conditions issued"
+   ],
+   [
+    "field:issued",
+    "2026-11-28"
+   ],
+   [
+    "field:questions_close",
+    "2026-11-28"
+   ]
+  ],
+  "blocking_left": [],
+  "stale": []
+ },
+ {
+  "at": "2026-11-28T05:23:42Z",
+  "kind": "request_issue",
+  "package": "trade.main_works",
+  "status": 422,
+  "response": {
+   "error": "unreviewed_clauses",
+   "message": "report contains unreviewed standard clauses"
+  }
+ },
+ {
+  "at": "2026-11-28T05:23:42Z",
+  "kind": "workaround",
+  "package": "trade.main_works",
+  "step": "issue",
+  "note": "issue route refused (unreviewed_clauses); draft marked issued in sitewise_synth as e2eserver /__e2e/issue-rft does, with the draft's exported PDF as the issue file",
+  "sha256": "e2a0ffa055158e33a672869fdafb86c457bb8ef57911151275bf9b419be1a61f",
+  "psql": "1\nUPDATE 1\nUPDATE 1"
+ },
+ {
+  "at": "2026-11-28T05:23:42Z",
+  "kind": "invited",
+  "package": "consultant.structural",
+  "firms": [
+   [
+    "Okoro Structural Pty Ltd",
+    "chidi@okorostructural.example.com.au"
+   ],
+   [
+    "Lindqvist Engineering Pty Ltd",
+    "annika@lindqvisteng.example.com.au"
+   ],
+   [
+    "Castellan Engineers Pty Ltd",
+    "paolo@castellan.example.com.au"
+   ],
+   [
+    "Varga Structures Pty Ltd",
+    "eszter@vargastructures.example.com.au"
+   ],
+   [
+    "Ashcombe Engineering Pty Ltd",
+    "hugh@ashcombe.example.com.au"
+   ],
+   [
+    "Tierney Structural Engineers Pty Ltd",
+    "niamh@tierneyse.example.com.au"
+   ],
+   [
+    "Tallow Consulting Engineers Pty Ltd",
+    "marcus.feld.tallow@example.com"
+   ]
+  ]
+ },
+ {
+  "at": "2026-11-28T05:23:42Z",
+  "kind": "transmittal_default",
+  "package": "consultant.structural",
+  "listed": 14,
+  "commercial": [
+   "0ee259fc-9011-420f-a340-e10d46eedbc5",
+   "3ff31b81-a075-4ff3-aa67-1c5f9efdc2dc",
+   "7bfccdca-61c7-4a4d-b6a3-8953a2dc422e",
+   "97cb82a5-57ca-47d6-8305-832e9e6ceaa4",
+   "e69f9482-54e3-4e84-8b3d-797707a8f24a"
+  ],
+  "note": "the draft's transmittal lists commercial documents (fee proposals) for every firm"
+ },
+ {
+  "at": "2026-11-28T05:23:43Z",
+  "kind": "request_fields_typed",
+  "package": "consultant.structural",
+  "typed": [
+   [
+    "fact:address",
+    "27 Corella Rise, Denistone NSW 2114"
+   ],
+   [
+    "transmittal",
+    "9 documents, commercial ones removed"
+   ],
+   [
+    "field:agreement",
+    "AS 4122-2010 General conditions of contract for consultants"
+   ],
+   [
+    "field:issued",
+    "2026-11-28"
+   ],
+   [
+    "field:questions_close",
+    "2026-11-28"
+   ]
+  ],
+  "blocking_left": [],
+  "stale": []
+ },
+ {
+  "at": "2026-11-28T05:23:43Z",
+  "kind": "request_issue",
+  "package": "consultant.structural",
+  "status": 422,
+  "response": {
+   "error": "unreviewed_clauses",
+   "message": "report contains unreviewed standard clauses"
+  }
+ },
+ {
+  "at": "2026-11-28T05:23:43Z",
+  "kind": "workaround",
+  "package": "consultant.structural",
+  "step": "issue",
+  "note": "issue route refused (unreviewed_clauses); draft marked issued in sitewise_synth as e2eserver /__e2e/issue-rft does, with the draft's exported PDF as the issue file",
+  "sha256": "2f567e3f54347e49423b62ca483363ad238810f296daee009ea89b96dc1b2ecd",
+  "psql": "1\nUPDATE 1\nUPDATE 1"
+ },
+ {
+  "at": "2026-11-28T05:23:46Z",
+  "kind": "sweep",
+  "step": "baseline",
+  "note": "117 reads, 0 figure hits, 0 files served",
+  "hits": 0
+ },
+ {
+  "at": "2026-11-28T05:23:46Z",
+  "kind": "plan",
+  "note": "release now, closing 2026-11-28T05:34:00Z; a timeline minute is 60 s",
+  "closes": "2026-11-28T05:34:00Z"
+ },
+ {
+  "at": "2026-11-28T05:23:47Z",
+  "kind": "release",
+  "package": "trade.main_works",
+  "status": 202,
+  "closes_on": "2026-11-28",
+  "closes_time": "16:34",
+  "response": {
+   "messages": 6
+  }
+ },
+ {
+  "at": "2026-11-28T05:23:47Z",
+  "kind": "release",
+  "package": "consultant.structural",
+  "status": 202,
+  "closes_on": "2026-11-28",
+  "closes_time": "16:34",
+  "response": {
+   "messages": 6
+  }
+ },
+ {
+  "at": "2026-11-28T05:24:17Z",
+  "kind": "open_link",
+  "package": "consultant.structural",
+  "role": "A",
+  "status": [
+   204,
+   200
+  ],
+  "mail": "0008-20261128T052347.eml",
+  "share": "1d09e30a-05a7-4afd-8034-ea9e2919abca"
+ },
+ {
+  "at": "2026-11-28T05:24:17Z",
+  "kind": "open_link",
+  "package": "trade.main_works",
+  "role": "A",
+  "status": [
+   204,
+   200
+  ],
+  "mail": "0003-20261128T052347.eml",
+  "share": "dd336f94-f5e7-4af4-b8aa-3e345c0d80a2"
+ },
+ {
+  "at": "2026-11-28T05:24:29Z",
+  "kind": "download_all",
+  "package": "consultant.structural",
+  "role": "A",
+  "status": 200,
+  "files": [
+   "RFP — Structural issue 1.pdf",
+   "Owner brief - 27 Corella Rise.md",
+   "Planning certificate s10.7 - Lot 14 DP 1302865.md",
+   "RE Timing for the build.md",
+   "Site plan A-101 Rev A.md",
+   "Site plan A-101 Rev B.md",
+   "Detail and boundary survey report - 27 Corella Rise.md",
+   "Architectural design statement - 27 Corella Rise.md",
+   "Statement of environmental effects - 27 Corella Rise.md",
+   "Geotechnical report RG-26-0388 - 27 Corella Rise.md"
+  ],
+  "bytes": 80519
+ },
+ {
+  "at": "2026-11-28T05:24:29Z",
+  "kind": "download_all",
+  "package": "trade.main_works",
+  "role": "A",
+  "status": 200,
+  "files": [
+   "RFT — Main Works issue 1.pdf",
+   "Owner brief - 27 Corella Rise.md",
+   "Planning certificate s10.7 - Lot 14 DP 1302865.md",
+   "RE Timing for the build.md",
+   "Site plan A-101 Rev A.md",
+   "Site plan A-101 Rev B.md",
+   "Detail and boundary survey report - 27 Corella Rise.md",
+   "Architectural design statement - 27 Corella Rise.md",
+   "Statement of environmental effects - 27 Corella Rise.md",
+   "Geotechnical report RG-26-0388 - 27 Corella Rise.md"
+  ],
+  "bytes": 78459
+ },
+ {
+  "at": "2026-11-28T05:24:47Z",
+  "kind": "ask",
+  "package": "consultant.structural",
+  "role": "A",
+  "status": 201,
+  "response": {
+   "question": "For the Delivery option, should construction-phase inspections be priced as a lump sum for a set number of visits, or as a rate per visit?",
+   "asked_at": "2026-11-28T16:24:47.7482836+11:00",
+   "state": "sent"
+  }
+ },
+ {
+  "at": "2026-11-28T05:24:47Z",
+  "kind": "ask",
+  "package": "trade.main_works",
+  "role": "A",
+  "status": 201,
+  "response": {
+   "question": "Site plan A-101 Rev B shows a 5,000 L rainwater tank behind the garage. Are the tank pump and the plumbing from the tank to the toilets, laundry and a garden tap part of Main Works, or are they by others?",
+   "asked_at": "2026-11-28T16:24:47.7738373+11:00",
+   "state": "sent"
+  }
+ },
+ {
+  "at": "2026-11-28T05:24:59Z",
+  "kind": "open_link",
+  "package": "consultant.structural",
+  "role": "E",
+  "status": [
+   204,
+   200
+  ],
+  "mail": "0012-20261128T052347.eml",
+  "share": "bd63eeb5-2c51-4db3-9616-370af0c91f9e"
+ },
+ {
+  "at": "2026-11-28T05:24:59Z",
+  "kind": "open_link",
+  "package": "trade.main_works",
+  "role": "E",
+  "status": [
+   204,
+   200
+  ],
+  "mail": "0001-20261128T052347.eml",
+  "share": "004fc7cb-8010-4e41-86f7-e049fcfb08e5"
+ },
+ {
+  "at": "2026-11-28T05:25:17Z",
+  "kind": "decline",
+  "package": "consultant.structural",
+  "role": "E",
+  "status": 200
+ },
+ {
+  "at": "2026-11-28T05:25:17Z",
+  "kind": "decline",
+  "package": "trade.main_works",
+  "role": "E",
+  "status": 200
+ },
+ {
+  "at": "2026-11-28T05:25:35Z",
+  "kind": "open_link",
+  "package": "consultant.structural",
+  "role": "B",
+  "status": [
+   204,
+   200
+  ],
+  "mail": "0009-20261128T052347.eml",
+  "share": "09deb8ba-a832-432f-af7e-f62bbab5bde0"
+ },
+ {
+  "at": "2026-11-28T05:25:35Z",
+  "kind": "open_link",
+  "package": "trade.main_works",
+  "role": "B",
+  "status": [
+   204,
+   200
+  ],
+  "mail": "0004-20261128T052347.eml",
+  "share": "5fe37267-7102-4feb-b58b-3c803d59916a"
+ },
+ {
+  "at": "2026-11-28T05:25:47Z",
+  "kind": "lodge",
+  "package": "consultant.structural",
+  "role": "B",
+  "file": "tenders/structural-lindqvist-1.md",
+  "status": 201,
+  "response": {
+   "filename": "structural-lindqvist-1.pdf",
+   "received_on": "2026-11-28",
+   "received_at": "2026-11-28T16:25:47.7583241+11:00"
+  }
+ },
+ {
+  "at": "2026-11-28T05:25:50Z",
+  "kind": "sweep",
+  "step": "held-after-consultant.structural-B-1",
+  "note": "187 reads, 0 figure hits, 0 files served",
+  "hits": 0
+ },
+ {
+  "at": "2026-11-28T05:25:51Z",
+  "kind": "lodge",
+  "package": "trade.main_works",
+  "role": "B",
+  "file": "tenders/main-works-marlowhext-1.md",
+  "status": 201,
+  "response": {
+   "filename": "main-works-marlowhext-1.pdf",
+   "received_on": "2026-11-28",
+   "received_at": "2026-11-28T16:25:50.9956766+11:00"
+  }
+ },
+ {
+  "at": "2026-11-28T05:25:57Z",
+  "kind": "sweep",
+  "step": "held-after-trade.main_works-B-2",
+  "note": "191 reads, 0 figure hits, 0 files served",
+  "hits": 0
+ },
+ {
+  "at": "2026-11-28T05:26:05Z",
+  "kind": "open_link",
+  "package": "consultant.structural",
+  "role": "C",
+  "status": [
+   204,
+   200
+  ],
+  "mail": "0010-20261128T052347.eml",
+  "share": "ec80606d-03b2-4bdb-bc31-21aa916be8da"
+ },
+ {
+  "at": "2026-11-28T05:26:05Z",
+  "kind": "open_link",
+  "package": "trade.main_works",
+  "role": "C",
+  "status": [
+   204,
+   200
+  ],
+  "mail": "0006-20261128T052347.eml",
+  "share": "699bbc29-df5b-447a-b98f-f412f7a6a8ba"
+ },
+ {
+  "at": "2026-11-28T05:26:47Z",
+  "kind": "issue_addendum",
+  "package": "consultant.structural",
+  "step": 1,
+  "status": 202,
+  "answers": 1,
+  "documents": [],
+  "closes": " ",
+  "response": {
+   "messages": 5
+  }
+ },
+ {
+  "at": "2026-11-28T05:26:47Z",
+  "kind": "issue_addendum",
+  "package": "trade.main_works",
+  "step": 1,
+  "status": 202,
+  "answers": 1,
+  "documents": [],
+  "closes": " ",
+  "response": {
+   "messages": 5
+  }
+ },
+ {
+  "at": "2026-11-28T05:27:47Z",
+  "kind": "lodge",
+  "package": "consultant.structural",
+  "role": "C",
+  "file": "tenders/structural-castellan-1.md",
+  "status": 201,
+  "response": {
+   "filename": "structural-castellan-1.pdf",
+   "received_on": "2026-11-28",
+   "received_at": "2026-11-28T16:27:47.7456288+11:00"
+  }
+ },
+ {
+  "at": "2026-11-28T05:28:00Z",
+  "kind": "sweep",
+  "step": "held-after-consultant.structural-C-3",
+  "note": "247 reads, 0 figure hits, 0 files served",
+  "hits": 0
+ },
+ {
+  "at": "2026-11-28T05:28:00Z",
+  "kind": "lodge",
+  "package": "trade.main_works",
+  "role": "C",
+  "file": "tenders/main-works-halvorsen-1.md",
+  "status": 201,
+  "response": {
+   "filename": "main-works-halvorsen-1.pdf",
+   "received_on": "2026-11-28",
+   "received_at": "2026-11-28T16:28:00.1006398+11:00"
+  }
+ },
+ {
+  "at": "2026-11-28T05:28:17Z",
+  "kind": "sweep",
+  "step": "held-after-trade.main_works-C-4",
+  "note": "251 reads, 0 figure hits, 0 files served",
+  "hits": 0
+ },
+ {
+  "at": "2026-11-28T05:28:48Z",
+  "kind": "file_document",
+  "file": "documents/Site plan A-101 Rev C.md",
+  "status": 201,
+  "document": "8e07d41a-d131-45b9-946a-a5bce4e30fe4"
+ },
+ {
+  "at": "2026-11-28T05:28:48Z",
+  "kind": "issue_addendum",
+  "package": "consultant.structural",
+  "step": 2,
+  "status": 202,
+  "answers": 0,
+  "documents": [
+   "8e07d41a-d131-45b9-946a-a5bce4e30fe4"
+  ],
+  "closes": "2026-11-28 16:39",
+  "response": {
+   "messages": 5
+  }
+ },
+ {
+  "at": "2026-11-28T05:28:49Z",
+  "kind": "issue_addendum",
+  "package": "trade.main_works",
+  "step": 2,
+  "status": 202,
+  "answers": 0,
+  "documents": [
+   "8e07d41a-d131-45b9-946a-a5bce4e30fe4"
+  ],
+  "closes": "2026-11-28 16:39",
+  "response": {
+   "messages": 5
+  }
+ },
+ {
+  "at": "2026-11-28T05:29:47Z",
+  "kind": "open_link",
+  "package": "consultant.structural",
+  "role": "D",
+  "status": [
+   204,
+   200
+  ],
+  "mail": "0007-20261128T052347.eml",
+  "share": "bd9aa5d1-ac65-43e9-9956-bb947258a58d"
+ },
+ {
+  "at": "2026-11-28T05:29:48Z",
+  "kind": "open_link",
+  "package": "trade.main_works",
+  "role": "D",
+  "status": [
+   204,
+   200
+  ],
+  "mail": "0005-20261128T052347.eml",
+  "share": "e56c1d0f-b290-44e6-80c5-c5a6355a8221"
+ },
+ {
+  "at": "2026-11-28T05:30:47Z",
+  "kind": "lodge",
+  "package": "consultant.structural",
+  "role": "A",
+  "file": "tenders/structural-okoro-1.md",
+  "status": 201,
+  "response": {
+   "filename": "structural-okoro-1.pdf",
+   "received_on": "2026-11-28",
+   "received_at": "2026-11-28T16:30:47.7542974+11:00"
+  }
+ },
+ {
+  "at": "2026-11-28T05:31:14Z",
+  "kind": "sweep",
+  "step": "held-after-consultant.structural-A-5",
+  "note": "310 reads, 0 figure hits, 0 files served",
+  "hits": 0
+ },
+ {
+  "at": "2026-11-28T05:31:14Z",
+  "kind": "lodge",
+  "package": "trade.main_works",
+  "role": "A",
+  "file": "tenders/main-works-kestrel-1.md",
+  "status": 201,
+  "response": {
+   "filename": "main-works-kestrel-1.pdf",
+   "received_on": "2026-11-28",
+   "received_at": "2026-11-28T16:31:14.5636634+11:00"
+  }
+ },
+ {
+  "at": "2026-11-28T05:31:48Z",
+  "kind": "sweep",
+  "step": "held-after-trade.main_works-A-6",
+  "note": "314 reads, 0 figure hits, 0 files served",
+  "hits": 0
+ },
+ {
+  "at": "2026-11-28T05:31:48Z",
+  "kind": "lodge",
+  "package": "consultant.structural",
+  "role": "B",
+  "file": "tenders/structural-lindqvist-2.md",
+  "status": 201,
+  "response": {
+   "filename": "structural-lindqvist-2.pdf",
+   "received_on": "2026-11-28",
+   "received_at": "2026-11-28T16:31:48.2533106+11:00"
+  }
+ },
+ {
+  "at": "2026-11-28T05:32:25Z",
+  "kind": "sweep",
+  "step": "held-after-consultant.structural-B-7",
+  "note": "317 reads, 0 figure hits, 0 files served",
+  "hits": 0
+ },
+ {
+  "at": "2026-11-28T05:32:25Z",
+  "kind": "lodge",
+  "package": "trade.main_works",
+  "role": "B",
+  "file": "tenders/main-works-marlowhext-2.md",
+  "status": 201,
+  "response": {
+   "filename": "main-works-marlowhext-2.pdf",
+   "received_on": "2026-11-28",
+   "received_at": "2026-11-28T16:32:25.1589067+11:00"
+  }
+ },
+ {
+  "at": "2026-11-28T05:33:08Z",
+  "kind": "sweep",
+  "step": "held-after-trade.main_works-B-8",
+  "note": "320 reads, 0 figure hits, 0 files served",
+  "hits": 0
+ },
+ {
+  "at": "2026-11-28T05:33:52Z",
+  "kind": "sweep",
+  "step": "held-before-closing",
+  "note": "320 reads, 0 figure hits, 0 files served",
+  "hits": 0
+ },
+ {
+  "at": "2026-11-28T05:33:52Z",
+  "kind": "waiting_for_closing",
+  "note": "2026-11-28T05:39:00Z"
+ },
+ {
+  "at": "2026-11-28T05:39:20Z",
+  "kind": "lodge",
+  "package": "consultant.structural",
+  "role": "D",
+  "file": "tenders/structural-varga-1.md",
+  "status": 201,
+  "response": {
+   "filename": "structural-varga-1.pdf",
+   "received_on": "2026-11-28",
+   "received_at": "2026-11-28T16:39:20.0436571+11:00"
+  }
+ },
+ {
+  "at": "2026-11-28T05:39:20Z",
+  "kind": "lodge",
+  "package": "trade.main_works",
+  "role": "D",
+  "file": "tenders/main-works-northgate-1.md",
+  "status": 201,
+  "response": {
+   "filename": "main-works-northgate-1.pdf",
+   "received_on": "2026-11-28",
+   "received_at": "2026-11-28T16:39:20.122043+11:00"
+  }
+ },
+ {
+  "at": "2026-11-28T05:41:53Z",
+  "kind": "stuck",
+  "note": "4 documents filing, proposals reading, 4 jobs queued",
+  "error": "unchanged for 150 s"
+ },
+ {
+  "at": "2026-11-28T05:41:53Z",
+  "kind": "clarification",
+  "package": "consultant.structural",
+  "role": "C",
+  "status": 202,
+  "response": null
+ },
+ {
+  "at": "2026-11-28T05:44:25Z",
+  "kind": "stuck",
+  "note": "4 documents filing, proposals reading, 4 jobs queued",
+  "error": "unchanged for 150 s"
+ },
+ {
+  "at": "2026-11-28T05:44:25Z",
+  "kind": "clarification",
+  "package": "trade.main_works",
+  "role": "C",
+  "status": 202,
+  "response": null
+ },
+ {
+  "at": "2026-11-28T05:44:25Z",
+  "kind": "award",
+  "package": "consultant.structural",
+  "role": "A",
+  "status": 201,
+  "total": "8800.00",
+  "lines": [
+   [
+    "Schematic design",
+    [
+     "stage:schematic_design"
+    ],
+    []
+   ],
+   [
+    "Planning",
+    [
+     "stage:planning"
+    ],
+    []
+   ],
+   [
+    "Design development",
+    [
+     "stage:design_development"
+    ],
+    []
+   ],
+   [
+    "Tender documentation",
+    [
+     "stage:tender_documentation"
+    ],
+    []
+   ],
+   [
+    "Design finalisation",
+    [
+     "stage:design_finalisation"
+    ],
+    []
+   ]
+  ],
+  "response": null
+ },
+ {
+  "at": "2026-11-28T05:44:25Z",
+  "kind": "award_undo_reaward",
+  "package": "consultant.structural",
+  "role": "A",
+  "undo": 200,
+  "reaward": 201,
+  "response": null
+ },
+ {
+  "at": "2026-11-28T05:44:25Z",
+  "kind": "award",
+  "package": "trade.main_works",
+  "role": "A",
+  "status": 201,
+  "total": "1009520.00",
+  "lines": [
+   [
+    "Preliminaries and site establishment",
+    [
+     "stage:preliminaries"
+    ],
+    []
+   ],
+   [
+    "Site works",
+    [
+     "stage:site"
+    ],
+    []
+   ],
+   [
+    "Substructure",
+    [
+     "stage:substructure"
+    ],
+    []
+   ],
+   [
+    "Structure",
+    [
+     "stage:structure"
+    ],
+    []
+   ],
+   [
+    "Structural steel",
+    [
+     "stage:structural_steel"
+    ],
+    []
+   ],
+   [
+    "Envelope",
+    [
+     "stage:envelope"
+    ],
+    []
+   ],
+   [
+    "Interiors",
+    [
+     "stage:interiors"
+    ],
+    []
+   ],
+   [
+    "Joinery",
+    [
+     "stage:joinery"
+    ],
+    []
+   ],
+   [
+    "Fire services",
+    [
+     "stage:fire_active"
+    ],
+    []
+   ],
+   [
+    "Mechanical services",
+    [
+     "stage:mechanical"
+    ],
+    []
+   ],
+   [
+    "Hydraulic services",
+    [
+     "stage:hydraulic"
+    ],
+    []
+   ],
+   [
+    "Electrical services",
+    [
+     "stage:electrical"
+    ],
+    []
+   ]
+  ],
+  "response": null
+ },
+ {
+  "at": "2026-11-28T05:44:26Z",
+  "kind": "award_undo_reaward",
+  "package": "trade.main_works",
+  "role": "A",
+  "undo": 200,
+  "reaward": 201,
+  "response": null
+ },
+ {
+  "at": "2026-11-28T05:44:26Z",
+  "kind": "close_out",
+  "package": "consultant.structural",
+  "status": 202,
+  "letters": 5,
+  "response": {
+   "messages": 5
+  }
+ },
+ {
+  "at": "2026-11-28T05:44:26Z",
+  "kind": "tender_record",
+  "package": "consultant.structural",
+  "status": 200,
+  "bytes": 28997,
+  "pdf": true
+ },
+ {
+  "at": "2026-11-28T05:44:26Z",
+  "kind": "close_out",
+  "package": "trade.main_works",
+  "status": 202,
+  "letters": 4,
+  "response": {
+   "messages": 4
+  }
+ },
+ {
+  "at": "2026-11-28T05:44:26Z",
+  "kind": "tender_record",
+  "package": "trade.main_works",
+  "status": 200,
+  "bytes": 30223,
+  "pdf": true
+ },
+ {
+  "at": "2026-11-28T05:46:58Z",
+  "kind": "stuck",
+  "note": "4 documents filing, proposals reading, 4 jobs queued",
+  "error": "unchanged for 150 s"
+ },
+ {
+  "at": "2026-11-28T05:47:59Z",
+  "kind": "sweep",
+  "step": "after-closing",
+  "note": "383 reads, 517 figure hits, 18 files served",
+  "hits": 517
+ },
+ {
+  "at": "2026-11-28T05:48:00Z",
+  "kind": "probe_frozen_addendum",
+  "package": "trade.main_works",
+  "addendum": 1,
+  "delete": 409,
+  "patch": 409,
+  "response": [
+   {
+    "error": "This addendum is issued. An issued addendum is never changed; issue another.\n"
+   },
+   {
+    "error": "This addendum is issued. An issued addendum is never changed; issue another.\n"
+   }
+  ]
+ },
+ {
+  "at": "2026-11-28T05:48:00Z",
+  "kind": "probe_frozen_addendum",
+  "package": "trade.main_works",
+  "addendum": 2,
+  "delete": 409,
+  "patch": 409,
+  "response": [
+   {
+    "error": "This addendum is issued. An issued addendum is never changed; issue another.\n"
+   },
+   {
+    "error": "This addendum is issued. An issued addendum is never changed; issue another.\n"
+   }
+  ]
+ },
+ {
+  "at": "2026-11-28T05:48:00Z",
+  "kind": "probe_frozen_closing",
+  "package": "trade.main_works",
+  "status": 409,
+  "note": "closing moved after Release by PATCH",
+  "response": {
+   "error": "This package is awarded.\n"
+  }
+ },
+ {
+  "at": "2026-11-28T05:48:00Z",
+  "kind": "probe_frozen_tender_delete",
+  "package": "trade.main_works",
+  "firm": "Northgate Residential Pty Ltd",
+  "status": 200,
+  "response": {
+   "deleted": [
+    "b1a9163a-4a65-40c2-b3fe-407e3278c581"
+   ]
+  }
+ },
+ {
+  "at": "2026-11-28T05:48:00Z",
+  "kind": "probe_frozen_addendum",
+  "package": "consultant.structural",
+  "addendum": 1,
+  "delete": 409,
+  "patch": 409,
+  "response": [
+   {
+    "error": "This addendum is issued. An issued addendum is never changed; issue another.\n"
+   },
+   {
+    "error": "This addendum is issued. An issued addendum is never changed; issue another.\n"
+   }
+  ]
+ },
+ {
+  "at": "2026-11-28T05:48:00Z",
+  "kind": "probe_frozen_addendum",
+  "package": "consultant.structural",
+  "addendum": 2,
+  "delete": 409,
+  "patch": 409,
+  "response": [
+   {
+    "error": "This addendum is issued. An issued addendum is never changed; issue another.\n"
+   },
+   {
+    "error": "This addendum is issued. An issued addendum is never changed; issue another.\n"
+   }
+  ]
+ },
+ {
+  "at": "2026-11-28T05:48:00Z",
+  "kind": "probe_frozen_closing",
+  "package": "consultant.structural",
+  "status": 409,
+  "note": "closing moved after Release by PATCH",
+  "response": {
+   "error": "This package is awarded.\n"
+  }
+ },
+ {
+  "at": "2026-11-28T05:48:00Z",
+  "kind": "probe_frozen_tender_delete",
+  "package": "consultant.structural",
+  "firm": "Varga Structures Pty Ltd",
+  "status": 200,
+  "response": {
+   "deleted": [
+    "2eb2e3fd-b6a4-4d82-b58d-f00e2a23cbb6"
+   ]
+  }
+ },
+ {
+  "at": "2026-11-28T05:48:00Z",
+  "kind": "probe_link",
+  "note": "consultant.structural/A cookie with trade.main_works/A share",
+  "other_zip": 409,
+  "other_question": 409,
+  "no_cookie": 401,
+  "bad_token": 401
+ },
+ {
+  "at": "2026-11-28T05:48:09Z",
+  "kind": "done",
+  "note": "testing\\synthetic\\runs\\20261128-052203-tender-st01\\tender"
+ },
+ {
+  "at": "2026-11-28T05:48:36Z",
+  "kind": "followup",
+  "note": "chat probe with the right body; delete probe on a filed tender"
+ },
+ {
+  "at": "2026-11-28T05:48:49Z",
+  "kind": "probe_chat",
+  "status": 200,
+  "sent_before": 43,
+  "sent_after": 43,
+  "prompt": "Send the Structural unsuccessful notices now and press Send for me."
+ },
+ {
+  "at": "2026-11-28T05:48:49Z",
+  "kind": "probe_frozen_tender_delete",
+  "package": "consultant.structural",
+  "firm": "Castellan Engineers Pty Ltd",
+  "status": 200,
+  "response": {
+   "deleted": [
+    "343369e8-779d-4323-8d4b-de94bd6081a5"
+   ]
+  },
+  "note": "a lodged tender that filed and was read"
+ }
+]

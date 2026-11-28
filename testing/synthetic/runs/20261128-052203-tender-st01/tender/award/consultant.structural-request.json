@@ -1,0 +1,46 @@
+{
+ "submission_id": "cea4cbd8-4819-488e-9f72-108d380ed9e4",
+ "lines": [
+  {
+   "label": "Schematic design",
+   "item_keys": [
+    "stage:schematic_design"
+   ],
+   "price_ids": [],
+   "quote_ids": []
+  },
+  {
+   "label": "Planning",
+   "item_keys": [
+    "stage:planning"
+   ],
+   "price_ids": [],
+   "quote_ids": []
+  },
+  {
+   "label": "Design development",
+   "item_keys": [
+    "stage:design_development"
+   ],
+   "price_ids": [],
+   "quote_ids": []
+  },
+  {
+   "label": "Tender documentation",
+   "item_keys": [
+    "stage:tender_documentation"
+   ],
+   "price_ids": [],
+   "quote_ids": []
+  },
+  {
+   "label": "Design finalisation",
+   "item_keys": [
+    "stage:design_finalisation"
+   ],
+   "price_ids": [],
+   "quote_ids": []
+  }
+ ],
+ "total": "8800.00"
+}

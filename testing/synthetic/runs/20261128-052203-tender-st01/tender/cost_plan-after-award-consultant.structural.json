@@ -1,0 +1,1667 @@
+{
+ "baseline_version_id": "",
+ "id": "01189942-ff88-458c-a492-137a7f6fcbfa",
+ "project_id": "6c2c5607-3e76-45ab-8e18-c3f89cc3abc5",
+ "revision": 1,
+ "version": 3,
+ "status": "draft",
+ "currency": "AUD",
+ "tax_basis": "ex_tax",
+ "tax_rate": null,
+ "price_date": null,
+ "coverage": "",
+ "funding_target": null,
+ "funding_target_provenance": {},
+ "suggestions": [],
+ "dismissed": [],
+ "systems": [
+  {
+   "id": "site",
+   "label": "Site, ground and external works"
+  },
+  {
+   "id": "substructure",
+   "label": "Substructure"
+  },
+  {
+   "id": "structure",
+   "label": "Structure"
+  },
+  {
+   "id": "envelope",
+   "label": "Building envelope"
+  },
+  {
+   "id": "interiors",
+   "label": "Interiors and finishes"
+  },
+  {
+   "id": "fire-passive",
+   "label": "Passive fire protection"
+  },
+  {
+   "id": "fire-active",
+   "label": "Active fire protection"
+  },
+  {
+   "id": "mechanical",
+   "label": "Mechanical services"
+  },
+  {
+   "id": "hydraulic",
+   "label": "Hydraulic services"
+  },
+  {
+   "id": "electrical",
+   "label": "Electrical services"
+  },
+  {
+   "id": "comms-security",
+   "label": "Communications and security"
+  },
+  {
+   "id": "vertical-transport",
+   "label": "Vertical transport"
+  },
+  {
+   "id": "access-egress",
+   "label": "Access and egress"
+  }
+ ],
+ "items": [
+  {
+   "resolved_package_id": "f918237d-72d3-4301-8ec0-62bb782f98d3",
+   "cost_item_id": "7cf4976f-5ebf-499f-935a-183fb81bb357",
+   "version": 1,
+   "system_id": "site",
+   "parent_item_id": "",
+   "code": "01",
+   "label": "Site works and external works",
+   "line_kind": "works",
+   "category": "",
+   "work_item_id": "",
+   "package_id": "",
+   "package_stage_id": "",
+   "posting": true,
+   "quantity": null,
+   "unit": "",
+   "rate": null,
+   "rate_basis": "",
+   "excluded": false,
+   "origin": "assumption",
+   "meaning": "allowance",
+   "rationale": "Draft cost structure: 8 included work items. Review coverage before pricing.",
+   "source_key": "works:site",
+   "resolved_category": "Main Works",
+   "scope_work_items": [
+    {
+     "id": "d9e7eaa5-1cc5-5f33-b0cc-c2947d3484cb",
+     "system_id": "site.earthworks",
+     "title": "Earthworks, cut and fill",
+     "part_id": "6836d9da-5be7-4c99-be2d-a0664c26e592"
+    },
+    {
+     "id": "dba86e14-a526-55bb-ae07-e164bee927a9",
+     "system_id": "site.erosion-sediment-control",
+     "title": "Erosion, sediment and dust control",
+     "part_id": "6836d9da-5be7-4c99-be2d-a0664c26e592"
+    },
+    {
+     "id": "a8819587-f8fb-58e3-bfe0-45320faca1d8",
+     "system_id": "site.ground-conditions",
+     "title": "Geotechnical ground conditions",
+     "part_id": "6836d9da-5be7-4c99-be2d-a0664c26e592"
+    },
+    {
+     "id": "3c53fdc1-4f68-5f72-bdc8-e43a2bc8870e",
+     "system_id": "site.landscape",
+     "title": "Landscape, planting and external grading",
+     "part_id": "6836d9da-5be7-4c99-be2d-a0664c26e592"
+    },
+    {
+     "id": "935bca67-84e0-5bf3-a9ee-cd0d8914e939",
+     "system_id": "site.services-connections",
+     "title": "Site services connections and utility infrastructure",
+     "part_id": "6836d9da-5be7-4c99-be2d-a0664c26e592"
+    },
+    {
+     "id": "8e8eb97a-184a-5eff-b86b-975d2db47c33",
+     "system_id": "site.stormwater-detention",
+     "title": "Site stormwater, detention and water quality",
+     "part_id": "6836d9da-5be7-4c99-be2d-a0664c26e592"
+    },
+    {
+     "id": "45017c48-9b84-5bbb-a38e-e7e3917f64cf",
+     "system_id": "site.survey-boundaries",
+     "title": "Survey, boundaries, datum and set-out",
+     "part_id": "6836d9da-5be7-4c99-be2d-a0664c26e592"
+    },
+    {
+     "id": "d303c78e-8f5d-5868-bd22-02500dd7bc8a",
+     "system_id": "site.vehicle-access",
+     "title": "Vehicle access, pavements and parking layout",
+     "part_id": "6836d9da-5be7-4c99-be2d-a0664c26e592"
+    }
+   ],
+   "part_id": "",
+   "values": {
+    "budget": {
+     "amount": "88957.06",
+     "low": null,
+     "high": null,
+     "value_state": "known",
+     "as_of": null,
+     "origin": "assumption",
+     "meaning": "allowance",
+     "rationale": "6.1 % of the $1,450,000 construction budget, by the draft new house split (medium confidence); includes preliminaries and margin pro rata. Earlwood and Panania dwelling estimates (H1, H2); basement from East Hills (A).",
+     "provenance": {
+      "at": "2026-11-28T16:23:31.451033+11:00",
+      "actor": "1bdefb12-80a1-4a23-8362-116ed9deed1e",
+      "spread": {
+       "split": "residential_house_new",
+       "budget": "1450000.00"
+      },
+      "budget_text": "$1,450,000 excluding GST",
+      "budget_origin": "document"
+     },
+     "version": 1
+    }
+   }
+  },
+  {
+   "resolved_package_id": "f918237d-72d3-4301-8ec0-62bb782f98d3",
+   "cost_item_id": "b8726fec-c2ab-4e45-a7da-bca9651a3ad6",
+   "version": 1,
+   "system_id": "substructure",
+   "parent_item_id": "",
+   "code": "02",
+   "label": "Substructure",
+   "line_kind": "works",
+   "category": "",
+   "work_item_id": "",
+   "package_id": "",
+   "package_stage_id": "",
+   "posting": true,
+   "quantity": null,
+   "unit": "",
+   "rate": null,
+   "rate_basis": "",
+   "excluded": false,
+   "origin": "assumption",
+   "meaning": "allowance",
+   "rationale": "Draft cost structure: 3 included work items. Review coverage before pricing.",
+   "source_key": "works:substructure",
+   "resolved_category": "Main Works",
+   "scope_work_items": [
+    {
+     "id": "e087601a-14b6-52ec-81f8-1e93c2182bce",
+     "system_id": "substructure.footings",
+     "title": "Pad and strip footings",
+     "part_id": "6836d9da-5be7-4c99-be2d-a0664c26e592"
+    },
+    {
+     "id": "05a55846-f8ff-575b-8ec4-2d6632fb2b86",
+     "system_id": "substructure.slab-on-ground",
+     "title": "Slabs on ground",
+     "part_id": "6836d9da-5be7-4c99-be2d-a0664c26e592"
+    },
+    {
+     "id": "fd8ee4f3-1301-5fd4-b18a-f7a4facf3e84",
+     "system_id": "substructure.termite-management",
+     "title": "Termite management",
+     "part_id": "6836d9da-5be7-4c99-be2d-a0664c26e592"
+    }
+   ],
+   "part_id": "",
+   "values": {
+    "budget": {
+     "amount": "195705.52",
+     "low": null,
+     "high": null,
+     "value_state": "known",
+     "as_of": null,
+     "origin": "assumption",
+     "meaning": "allowance",
+     "rationale": "13.5 % of the $1,450,000 construction budget, by the draft new house split (medium confidence); includes preliminaries and margin pro rata. Earlwood and Panania dwelling estimates (H1, H2); basement from East Hills (A).",
+     "provenance": {
+      "at": "2026-11-28T16:23:31.451033+11:00",
+      "actor": "1bdefb12-80a1-4a23-8362-116ed9deed1e",
+      "spread": {
+       "split": "residential_house_new",
+       "budget": "1450000.00"
+      },
+      "budget_text": "$1,450,000 excluding GST",
+      "budget_origin": "document"
+     },
+     "version": 1
+    }
+   }
+  },
+  {
+   "resolved_package_id": "f918237d-72d3-4301-8ec0-62bb782f98d3",
+   "cost_item_id": "ec6c9bbd-7cb8-4199-91a4-c893fa10b0d2",
+   "version": 1,
+   "system_id": "structure",
+   "parent_item_id": "",
+   "code": "03",
+   "label": "Structure",
+   "line_kind": "works",
+   "category": "",
+   "work_item_id": "",
+   "package_id": "",
+   "package_stage_id": "",
+   "posting": true,
+   "quantity": null,
+   "unit": "",
+   "rate": null,
+   "rate_basis": "",
+   "excluded": false,
+   "origin": "assumption",
+   "meaning": "allowance",
+   "rationale": "Draft cost structure: 3 included work items. Review coverage before pricing.",
+   "source_key": "works:structure",
+   "resolved_category": "Main Works",
+   "scope_work_items": [
+    {
+     "id": "708d97bf-62cf-55de-9a99-d74a57516983",
+     "system_id": "structure.masonry",
+     "title": "Loadbearing masonry",
+     "part_id": "6836d9da-5be7-4c99-be2d-a0664c26e592"
+    },
+    {
+     "id": "24ec1fb4-65e7-5617-9781-1b5313104984",
+     "system_id": "structure.steel",
+     "title": "Structural steel and cold-formed steel",
+     "part_id": "6836d9da-5be7-4c99-be2d-a0664c26e592"
+    },
+    {
+     "id": "f5207a2c-bde1-500c-8964-7609876b7408",
+     "system_id": "structure.timber",
+     "title": "Timber structure and framing",
+     "part_id": "6836d9da-5be7-4c99-be2d-a0664c26e592"
+    }
+   ],
+   "part_id": "",
+   "values": {
+    "budget": {
+     "amount": "106748.47",
+     "low": null,
+     "high": null,
+     "value_state": "known",
+     "as_of": null,
+     "origin": "assumption",
+     "meaning": "allowance",
+     "rationale": "7.4 % of the $1,450,000 construction budget, by the draft new house split (medium confidence); includes preliminaries and margin pro rata. Earlwood and Panania dwelling estimates (H1, H2); basement from East Hills (A).",
+     "provenance": {
+      "at": "2026-11-28T16:23:31.451033+11:00",
+      "actor": "1bdefb12-80a1-4a23-8362-116ed9deed1e",
+      "spread": {
+       "split": "residential_house_new",
+       "budget": "1450000.00"
+      },
+      "budget_text": "$1,450,000 excluding GST",
+      "budget_origin": "document"
+     },
+     "version": 1
+    }
+   }
+  },
+  {
+   "resolved_package_id": "f918237d-72d3-4301-8ec0-62bb782f98d3",
+   "cost_item_id": "e91e9258-7d41-4ea6-83be-c6ed5583ae77",
+   "version": 1,
+   "system_id": "envelope",
+   "parent_item_id": "",
+   "code": "04",
+   "label": "Building envelope",
+   "line_kind": "works",
+   "category": "",
+   "work_item_id": "",
+   "package_id": "",
+   "package_stage_id": "",
+   "posting": true,
+   "quantity": null,
+   "unit": "",
+   "rate": null,
+   "rate_basis": "",
+   "excluded": false,
+   "origin": "assumption",
+   "meaning": "allowance",
+   "rationale": "Draft cost structure: 9 included work items. Review coverage before pricing.",
+   "source_key": "works:envelope",
+   "resolved_category": "Main Works",
+   "scope_work_items": [
+    {
+     "id": "48748d45-2339-55fc-8075-e9d4a163c76f",
+     "system_id": "envelope.external-shading",
+     "title": "External shading",
+     "part_id": "6836d9da-5be7-4c99-be2d-a0664c26e592"
+    },
+    {
+     "id": "a51f85f3-620c-5c90-a228-2731a733c21d",
+     "system_id": "envelope.external-walls",
+     "title": "External walls and cladding",
+     "part_id": "6836d9da-5be7-4c99-be2d-a0664c26e592"
+    },
+    {
+     "id": "f8c98c80-5c28-55a9-92cc-92c8ea997b7f",
+     "system_id": "envelope.flashings-seals",
+     "title": "Flashings, damp-proof courses and envelope joints",
+     "part_id": "6836d9da-5be7-4c99-be2d-a0664c26e592"
+    },
+    {
+     "id": "ebde0a41-3513-56ba-86a2-6f12b27ee459",
+     "system_id": "envelope.pliable-membranes",
+     "title": "Sarking, wall wrap and condensation control",
+     "part_id": "6836d9da-5be7-4c99-be2d-a0664c26e592"
+    },
+    {
+     "id": "83a875f4-9032-5dc0-991b-57947421cc0f",
+     "system_id": "envelope.roof-coverings",
+     "title": "Pitched roof coverings",
+     "part_id": "6836d9da-5be7-4c99-be2d-a0664c26e592"
+    },
+    {
+     "id": "a4510c04-1f45-57e7-8d15-fb00fad12ece",
+     "system_id": "envelope.thermal-insulation",
+     "title": "Thermal insulation",
+     "part_id": "6836d9da-5be7-4c99-be2d-a0664c26e592"
+    },
+    {
+     "id": "4b283ebe-8b3f-5104-9bdd-32b12ea250e2",
+     "system_id": "envelope.thermal-performance",
+     "title": "Energy rating and sustainability compliance",
+     "part_id": "6836d9da-5be7-4c99-be2d-a0664c26e592"
+    },
+    {
+     "id": "8a147f14-eed8-5008-869e-db839e520ca6",
+     "system_id": "envelope.vehicle-doors",
+     "title": "Vehicle, garage and roller doors",
+     "part_id": "6836d9da-5be7-4c99-be2d-a0664c26e592"
+    },
+    {
+     "id": "ada1d030-0d1a-503f-8e4c-b0fdd45cf650",
+     "system_id": "envelope.windows-doors",
+     "title": "Windows, external doors and skylights",
+     "part_id": "6836d9da-5be7-4c99-be2d-a0664c26e592"
+    }
+   ],
+   "part_id": "",
+   "values": {
+    "budget": {
+     "amount": "426993.85",
+     "low": null,
+     "high": null,
+     "value_state": "known",
+     "as_of": null,
+     "origin": "assumption",
+     "meaning": "allowance",
+     "rationale": "29.4 % of the $1,450,000 construction budget, by the draft new house split (medium confidence); includes preliminaries and margin pro rata. Earlwood and Panania dwelling estimates (H1, H2); basement from East Hills (A).",
+     "provenance": {
+      "at": "2026-11-28T16:23:31.451033+11:00",
+      "actor": "1bdefb12-80a1-4a23-8362-116ed9deed1e",
+      "spread": {
+       "split": "residential_house_new",
+       "budget": "1450000.00"
+      },
+      "budget_text": "$1,450,000 excluding GST",
+      "budget_origin": "document"
+     },
+     "version": 1
+    }
+   }
+  },
+  {
+   "resolved_package_id": "f918237d-72d3-4301-8ec0-62bb782f98d3",
+   "cost_item_id": "60bcc4bf-8903-4c13-b960-f1ba01e8dc8f",
+   "version": 1,
+   "system_id": "interiors",
+   "parent_item_id": "",
+   "code": "05",
+   "label": "Interiors and finishes",
+   "line_kind": "works",
+   "category": "",
+   "work_item_id": "",
+   "package_id": "",
+   "package_stage_id": "",
+   "posting": true,
+   "quantity": null,
+   "unit": "",
+   "rate": null,
+   "rate_basis": "",
+   "excluded": false,
+   "origin": "assumption",
+   "meaning": "allowance",
+   "rationale": "Draft cost structure: 9 included work items. Review coverage before pricing.",
+   "source_key": "works:interiors",
+   "resolved_category": "Main Works",
+   "scope_work_items": [
+    {
+     "id": "8ebc27b7-5b40-5b5b-a569-0dbda866ed19",
+     "system_id": "interiors.ceilings",
+     "title": "Ceilings and room heights",
+     "part_id": "6836d9da-5be7-4c99-be2d-a0664c26e592"
+    },
+    {
+     "id": "762d690c-bf99-58ad-8073-b200866e2f34",
+     "system_id": "interiors.floor-finishes",
+     "title": "Floor finishes (non-tile)",
+     "part_id": "6836d9da-5be7-4c99-be2d-a0664c26e592"
+    },
+    {
+     "id": "a0cdd3fa-bf34-5565-baca-3474be968674",
+     "system_id": "interiors.internal-doors",
+     "title": "Internal doors and hardware",
+     "part_id": "6836d9da-5be7-4c99-be2d-a0664c26e592"
+    },
+    {
+     "id": "c625c636-476d-551b-80a3-a4b84e3225c3",
+     "system_id": "interiors.internal-glazing",
+     "title": "Internal glazing and shower screens",
+     "part_id": "6836d9da-5be7-4c99-be2d-a0664c26e592"
+    },
+    {
+     "id": "5752c337-13f3-52f2-ac2d-a64513d73459",
+     "system_id": "interiors.joinery",
+     "title": "Joinery and built-in cabinetry",
+     "part_id": "6836d9da-5be7-4c99-be2d-a0664c26e592"
+    },
+    {
+     "id": "caf894ef-3013-5364-bd30-de1b54a54f7c",
+     "system_id": "interiors.painting",
+     "title": "Internal painting and coatings",
+     "part_id": "6836d9da-5be7-4c99-be2d-a0664c26e592"
+    },
+    {
+     "id": "99e33a61-d259-5b19-9315-7749878a7d3f",
+     "system_id": "interiors.tiling",
+     "title": "Wall and floor tiling",
+     "part_id": "6836d9da-5be7-4c99-be2d-a0664c26e592"
+    },
+    {
+     "id": "3bbbeabf-3127-59a8-892a-8367b0da4dba",
+     "system_id": "interiors.walls-linings",
+     "title": "Partitions and wall linings",
+     "part_id": "6836d9da-5be7-4c99-be2d-a0664c26e592"
+    },
+    {
+     "id": "d3ae5c26-bafc-5a2f-a374-ed0a74906776",
+     "system_id": "interiors.wet-area-waterproofing",
+     "title": "Wet-area waterproofing",
+     "part_id": "6836d9da-5be7-4c99-be2d-a0664c26e592"
+    }
+   ],
+   "part_id": "",
+   "values": {
+    "budget": {
+     "amount": "426993.87",
+     "low": null,
+     "high": null,
+     "value_state": "known",
+     "as_of": null,
+     "origin": "assumption",
+     "meaning": "allowance",
+     "rationale": "29.4 % of the $1,450,000 construction budget, by the draft new house split (medium confidence); includes preliminaries and margin pro rata. Earlwood and Panania dwelling estimates (H1, H2); basement from East Hills (A).",
+     "provenance": {
+      "at": "2026-11-28T16:23:31.451033+11:00",
+      "actor": "1bdefb12-80a1-4a23-8362-116ed9deed1e",
+      "spread": {
+       "split": "residential_house_new",
+       "budget": "1450000.00"
+      },
+      "budget_text": "$1,450,000 excluding GST",
+      "budget_origin": "document"
+     },
+     "version": 1
+    }
+   }
+  },
+  {
+   "resolved_package_id": "f918237d-72d3-4301-8ec0-62bb782f98d3",
+   "cost_item_id": "74c3e08b-eeb7-43eb-9be3-dee8332474e5",
+   "version": 1,
+   "system_id": "fire-active",
+   "parent_item_id": "",
+   "code": "07",
+   "label": "Active fire protection",
+   "line_kind": "works",
+   "category": "",
+   "work_item_id": "",
+   "package_id": "",
+   "package_stage_id": "",
+   "posting": true,
+   "quantity": null,
+   "unit": "",
+   "rate": null,
+   "rate_basis": "",
+   "excluded": false,
+   "origin": "assumption",
+   "meaning": "allowance",
+   "rationale": "Draft cost structure: 1 included work items. Review coverage before pricing.",
+   "source_key": "works:fire-active",
+   "resolved_category": "Main Works",
+   "scope_work_items": [
+    {
+     "id": "a93fe7cc-b83a-5c48-81f8-b7c7c5aa55a0",
+     "system_id": "fire-active.smoke-alarms",
+     "title": "Smoke alarms in dwellings and SOUs",
+     "part_id": "6836d9da-5be7-4c99-be2d-a0664c26e592"
+    }
+   ],
+   "part_id": "",
+   "values": {
+    "budget": {
+     "amount": "3558.28",
+     "low": null,
+     "high": null,
+     "value_state": "known",
+     "as_of": null,
+     "origin": "assumption",
+     "meaning": "allowance",
+     "rationale": "0.2 % of the $1,450,000 construction budget, by the draft new house split (medium confidence); includes preliminaries and margin pro rata. Earlwood and Panania dwelling estimates (H1, H2); basement from East Hills (A).",
+     "provenance": {
+      "at": "2026-11-28T16:23:31.451033+11:00",
+      "actor": "1bdefb12-80a1-4a23-8362-116ed9deed1e",
+      "spread": {
+       "split": "residential_house_new",
+       "budget": "1450000.00"
+      },
+      "budget_text": "$1,450,000 excluding GST",
+      "budget_origin": "document"
+     },
+     "version": 1
+    }
+   }
+  },
+  {
+   "resolved_package_id": "f918237d-72d3-4301-8ec0-62bb782f98d3",
+   "cost_item_id": "940a6ffa-1ed6-4583-9d99-0f3b5c045138",
+   "version": 1,
+   "system_id": "mechanical",
+   "parent_item_id": "",
+   "code": "08",
+   "label": "Mechanical services",
+   "line_kind": "works",
+   "category": "",
+   "work_item_id": "",
+   "package_id": "",
+   "package_stage_id": "",
+   "posting": true,
+   "quantity": null,
+   "unit": "",
+   "rate": null,
+   "rate_basis": "",
+   "excluded": false,
+   "origin": "assumption",
+   "meaning": "allowance",
+   "rationale": "Draft cost structure: 3 included work items. Review coverage before pricing.",
+   "source_key": "works:mechanical",
+   "resolved_category": "Main Works",
+   "scope_work_items": [
+    {
+     "id": "5952a6dc-2884-50a1-8e12-8f2853899840",
+     "system_id": "mechanical.air-conditioning",
+     "title": "Air-conditioning and space heating",
+     "part_id": "6836d9da-5be7-4c99-be2d-a0664c26e592"
+    },
+    {
+     "id": "28cb5539-c1c0-51ff-a873-601dd436f0c3",
+     "system_id": "mechanical.air-distribution",
+     "title": "Ductwork and air distribution",
+     "part_id": "6836d9da-5be7-4c99-be2d-a0664c26e592"
+    },
+    {
+     "id": "22703fcb-9f5d-5488-b24a-308b735ef9e2",
+     "system_id": "mechanical.local-exhaust",
+     "title": "Local exhaust ventilation",
+     "part_id": "6836d9da-5be7-4c99-be2d-a0664c26e592"
+    }
+   ],
+   "part_id": "",
+   "values": {
+    "budget": {
+     "amount": "44478.53",
+     "low": null,
+     "high": null,
+     "value_state": "known",
+     "as_of": null,
+     "origin": "assumption",
+     "meaning": "allowance",
+     "rationale": "3.1 % of the $1,450,000 construction budget, by the draft new house split (medium confidence); includes preliminaries and margin pro rata. Earlwood and Panania dwelling estimates (H1, H2); basement from East Hills (A).",
+     "provenance": {
+      "at": "2026-11-28T16:23:31.451033+11:00",
+      "actor": "1bdefb12-80a1-4a23-8362-116ed9deed1e",
+      "spread": {
+       "split": "residential_house_new",
+       "budget": "1450000.00"
+      },
+      "budget_text": "$1,450,000 excluding GST",
+      "budget_origin": "document"
+     },
+     "version": 1
+    }
+   }
+  },
+  {
+   "resolved_package_id": "f918237d-72d3-4301-8ec0-62bb782f98d3",
+   "cost_item_id": "6edc0b63-738f-4c9a-ae25-70700383e673",
+   "version": 1,
+   "system_id": "hydraulic",
+   "parent_item_id": "",
+   "code": "09",
+   "label": "Hydraulic services",
+   "line_kind": "works",
+   "category": "",
+   "work_item_id": "",
+   "package_id": "",
+   "package_stage_id": "",
+   "posting": true,
+   "quantity": null,
+   "unit": "",
+   "rate": null,
+   "rate_basis": "",
+   "excluded": false,
+   "origin": "assumption",
+   "meaning": "allowance",
+   "rationale": "Draft cost structure: 5 included work items. Review coverage before pricing.",
+   "source_key": "works:hydraulic",
+   "resolved_category": "Main Works",
+   "scope_work_items": [
+    {
+     "id": "da7d5cb6-5665-5420-bbd1-334acae24f63",
+     "system_id": "hydraulic.cold-water",
+     "title": "Potable cold water supply",
+     "part_id": "6836d9da-5be7-4c99-be2d-a0664c26e592"
+    },
+    {
+     "id": "a21078b7-5bc1-5e9f-82e8-6aeb1cd73d5b",
+     "system_id": "hydraulic.hot-water",
+     "title": "Heated water",
+     "part_id": "6836d9da-5be7-4c99-be2d-a0664c26e592"
+    },
+    {
+     "id": "191cc6a3-4a3e-578f-971a-7aa49c0f1d47",
+     "system_id": "hydraulic.non-potable-water",
+     "title": "Rainwater, recycled and non-potable water",
+     "part_id": "6836d9da-5be7-4c99-be2d-a0664c26e592"
+    },
+    {
+     "id": "9326c1e2-b137-5b0d-aa30-4c09d459d17f",
+     "system_id": "hydraulic.roof-drainage",
+     "title": "Roof and building stormwater drainage",
+     "part_id": "6836d9da-5be7-4c99-be2d-a0664c26e592"
+    },
+    {
+     "id": "65c84ac1-15bd-5758-8d9c-ad0e0a715c0c",
+     "system_id": "hydraulic.sanitary",
+     "title": "Sanitary plumbing and drainage",
+     "part_id": "6836d9da-5be7-4c99-be2d-a0664c26e592"
+    }
+   ],
+   "part_id": "",
+   "values": {
+    "budget": {
+     "amount": "80061.35",
+     "low": null,
+     "high": null,
+     "value_state": "known",
+     "as_of": null,
+     "origin": "assumption",
+     "meaning": "allowance",
+     "rationale": "5.5 % of the $1,450,000 construction budget, by the draft new house split (medium confidence); includes preliminaries and margin pro rata. Earlwood and Panania dwelling estimates (H1, H2); basement from East Hills (A).",
+     "provenance": {
+      "at": "2026-11-28T16:23:31.451033+11:00",
+      "actor": "1bdefb12-80a1-4a23-8362-116ed9deed1e",
+      "spread": {
+       "split": "residential_house_new",
+       "budget": "1450000.00"
+      },
+      "budget_text": "$1,450,000 excluding GST",
+      "budget_origin": "document"
+     },
+     "version": 1
+    }
+   }
+  },
+  {
+   "resolved_package_id": "f918237d-72d3-4301-8ec0-62bb782f98d3",
+   "cost_item_id": "8ef8395a-2433-477a-8488-2f163a9be8b6",
+   "version": 1,
+   "system_id": "electrical",
+   "parent_item_id": "",
+   "code": "10",
+   "label": "Electrical services",
+   "line_kind": "works",
+   "category": "",
+   "work_item_id": "",
+   "package_id": "",
+   "package_stage_id": "",
+   "posting": true,
+   "quantity": null,
+   "unit": "",
+   "rate": null,
+   "rate_basis": "",
+   "excluded": false,
+   "origin": "assumption",
+   "meaning": "allowance",
+   "rationale": "Draft cost structure: 5 included work items. Review coverage before pricing.",
+   "source_key": "works:electrical",
+   "resolved_category": "Main Works",
+   "scope_work_items": [
+    {
+     "id": "79e4a836-6e02-510b-a00c-af3d7c3f4cc1",
+     "system_id": "electrical.cabling-wiring",
+     "title": "Submains, final subcircuits and wiring",
+     "part_id": "6836d9da-5be7-4c99-be2d-a0664c26e592"
+    },
+    {
+     "id": "965107ae-82c1-5b95-85e8-d973c6439a17",
+     "system_id": "electrical.ev-charging",
+     "title": "Electric vehicle charging",
+     "part_id": "6836d9da-5be7-4c99-be2d-a0664c26e592"
+    },
+    {
+     "id": "9805acfe-2f23-5637-8a71-c0753f35550a",
+     "system_id": "electrical.lighting",
+     "title": "General lighting and lighting controls",
+     "part_id": "6836d9da-5be7-4c99-be2d-a0664c26e592"
+    },
+    {
+     "id": "1238ddeb-701e-5adf-9441-0eb27ef0afce",
+     "system_id": "electrical.switchboards",
+     "title": "Switchboards, switchrooms and protection",
+     "part_id": "6836d9da-5be7-4c99-be2d-a0664c26e592"
+    },
+    {
+     "id": "84805752-5a98-5527-a1fe-6ba7875269b6",
+     "system_id": "electrical.utility-supply",
+     "title": "Utility supply, substations and consumer mains",
+     "part_id": "6836d9da-5be7-4c99-be2d-a0664c26e592"
+    }
+   ],
+   "part_id": "",
+   "values": {
+    "budget": {
+     "amount": "67607.36",
+     "low": null,
+     "high": null,
+     "value_state": "known",
+     "as_of": null,
+     "origin": "assumption",
+     "meaning": "allowance",
+     "rationale": "4.7 % of the $1,450,000 construction budget, by the draft new house split (medium confidence); includes preliminaries and margin pro rata. Earlwood and Panania dwelling estimates (H1, H2); basement from East Hills (A).",
+     "provenance": {
+      "at": "2026-11-28T16:23:31.451033+11:00",
+      "actor": "1bdefb12-80a1-4a23-8362-116ed9deed1e",
+      "spread": {
+       "split": "residential_house_new",
+       "budget": "1450000.00"
+      },
+      "budget_text": "$1,450,000 excluding GST",
+      "budget_origin": "document"
+     },
+     "version": 1
+    }
+   }
+  },
+  {
+   "resolved_package_id": "f918237d-72d3-4301-8ec0-62bb782f98d3",
+   "cost_item_id": "5c775426-7cf2-4e7d-858e-b9b3229a4b5f",
+   "version": 1,
+   "system_id": "comms-security",
+   "parent_item_id": "",
+   "code": "11",
+   "label": "Communications and security",
+   "line_kind": "works",
+   "category": "",
+   "work_item_id": "",
+   "package_id": "",
+   "package_stage_id": "",
+   "posting": true,
+   "quantity": null,
+   "unit": "",
+   "rate": null,
+   "rate_basis": "",
+   "excluded": false,
+   "origin": "assumption",
+   "meaning": "allowance",
+   "rationale": "Draft cost structure: 2 included work items. Review coverage before pricing.",
+   "source_key": "works:comms-security",
+   "resolved_category": "Main Works",
+   "scope_work_items": [
+    {
+     "id": "35d870a9-e823-55a6-9253-b4731fdaf139",
+     "system_id": "comms-security.carrier-lead-in",
+     "title": "Carrier lead-in and NBN pit and pipe",
+     "part_id": "6836d9da-5be7-4c99-be2d-a0664c26e592"
+    },
+    {
+     "id": "d369978c-3c2b-542b-826b-3fe3a4aa180f",
+     "system_id": "comms-security.structured-cabling",
+     "title": "Structured cabling",
+     "part_id": "6836d9da-5be7-4c99-be2d-a0664c26e592"
+    }
+   ],
+   "part_id": "",
+   "values": {
+    "budget": {
+     "amount": "8895.71",
+     "low": null,
+     "high": null,
+     "value_state": "known",
+     "as_of": null,
+     "origin": "assumption",
+     "meaning": "allowance",
+     "rationale": "0.6 % of the $1,450,000 construction budget, by the draft new house split (medium confidence); includes preliminaries and margin pro rata. Earlwood and Panania dwelling estimates (H1, H2); basement from East Hills (A).",
+     "provenance": {
+      "at": "2026-11-28T16:23:31.451033+11:00",
+      "actor": "1bdefb12-80a1-4a23-8362-116ed9deed1e",
+      "spread": {
+       "split": "residential_house_new",
+       "budget": "1450000.00"
+      },
+      "budget_text": "$1,450,000 excluding GST",
+      "budget_origin": "document"
+     },
+     "version": 1
+    }
+   }
+  },
+  {
+   "resolved_package_id": "f918237d-72d3-4301-8ec0-62bb782f98d3",
+   "cost_item_id": "af3e878f-3bf1-4625-9b3b-aabc4250e62c",
+   "version": 1,
+   "system_id": "access-egress",
+   "parent_item_id": "",
+   "code": "13",
+   "label": "Access and egress",
+   "line_kind": "works",
+   "category": "",
+   "work_item_id": "",
+   "package_id": "",
+   "package_stage_id": "",
+   "posting": false,
+   "quantity": null,
+   "unit": "",
+   "rate": null,
+   "rate_basis": "",
+   "excluded": false,
+   "origin": "assumption",
+   "meaning": "allowance",
+   "rationale": "Draft cost structure: 1 included work items. Review coverage before pricing.",
+   "source_key": "works:access-egress",
+   "resolved_category": "Main Works",
+   "scope_work_items": [
+    {
+     "id": "85fa96ba-36b7-543d-a4fe-da6420213dad",
+     "system_id": "access-egress.stairs-and-ramps",
+     "title": "Stairs, ramps and handrails",
+     "part_id": "6836d9da-5be7-4c99-be2d-a0664c26e592"
+    }
+   ],
+   "part_id": "",
+   "values": {}
+  },
+  {
+   "resolved_package_id": "f918237d-72d3-4301-8ec0-62bb782f98d3",
+   "cost_item_id": "b2afc7b4-35e5-46a9-a322-bc90a23897a2",
+   "version": 1,
+   "system_id": "access-egress.stairs-and-ramps",
+   "parent_item_id": "af3e878f-3bf1-4625-9b3b-aabc4250e62c",
+   "code": "13.9",
+   "label": "Stairs, ramps, handrails and nosings",
+   "line_kind": "works",
+   "category": "",
+   "work_item_id": "",
+   "package_id": "",
+   "package_stage_id": "",
+   "posting": true,
+   "quantity": null,
+   "unit": "",
+   "rate": null,
+   "rate_basis": "",
+   "excluded": false,
+   "origin": "assumption",
+   "meaning": "allowance",
+   "rationale": "Draft cost structure: 1 included work items. Review overlap with other elements before pricing.",
+   "source_key": "works:access-egress.stairs-and-ramps",
+   "resolved_category": "Main Works",
+   "scope_work_items": [
+    {
+     "id": "85fa96ba-36b7-543d-a4fe-da6420213dad",
+     "system_id": "access-egress.stairs-and-ramps",
+     "title": "Stairs, ramps and handrails",
+     "part_id": "6836d9da-5be7-4c99-be2d-a0664c26e592"
+    }
+   ],
+   "part_id": "",
+   "values": {}
+  },
+  {
+   "resolved_package_id": "4ce96c23-9933-42f7-8873-f18b949d4eb3",
+   "cost_item_id": "76d6a436-8b00-4892-88ef-8133466565c7",
+   "version": 1,
+   "system_id": "",
+   "parent_item_id": "",
+   "code": "F01",
+   "label": "Architect",
+   "line_kind": "fee",
+   "category": "",
+   "work_item_id": "",
+   "package_id": "4ce96c23-9933-42f7-8873-f18b949d4eb3",
+   "package_stage_id": "",
+   "posting": true,
+   "quantity": null,
+   "unit": "",
+   "rate": null,
+   "rate_basis": "",
+   "excluded": false,
+   "origin": "assumption",
+   "meaning": "allowance",
+   "rationale": "Suggested from the Architect package; no amount assumed.",
+   "source_key": "fee:4ce96c23-9933-42f7-8873-f18b949d4eb3",
+   "resolved_category": "Architect",
+   "scope_work_items": [],
+   "part_id": "",
+   "values": {}
+  },
+  {
+   "resolved_package_id": "a5cb9320-4dc3-44e5-a417-6528946ba016",
+   "cost_item_id": "3021a184-e370-4e3e-b552-401100fb04dc",
+   "version": 1,
+   "system_id": "",
+   "parent_item_id": "",
+   "code": "F02",
+   "label": "Certifier",
+   "line_kind": "fee",
+   "category": "",
+   "work_item_id": "",
+   "package_id": "a5cb9320-4dc3-44e5-a417-6528946ba016",
+   "package_stage_id": "",
+   "posting": true,
+   "quantity": null,
+   "unit": "",
+   "rate": null,
+   "rate_basis": "",
+   "excluded": false,
+   "origin": "assumption",
+   "meaning": "allowance",
+   "rationale": "Suggested from the Certifier package; no amount assumed.",
+   "source_key": "fee:a5cb9320-4dc3-44e5-a417-6528946ba016",
+   "resolved_category": "Certifier",
+   "scope_work_items": [],
+   "part_id": "",
+   "values": {}
+  },
+  {
+   "resolved_package_id": "9428a604-0932-4ea3-bda6-8b6cf676c509",
+   "cost_item_id": "272e3b8d-01a4-4767-8986-dc7a57f8064f",
+   "version": 1,
+   "system_id": "",
+   "parent_item_id": "",
+   "code": "F03",
+   "label": "Civil",
+   "line_kind": "fee",
+   "category": "",
+   "work_item_id": "",
+   "package_id": "9428a604-0932-4ea3-bda6-8b6cf676c509",
+   "package_stage_id": "",
+   "posting": true,
+   "quantity": null,
+   "unit": "",
+   "rate": null,
+   "rate_basis": "",
+   "excluded": false,
+   "origin": "assumption",
+   "meaning": "allowance",
+   "rationale": "Suggested from the Civil package; no amount assumed.",
+   "source_key": "fee:9428a604-0932-4ea3-bda6-8b6cf676c509",
+   "resolved_category": "Civil",
+   "scope_work_items": [],
+   "part_id": "",
+   "values": {}
+  },
+  {
+   "resolved_package_id": "7aba8854-40f2-4ca8-b441-7bf37f4a9701",
+   "cost_item_id": "b3174052-e519-4964-873a-a313c67ed654",
+   "version": 1,
+   "system_id": "",
+   "parent_item_id": "",
+   "code": "F04",
+   "label": "Electrical",
+   "line_kind": "fee",
+   "category": "",
+   "work_item_id": "",
+   "package_id": "7aba8854-40f2-4ca8-b441-7bf37f4a9701",
+   "package_stage_id": "",
+   "posting": true,
+   "quantity": null,
+   "unit": "",
+   "rate": null,
+   "rate_basis": "",
+   "excluded": false,
+   "origin": "assumption",
+   "meaning": "allowance",
+   "rationale": "Suggested from the Electrical package; no amount assumed.",
+   "source_key": "fee:7aba8854-40f2-4ca8-b441-7bf37f4a9701",
+   "resolved_category": "Electrical",
+   "scope_work_items": [],
+   "part_id": "",
+   "values": {}
+  },
+  {
+   "resolved_package_id": "21f9b5ec-e656-469c-8d39-f769041d50a2",
+   "cost_item_id": "5c4f7f8b-c82b-4f40-a69b-c8982e7d810b",
+   "version": 1,
+   "system_id": "",
+   "parent_item_id": "",
+   "code": "F05",
+   "label": "Geotechnical",
+   "line_kind": "fee",
+   "category": "",
+   "work_item_id": "",
+   "package_id": "21f9b5ec-e656-469c-8d39-f769041d50a2",
+   "package_stage_id": "",
+   "posting": true,
+   "quantity": null,
+   "unit": "",
+   "rate": null,
+   "rate_basis": "",
+   "excluded": false,
+   "origin": "assumption",
+   "meaning": "allowance",
+   "rationale": "Suggested from the Geotechnical package; no amount assumed.",
+   "source_key": "fee:21f9b5ec-e656-469c-8d39-f769041d50a2",
+   "resolved_category": "Geotechnical",
+   "scope_work_items": [],
+   "part_id": "",
+   "values": {}
+  },
+  {
+   "resolved_package_id": "b0d22f44-3ed5-4a34-a63e-92a4807a08f0",
+   "cost_item_id": "33e5c3f5-57c2-4246-8ae4-a0ae18bc45f2",
+   "version": 1,
+   "system_id": "",
+   "parent_item_id": "",
+   "code": "F06",
+   "label": "Hydraulic",
+   "line_kind": "fee",
+   "category": "",
+   "work_item_id": "",
+   "package_id": "b0d22f44-3ed5-4a34-a63e-92a4807a08f0",
+   "package_stage_id": "",
+   "posting": true,
+   "quantity": null,
+   "unit": "",
+   "rate": null,
+   "rate_basis": "",
+   "excluded": false,
+   "origin": "assumption",
+   "meaning": "allowance",
+   "rationale": "Suggested from the Hydraulic package; no amount assumed.",
+   "source_key": "fee:b0d22f44-3ed5-4a34-a63e-92a4807a08f0",
+   "resolved_category": "Hydraulic",
+   "scope_work_items": [],
+   "part_id": "",
+   "values": {}
+  },
+  {
+   "resolved_package_id": "6b693f23-d48b-450c-9825-5e079df34230",
+   "cost_item_id": "0f46865f-87b2-44d6-b02b-40d4a963737f",
+   "version": 1,
+   "system_id": "",
+   "parent_item_id": "",
+   "code": "F07",
+   "label": "Mechanical",
+   "line_kind": "fee",
+   "category": "",
+   "work_item_id": "",
+   "package_id": "6b693f23-d48b-450c-9825-5e079df34230",
+   "package_stage_id": "",
+   "posting": true,
+   "quantity": null,
+   "unit": "",
+   "rate": null,
+   "rate_basis": "",
+   "excluded": false,
+   "origin": "assumption",
+   "meaning": "allowance",
+   "rationale": "Suggested from the Mechanical package; no amount assumed.",
+   "source_key": "fee:6b693f23-d48b-450c-9825-5e079df34230",
+   "resolved_category": "Mechanical",
+   "scope_work_items": [],
+   "part_id": "",
+   "values": {}
+  },
+  {
+   "resolved_package_id": "e6db68e0-db66-4bbc-86be-43e526cbc167",
+   "cost_item_id": "219b17be-2ff1-4ba1-b4dc-0c25eb666acf",
+   "version": 2,
+   "system_id": "",
+   "parent_item_id": "",
+   "code": "F08",
+   "label": "Structural: Okoro Structural Pty Ltd",
+   "line_kind": "fee",
+   "category": "",
+   "work_item_id": "",
+   "package_id": "e6db68e0-db66-4bbc-86be-43e526cbc167",
+   "package_stage_id": "",
+   "posting": false,
+   "quantity": null,
+   "unit": "",
+   "rate": null,
+   "rate_basis": "",
+   "excluded": false,
+   "origin": "assumption",
+   "meaning": "allowance",
+   "rationale": "Suggested from the Structural package; no amount assumed.",
+   "source_key": "fee:e6db68e0-db66-4bbc-86be-43e526cbc167",
+   "resolved_category": "Structural",
+   "scope_work_items": [],
+   "part_id": "",
+   "values": {
+    "budget": {
+     "amount": "8800.00",
+     "low": null,
+     "high": null,
+     "value_state": "known",
+     "as_of": null,
+     "origin": "user",
+     "meaning": "stated",
+     "rationale": "Adopted from the approved contract sum: awarded to Okoro Structural Pty Ltd",
+     "provenance": {
+      "at": "2026-11-28T16:44:25.591538+11:00",
+      "actor": "1bdefb12-80a1-4a23-8362-116ed9deed1e"
+     },
+     "version": 1
+    }
+   }
+  },
+  {
+   "resolved_package_id": "e6db68e0-db66-4bbc-86be-43e526cbc167",
+   "cost_item_id": "f1430df6-8379-4e40-a6c8-935abb0e50de",
+   "version": 1,
+   "system_id": "",
+   "parent_item_id": "219b17be-2ff1-4ba1-b4dc-0c25eb666acf",
+   "code": "F08.1",
+   "label": "Schematic design",
+   "line_kind": "fee",
+   "category": "",
+   "work_item_id": "",
+   "package_id": "e6db68e0-db66-4bbc-86be-43e526cbc167",
+   "package_stage_id": "",
+   "posting": true,
+   "quantity": null,
+   "unit": "",
+   "rate": null,
+   "rate_basis": "",
+   "excluded": false,
+   "origin": "user",
+   "meaning": "stated",
+   "rationale": "Awarded to Okoro Structural Pty Ltd (structural-okoro-1.pdf)",
+   "source_key": "",
+   "resolved_category": "Structural",
+   "scope_work_items": [],
+   "part_id": "",
+   "values": {
+    "commitment": {
+     "amount": "1400.00",
+     "low": null,
+     "high": null,
+     "value_state": "known",
+     "as_of": null,
+     "origin": "user",
+     "meaning": "stated",
+     "rationale": "Awarded to Okoro Structural Pty Ltd (structural-okoro-1.pdf)",
+     "provenance": {
+      "at": "2026-11-28T16:44:25.591538+11:00",
+      "actor": "1bdefb12-80a1-4a23-8362-116ed9deed1e"
+     },
+     "version": 1
+    }
+   }
+  },
+  {
+   "resolved_package_id": "e6db68e0-db66-4bbc-86be-43e526cbc167",
+   "cost_item_id": "ccfcf67b-125a-40f3-b29c-bf16d3d88802",
+   "version": 1,
+   "system_id": "",
+   "parent_item_id": "219b17be-2ff1-4ba1-b4dc-0c25eb666acf",
+   "code": "F08.2",
+   "label": "Planning",
+   "line_kind": "fee",
+   "category": "",
+   "work_item_id": "",
+   "package_id": "e6db68e0-db66-4bbc-86be-43e526cbc167",
+   "package_stage_id": "",
+   "posting": true,
+   "quantity": null,
+   "unit": "",
+   "rate": null,
+   "rate_basis": "",
+   "excluded": false,
+   "origin": "user",
+   "meaning": "stated",
+   "rationale": "Awarded to Okoro Structural Pty Ltd (structural-okoro-1.pdf)",
+   "source_key": "",
+   "resolved_category": "Structural",
+   "scope_work_items": [],
+   "part_id": "",
+   "values": {
+    "commitment": {
+     "amount": "600.00",
+     "low": null,
+     "high": null,
+     "value_state": "known",
+     "as_of": null,
+     "origin": "user",
+     "meaning": "stated",
+     "rationale": "Awarded to Okoro Structural Pty Ltd (structural-okoro-1.pdf)",
+     "provenance": {
+      "at": "2026-11-28T16:44:25.591538+11:00",
+      "actor": "1bdefb12-80a1-4a23-8362-116ed9deed1e"
+     },
+     "version": 1
+    }
+   }
+  },
+  {
+   "resolved_package_id": "e6db68e0-db66-4bbc-86be-43e526cbc167",
+   "cost_item_id": "d36100ca-a2ec-4870-a42c-c041ceaf3288",
+   "version": 1,
+   "system_id": "",
+   "parent_item_id": "219b17be-2ff1-4ba1-b4dc-0c25eb666acf",
+   "code": "F08.3",
+   "label": "Design development",
+   "line_kind": "fee",
+   "category": "",
+   "work_item_id": "",
+   "package_id": "e6db68e0-db66-4bbc-86be-43e526cbc167",
+   "package_stage_id": "",
+   "posting": true,
+   "quantity": null,
+   "unit": "",
+   "rate": null,
+   "rate_basis": "",
+   "excluded": false,
+   "origin": "user",
+   "meaning": "stated",
+   "rationale": "Awarded to Okoro Structural Pty Ltd (structural-okoro-1.pdf)",
+   "source_key": "",
+   "resolved_category": "Structural",
+   "scope_work_items": [],
+   "part_id": "",
+   "values": {
+    "commitment": {
+     "amount": "2100.00",
+     "low": null,
+     "high": null,
+     "value_state": "known",
+     "as_of": null,
+     "origin": "user",
+     "meaning": "stated",
+     "rationale": "Awarded to Okoro Structural Pty Ltd (structural-okoro-1.pdf)",
+     "provenance": {
+      "at": "2026-11-28T16:44:25.591538+11:00",
+      "actor": "1bdefb12-80a1-4a23-8362-116ed9deed1e"
+     },
+     "version": 1
+    }
+   }
+  },
+  {
+   "resolved_package_id": "e6db68e0-db66-4bbc-86be-43e526cbc167",
+   "cost_item_id": "3ba905af-4257-4446-ae82-38d798fb282f",
+   "version": 1,
+   "system_id": "",
+   "parent_item_id": "219b17be-2ff1-4ba1-b4dc-0c25eb666acf",
+   "code": "F08.4",
+   "label": "Tender documentation",
+   "line_kind": "fee",
+   "category": "",
+   "work_item_id": "",
+   "package_id": "e6db68e0-db66-4bbc-86be-43e526cbc167",
+   "package_stage_id": "",
+   "posting": true,
+   "quantity": null,
+   "unit": "",
+   "rate": null,
+   "rate_basis": "",
+   "excluded": false,
+   "origin": "user",
+   "meaning": "stated",
+   "rationale": "Awarded to Okoro Structural Pty Ltd (structural-okoro-1.pdf)",
+   "source_key": "",
+   "resolved_category": "Structural",
+   "scope_work_items": [],
+   "part_id": "",
+   "values": {
+    "commitment": {
+     "amount": "3200.00",
+     "low": null,
+     "high": null,
+     "value_state": "known",
+     "as_of": null,
+     "origin": "user",
+     "meaning": "stated",
+     "rationale": "Awarded to Okoro Structural Pty Ltd (structural-okoro-1.pdf)",
+     "provenance": {
+      "at": "2026-11-28T16:44:25.591538+11:00",
+      "actor": "1bdefb12-80a1-4a23-8362-116ed9deed1e"
+     },
+     "version": 1
+    }
+   }
+  },
+  {
+   "resolved_package_id": "e6db68e0-db66-4bbc-86be-43e526cbc167",
+   "cost_item_id": "a81c4d3c-78fa-4035-a0ab-1470b876a5b4",
+   "version": 1,
+   "system_id": "",
+   "parent_item_id": "219b17be-2ff1-4ba1-b4dc-0c25eb666acf",
+   "code": "F08.5",
+   "label": "Design finalisation",
+   "line_kind": "fee",
+   "category": "",
+   "work_item_id": "",
+   "package_id": "e6db68e0-db66-4bbc-86be-43e526cbc167",
+   "package_stage_id": "",
+   "posting": true,
+   "quantity": null,
+   "unit": "",
+   "rate": null,
+   "rate_basis": "",
+   "excluded": false,
+   "origin": "user",
+   "meaning": "stated",
+   "rationale": "Awarded to Okoro Structural Pty Ltd (structural-okoro-1.pdf)",
+   "source_key": "",
+   "resolved_category": "Structural",
+   "scope_work_items": [],
+   "part_id": "",
+   "values": {
+    "commitment": {
+     "amount": "1500.00",
+     "low": null,
+     "high": null,
+     "value_state": "known",
+     "as_of": null,
+     "origin": "user",
+     "meaning": "stated",
+     "rationale": "Awarded to Okoro Structural Pty Ltd (structural-okoro-1.pdf)",
+     "provenance": {
+      "at": "2026-11-28T16:44:25.591538+11:00",
+      "actor": "1bdefb12-80a1-4a23-8362-116ed9deed1e"
+     },
+     "version": 1
+    }
+   }
+  },
+  {
+   "resolved_package_id": "2d4dfe91-416e-4b78-88eb-a7ca4ba44d8e",
+   "cost_item_id": "869dc3da-4a4d-48f3-8b32-1cad980d0a8b",
+   "version": 1,
+   "system_id": "",
+   "parent_item_id": "",
+   "code": "F09",
+   "label": "Surveyor",
+   "line_kind": "fee",
+   "category": "",
+   "work_item_id": "",
+   "package_id": "2d4dfe91-416e-4b78-88eb-a7ca4ba44d8e",
+   "package_stage_id": "",
+   "posting": true,
+   "quantity": null,
+   "unit": "",
+   "rate": null,
+   "rate_basis": "",
+   "excluded": false,
+   "origin": "assumption",
+   "meaning": "allowance",
+   "rationale": "Suggested from the Surveyor package; no amount assumed.",
+   "source_key": "fee:2d4dfe91-416e-4b78-88eb-a7ca4ba44d8e",
+   "resolved_category": "Surveyor",
+   "scope_work_items": [],
+   "part_id": "",
+   "values": {}
+  },
+  {
+   "resolved_package_id": "1edd9f6a-1c0a-4963-adab-4087bdbf67f7",
+   "cost_item_id": "27b376e8-a20b-41fc-bfa0-5aca56d4bb2b",
+   "version": 1,
+   "system_id": "",
+   "parent_item_id": "",
+   "code": "F10",
+   "label": "Town Planner",
+   "line_kind": "fee",
+   "category": "",
+   "work_item_id": "",
+   "package_id": "1edd9f6a-1c0a-4963-adab-4087bdbf67f7",
+   "package_stage_id": "",
+   "posting": true,
+   "quantity": null,
+   "unit": "",
+   "rate": null,
+   "rate_basis": "",
+   "excluded": false,
+   "origin": "assumption",
+   "meaning": "allowance",
+   "rationale": "Suggested from the Town Planner package; no amount assumed.",
+   "source_key": "fee:1edd9f6a-1c0a-4963-adab-4087bdbf67f7",
+   "resolved_category": "Town Planner",
+   "scope_work_items": [],
+   "part_id": "",
+   "values": {}
+  },
+  {
+   "resolved_package_id": "",
+   "cost_item_id": "f478298f-67f1-4cbc-a17d-06587498eace",
+   "version": 1,
+   "system_id": "",
+   "parent_item_id": "",
+   "code": "P01",
+   "label": "Design contingency",
+   "line_kind": "project_wide",
+   "category": "contingency",
+   "work_item_id": "",
+   "package_id": "",
+   "package_stage_id": "",
+   "posting": true,
+   "quantity": null,
+   "unit": "",
+   "rate": null,
+   "rate_basis": "",
+   "excluded": false,
+   "origin": "assumption",
+   "meaning": "allowance",
+   "rationale": "Draft project-wide allowance; no amount or percentage assumed.",
+   "source_key": "pw:design-contingency",
+   "resolved_category": "contingency",
+   "scope_work_items": [],
+   "part_id": "",
+   "values": {}
+  },
+  {
+   "resolved_package_id": "",
+   "cost_item_id": "c965777c-bb4d-4787-b90e-421d9e61b948",
+   "version": 1,
+   "system_id": "",
+   "parent_item_id": "",
+   "code": "P02",
+   "label": "Construction contingency",
+   "line_kind": "project_wide",
+   "category": "contingency",
+   "work_item_id": "",
+   "package_id": "",
+   "package_stage_id": "",
+   "posting": true,
+   "quantity": null,
+   "unit": "",
+   "rate": null,
+   "rate_basis": "",
+   "excluded": false,
+   "origin": "assumption",
+   "meaning": "allowance",
+   "rationale": "Draft project-wide allowance; no amount or percentage assumed.",
+   "source_key": "pw:construction-contingency",
+   "resolved_category": "contingency",
+   "scope_work_items": [],
+   "part_id": "",
+   "values": {}
+  },
+  {
+   "resolved_package_id": "",
+   "cost_item_id": "7d739509-1a0a-45ba-b794-573bece13b2d",
+   "version": 1,
+   "system_id": "",
+   "parent_item_id": "",
+   "code": "P03",
+   "label": "Escalation",
+   "line_kind": "project_wide",
+   "category": "escalation",
+   "work_item_id": "",
+   "package_id": "",
+   "package_stage_id": "",
+   "posting": true,
+   "quantity": null,
+   "unit": "",
+   "rate": null,
+   "rate_basis": "",
+   "excluded": false,
+   "origin": "assumption",
+   "meaning": "allowance",
+   "rationale": "Draft project-wide allowance; no amount or percentage assumed.",
+   "source_key": "pw:escalation",
+   "resolved_category": "escalation",
+   "scope_work_items": [],
+   "part_id": "",
+   "values": {}
+  },
+  {
+   "resolved_package_id": "",
+   "cost_item_id": "f018152e-a3f3-4c62-b995-fc35db0dcd6c",
+   "version": 1,
+   "system_id": "",
+   "parent_item_id": "",
+   "code": "P04",
+   "label": "DA fees and contributions",
+   "line_kind": "project_wide",
+   "category": "authority_fees",
+   "work_item_id": "",
+   "package_id": "",
+   "package_stage_id": "",
+   "posting": true,
+   "quantity": null,
+   "unit": "",
+   "rate": null,
+   "rate_basis": "",
+   "excluded": false,
+   "origin": "assumption",
+   "meaning": "allowance",
+   "rationale": "Draft project-wide allowance; no amount or percentage assumed.",
+   "source_key": "pw:da-fees",
+   "resolved_category": "authority fees",
+   "scope_work_items": [],
+   "part_id": "",
+   "values": {}
+  },
+  {
+   "resolved_package_id": "",
+   "cost_item_id": "c7b4feaf-c8b7-47ba-afac-c413d1e83bcc",
+   "version": 1,
+   "system_id": "",
+   "parent_item_id": "",
+   "code": "P05",
+   "label": "Construction certificate and certifier fees",
+   "line_kind": "project_wide",
+   "category": "authority_fees",
+   "work_item_id": "",
+   "package_id": "",
+   "package_stage_id": "",
+   "posting": true,
+   "quantity": null,
+   "unit": "",
+   "rate": null,
+   "rate_basis": "",
+   "excluded": false,
+   "origin": "assumption",
+   "meaning": "allowance",
+   "rationale": "Draft project-wide allowance; no amount or percentage assumed.",
+   "source_key": "pw:cc-fees",
+   "resolved_category": "authority fees",
+   "scope_work_items": [],
+   "part_id": "",
+   "values": {}
+  },
+  {
+   "resolved_package_id": "",
+   "cost_item_id": "790f4315-f3c3-4f09-88af-571a40bb48f4",
+   "version": 1,
+   "system_id": "",
+   "parent_item_id": "",
+   "code": "P06",
+   "label": "Service authority connection fees",
+   "line_kind": "project_wide",
+   "category": "authority_fees",
+   "work_item_id": "",
+   "package_id": "",
+   "package_stage_id": "",
+   "posting": true,
+   "quantity": null,
+   "unit": "",
+   "rate": null,
+   "rate_basis": "",
+   "excluded": false,
+   "origin": "assumption",
+   "meaning": "allowance",
+   "rationale": "Draft project-wide allowance; no amount or percentage assumed.",
+   "source_key": "pw:service-authority",
+   "resolved_category": "authority fees",
+   "scope_work_items": [],
+   "part_id": "",
+   "values": {}
+  },
+  {
+   "resolved_package_id": "",
+   "cost_item_id": "c82be241-7b9d-4bb1-9e1f-48a8f4e1a844",
+   "version": 2,
+   "system_id": "",
+   "parent_item_id": "",
+   "code": "P07",
+   "label": "Exclusions: GST",
+   "line_kind": "project_wide",
+   "category": "exclusions",
+   "work_item_id": "",
+   "package_id": "",
+   "package_stage_id": "",
+   "posting": true,
+   "quantity": null,
+   "unit": "",
+   "rate": null,
+   "rate_basis": "",
+   "excluded": true,
+   "origin": "assumption",
+   "meaning": "allowance",
+   "rationale": "The construction budget excludes these, as a source document states.",
+   "source_key": "pw:exclusions",
+   "resolved_category": "exclusions",
+   "scope_work_items": [],
+   "part_id": "",
+   "values": {}
+  }
+ ],
+ "links": [],
+ "construction_budget": {
+  "stated": {
+   "text": "$1,450,000 excluding GST",
+   "amount": "1450000.00",
+   "gst": "ex",
+   "converted": false
+  },
+  "known": true,
+  "origin": "document",
+  "split": "New house",
+  "split_confidence": "medium",
+  "split_basis": "Earlwood and Panania dwelling estimates (H1, H2); basement from East Hills (A)."
+ }
+}
