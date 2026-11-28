@@ -274,3 +274,81 @@ func TestRegisterMatchBudget(t *testing.T) {
 		t.Fatalf("register_match budget: %s", report)
 	}
 }
+
+// A tender sealed until closing is not read by the register job (tender
+// plan, D7): its job goes back to the queue for the closing, reading
+// nothing; once the package has closed it reads the tender as any other.
+func TestRegisterWaitsForASealedTender(t *testing.T) {
+	r := registerProject(t, 8)
+	ctx := context.Background()
+	pool, err := pgxpool.New(ctx, os.Getenv("SITEWISE_TEST_DATABASE_URL"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer pool.Close()
+	doc := r.file(t, "drawing", "Our tender answers RFI 7. Fee 42,000.")
+	pkg, sub := newID(t), newID(t)
+	for _, sql := range []string{
+		`INSERT INTO packages (org_id,id,project_id,kind,title,lifecycle_status,origin,review_status) VALUES ($1::uuid,$2::uuid,$3::uuid,'services','Roofing','planned','user','accepted_for_planning')`,
+		`INSERT INTO package_tenders (org_id,project_id,package_id,closes_at,released_at,accept_late,closes_set) VALUES ($1::uuid,$3::uuid,$2::uuid,now()+interval '1 hour',now()-interval '1 day',true,true)`,
+	} {
+		if _, err := pool.Exec(ctx, sql, r.org, pkg, r.project); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := pool.Exec(ctx, `INSERT INTO submissions (org_id,id,project_id,package_id,filename,status,received_on,lodged_at,document_id) VALUES ($1::uuid,$2::uuid,$3::uuid,$4::uuid,'tender.pdf','received',current_date,now(),$5::uuid)`,
+		r.org, sub, r.project, pkg, doc); err != nil {
+		t.Fatal(err)
+	}
+	ask := &registerAsk{}
+	w := &jobs.Worker{Store: r.st, Ask: ask, Kinds: []string{store.JobKindRegister}}
+	if err := w.Once(ctx, r.org); err != nil {
+		t.Fatal(err)
+	}
+	if got := r.readings(t); len(got) != 0 || len(ask.calls) != 0 {
+		t.Fatalf("a sealed tender was read: %v, %d calls", got, len(ask.calls))
+	}
+	var status string
+	var after time.Time
+	if err := pool.QueryRow(ctx, `SELECT status, run_after FROM jobs WHERE org_id=$1::uuid AND document_id=$2::uuid AND kind='register'`, r.org, doc).Scan(&status, &after); err != nil {
+		t.Fatal(err)
+	}
+	if status != "queued" || after.Before(time.Now().Add(50*time.Minute)) {
+		t.Fatalf("the job is %s, to run at %s", status, after)
+	}
+	// The package closes; the job's time comes.
+	if _, err := pool.Exec(ctx, `UPDATE package_tenders SET closes_at=now()-interval '1 minute' WHERE org_id=$1::uuid AND package_id=$2::uuid`, r.org, pkg); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `UPDATE jobs SET run_after=now() WHERE org_id=$1::uuid AND document_id=$2::uuid AND kind='register'`, r.org, doc); err != nil {
+		t.Fatal(err)
+	}
+	if err := w.Once(ctx, r.org); err != nil {
+		t.Fatal(err)
+	}
+	if got := r.readings(t); got[r.rfis[7]] != "rule:amber" {
+		t.Fatalf("after closing %v", got)
+	}
+	shown := func() int {
+		t.Helper()
+		view, err := r.st.ReadRegister(ctx, r.org, r.project, store.RegisterQuery{}, "2026-11-20")
+		if err != nil {
+			t.Fatal(err)
+		}
+		n := 0
+		for _, it := range view.Items {
+			n += len(it.Readings)
+		}
+		return n
+	}
+	if shown() != 1 {
+		t.Fatal("the reading is not shown after closing")
+	}
+	// Were it sealed again, the register would show no reading from it.
+	if _, err := pool.Exec(ctx, `UPDATE package_tenders SET closes_at=now()+interval '1 hour' WHERE org_id=$1::uuid AND package_id=$2::uuid`, r.org, pkg); err != nil {
+		t.Fatal(err)
+	}
+	if shown() != 0 {
+		t.Fatal("the register shows a reading of a sealed tender")
+	}
+}

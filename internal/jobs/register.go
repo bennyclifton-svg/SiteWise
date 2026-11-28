@@ -9,6 +9,7 @@ import (
 	"regexp"
 	"sort"
 	"strings"
+	"time"
 
 	"sitewise/internal/jev"
 	"sitewise/internal/store"
@@ -62,6 +63,13 @@ func (t RegisterThresholds) band(p float64) string {
 }
 
 func (w *Worker) register(ctx context.Context, job store.ClaimedJob) error {
+	// A tender sealed until closing is read by nobody (tender plan, D7):
+	// its job waits for the closing and reads it then.
+	if sealed, err := w.Store.SealedDocument(ctx, job.OrgID, job.DocumentID, time.Now()); err != nil {
+		return err
+	} else if sealed != nil {
+		return deferUntil{at: sealed.ClosesAt}
+	}
 	doc, rfis, err := w.Store.RegisterCandidates(ctx, job.OrgID, job.DocumentID)
 	if err != nil {
 		return err

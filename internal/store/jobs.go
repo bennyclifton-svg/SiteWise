@@ -117,6 +117,21 @@ func (s *Store) FailJob(ctx context.Context, orgID, jobID, token, reason string,
 	return s.finishJob(ctx, orgID, jobID, token, event, false, backoff.Seconds(), trimError(reason))
 }
 
+// DeferJob puts a leased job back in the queue to run at until, as if new:
+// the register job of a tender sealed until closing waits for its closing
+// (tender plan, D7), and a later extension defers it again.
+func (s *Store) DeferJob(ctx context.Context, orgID, jobID, token string, until time.Time) error {
+	tag, err := s.pool.Exec(ctx, `UPDATE jobs SET status='queued', attempts=0, run_after=$4, locked_until=NULL, lease_token=NULL, last_error=''
+ WHERE org_id=$1::uuid AND id=$2::uuid AND lease_token=$3 AND status='leased'`, orgID, jobID, token, until)
+	if err != nil {
+		return err
+	}
+	if tag.RowsAffected() == 0 {
+		return ErrLeaseLost
+	}
+	return nil
+}
+
 func (s *Store) finishJob(ctx context.Context, orgID, jobID, token string, event EventWrite, done bool, backoff float64, reason string) error {
 	tx, err := s.pool.Begin(ctx)
 	if err != nil {

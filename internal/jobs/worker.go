@@ -124,6 +124,10 @@ func (w *Worker) Once(ctx context.Context, orgID string) error {
 	runErr := w.Perform(runCtx, job)
 	cancel()
 	<-stopped
+	var later deferUntil
+	if errors.As(runErr, &later) {
+		return w.Store.DeferJob(ctx, job.OrgID, job.ID, job.Token, later.at)
+	}
 	if err := runErr; err != nil {
 		_ = w.Store.FailJob(ctx, job.OrgID, job.ID, job.Token, err.Error(), w.retryAfter(err), store.EventWrite{
 			Kind:       "job",
@@ -138,6 +142,12 @@ func (w *Worker) Once(ctx context.Context, orgID string) error {
 		Payload:    jobPayload(job.Kind, store.JobStatusDone),
 	})
 }
+
+// deferUntil is a stage's answer that it may not run yet: the job goes
+// back to the queue to run at at, neither done nor failed.
+type deferUntil struct{ at time.Time }
+
+func (d deferUntil) Error() string { return "deferred until " + d.at.Format(time.RFC3339) }
 
 func (w *Worker) backoff() time.Duration {
 	if w.Backoff < 0 {

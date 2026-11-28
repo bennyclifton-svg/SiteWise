@@ -401,6 +401,7 @@ func proposedReadings(ctx context.Context, tx pgx.Tx, org, project string) (map[
  r.decided_by, r.band, r.probability, r.basis, to_char(d.created_at AT TIME ZONE 'Australia/Sydney','YYYY-MM-DD'), r.field
  FROM delivery_readings r JOIN documents d ON d.org_id=r.org_id AND d.id=r.document_id
  WHERE r.org_id=$1::uuid AND r.project_id=$2::uuid AND r.status='proposed' AND (r.decided_by='rule' OR r.band='amber')
+ AND NOT `+sealedDocSQL("d")+`
  ORDER BY r.created_at, r.id`, org, project)
 	if err != nil {
 		return nil, err
