@@ -486,6 +486,9 @@ type GuestQuoteBox struct {
 	// tender now with the tender limits (several files, 200 MB each).
 	State       string `json:"state"`
 	TakesTender bool   `json:"takes_tender"`
+	// Request is the request's kind: "rfp" (proposals close) or "rft"
+	// (tenders close), for the page's words.
+	Request string `json:"request,omitempty"`
 }
 
 type GuestReceived struct {
@@ -538,6 +541,9 @@ WHERE p.org_id=$1::uuid AND p.id=$2::uuid`, g.OrgID, g.ProjectID, g.CreatedBy).S
 			if err != nil {
 				return out, err
 			}
+			if err := tx.QueryRow(ctx, `SELECT kind FROM reports WHERE org_id=$1::uuid AND id::text=$2`, g.OrgID, report).Scan(&box.Request); err != nil {
+				return out, err
+			}
 			out.Quote = &box
 			if out.Addenda, err = guestAddenda(ctx, tx, g, time.Now()); err != nil {
 				return out, err
@@ -561,6 +567,12 @@ WHERE p.org_id=$1::uuid AND p.id=$2::uuid`, g.OrgID, g.ProjectID, g.CreatedBy).S
 				}
 			}
 			ids = kept
+		}
+	}
+	if g.Kind == GuestPackage && len(ids) > 0 {
+		// A firm never sees another firm's prices, whatever an issue froze.
+		if ids, err = withoutCommercial(ctx, tx, g.OrgID, g.ProjectID, ids); err != nil {
+			return out, err
 		}
 	}
 	if len(ids) > 0 {
@@ -774,6 +786,14 @@ func (s *Store) GuestDocumentFile(ctx context.Context, g GuestGrant, doc string)
 	}
 	if !allowed {
 		return GuestFile{}, ErrNotFound
+	}
+	// A commercial document is never a firm's to download (F56's backstop).
+	if g.Kind == GuestPackage {
+		if found, err := commercialDocuments(ctx, tx, g.OrgID, g.ProjectID, []string{doc}); err != nil {
+			return GuestFile{}, err
+		} else if len(found) > 0 {
+			return GuestFile{}, ErrNotFound
+		}
 	}
 	// A tender sealed until closing is opened by nobody, a link made before
 	// the seal included: to the guest it is simply not there.

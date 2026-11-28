@@ -27,6 +27,29 @@ type BriefValue struct {
 	Unknown      bool
 }
 
+// Commercial says a document row is a proposal, quote, tender, invoice or
+// claim (the store marks its source "commercial"). Such a row is never in a
+// tender's documents: no firm is sent another firm's prices.
+func (v BriefValue) Commercial() bool {
+	var basis struct {
+		Sources []struct {
+			Commercial bool `json:"commercial"`
+		} `json:"sources"`
+	}
+	return json.Unmarshal(v.Basis, &basis) == nil && len(basis.Sources) > 0 && basis.Sources[0].Commercial
+}
+
+// WithoutCommercial is docs less the commercial rows, in order.
+func WithoutCommercial(docs []BriefValue) []BriefValue {
+	out := []BriefValue{}
+	for _, d := range docs {
+		if !d.Commercial() {
+			out = append(out, d)
+		}
+	}
+	return out
+}
+
 type ScopeRecord struct {
 	procurement.ScopeContent
 	ID           string          `json:"id"`

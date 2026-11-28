@@ -557,6 +557,9 @@ func checkAddendumParts(ctx context.Context, tx pgx.Tx, org, project string, st 
 	if err := refuseSealed(ctx, tx, org, project, parts.DocumentIDs, now); err != nil {
 		return err
 	}
+	if err := refuseCommercial(ctx, tx, org, project, parts.DocumentIDs); err != nil {
+		return err
+	}
 	if err := checkAnswerQueries(ctx, tx, org, project, st.pkg, parts.Answers); err != nil {
 		return err
 	}
@@ -617,6 +620,8 @@ type AddendumNotice struct {
 	Title        string
 	PackageID    string
 	PackageTitle string
+	// Request is the issued request's kind, "rfp" or "rft" (its wording).
+	Request string
 	// ClosesAt is the closing in force after the addendum (nil: none);
 	// Extended says the addendum moved it.
 	ClosesAt    *time.Time
@@ -724,7 +729,7 @@ func (s *Store) IssueAddendum(ctx context.Context, org, project, pkg, rep, actor
 		return Addendum{}, nil, err
 	}
 	today := SydneyDate(now)
-	in := reports.AddendumInput{Project: projectName, Package: st.title, Number: number, Answers: parts.Answers, IssuedBy: issuedBy, IssuedOn: today}
+	in := reports.AddendumInput{Project: projectName, Package: st.title, Request: st.report.Request, Number: number, Answers: parts.Answers, IssuedBy: issuedBy, IssuedOn: today}
 	for _, doc := range docs {
 		title := doc.Title
 		if title == "" {
@@ -805,7 +810,7 @@ WHERE g.org_id=$1::uuid AND g.project_id=$2::uuid AND g.kind='package' AND g.rev
 			return Addendum{}, nil, err
 		}
 	}
-	msgs, err := build(AddendumNotice{Number: number, Title: title, PackageID: st.pkg, PackageTitle: st.title, ClosesAt: closes, Extended: d.ClosesAt != nil,
+	msgs, err := build(AddendumNotice{Number: number, Title: title, PackageID: st.pkg, PackageTitle: st.title, Request: st.report.Request, ClosesAt: closes, Extended: d.ClosesAt != nil,
 		DocumentIDs: parts.DocumentIDs, PDF: OutboundFile{Name: title + ".pdf", ContentType: "application/pdf", SHA256: blob.SHA256, Size: blob.Size}, Targets: targets})
 	if err != nil {
 		return Addendum{}, nil, err
@@ -1038,6 +1043,9 @@ ORDER BY r.addendum_no DESC`, g.OrgID, g.PackageID, g.ProjectID)
 			if _, ok := sealed[strings.ToLower(id)]; !ok {
 				kept = append(kept, id)
 			}
+		}
+		if kept, err = withoutCommercial(ctx, tx, g.OrgID, g.ProjectID, kept); err != nil {
+			return nil, err
 		}
 		if len(kept) == 0 {
 			continue

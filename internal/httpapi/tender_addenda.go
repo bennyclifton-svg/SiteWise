@@ -216,7 +216,7 @@ func addendumMail(project, firm string, linked bool, n store.AddendumNotice) str
 		oneLine(firm), n.Title, oneLine(n.PackageTitle), oneLine(project))
 	switch {
 	case n.Extended && n.ClosesAt != nil:
-		fmt.Fprintf(&b, "The closing is extended. Tenders now close: %s (Sydney time).\n", store.ClosingWords(*n.ClosesAt))
+		fmt.Fprintf(&b, "The closing is extended. %s now close: %s (Sydney time).\n", map[bool]string{true: "Proposals", false: "Tenders"}[n.Request == "rfp"], store.ClosingWords(*n.ClosesAt))
 	case n.ClosesAt != nil:
 		fmt.Fprintf(&b, "The closing is unchanged: %s (Sydney time).\n", store.ClosingWords(*n.ClosesAt))
 	}

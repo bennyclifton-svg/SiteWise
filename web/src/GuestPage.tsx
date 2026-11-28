@@ -42,6 +42,8 @@ interface Page {
     state?: "" | "open" | "closed_late_accepted" | "closed" | "awarded";
     /** The page takes a tender now with the tender limits (several files, 200 MB each). */
     takes_tender?: boolean;
+    /** The request's kind: a consultant's RFP takes proposals, an RFT tenders. */
+    request?: "rfp" | "rft";
   };
 }
 
@@ -106,10 +108,11 @@ function linkState(q: NonNullable<Page["quote"]>): LinkState {
 /** The closing line at the head of a released link's page, or null. */
 function closingLine(q: NonNullable<Page["quote"]>, state: LinkState): string | null {
   if (!q.closes_at) return null;
+  const what = q.request === "rfp" ? "Proposals" : "Tenders";
   if (state === "out_to_tender") {
-    return `Closes ${daysUntil(q.closes_at)}, ${dayWords(q.closes_at)} at ${clockWords(q.closes_at)} ${zoneWords(q.closes_at)}`;
+    return `${what} close ${daysUntil(q.closes_at)}, ${dayWords(q.closes_at)} at ${clockWords(q.closes_at)} ${zoneWords(q.closes_at)}`;
   }
-  if (state === "late") return `Tenders closed at ${closedWords(q.closes_at)}. You can still lodge; it will be marked late.`;
+  if (state === "late") return `${what} closed at ${closedWords(q.closes_at)}. You can still lodge; it will be marked late.`;
   return null;
 }
 

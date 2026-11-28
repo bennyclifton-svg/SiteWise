@@ -156,8 +156,11 @@ type Tenderer struct {
 // TenderParticulars is the sheet's particulars: the issued request and the
 // terms the period runs on.
 type TenderParticulars struct {
-	ReportID    string     `json:"report_id,omitempty"`
-	ReportTitle string     `json:"report_title,omitempty"`
+	ReportID    string `json:"report_id,omitempty"`
+	ReportTitle string `json:"report_title,omitempty"`
+	// Request is the issued request's kind: "rfp" (a consultant's request
+	// for proposal: proposals close) or "rft" (tenders close).
+	Request     string     `json:"request,omitempty"`
 	IssueID     string     `json:"issue_id,omitempty"`
 	IssueNumber int        `json:"issue_number,omitempty"`
 	IssuedAt    *time.Time `json:"issued_at,omitempty"`
@@ -199,6 +202,9 @@ type TenderReleaseCheck struct {
 
 // TenderSheet is the Tender sheet's read.
 type TenderSheet struct {
+	// questionsAt works out the questions close against another closing
+	// (QuestionsCloseAt), as Release needs for the closing it nominates.
+	questionsAt  func(closes, released *time.Time) (string, bool)
 	PackageID    string            `json:"package_id"`
 	PackageTitle string            `json:"package_title"`
 	Tender       PackageTender     `json:"tender"`
@@ -253,6 +259,9 @@ type tenderState struct {
 	draft   *Addendum
 	acks    map[string]map[string]acknowledgement
 	missing map[string][]int
+	// commercial are the filenames of commercial documents the issued
+	// transmittal lists (tender_probity.go): each one blocks Release.
+	commercial []string
 }
 
 type lodgement struct {
@@ -286,6 +295,16 @@ func SydneyClosing(date, clock string) (time.Time, error) {
 func ClosingWords(t time.Time) string {
 	s := t.In(SydneyLocation())
 	return s.Format("Monday 2 January 2006, 3:04 pm MST")
+}
+
+// DateWords is a date as a firm reads it: "Friday 12 December 2026". A
+// value that is not a date is returned as it is.
+func DateWords(iso string) string {
+	t, err := time.Parse("2006-01-02", iso)
+	if err != nil {
+		return iso
+	}
+	return t.Format("Monday 2 January 2006")
 }
 
 // sydneyDay is "25 Nov", for a status's words on the sheet and the firm's chip.
@@ -332,7 +351,7 @@ ORDER BY p.id`, org, project, pkg)
 	}
 	// The newest issue of each package's RFP or RFT, as the guest page
 	// shows it: its fields and its transmittal.
-	rows, err = tx.Query(ctx, `SELECT DISTINCT ON (r.package_id) r.package_id::text, r.id::text, r.title, v.id::text, v.number, v.issued_at,
+	rows, err = tx.Query(ctx, `SELECT DISTINCT ON (r.package_id) r.package_id::text, r.id::text, r.title, r.kind, v.id::text, v.number, v.issued_at,
  COALESCE(jsonb_path_query_first(v.sections, '$[*].blocks[*] ? (@.id == "rfp:header").basis.fields'), '{}'::jsonb),
  COALESCE(jsonb_path_query_first(v.sections, '$[*].blocks[*] ? (@.id == "rfp:project:information").basis.document_ids'), '[]'::jsonb)
 FROM reports r JOIN report_versions v ON v.org_id=r.org_id AND v.report_id=r.id AND v.status='issued'
@@ -345,7 +364,7 @@ ORDER BY r.package_id, r.created_at, r.id, v.number DESC`, org, project, pkg)
 		var p string
 		var rep TenderParticulars
 		var fields, docs []byte
-		if err := rows.Scan(&p, &rep.ReportID, &rep.ReportTitle, &rep.IssueID, &rep.IssueNumber, &rep.IssuedAt, &fields, &docs); err != nil {
+		if err := rows.Scan(&p, &rep.ReportID, &rep.ReportTitle, &rep.Request, &rep.IssueID, &rep.IssueNumber, &rep.IssuedAt, &fields, &docs); err != nil {
 			rows.Close()
 			return nil, nil, err
 		}
@@ -371,6 +390,21 @@ ORDER BY r.package_id, r.created_at, r.id, v.number DESC`, org, project, pkg)
 	rows.Close()
 	if err := rows.Err(); err != nil {
 		return nil, nil, err
+	}
+	var listed []string
+	for _, st := range out {
+		listed = append(listed, st.report.DocumentIDs...)
+	}
+	commercial, err := commercialDocuments(ctx, tx, org, project, listed)
+	if err != nil {
+		return nil, nil, err
+	}
+	for _, st := range out {
+		for _, id := range st.report.DocumentIDs {
+			if name, ok := commercial[strings.ToLower(id)]; ok {
+				st.commercial = append(st.commercial, name)
+			}
+		}
 	}
 	// The invited firms, in the order they were named.
 	rows, err = tx.Query(ctx, `SELECT i.package_id::text, i.firm_id::text, f.name, f.contact, f.email, f.phone, f.version, i.created_at, i.declined_at, i.declined_reason
@@ -650,15 +684,32 @@ func (st *tenderState) particulars() TenderParticulars {
 	} else if st.tender.ReleasedAt == nil && !st.tender.closesSet && validDate(p.RFTCloses) {
 		p.ProposedClosesOn = p.RFTCloses
 	}
-	if q := st.fields["questions_close"]; q != "" && st.fieldSource["questions_close"] == "user" {
-		p.QuestionsClose = q
-	} else if validDate(p.ProposedClosesOn) {
-		if d, ok := program.BusinessDayBefore(st.cal, p.ProposedClosesOn, 7); ok {
-			p.QuestionsClose, p.QuestionsCloseDefault = d, true
-		}
-	}
+	p.QuestionsClose, p.QuestionsCloseDefault = st.questionsClose(st.tender.ClosesAt, st.tender.ReleasedAt)
 	p.ValidUntil = st.tender.ValidUntil
 	return p
+}
+
+// questionsClose is the questions-close date against a closing: the PM's
+// own date when set, else SiteWise's default, 7 working days before that
+// closing and never before the day of Release (a firm is never invited
+// with questions already closed). The closing is the one nominated at
+// Release, or the current one after an extension; never the request's
+// proposed closing (F61). No closing, no default.
+func (st *tenderState) questionsClose(closes, released *time.Time) (string, bool) {
+	if q := st.fields["questions_close"]; q != "" && st.fieldSource["questions_close"] == "user" {
+		return q, false
+	}
+	if closes == nil {
+		return "", false
+	}
+	d, ok := program.BusinessDayBefore(st.cal, SydneyDate(*closes), 7)
+	if !ok {
+		return "", false
+	}
+	if released != nil && d < SydneyDate(*released) {
+		d = SydneyDate(*released)
+	}
+	return d, true
 }
 
 // releaseCheck says what stops Release now.
@@ -673,6 +724,10 @@ func (st *tenderState) releaseCheck(archived bool) TenderReleaseCheck {
 		c.Blockers = append(c.Blockers, "Issue the RFP or RFT first.")
 	case st.tender.ReleasedAt != nil:
 		c.Blockers = append(c.Blockers, "Released "+sydneyMinute(*st.tender.ReleasedAt)+".")
+	default:
+		for _, name := range st.commercial {
+			c.Blockers = append(c.Blockers, CommercialDocumentError{Filename: name}.Error())
+		}
 	}
 	live := 0
 	for _, f := range st.firms {
@@ -797,7 +852,7 @@ func (s *Store) ReadTenderSheet(ctx context.Context, org, project, pkg string, n
 	if firms == nil {
 		firms = []Tenderer{}
 	}
-	sheet := TenderSheet{PackageID: st.pkg, PackageTitle: st.title, Tender: st.tender, Particulars: st.particulars(), Tenderers: firms,
+	sheet := TenderSheet{questionsAt: st.questionsClose, PackageID: st.pkg, PackageTitle: st.title, Tender: st.tender, Particulars: st.particulars(), Tenderers: firms,
 		Addenda: st.addenda, AddendumDraft: st.draft, Queries: []TenderQueryRow{}, History: st.history(now), Release: st.releaseCheck(archived), Receipt: []TenderReceipt{}}
 	if sheet.Addenda == nil {
 		sheet.Addenda = []Addendum{}
@@ -1015,6 +1070,16 @@ type ReleaseTarget struct {
 	Linked bool
 }
 
+// QuestionsCloseAt is the questions-close date a Release at now with this
+// closing would print: the PM's date, or the default against that closing.
+func (s TenderSheet) QuestionsCloseAt(closes *time.Time, now time.Time) string {
+	if s.questionsAt == nil {
+		return s.Particulars.QuestionsClose
+	}
+	q, _ := s.questionsAt(closes, &now)
+	return q
+}
+
 // ReleaseTargets are the firms a Release now would go to, every invited
 // firm not declined, with its address. TenderNoEmail when one has none.
 func (s *Store) ReleaseTargets(ctx context.Context, org, project, pkg string, now time.Time) (TenderSheet, []ReleaseTarget, error) {
@@ -1082,6 +1147,11 @@ func (s *Store) ReleaseTender(ctx context.Context, org, project, pkg, actor stri
 		return nil, ErrTenderNotIssued
 	case st.tender.ReleasedAt != nil:
 		return nil, ErrTenderReleased
+	}
+	// No firm is sent another firm's prices: a transmittal that lists a
+	// commercial document is refused before anything is sealed or queued.
+	if err := refuseCommercial(ctx, tx, org, project, st.report.DocumentIDs); err != nil {
+		return nil, err
 	}
 	emails := map[string]string{} // firm -> its address, lower case
 	var missing []string

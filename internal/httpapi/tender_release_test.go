@@ -168,7 +168,7 @@ func TestTenderReleaseSendsEachFirmOnlyItsOwn(t *testing.T) {
 	s := f.sheet(t)
 	if s.Tender.Status != store.TenderIssued || s.Tender.ClosesState != "proposed" || !s.Release.Ready || len(s.Tenderers) != 4 || s.Tenderers[0].Status != store.TendererInvited ||
 		s.Particulars.ProposedClosesOn != "2099-12-11" || s.Particulars.ProposedClosesTime != "17:00" || s.Particulars.Contact != "Jo Smith" ||
-		s.Particulars.QuestionsClose != "2099-12-02" || !s.Particulars.QuestionsCloseDefault || len(s.Particulars.DocumentIDs) != 2 || s.Addenda == nil || s.Queries == nil {
+		s.Particulars.QuestionsClose != "" || s.Particulars.QuestionsCloseDefault || len(s.Particulars.DocumentIDs) != 2 || s.Addenda == nil || s.Queries == nil {
 		t.Fatalf("sheet before release %+v", s)
 	}
 	// The late switch alone leaves the closing proposed; clearing it is
@@ -183,7 +183,9 @@ func TestTenderReleaseSendsEachFirmOnlyItsOwn(t *testing.T) {
 	}
 	// The closing and the late switch before Release; Undo is the change log's.
 	f.m.call(t, http.MethodPatch, f.base(), []byte(`{"closes_on":"2099-12-11","closes_time":"14:00","accept_late":false}`), http.StatusOK, nil)
-	if s = f.sheet(t); s.Tender.ClosesAt == nil || s.Tender.ClosesState != "set" || s.Tender.AcceptLate || s.Particulars.ProposedClosesTime != "14:00" {
+	// Questions close against a closing set, never the request's proposed one (F61).
+	if s = f.sheet(t); s.Tender.ClosesAt == nil || s.Tender.ClosesState != "set" || s.Tender.AcceptLate || s.Particulars.ProposedClosesTime != "14:00" ||
+		s.Particulars.QuestionsClose != "2099-12-02" || !s.Particulars.QuestionsCloseDefault {
 		t.Fatalf("closing not set: %+v", s.Tender)
 	}
 	// Firm D declines; it gets nothing.

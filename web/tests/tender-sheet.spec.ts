@@ -131,7 +131,7 @@ test("Release from the Tender sheet: no email blocks it, the email cell writes t
   const guestContext = await browser.newContext();
   const guest = await guestContext.newPage();
   await guest.goto(acmeLink);
-  await expect(guest.getByText(/^Closes in \d+ days, Friday 11 December at 5:00 pm AEDT$/)).toBeVisible();
+  await expect(guest.getByText(/^Proposals close in \d+ days, Friday 11 December at 5:00 pm AEDT$/)).toBeVisible();
   await expect(guest.getByText(/works until the tender is decided/)).toBeVisible();
   const all = guest.getByRole("link", { name: "Download all" });
   await expect(all).toHaveAttribute("href", /\/api\/guest\/documents\.zip\?share=/);

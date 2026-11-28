@@ -528,6 +528,11 @@ func deleteDocuments(w http.ResponseWriter, r *http.Request, deps Deps) {
 		http.Error(w, "not found", http.StatusNotFound)
 		return
 	}
+	var lodged store.LodgedTenderError
+	if errors.As(err, &lodged) {
+		http.Error(w, lodged.Error(), http.StatusConflict)
+		return
+	}
 	if err != nil {
 		http.Error(w, "delete failed", http.StatusInternalServerError)
 		return

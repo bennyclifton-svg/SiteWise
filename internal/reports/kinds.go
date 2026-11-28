@@ -159,6 +159,10 @@ func appendReportDetails(kind string, s Snapshot, cat *knowledge.Catalog, add fu
 	}
 	if kind == "rft" || kind == "pmp" {
 		docs := append([]BriefValue(nil), s.Documents...)
+		if kind == "rft" {
+			// Tenderers are never told of another firm's prices.
+			docs = WithoutCommercial(docs)
+		}
 		sort.Slice(docs, func(i, j int) bool { return docs[i].ID < docs[j].ID })
 		for _, v := range docs {
 			add("proposal_requirements", Block{ID: "document:" + v.ID, Label: v.Label, Text: v.Text, Origin: "document", ReviewStatus: "proposed", Meaning: "stated", Basis: v.Basis})

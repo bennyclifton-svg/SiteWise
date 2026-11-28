@@ -34,9 +34,12 @@ type AddendumDocument struct {
 // what it holds; the times are already worded (Sydney time).
 type AddendumInput struct {
 	Project, Package string
-	Number           int
-	Answers          []AddendumAnswer
-	Documents        []AddendumDocument
+	// Request is the issued request's kind: "rfp" words the closing as
+	// proposals, anything else as tenders.
+	Request   string
+	Number    int
+	Answers   []AddendumAnswer
+	Documents []AddendumDocument
 	// ClosesBefore is the closing in force before the addendum ("" for
 	// none); ClosesAfter the closing it sets, "" when it leaves it.
 	ClosesBefore, ClosesAfter string
@@ -58,12 +61,15 @@ func AddendumSections(in AddendumInput) []Section {
 	}
 	out := []Section{{ID: "notice", Title: "Notice to tenderers", Essential: true, Blocks: []Block{block("notice", "",
 		fmt.Sprintf("%s to the tender for %s on %s. It forms part of the tender documents. Acknowledge it in your tender by its number.", AddendumTitle(in.Number), in.Package, in.Project))}}}
-	closing := "The closing is unchanged."
+	closing, what := "The closing is unchanged.", "Tenders"
+	if in.Request == "rfp" {
+		what = "Proposals"
+	}
 	switch {
 	case in.ClosesAfter != "" && in.ClosesBefore != "":
-		closing = "The closing is extended. Tenders now close " + in.ClosesAfter + " (Sydney time), not " + in.ClosesBefore + "."
+		closing = "The closing is extended. " + what + " now close " + in.ClosesAfter + " (Sydney time), not " + in.ClosesBefore + "."
 	case in.ClosesAfter != "":
-		closing = "Tenders now close " + in.ClosesAfter + " (Sydney time)."
+		closing = what + " now close " + in.ClosesAfter + " (Sydney time)."
 	case in.ClosesBefore != "":
 		closing = "The closing is unchanged: " + in.ClosesBefore + " (Sydney time)."
 	}

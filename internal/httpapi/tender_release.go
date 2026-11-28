@@ -221,6 +221,10 @@ func postTenderRelease(w http.ResponseWriter, r *http.Request, deps Deps) {
 		return
 	}
 	in := store.ReleaseInput{ClosesAt: closes, AcceptLate: late}
+	// Questions close against the closing nominated now, not the request's
+	// proposed one (F61).
+	particulars := sheet.Particulars
+	particulars.QuestionsClose = sheet.QuestionsCloseAt(closes, now)
 	// Each sheet is rendered inside the store's transaction, under the
 	// project lock, as every send's sheet is (its number is known there).
 	title := oneLine(sheet.PackageTitle)
@@ -233,7 +237,7 @@ func postTenderRelease(w http.ResponseWriter, r *http.Request, deps Deps) {
 		in.Firms = append(in.Firms, store.ReleaseFirm{FirmID: t.FirmID, TokenHash: hash})
 		msg := store.Outbound{To: []string{t.Email}, Subject: "Invitation to tender: " + title, PackageID: sheet.PackageID, FirmID: t.FirmID,
 			DocumentIDs: sheet.Particulars.DocumentIDs, Listed: true,
-			Body: releaseBody(sender.who.ProjectName, title, t.FirmName, sheet.Particulars, closes, late, deps.PublicOrigin+"/g#t="+token)}
+			Body: releaseBody(sender.who.ProjectName, title, t.FirmName, particulars, closes, late, deps.PublicOrigin+"/g#t="+token)}
 		note := "Issued for tender. The documents are on your link page; none is attached."
 		if msg, err = sender.prepare(msg, true, note); err != nil {
 			tenderError(w, deps, err)
@@ -278,24 +282,29 @@ func oneLine(s string) string {
 // closing and the late rule. It names no other firm.
 func releaseBody(project, pkg, firm string, p store.TenderParticulars, closes *time.Time, late bool, link string) string {
 	var b strings.Builder
-	fmt.Fprintf(&b, "%s,\n\nYou are invited to tender for %s on %s.\n\n", oneLine(firm), pkg, oneLine(project))
+	// A consultant's request is answered with a proposal; an RFT with a tender.
+	what, one, invited := "Tenders", "tender", "You are invited to tender for"
+	if p.Request == "rfp" {
+		what, one, invited = "Proposals", "proposal", "You are invited to submit a proposal for"
+	}
+	fmt.Fprintf(&b, "%s,\n\n%s %s on %s.\n\n", oneLine(firm), invited, pkg, oneLine(project))
 	if closes != nil {
-		fmt.Fprintf(&b, "Tenders close: %s (Sydney time).\n", store.ClosingWords(*closes))
+		fmt.Fprintf(&b, "%s close: %s (Sydney time).\n", what, store.ClosingWords(*closes))
 	} else {
-		b.WriteString("Tenders close: no closing date is set yet. You will be told of one in writing.\n")
+		fmt.Fprintf(&b, "%s close: no closing date is set yet. You will be told of one in writing.\n", what)
 	}
 	if late {
-		b.WriteString("Late tenders: may be considered.\n")
+		fmt.Fprintf(&b, "Late %s: may be considered.\n", strings.ToLower(what))
 	} else {
-		b.WriteString("Late tenders: will not be accepted.\n")
+		fmt.Fprintf(&b, "Late %s: will not be accepted.\n", strings.ToLower(what))
 	}
 	if p.QuestionsClose != "" && closes != nil {
-		fmt.Fprintf(&b, "Questions close: %s.\n", p.QuestionsClose)
+		fmt.Fprintf(&b, "Questions close: %s.\n", store.DateWords(p.QuestionsClose))
 	}
 	if p.Contact != "" {
 		fmt.Fprintf(&b, "Contact: %s.\n", oneLine(p.Contact))
 	}
-	fmt.Fprintf(&b, "\nDownload the documents and lodge your tender through your own link:\n%s\n\n", link)
+	fmt.Fprintf(&b, "\nDownload the documents and lodge your %s through your own link:\n%s\n\n", one, link)
 	b.WriteString("The link is for your firm alone; please do not forward it. You may lodge at any time before closing; a later lodgement replaces an earlier one. The attached transmittal lists the documents issued; they are on your link page, not attached to this email.\n")
 	return b.String()
 }

@@ -181,7 +181,9 @@ func Drivers(s reports.Snapshot, sk knowledge.RFPSkeleton) DriverSet {
 	}
 	d.Parts = parts(s, byPart, whole)
 	d.Consultants = consultants(s)
-	d.DocumentSchedule = s.Documents
+	// The default transmittal is the drawings and reports: never a
+	// proposal, quote, tender, invoice or claim (F56).
+	d.DocumentSchedule = reports.WithoutCommercial(s.Documents)
 	d.Documents = len(s.Documents)
 	d.Text["register"] = registerSummary(s.Documents)
 	d.Text["package"] = strings.TrimSpace(s.Package.Title)

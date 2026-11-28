@@ -207,9 +207,13 @@ func TestGuestQuestionRefusals(t *testing.T) {
 		t.Fatalf("another link's page = %d", code)
 	}
 	a.share = share
-	// After questions close (closing two days off, so the default cut-off
-	// is past): the page says so, and no question is taken.
+	// After questions close (released ten days ago with the closing two
+	// days off, so the default cut-off is past; it is never before the day
+	// of Release): the page says so, and no question is taken.
 	f.setClosing(t, time.Now().Add(48*time.Hour))
+	if _, err := f.conn.Exec(context.Background(), `UPDATE package_tenders SET released_at=now()-interval '10 days' WHERE org_id=$1::uuid AND package_id=$2::uuid`, f.m.orgID, f.pkg); err != nil {
+		t.Fatal(err)
+	}
 	p, _ := guestPage(t, a)
 	if p.Questions == nil || p.Questions.Open || !strings.HasPrefix(p.Questions.Closed, "Questions closed on ") || len(p.Questions.Asked) != 1 {
 		t.Fatalf("after questions close %+v", p.Questions)

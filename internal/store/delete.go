@@ -52,6 +52,11 @@ WHERE org_id = $1::uuid AND project_id = $2::uuid AND id::text = ANY($3::text[])
 	if err := refuseSealed(ctx, tx, orgID, projectID, ids, time.Now()); err != nil {
 		return res, err
 	}
+	// Nor is any tender lodged on a released package, at any time: after
+	// closing and award it is the record of what was received (rule 6).
+	if err := refuseLodged(ctx, tx, orgID, projectID, ids); err != nil {
+		return res, err
+	}
 	// Surviving containers need a refresh too: their separate-sheet count
 	// changes even though the source document itself was not deleted.
 	parents, err := tx.Query(ctx, `SELECT DISTINCT source_id::text FROM drawing_sheets WHERE org_id=$1::uuid AND document_id::text=ANY($2::text[]) AND NOT(source_id::text=ANY($2::text[]))`, orgID, ids)
