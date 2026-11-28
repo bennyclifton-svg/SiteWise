@@ -62,3 +62,17 @@ export function closedWords(iso: string): string {
   const p = parts(iso, { day: "numeric", month: "long" });
   return `${clockWords(iso)} on ${p.day} ${p.month}`;
 }
+
+/** "29 Nov" in a table cell; the year only when it is not this Sydney year. */
+export function cellDay(iso: string, now = new Date()): string {
+  const at = iso.length === 10 ? `${iso}T12:00:00+10:00` : iso;
+  const p = parts(at, { day: "numeric", month: "short", year: "numeric" });
+  const thisYear = parts(now.toISOString(), { year: "numeric" }).year;
+  return `${p.day} ${p.month}${p.year === thisYear ? "" : ` ${p.year}`}`;
+}
+
+/** "11 Dec, 5 pm" or "11 Dec, 4:30 pm": a closing in a table cell. */
+export function cellClosing(iso: string, now = new Date()): string {
+  const clock = clockWords(iso).replace(":00 ", " ");
+  return `${cellDay(iso, now)}, ${clock}`;
+}

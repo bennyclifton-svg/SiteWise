@@ -43,6 +43,19 @@ async function dropFile(page: Page, target: Locator, name: string, text: string)
   await target.dispatchEvent("drop", { dataTransfer });
 }
 
+/** Nothing in the element is cut off: it is no wider inside than it shows. */
+const fits = (l: Locator) => l.evaluate(el => el.scrollWidth <= el.clientWidth + 1 || `${el.scrollWidth} > ${el.clientWidth}`);
+/** No cell in the table cuts its words short with an ellipsis. */
+const noCutCells = (l: Locator) => l.evaluate(el => Array.from(el.querySelectorAll("th, td")).every(c => c.scrollWidth <= c.clientWidth + 1));
+/** The head's action sits on the title's row, at its right. */
+async function onTitleRow(sheet: Locator, action: Locator) {
+  const title = (await sheet.locator(".panel-head-title").boundingBox())!;
+  const button = (await action.boundingBox())!;
+  expect(button.y).toBeLessThan(title.y + title.height);
+  expect(button.y + button.height).toBeGreaterThan(title.y);
+  expect(button.x).toBeGreaterThan(title.x + title.width);
+}
+
 const filed = async (page: Page, project: string) =>
   (await (await page.request.get(`/api/projects/${project}/documents`)).json()).documents.every((d: { status: string }) => d.status === "filed");
 
@@ -68,7 +81,7 @@ test("a thin project tendered from the Tenders tab: own document, a document fro
 
   // The Tender page, assembling.
   const sheet = page.getByRole("region", { name: "Landscaping tender" });
-  await expect(sheet.getByRole("heading", { level: 2 })).toContainText("Landscaping");
+  await expect(sheet.getByRole("heading", { level: 1 })).toContainText("Landscaping");
   await expect(sheet.locator(".register-status")).toHaveText("Draft");
   await expect(sheet.getByRole("list", { name: "Blocks release" })).toContainText("Choose the tender document.");
 
@@ -128,6 +141,10 @@ test("a thin project tendered from the Tenders tab: own document, a document fro
   await email.fill("tenders@greenway.test");
   await email.press("Enter");
   await expect(sheet.getByText("Ready to release to 1 firm.")).toBeVisible();
+  // The head: Release and the three dots on the title's row, Release first.
+  await onTitleRow(sheet, sheet.getByRole("button", { name: "Release", exact: true }));
+  await onTitleRow(sheet, sheet.getByRole("button", { name: "Landscaping tender actions" }));
+  expect(await fits(sheet.locator(".tender-scroll").first())).toBe(true);
   await shot(page, "02-assembling");
 
   // Release: the dialog reads the page's closing; it no longer sets one.
@@ -150,6 +167,10 @@ test("a thin project tendered from the Tenders tab: own document, a document fro
   await expect(issued.locator("tbody tr")).toHaveCount(2);
   await expect(issued.getByText("Tender document", { exact: true })).toBeVisible();
   await expect(sheet.getByLabel("Project name")).toHaveCount(0);
+  await onTitleRow(sheet, sheet.getByRole("button", { name: "Add addendum", exact: true }));
+  // Decline is whole after Release: the firms' table fits its band.
+  expect(await fits(sheet.locator(".tender-scroll").first())).toBe(true);
+  await expect(sheet.getByRole("button", { name: "Decline…" })).toBeInViewport({ ratio: 1 });
   await shot(page, "03-released", strip);
 
   // The Tenders tab lists it.
@@ -157,7 +178,12 @@ test("a thin project tendered from the Tenders tab: own document, a document fro
   const row = page.getByRole("table", { name: "Tenders" }).getByRole("row", { name: /Landscaping/ });
   await expect(row).toContainText("Out to tender");
   await expect(row).toContainText("11 Dec 2099");
-  await expect(row).toContainText("0 held");
+  await expect(row).toContainText("0 of 1 held");
+  // At the normal panel width every column reads whole: no ellipsis, no scroll.
+  const tenders = page.getByRole("table", { name: "Tenders" });
+  expect(await fits(page.locator("#procurement-panel-tenders"))).toBe(true);
+  expect(await noCutCells(tenders)).toBe(true);
+  await expect(row).toContainText("11 Dec 2099, 5 pm");
   await shot(page, "01-tenders-tab");
 });
 
@@ -188,7 +214,57 @@ test("the RFP's transmittal is read-only and changes on the tender; Finalise rep
 
   await transmittal.getByRole("button", { name: "Change on the tender" }).click();
   const sheet = page.getByRole("region", { name: "Architect tender" });
-  await expect(sheet.getByRole("heading", { level: 2 })).toContainText("Architect");
+  await expect(sheet.getByRole("heading", { level: 1 })).toContainText("Architect");
   await expect(sheet.getByLabel("Tender document", { exact: true })).toHaveValue("report");
   await expect(sheet.getByRole("list", { name: "Blocks release" })).toContainText("Finalise RFP — Architect first.");
+});
+
+test("the Tender page at 390 px, in dark, and by keyboard alone", async ({ page }) => {
+  test.setTimeout(90_000);
+  const project = await newProject(page, "Assembly narrow");
+  const made = await page.request.post(`/api/projects/${project}/tenders`, { headers: origin, data: { title: "Landscaping", kind: "works" } });
+  expect(made.status()).toBe(201);
+  const pkg = (await made.json()).package.id as string;
+  expect((await page.request.post(`/api/projects/${project}/procurement/packages/${pkg}/invitations`, { headers: origin, data: { name: "Greenway Landscapes" } })).ok()).toBeTruthy();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.reload();
+  await page.evaluate(() => { document.documentElement.dataset.theme = "dark"; document.documentElement.style.colorScheme = "dark"; });
+  await page.getByRole("button", { name: "Project navigation", exact: true }).click();
+  await page.getByRole("button", { name: "Procurement", exact: true }).click();
+  await page.getByRole("tab", { name: "Tenders" }).click();
+  await page.getByRole("button", { name: "Open the tender for Landscaping" }).click();
+  const sheet = page.getByRole("region", { name: "Landscaping tender" });
+  await expect(sheet.getByRole("list", { name: "Blocks release" })).toContainText("Choose the tender document.");
+
+  // Nothing pushes the page sideways; the head's actions are on screen.
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  await expect(sheet.getByRole("button", { name: "Release", exact: true })).toBeInViewport({ ratio: 1 });
+  await expect(sheet.getByRole("button", { name: "Landscaping tender actions" })).toBeInViewport({ ratio: 1 });
+  for (const band of await sheet.locator(".register-band, .tender-drop").all()) {
+    const box = (await band.boundingBox())!;
+    expect(box.x + box.width).toBeLessThanOrEqual(391);
+  }
+  await shot(page, "05-narrow-dark");
+
+  // Tab from the breadcrumb reaches every control on the page, each with a visible focus.
+  await sheet.getByRole("button", { name: "Procurement", exact: true }).focus();
+  const reached: string[] = [];
+  const unmarked: string[] = [];
+  for (let i = 0; i < 60; i++) {
+    await page.keyboard.press("Tab");
+    const at = await page.evaluate(() => {
+      const el = document.activeElement as HTMLElement | null;
+      if (!el || !el.closest(".tender-sheet")) return null;
+      const st = getComputedStyle(el);
+      return { name: el.getAttribute("aria-label") || el.textContent?.trim() || el.tagName, marked: (st.outlineStyle !== "none" && parseFloat(st.outlineWidth) > 0) || st.boxShadow !== "none" };
+    });
+    if (!at) break;
+    reached.push(at.name);
+    if (!at.marked) unmarked.push(at.name);
+  }
+  for (const name of ["Landscaping tender actions", "Project name", "Site address", "Client", "Tender document", "Questions close", "Closing date",
+    "Select in Documents", "choose files", "Email for Greenway Landscapes", "Decline…", "+ Add firm"]) {
+    expect(reached.some(r => r === name || r.startsWith(name)), `${name} in ${reached.join(" | ")}`).toBe(true);
+  }
+  expect(unmarked, "controls with no visible focus").toEqual([]);
 });

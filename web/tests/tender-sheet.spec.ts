@@ -40,7 +40,7 @@ test("Release from the Tender sheet: no email blocks it, the email cell writes t
   const sheet = page.getByRole("region", { name: /Town Planner tender/ });
   await expect(page.getByRole("navigation", { name: "Breadcrumb" })).toContainText("Procurement");
   await expect(page.getByRole("navigation", { name: "Breadcrumb" })).toContainText("Tender");
-  await expect(sheet.getByRole("heading", { level: 2 })).toContainText("Town Planner");
+  await expect(sheet.getByRole("heading", { level: 1 })).toContainText("Town Planner");
   await expect(sheet.locator(".register-status")).toHaveText("Ready");
   await expect(sheet.getByText("No queries")).toBeVisible();
 

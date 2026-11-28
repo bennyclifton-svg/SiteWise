@@ -34,6 +34,7 @@ import { draftList, STATUS_WORD as STATUS, withDocuments, type BlockerAction } f
 import { ConfirmDialog } from "./ConfirmDialog";
 import { dialogOf, registerDialog } from "./chatView";
 import { BackButton, MoreMenu, type MenuItem } from "./PageActions";
+import { PanelHead, PrimaryButton } from "./PanelHead";
 import { Band } from "./RegisterSheet";
 import {
   clarificationNote, clarificationSubject, clockWords, closingWords, shortDate, startingClosing, sydneyInputs, tenderApi, zoneWords,
@@ -229,7 +230,7 @@ export function TenderSheet({ projectId, pkg, label, tick, documents, onBack, on
     <BackButton before={[{ label: "Procurement", onClick: onBack }]} to={title} onClick={() => request ? onOpenReport(request) : onOpenPrices()} here="Tender"
       title={request ? `Open ${sheet?.particulars.report_title || "the request"}` : `Open the prices for ${title}`} />
   );
-  if (!sheet) return <section className="register-sheet tender-sheet" aria-label="Tender">{back}
+  if (!sheet) return <section className="register-sheet tender-sheet" aria-label="Tender"><PanelHead className="register-sheet-head" crumbs={back} title={title} />
     {loadError ? <div className="banner" role="alert"><p>{loadError}</p><button type="button" className="btn btn-small" onClick={() => { setLoadError(""); setReload(n => n + 1); }}>Try again</button></div>
       : <p role="status">Opening…</p>}</section>;
 
@@ -262,17 +263,19 @@ export function TenderSheet({ projectId, pkg, label, tick, documents, onBack, on
     run(() => tenderApi.email(projectId, pkg, f.firm_id, email, f.firm_version), email ? `Saved the email for ${f.firm_name}.` : `Cleared the email for ${f.firm_name}.`, "Could not save the email. Try again.");
 
   return <section className="register-sheet tender-sheet" aria-label={`${title} tender`} aria-busy={busy}>
-    {back}
-    <header className="register-sheet-head"><div className="register-sheet-title">
-      <h2>{title}{ref ? ` · ${ref}` : ""}</h2>
+    {/* The heading every drilled-in view wears (PanelHead): the breadcrumb,
+        the title with its status chips, then the one primary action and the
+        three dots at the right of the title's row. */}
+    <PanelHead className="register-sheet-head" crumbs={back} title={<>{title}{ref ? ` · ${ref}` : ""}</>}
+      action={assembling
+        ? <PrimaryButton disabled={busy || !canRelease} title={canRelease ? why || "See the Release check" : "Choose the tender document first"} aria-describedby={why ? "tender-release-what" : undefined} onClick={() => setReleasing(true)}>Release</PrimaryButton>
+        : canAddendum ? <PrimaryButton disabled={busy} title="An addendum goes to every firm not declined" onClick={() => setAddending("add")}>Add addendum</PrimaryButton>
+        : canCloseOut ? <PrimaryButton disabled={busy} title="The award letter first, then a notice to every other firm that tendered" onClick={() => setClosingOut(true)}>Close-out letters</PrimaryButton>
+        : undefined}
+      more={<MoreMenu label={`${title} tender actions`} items={items} />}>
       <span className="register-chip register-status">{STATUS[t.status]}</span>
       {released && <span className="register-chip">{closingChip(t)}</span>}
-    </div><span className="register-sheet-actions">
-      <MoreMenu label={`${title} tender actions`} items={items} />
-      {assembling && <button type="button" className="btn btn-primary btn-small" disabled={busy || !canRelease} title={canRelease ? why || "See the Release check" : "Choose the tender document first"} aria-describedby={why ? "tender-release-what" : undefined} onClick={() => setReleasing(true)}>Release</button>}
-      {canAddendum && <button type="button" className="btn btn-primary btn-small" disabled={busy} title="An addendum goes to every firm not declined" onClick={() => setAddending("add")}>Add addendum</button>}
-      {canCloseOut && <button type="button" className="btn btn-primary btn-small" disabled={busy} title="The award letter first, then a notice to every other firm that tendered" onClick={() => setClosingOut(true)}>Close-out letters</button>}
-    </span></header>
+    </PanelHead>
     {released && <SummaryStrip sheet={sheet} />}
     {why && <p id="tender-release-what" className="register-send-what" role="status">{why}</p>}
     {error && <div className="banner" role="alert"><p>{error}</p></div>}

@@ -81,7 +81,7 @@ test("Tender journey: Release to the tender record, the PM and four firms in the
     await page.reload();
     await procurement.click();
     await planner.getByRole("button", { name: status }).click();
-    await expect(sheet.getByRole("heading", { level: 2 })).toContainText("Town Planner");
+    await expect(sheet.getByRole("heading", { level: 1 })).toContainText("Town Planner");
   };
 
   // 1. The Tender sheet: issued, the firms with no email yet. The PM types each.

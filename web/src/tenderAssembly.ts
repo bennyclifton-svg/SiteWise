@@ -72,11 +72,15 @@ export function summaryItems(s: TenderSheet): SummaryItem[] {
   ];
 }
 
-/** The Tenders tab's Lodged cell: "2 held" while held, "3 · 1 late", or "—" with none. */
-export function lodgedWords(t: PackageTender): string {
-  if (!t.released_at) return "—";
-  if (t.held) return `${t.tenders} held`;
-  return `${t.tenders}${t.late ? ` · ${t.late} late` : ""}`;
+/**
+ * The Tenders tab's Firms cell, the firms and what they lodged in one
+ * column so the table reads whole at a laptop's panel width: "2 invited"
+ * before Release, "1 of 3 held" while held, "3 of 3 lodged · 1 late" after.
+ */
+export function firmsWords(t: PackageTender): string {
+  if (!t.released_at) return t.firms ? `${t.firms} invited` : "—";
+  if (t.held) return `${t.tenders} of ${t.firms} held`;
+  return `${t.tenders} of ${t.firms} lodged${t.late ? ` · ${t.late} late` : ""}`;
 }
 
 /** The Tenders tab's Queries cell: "3 · 1 open", "2", or "—" with none. */

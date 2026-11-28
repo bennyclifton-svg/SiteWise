@@ -182,7 +182,15 @@ li[data-tone="check"] .register-what { box-shadow: inset var(--state-check-width
 .tender-release-closing { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 0; padding: 0; border: 0; }
 .tender-release-closing legend { padding: 0; font-weight: 600; font-size: var(--fs-sm); margin-bottom: 4px; }
 .tender-release-late { flex-basis: 100%; }
-.tender-firms .tender-firm-action { white-space: nowrap; }
+/* Seven columns read whole at the panel's normal width: tighter cells, the
+   firm and its contact wrap, the email field gives way first, and the one
+   row action is a compact word (tender assembly slice 3). */
+.tender-firms :is(thead th, tbody th, tbody td) { padding-left: 8px; padding-right: 8px; }
+.tender-firms :is(thead th, tbody th):first-child { padding-left: 12px; }
+.tender-firms tbody th { overflow-wrap: break-word; }
+.tender-firms .tender-email { min-width: 9rem; }
+.tender-firms .tender-firm-action { width: 1%; white-space: nowrap; }
+.tender-firms .tender-firm-action .table-action { padding-left: 6px; padding-right: 6px; }
 /* The receipt record at closing: one file per line in its cell. */
 .tender-receipt-file { display: block; }
 
@@ -232,3 +240,12 @@ button.register-chip.tender-ack[aria-pressed="true"] { color: var(--sw-text-prim
 .tenders-empty { padding: 16px 15px; max-width: 46rem; color: var(--sw-text-secondary); }
 .tenders-empty p { margin: 0 0 10px; }
 .tender-release-check > .rfp-status, .tender-release-check > .rfp-blockers { margin: 6px 12px; }
+
+/* Tender assembly slice 3, narrow screens. A field's note wraps under its
+   input rather than squeezing into a sliver beside it; the Tender page's
+   tables keep their columns (the projects list's narrow rule hides every
+   cell but the name, which would hide a firm's email and Decline) and
+   scroll inside their own band instead. */
+.tender-assembly-grid .pf-value { flex-wrap: wrap; row-gap: 4px; }
+.tender-sheet .tender-scroll .pl-table thead { display: table-header-group; }
+.tender-sheet .tender-scroll .pl-table tbody td { display: table-cell; }

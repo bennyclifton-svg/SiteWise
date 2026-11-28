@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { blockerAction, closesIn, draftList, listsTender, lodgedWords, newTenderBody, queriesWords, summaryItems, withDocuments } from "./tenderAssembly";
+import { blockerAction, closesIn, draftList, listsTender, firmsWords, newTenderBody, queriesWords, summaryItems, withDocuments } from "./tenderAssembly";
 import { cellWords, type PackageTender, type TenderParticulars, type TenderSheet, type Tenderer } from "./tenderPeriodApi";
 
 const tender = (over: Partial<PackageTender> = {}): PackageTender => ({
@@ -79,10 +79,11 @@ describe("Tenders tab cells", () => {
     expect(listsTender(tender({ request_kind: "report" }))).toBe(true);
     expect(listsTender(undefined)).toBe(false);
   });
-  it("words lodged and queries", () => {
-    expect(lodgedWords(tender())).toBe("—");
-    expect(lodgedWords(tender({ released_at: "x", held: true, tenders: 2 }))).toBe("2 held");
-    expect(lodgedWords(tender({ released_at: "x", tenders: 3, late: 1 }))).toBe("3 · 1 late");
+  it("words the firms, what they lodged, and queries", () => {
+    expect(firmsWords(tender())).toBe("—");
+    expect(firmsWords(tender({ firms: 2 }))).toBe("2 invited");
+    expect(firmsWords(tender({ released_at: "x", held: true, tenders: 2, firms: 3 }))).toBe("2 of 3 held");
+    expect(firmsWords(tender({ released_at: "x", tenders: 3, firms: 3, late: 1 }))).toBe("3 of 3 lodged · 1 late");
     expect(queriesWords(tender({ queries: 3, queries_open: 1 }))).toBe("3 · 1 open");
     expect(queriesWords(tender())).toBe("—");
   });

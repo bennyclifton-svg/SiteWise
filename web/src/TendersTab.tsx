@@ -10,8 +10,9 @@ import { ApiError, type Option } from "./api";
 import { ConfirmDialog } from "./ConfirmDialog";
 import type { PackageRecord } from "./packageApi";
 import type { SavedReport } from "./reportApi";
-import { listsTender, lodgedWords, newTenderBody, queriesWords, closesIn, STATUS_WORD } from "./tenderAssembly";
-import { shortDate, tenderApi, type PackageTender } from "./tenderPeriodApi";
+import { listsTender, firmsWords, newTenderBody, queriesWords, closesIn, STATUS_WORD } from "./tenderAssembly";
+import { tenderApi, type PackageTender } from "./tenderPeriodApi";
+import { cellClosing, cellDay } from "./tenderTime";
 import type { TenderDocument } from "./TenderSheet";
 
 export function TendersTab({ live, tenders, reports, documents, label, onOpen, onOpenReport, onOpenDocument, onNew }: {
@@ -31,7 +32,7 @@ export function TendersTab({ live, tenders, reports, documents, label, onOpen, o
     <button type="button" className="btn btn-small" onClick={onNew}><span aria-hidden="true">+</span> New tender</button>
   </div>;
   return <table className="procurement-table tenders-table" aria-label="Tenders">
-    <thead><tr>{["Package", "Document", "Status", "Released", "Closes", "Firms", "Lodged", "Queries", "Addenda"].map(h => <th key={h} scope="col">{h}</th>)}</tr></thead>
+    <thead><tr>{["Package", "Document", "Status", "Released", "Closes", "Firms", "Queries", "Addenda"].map(h => <th key={h} scope="col">{h}</th>)}</tr></thead>
     <tbody>{rows.map(p => {
       const t = tenders[p.id];
       const doc = title(t);
@@ -42,15 +43,20 @@ export function TendersTab({ live, tenders, reports, documents, label, onOpen, o
           : t.request_kind === "document" ? <button type="button" className="cell-link" title="Open the document" onClick={() => { if (!onOpenDocument?.(t.request_id!)) onOpen(p.id); }}>{doc}</button>
           : <button type="button" className="cell-link" title={`Open ${doc}`} onClick={() => onOpenReport(t.request_id!)}>{doc}</button>}</td>
         <td>{STATUS_WORD[t.status]}</td>
-        <td>{t.released_at ? shortDate(t.released_at) : "—"}</td>
-        <td>{t.closes_at ? `${shortDate(t.closes_at)}${days ? ` · ${days}` : ""}` : "—"}</td>
-        <td>{t.firms}</td>
-        <td>{lodgedWords(t)}</td>
+        <td>{t.released_at ? cellDay(t.released_at) : "—"}</td>
+        <td>{t.closes_at ? <><Closing words={cellClosing(t.closes_at)} />{days && <span className="tenders-days">{days}</span>}</> : "—"}</td>
+        <td>{firmsWords(t)}</td>
         <td>{queriesWords(t)}</td>
         <td>{t.addenda || "—"}</td>
       </tr>;
     })}</tbody>
   </table>;
+}
+
+/** "11 Dec 2099, 5 pm" that breaks only after the comma in a narrow column. */
+function Closing({ words }: { words: string }) {
+  const [day, clock] = words.split(", ");
+  return <><span className="tenders-when">{day}</span>, <span className="tenders-when">{clock}</span></>;
 }
 
 // NewTenderDialog picks what the tender is for: a live package not yet

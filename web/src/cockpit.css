@@ -66,6 +66,14 @@ body {
   outline-color: var(--sw-action-focus);
   border-color: var(--sw-selection-border);
 }
+/* A date or time field's parts take focus one at a time, and Chromium does
+   not always match :focus-visible on the field itself then; these are typed
+   into, so any focus is shown. */
+.input:is([type="date"], [type="time"], [type="datetime-local"]):is(:focus, :focus-within) {
+  outline: 2px solid var(--sw-action-focus);
+  outline-offset: 0;
+  border-color: var(--sw-selection-border);
+}
 
 .btn {
   height: 36px;
