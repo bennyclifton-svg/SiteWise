@@ -125,3 +125,26 @@ export function newTenderBody(value: string, title: string, kind: "works" | "ser
   if (value === "title" && title.trim()) return { title: title.trim(), kind };
   return null;
 }
+
+/**
+ * One at a time (review M5): each call starts when the one before it has
+ * settled, whether it succeeded or not.
+ */
+export function oneAtATime<A extends unknown[], R>(run: (...args: A) => Promise<R>): (...args: A) => Promise<R> {
+  let last: Promise<unknown> = Promise.resolve();
+  return (...args: A) => {
+    const next = last.then(() => run(...args));
+    last = next.catch(() => undefined);
+    return next;
+  };
+}
+
+/** Sends once; on a conflict reads again and sends once more. */
+export async function retryOnConflict<R>(send: () => Promise<R>, reread: () => Promise<void>, conflict: (e: unknown) => boolean): Promise<R> {
+  try { return await send(); }
+  catch (e) {
+    if (!conflict(e)) throw e;
+    await reread();
+    return await send();
+  }
+}

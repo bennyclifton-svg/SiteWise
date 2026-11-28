@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { blockerAction, closesIn, draftList, listedStateWords, withSheets, listsTender, firmsWords, newTenderBody, queriesWords, summaryItems, withDocuments } from "./tenderAssembly";
+import { blockerAction, closesIn, oneAtATime, retryOnConflict, draftList, listedStateWords, withSheets, listsTender, firmsWords, newTenderBody, queriesWords, summaryItems, withDocuments } from "./tenderAssembly";
 import { cellWords, type PackageTender, type TenderParticulars, type TenderSheet, type Tenderer } from "./tenderPeriodApi";
 
 const tender = (over: Partial<PackageTender> = {}): PackageTender => ({
@@ -33,6 +33,37 @@ describe("listed documents not yet filed", () => {
   it("puts a split set's sheets in its place, in page order", () => {
     const docs = [{ id: "s2", source_id: "set", sheet_page: 2 }, { id: "s1", source_id: "set", sheet_page: 1 }, { id: "x" }];
     expect(withSheets(["a", "set", "b", "s1"], "set", docs)).toEqual(["a", "s1", "s2", "b"]);
+  });
+});
+
+describe("assembly writes (review M5)", () => {
+  it("run one at a time, in order, even after a failure", async () => {
+    const seen: string[] = [];
+    let release!: () => void;
+    const gate = new Promise<void>(r => { release = r; });
+    const write = oneAtATime(async (name: string) => {
+      seen.push(`start ${name}`);
+      if (name === "upload") await gate;
+      if (name === "fails") throw new Error("no");
+      seen.push(`end ${name}`);
+      return name;
+    });
+    const a = write("upload"), b = write("fails"), c = write("remove");
+    await Promise.resolve();
+    expect(seen).toEqual(["start upload"]);
+    release();
+    await expect(a).resolves.toBe("upload");
+    await expect(b).rejects.toThrow("no");
+    await expect(c).resolves.toBe("remove");
+    expect(seen).toEqual(["start upload", "end upload", "start fails", "start remove", "end remove"]);
+  });
+  it("read again and send once more on a conflict, and only then", async () => {
+    let version = 1, sends = 0, reads = 0;
+    const send = async () => { sends++; if (version === 1) throw Object.assign(new Error("conflict"), { status: 409 }); return version; };
+    const got = await retryOnConflict(send, async () => { reads++; version = 2; }, e => (e as { status?: number }).status === 409);
+    expect([got, sends, reads]).toEqual([2, 2, 1]);
+    await expect(retryOnConflict(async () => { throw new Error("gone"); }, async () => { reads++; }, () => false)).rejects.toThrow("gone");
+    expect(reads).toBe(1);
   });
 });
 

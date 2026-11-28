@@ -30,7 +30,7 @@ import type { SavedReport } from "./reportApi";
 import type { TransmittalSelection } from "./RfpTransmittal";
 import { submissionApi } from "./submissionApi";
 import { AddFirm, DocumentsBand, IssuedDocuments, ProjectBand, ReleaseCheck, SummaryStrip, TenderBand, uploadFile, type AssemblyWrite, type ProjectFacts } from "./TenderBands";
-import { draftList, STATUS_WORD as STATUS, withDocuments, type BlockerAction } from "./tenderAssembly";
+import { draftList, oneAtATime, retryOnConflict, STATUS_WORD as STATUS, withDocuments, type BlockerAction } from "./tenderAssembly";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { dialogOf, registerDialog } from "./chatView";
 import { BackButton, MoreMenu, type MenuItem } from "./PageActions";
@@ -176,13 +176,9 @@ export function TenderSheet({ projectId, pkg, label, tick, documents, onBack, on
   // another write is saving waits its turn, and its parts are worked out
   // from the sheet as that write left it. A version conflict (another tab,
   // chat) reads the sheet again and tries once more.
-  const queue = useRef<Promise<unknown>>(Promise.resolve());
-  const write: AssemblyWrite = (parts, done) => {
-    const next = queue.current.then(() => writeNow(parts, done));
-    queue.current = next.catch(() => undefined);
-    return next;
-  };
-  const writeNow = async (parts: Parameters<AssemblyWrite>[0], done: string): Promise<boolean> => {
+  const writeNowRef = useRef<(parts: Parameters<AssemblyWrite>[0], done: string) => Promise<boolean>>(async () => false);
+  const [write] = useState<AssemblyWrite>(() => oneAtATime((parts: Parameters<AssemblyWrite>[0], done: string) => writeNowRef.current(parts, done)));
+  writeNowRef.current = async (parts: Parameters<AssemblyWrite>[0], done: string): Promise<boolean> => {
     if (!sheetRef.current) return false;
     setBusy(true); setError(""); setNotice(""); setUndo(null);
     try {
@@ -191,15 +187,11 @@ export function TenderSheet({ projectId, pkg, label, tick, documents, onBack, on
         const named = typeof parts === "function" ? parts(s) : parts;
         return { s, named, t: await tenderApi.assemble(projectId, pkg, named, s.tender.version) };
       };
-      let sent;
-      try { sent = await send(); }
-      catch (e) {
-        if (!(e instanceof ApiError && e.status === 409)) throw e;
+      const sent = await retryOnConflict(send, async () => {
         const fresh = await tenderApi.sheet(projectId, pkg);
         sheetRef.current = fresh;
         setSheet(fresh);
-        sent = await send();
-      }
+      }, e => e instanceof ApiError && e.status === 409);
       const { s, named: parts2, t } = sent;
       const own = s.particulars.request_document?.id;
       const next = { ...s, tender: t, particulars: parts2.document_ids ? { ...s.particulars, document_ids: [...(own ? [own] : []), ...parts2.document_ids.filter(id => id !== own)] } : s.particulars };
