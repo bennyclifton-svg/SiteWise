@@ -1,0 +1,160 @@
+{
+ "project": "2818f7bb-31c7-4c90-ad21-50b9e53627b4",
+ "packages": {
+  "trade.main_works": {
+   "id": "fb541e8f-5511-44b9-b9a5-6ac4c2859fc4",
+   "title": "Main Works",
+   "request": "rft",
+   "report": "8e450e88-d36a-4456-8854-3f14efa33d5d",
+   "closes_at": "2026-11-28T17:53:00+11:00"
+  },
+  "consultant.structural": {
+   "id": "60dd43da-a482-4be3-b189-18dacdcc8ab4",
+   "title": "Structural",
+   "request": "rfp",
+   "report": "4b08bc95-1ce6-4156-8ca7-fbcaf47825a4",
+   "closes_at": "2026-11-28T17:53:00+11:00"
+  }
+ },
+ "guests": {},
+ "lodged": [
+  {
+   "package": "consultant.structural",
+   "role": "B",
+   "file": "tenders/structural-lindqvist-1.md",
+   "name": "structural-lindqvist-1.pdf",
+   "sha256": "e19adba8111c2f42271b9f05154dbd19d9b1b07cb4304f200ee214957dfcab84",
+   "at": "2026-11-28T06:39:02Z",
+   "status": 201,
+   "response": {
+    "filename": "structural-lindqvist-1.pdf",
+    "received_on": "2026-11-28",
+    "received_at": "2026-11-28T17:39:02.4274797+11:00"
+   }
+  },
+  {
+   "package": "trade.main_works",
+   "role": "B",
+   "file": "tenders/main-works-marlowhext-1.md",
+   "name": "main-works-marlowhext-1.pdf",
+   "sha256": "f8a14caf97f01374ce44e97d5ce0757668a1e97f6cb1232b85f9eaf73eed265a",
+   "at": "2026-11-28T06:39:06Z",
+   "status": 201,
+   "response": {
+    "filename": "main-works-marlowhext-1.pdf",
+    "received_on": "2026-11-28",
+    "received_at": "2026-11-28T17:39:06.4232505+11:00"
+   }
+  },
+  {
+   "package": "consultant.structural",
+   "role": "C",
+   "file": "tenders/structural-castellan-1.md",
+   "name": "structural-castellan-1.pdf",
+   "sha256": "fb6a51cc55f028c82f6d20029a1690a0bf270a1cb2cdd3cd6c1ce13c7ad4c6b8",
+   "at": "2026-11-28T06:41:02Z",
+   "status": 201,
+   "response": {
+    "filename": "structural-castellan-1.pdf",
+    "received_on": "2026-11-28",
+    "received_at": "2026-11-28T17:41:02.4247953+11:00"
+   }
+  },
+  {
+   "package": "trade.main_works",
+   "role": "C",
+   "file": "tenders/main-works-halvorsen-1.md",
+   "name": "main-works-halvorsen-1.pdf",
+   "sha256": "269115d32b6412c616aa6d9bc65df5ab0be9a7c5b6a484d3ed5d48f1a730ad6b",
+   "at": "2026-11-28T06:41:15Z",
+   "status": 201,
+   "response": {
+    "filename": "main-works-halvorsen-1.pdf",
+    "received_on": "2026-11-28",
+    "received_at": "2026-11-28T17:41:15.1193941+11:00"
+   }
+  },
+  {
+   "package": "consultant.structural",
+   "role": "A",
+   "file": "tenders/structural-okoro-1.md",
+   "name": "structural-okoro-1.pdf",
+   "sha256": "1d19f2a97f82ccbdae57a065c1987199a99252fabeaba8e023675a218c2edfab",
+   "at": "2026-11-28T06:44:02Z",
+   "status": 201,
+   "response": {
+    "filename": "structural-okoro-1.pdf",
+    "received_on": "2026-11-28",
+    "received_at": "2026-11-28T17:44:02.4391515+11:00"
+   }
+  },
+  {
+   "package": "trade.main_works",
+   "role": "A",
+   "file": "tenders/main-works-kestrel-1.md",
+   "name": "main-works-kestrel-1.pdf",
+   "sha256": "37521ac91317da59f7b15ef1bdb20054d83b7767f4a47749ec3ab77d977a594d",
+   "at": "2026-11-28T06:44:29Z",
+   "status": 201,
+   "response": {
+    "filename": "main-works-kestrel-1.pdf",
+    "received_on": "2026-11-28",
+    "received_at": "2026-11-28T17:44:29.0923954+11:00"
+   }
+  },
+  {
+   "package": "consultant.structural",
+   "role": "B",
+   "file": "tenders/structural-lindqvist-2.md",
+   "name": "structural-lindqvist-2.pdf",
+   "sha256": "91c6ad364da4b74ae18d4bfff532520edb23d9b0cba6060855d2da380e4bc567",
+   "at": "2026-11-28T06:45:02Z",
+   "status": 201,
+   "response": {
+    "filename": "structural-lindqvist-2.pdf",
+    "received_on": "2026-11-28",
+    "received_at": "2026-11-28T17:45:02.4913638+11:00"
+   }
+  },
+  {
+   "package": "trade.main_works",
+   "role": "B",
+   "file": "tenders/main-works-marlowhext-2.md",
+   "name": "main-works-marlowhext-2.pdf",
+   "sha256": "e275c1e9c479b7424f44079c8a4c9797c13ac75a62c37fc2049fea5daff2d868",
+   "at": "2026-11-28T06:45:39Z",
+   "status": 201,
+   "response": {
+    "filename": "main-works-marlowhext-2.pdf",
+    "received_on": "2026-11-28",
+    "received_at": "2026-11-28T17:45:39.0195009+11:00"
+   }
+  },
+  {
+   "package": "consultant.structural",
+   "role": "D",
+   "file": "tenders/structural-varga-1.md",
+   "name": "structural-varga-1.pdf",
+   "sha256": "a852c2efa06081c6ce4fa8d8eb204d63e541627005fc22e9fc820a4073f9b10e",
+   "at": "2026-11-28T06:53:21Z",
+   "status": 409,
+   "response": {
+    "error": "Tenders closed at 5:53 pm on 28 November.\n"
+   }
+  },
+  {
+   "package": "trade.main_works",
+   "role": "D",
+   "file": "tenders/main-works-northgate-1.md",
+   "name": "main-works-northgate-1.pdf",
+   "sha256": "ee8128c3247680f9b7a396dee536de084b04d37a997438aa5c471c97aff890f1",
+   "at": "2026-11-28T06:53:21Z",
+   "status": 201,
+   "response": {
+    "filename": "main-works-northgate-1.pdf",
+    "received_on": "2026-11-28",
+    "received_at": "2026-11-28T17:53:21.1328781+11:00"
+   }
+  }
+ ]
+}

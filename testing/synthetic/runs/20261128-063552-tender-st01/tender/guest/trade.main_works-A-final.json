@@ -1,0 +1,126 @@
+{
+ "share": "a1d0ca04-0cfb-4919-8ebc-2f1d415d3c0d",
+ "kind": "package",
+ "title": "RFT — Main Works",
+ "project": "Synthetic ST01-base 20261128-063552-tender-st01",
+ "from": "owner@sitewise.local",
+ "to": "rhys@kestrelbuilt.example.com.au",
+ "works_until": "2026-12-28",
+ "documents": [
+  {
+   "id": "6ac36858-3a95-444d-991e-5e07db0fc520",
+   "number": "Not stated",
+   "title": "Owner's brief: new house at 27 Corella Rise",
+   "revision": "Not stated"
+  },
+  {
+   "id": "8424e1af-9b0d-4425-9f3b-9010f58a78d0",
+   "number": "Not stated",
+   "title": "Planning Certificate",
+   "revision": "Not stated"
+  },
+  {
+   "id": "94d70cba-faee-4c05-8de0-52e81c8cb014",
+   "number": "Not stated",
+   "title": "RE: Timing for the build",
+   "revision": "Not stated"
+  },
+  {
+   "id": "00a63a75-c468-4c38-87b2-757aaab19a56",
+   "number": "A-101",
+   "title": "Site plan",
+   "revision": "B"
+  },
+  {
+   "id": "8fbb19ae-7cb8-453d-9ec6-a58b2f622e87",
+   "number": "A-101",
+   "title": "Site plan",
+   "revision": "A"
+  },
+  {
+   "id": "02c1cd51-576a-453a-8561-f54a673e4c54",
+   "number": "CM-26-0412",
+   "title": "Detail and boundary survey report",
+   "revision": "Not stated"
+  },
+  {
+   "id": "e47e3869-ec90-49d6-bd9a-4ac8393b59b7",
+   "number": "HLA-DS-01",
+   "title": "Architectural design statement",
+   "revision": "A"
+  },
+  {
+   "id": "e6d746c0-44d5-4ec1-b217-74b856037731",
+   "number": "HLA-SEE-01",
+   "title": "Statement of environmental effects",
+   "revision": "Not stated"
+  },
+  {
+   "id": "c68c63b9-727a-4cb5-be0e-589b0a67d400",
+   "number": "RG-26-0388",
+   "title": "Geotechnical investigation report",
+   "revision": "0"
+  }
+ ],
+ "issues": [
+  {
+   "id": "72f1d855-f573-4d7f-bfcc-9e04c28f7117",
+   "number": 1,
+   "reporting_date": "2026-11-28"
+  }
+ ],
+ "addenda": [
+  {
+   "id": "6d9991b1-8250-4f8a-9208-0da1ad8b4d6d",
+   "number": 2,
+   "issued_on": "2026-11-28",
+   "issued_at": "2026-11-28T17:42:03.646218+11:00",
+   "new": false,
+   "documents": [
+    {
+     "id": "51774802-adfa-492e-a4e1-9296856510c2",
+     "number": "A-101",
+     "title": "Site plan",
+     "revision": "C"
+    }
+   ]
+  },
+  {
+   "id": "4ba1f014-1a9b-4550-a087-03505bc27fa3",
+   "number": 1,
+   "issued_on": "2026-11-28",
+   "issued_at": "2026-11-28T17:40:02.589093+11:00",
+   "new": false,
+   "documents": []
+  }
+ ],
+ "quote": {
+  "closed": "This tender has been decided.",
+  "received": [
+   {
+    "filename": "main-works-kestrel-1.pdf",
+    "received_on": "2026-11-28",
+    "received_at": "2026-11-28T17:44:29.092544+11:00"
+   }
+  ],
+  "released": true,
+  "closes_at": "2026-11-28T17:53:00+11:00",
+  "accept_late": true,
+  "out_to_tender": false,
+  "state": "awarded",
+  "takes_tender": false,
+  "request": "rft"
+ },
+ "questions": {
+  "open": false,
+  "max": 2000,
+  "asked": [
+   {
+    "question": "Site plan A-101 Rev B shows a 5,000 L rainwater tank behind the garage. Are the tank pump and the plumbing from the tank to the toilets, laundry and a garden tap part of Main Works, or are they by others?",
+    "asked_at": "2026-11-28T06:38:02Z",
+    "state": "answered",
+    "addendum": 1
+   }
+  ]
+ }
+}

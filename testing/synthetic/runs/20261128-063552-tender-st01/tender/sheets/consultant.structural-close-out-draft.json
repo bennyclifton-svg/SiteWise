@@ -1,0 +1,45 @@
+{
+ "awarded": true,
+ "awarded_at": "2026-11-28T17:53:28.244877+11:00",
+ "letters": [
+  {
+   "kind": "award",
+   "firm_id": "8c119665-9319-411f-a4e6-07caf290e511",
+   "firm_name": "Okoro Structural Pty Ltd",
+   "email": "chidi@okorostructural.example.com.au",
+   "subject": "Your tender for Structural",
+   "body": "Okoro Structural Pty Ltd,\n\nThank you for your tender for Structural on Synthetic ST01-base 20261128-063552-tender-st01.\n\nWe are pleased to tell you that your tender has been accepted, subject to the contract being signed. We will send the contract documents and the next steps shortly. Please do not start work until the contract is signed.\n\nTenderers who were not successful will be told after you.\n"
+  },
+  {
+   "kind": "unsuccessful",
+   "firm_id": "773036b5-c3a0-4e58-948b-f719884349dd",
+   "firm_name": "Lindqvist Engineering Pty Ltd",
+   "email": "annika@lindqvisteng.example.com.au",
+   "subject": "Your tender for Structural",
+   "body": "Lindqvist Engineering Pty Ltd,\n\nThank you for your tender for Structural on Synthetic ST01-base 20261128-063552-tender-st01.\n\nWe regret to tell you that your tender was not successful on this occasion.\n\nWe appreciate the time and care you put into it, and we hope to invite you to tender again.\n"
+  },
+  {
+   "kind": "unsuccessful",
+   "firm_id": "841e1607-ff88-4947-adf4-42cc50cf5210",
+   "firm_name": "Castellan Engineers Pty Ltd",
+   "email": "paolo@castellan.example.com.au",
+   "subject": "Your tender for Structural",
+   "body": "Castellan Engineers Pty Ltd,\n\nThank you for your tender for Structural on Synthetic ST01-base 20261128-063552-tender-st01.\n\nWe regret to tell you that your tender was not successful on this occasion.\n\nWe appreciate the time and care you put into it, and we hope to invite you to tender again.\n"
+  },
+  {
+   "kind": "unsuccessful",
+   "firm_id": "9369f684-3101-4b10-ab98-0ef2c651f353",
+   "firm_name": "Tallow Consulting Engineers Pty Ltd",
+   "email": "marcus.feld.tallow@example.com",
+   "subject": "Your tender for Structural",
+   "body": "Tallow Consulting Engineers Pty Ltd,\n\nThank you for your tender for Structural on Synthetic ST01-base 20261128-063552-tender-st01.\n\nWe regret to tell you that your tender was not successful on this occasion.\n\nWe appreciate the time and care you put into it, and we hope to invite you to tender again.\n"
+  }
+ ],
+ "unsent": 4,
+ "no_letter": [
+  "Varga Structures Pty Ltd",
+  "Ashcombe Engineering Pty Ltd",
+  "Tierney Structural Engineers Pty Ltd"
+ ],
+ "earlier": []
+}

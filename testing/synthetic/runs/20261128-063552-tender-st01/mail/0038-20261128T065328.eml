@@ -1,0 +1,32 @@
+X-Sink-Envelope-From: tenders@harness.example.com.au
+X-Sink-Envelope-To: marcus.feld.tallow@example.com, owner@sitewise.local
+X-Sink-Received: 2026-11-28T06:53:28Z
+From: "SiteWise" <tenders@harness.example.com.au>
+To: <marcus.feld.tallow@example.com>
+Cc: <owner@sitewise.local>
+Reply-To: <owner@sitewise.local>, <synthetic_st01_base_20261128_063552_tend@sitewise.au>
+Subject: Your tender for Structural
+Date: Sat, 28 Nov 2026 17:53:28 +1100
+Message-ID: <d3586621-5e16-4150-8a6f-aea1ebbaa1e4@sitewise.au>
+MIME-Version: 1.0
+X-Auto-Response-Suppress: All
+Content-Type: multipart/mixed; boundary=e23b5cb50874c1ff5961dd28586c377a02ad7f978b4c7d7c3eed02b07baa
+
+--e23b5cb50874c1ff5961dd28586c377a02ad7f978b4c7d7c3eed02b07baa
+Content-Transfer-Encoding: quoted-printable
+Content-Type: text/plain; charset=utf-8
+
+Tallow Consulting Engineers Pty Ltd,
+
+Thank you for your tender for Structural on Synthetic ST01-base 20261128-06=
+3552-tender-st01.
+
+We regret to tell you that your tender was not successful on this occasion.
+
+We appreciate the time and care you put into it, and we hope to invite you =
+to tender again.
+
+--
+Sent by owner@sitewise.local of Local dev using SiteWise.
+
+--e23b5cb50874c1ff5961dd28586c377a02ad7f978b4c7d7c3eed02b07baa--

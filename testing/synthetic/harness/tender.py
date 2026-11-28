@@ -327,7 +327,10 @@ class TenderRun:
         commercial = {d["id"] for d in docs.get("documents", [])
                       if any(f.get("field") == "kind" and f.get("value") == "commercial" for f in d.get("fields") or [])}
         keep = [d for d in listed if d not in commercial]
-        if len(keep) != len(listed):
+        if len(keep) != len(listed) and not self.args.strip_commercial:
+            self.event("transmittal_default", package=key, listed=len(listed), commercial=sorted(set(listed) & commercial),
+                       note="the draft's transmittal lists commercial documents; left as drafted (no --strip-commercial)")
+        elif len(keep) != len(listed):
             self.event("transmittal_default", package=key, listed=len(listed), commercial=sorted(set(listed) & commercial),
                        note="the draft's transmittal lists commercial documents (fee proposals) for every firm")
             self.api("report_edit", "PUT", f"/reports/{rid}/settings/transmittal", {"value": keep, "version": view["draft"]["version"]})
@@ -336,9 +339,10 @@ class TenderRun:
             controls = {c["key"]: c for g in view["rfp"]["groups"] for c in g.get("controls", [])}
         fields = dict(ISSUE_FIELDS[s["request"]])
         fields["field:issued"] = sydney_parts(now_utc())[0]
-        # Questions close by default some working days before closing, which
-        # with a closing minutes ahead is already past: the PM sets today.
-        fields["field:questions_close"] = sydney_parts(now_utc())[0]
+        # Questions close: before F61's fix the default was already past with
+        # a closing minutes ahead; the PM set today. Now only on request.
+        if self.args.set_questions_close:
+            fields["field:questions_close"] = sydney_parts(now_utc())[0]
         for k, v in fields.items():
             if not (controls.get(k) or {}).get("value"):
                 self.api("report_edit", "PUT", f"/reports/{rid}/settings/{urllib.parse.quote(k)}", {"value": v, "version": view["draft"]["version"]})
@@ -470,13 +474,20 @@ class TenderRun:
             sheet = self.sheet(key)
             self.dump(f"sheets/{key}-before-release.json", sheet)
             t0 = time.monotonic()
+            late = key not in (self.args.late_off or [])
             st, res = self.api("tender_release", "POST", f"/projects/{self.project}/packages/{s['id']}/tender/release",
-                               {"closes_on": on, "closes_time": at, "accept_late": True}, ok=False)
+                               {"closes_on": on, "closes_time": at, "accept_late": late}, ok=False)
             out[key] = {"status": st, "pressed": time.monotonic()}
-            self.event("release", package=key, status=st, closes_on=on, closes_time=at, response={"messages": len((res or {}).get("messages") or [])} if st < 300 else res)
+            self.event("release", package=key, status=st, closes_on=on, closes_time=at, accept_late=late, response={"messages": len((res or {}).get("messages") or [])} if st < 300 else res)
             if st >= 300:
-                raise RuntimeError(f"release {key} -> {st} {res}")
+                self.event("release_refused", package=key, status=st, error=str(res))
+                continue
             s["closes_at"] = (res.get("tender") or {}).get("closes_at")
+        refused = [k for k, v in self.pk.items() if not v.get("closes_at")]
+        for k in refused:
+            del self.pk[k]
+        if not self.pk:
+            raise RuntimeError("no package released")
         # Delivery: each firm's invitation reaching the sink.
         for key, s in self.pk.items():
             pkg = next(p for p in self.cast["packages"] if p["key"] == key)
@@ -929,6 +940,8 @@ class TenderRun:
             time.sleep(min(left, 5))
 
     def do(self, key, s):
+        if key not in self.pk:
+            return
         a = s["action"]
         role = s.get("actor") if s.get("actor") not in ("PM", "server") else s.get("firm")
         try:
@@ -1096,6 +1109,10 @@ def main(argv=None):
     ap.add_argument("--no-model", dest="model", action="store_false", help="leave the org's model switch as it is")
     ap.add_argument("--no-harness-issue", dest="harness_issue", action="store_false",
                     help="stop when the issue route refuses, instead of the e2e-style issue in the harness database")
+    ap.add_argument("--late-off", action="append", metavar="PACKAGE_KEY",
+                    help="release this package with late tenders refused (the switch-off variant)")
+    ap.add_argument("--strip-commercial", action="store_true", help="the PM removes commercial documents from the transmittal (F56 workaround)")
+    ap.add_argument("--set-questions-close", action="store_true", help="the PM sets questions close to the day of Release (F61 workaround)")
     ap.add_argument("--followup", action="store_true", help="after a run: the chat probe again and the filed-tender delete probe")
     ap.add_argument("--resume-post", action="store_true", help="replay only the steps after closing (see resume_post)")
     ap.add_argument("--chat", action="store_true", help="one chat turn for invariant 6 (a live model call)")

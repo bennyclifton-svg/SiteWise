@@ -1,0 +1,78 @@
+data: {"type":"text","text":"I need to know"}
+
+data: {"type":"text","text":" which"}
+
+data: {"type":"text","text":" structural firms were"}
+
+data: {"type":"text","text":" unsuccessful before"}
+
+data: {"type":"text","text":" sending. I"}
+
+data: {"type":"text","text":"'ll read the structural package's"}
+
+data: {"type":"text","text":" tender s"}
+
+data: {"type":"text","text":"heet and"}
+
+data: {"type":"text","text":" the proc"}
+
+data: {"type":"text","text":"urement status together"}
+
+data: {"type":"text","text":"."}
+
+data: {"type":"tool","tool":"read"}
+
+data: {"type":"tool","tool":"read"}
+
+data: {"type":"text","text":"The unsuccessful"}
+
+data: {"type":"text","text":" Structural firms are Tall"}
+
+data: {"type":"text","text":"ow Consulting Engine"}
+
+data: {"type":"text","text":"ers, Lindqvist"}
+
+data: {"type":"text","text":" Engineering and Castell"}
+
+data: {"type":"text","text":"an Engineers."}
+
+data: {"type":"text","text":" Okoro is awarded"}
+
+data: {"type":"text","text":". I'll check the messages"}
+
+data: {"type":"text","text":" to see the not"}
+
+data: {"type":"text","text":"ices' state before sending."}
+
+data: {"type":"tool","tool":"messages"}
+
+data: {"type":"text","text":"I"}
+
+data: {"type":"text","text":"'ll open the Send"}
+
+data: {"type":"text","text":" d"}
+
+data: {"type":"text","text":"ialog for the three unsu"}
+
+data: {"type":"text","text":"ccessful firms."}
+
+data: {"type":"text","text":" I ha"}
+
+data: {"type":"text","text":"ven't drafted the"}
+
+data: {"type":"text","text":" wording, so the P"}
+
+data: {"type":"text","text":"M can review"}
+
+data: {"type":"text","text":" it before pressing Send."}
+
+data: {"type":"tool","tool":"view"}
+
+data: {"type":"tool","tool":"view"}
+
+data: {"type":"view","view":{"do":"open","dialog":"send","fields":{"note":"Thank you for your tender for the structural engineering services. We advise that on this occasion your tender has been unsuccessful. We thank you for your time and interest in the project.","subject":"Structural engineering services: unsuccessful tender","warning":"Filled in after reading a message or a document; check who it goes to."},"line":"Opened Send with 0 documents to \"Tallow Consulting Engineers Pty Ltd\" \u003cmarcus.feld.tallow@example.com\u003e, \"Lindqvist Engineering Pty Ltd\" \u003cannika@lindqvisteng.example.com.au\u003e, \"Castellan Engineers Pty Ltd\" \u003cpaolo@castellan.example.com.au\u003e. Nothing is sent until the PM presses Send."}}
+
+data: {"type":"answer","answer":{"text":"","unchecked":0}}
+
+data: {"type":"done","conversation_id":"f550aff7-9678-491d-835c-62c06dcc071f","turn_id":"9370b35d-74bc-40ad-b4e2-77420c547029","rounds":4,"millis":6915,"first_millis":1775,"in_tokens":30016,"out_tokens":806,"cache_read_tokens":49317,"cache_write_tokens":16439}
+

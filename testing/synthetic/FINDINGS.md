@@ -1315,6 +1315,50 @@ family).**
 - Invoices: number, total and GST read correctly on every clean invoice.
 - The arborist package was proposed in the trees variant.
 
+## Tender simulation, layer 3: re-run after the fixes, `runs/20261128-063552-tender-st01` (app at `7784ba2`), 28 November 2026
+
+Same run as below (`serve.sh fresh mail`, live Jev and tender pass, real
+clock), with two changes. The harness no longer removes commercial
+documents from the transmittal or sets questions close (both are now
+`--strip-commercial` and `--set-questions-close`, off). Structural was
+released with late proposals refused, to run the switch-off variant
+(`--late-off consultant.structural`). The F55 issue workaround stays.
+
+Invariants: 8 of 8 pass. Readings: firm 7 right; total 7 right; line
+prices 63 right; exclusions 3 of 3; addenda acknowledged 7 right. Nothing
+was blank or wrong. Every timing is within its budget (p50: Release 104 ms,
+addendum 70, sheet 15, guest open 23, close-out 34, award 53, record 39;
+mail 360 ms at the sink).
+
+- **F55 still open** (owner question): issue still answers
+  `unreviewed_clauses`.
+- **F56 fixed and verified:** both drafts' transmittals list 9 documents
+  with no commercial one, and Release on Structural, which has its own
+  earlier proposal (Tallow), went through (202). No Release refused a
+  document.
+- **F57 fixed and verified:** all ten lodgements filed and were read, with
+  no `documents_identity_uq` stop. B's first tender is superseded on both
+  packages; only the revised one is a column.
+- **F58 fixed and verified:** deleting Northgate's late Main Works tender
+  and Castellan's filed and read Structural proposal after award both
+  answered 409.
+- **F59 unchanged** (owner question; the harness still uses the team plan).
+- **F60 still open:** Tallow's earlier proposal is still in the Structural
+  receipt and got an unsuccessful notice (4 letters, of which Tallow is
+  one; Varga, refused, rightly got none).
+- **F61 fixed, with a remainder:** the RFP invitation now says "You are
+  invited to submit a proposal", "Proposals close", "Late proposals: will
+  not be accepted" and "Questions close: Saturday 28 November 2026", and A
+  could ask without the PM setting questions close. Still in tender words
+  on the RFP: the subjects "Invitation to tender: Structural" and "Your
+  tender for Structural", and the late refusal on the link, "Tenders
+  closed at 5:53 pm on 28 November." The site address is still blank on
+  the requests, and the harness types it.
+- **Switch-off variant (invariant 3):** Varga's late proposal was refused
+  with 409, no proposal of Varga's stands, and Varga got no notice. On
+  Main Works, with the switch on, Northgate's late tender was taken and
+  flagged.
+
 ## Tender simulation, layer 3: run `runs/20261128-052203-tender-st01` (ST01-base; app at `d47cff8`), 28 November 2026
 
 The first live run of `docs/plans/2026-11-27-tender-simulation-suite.md`

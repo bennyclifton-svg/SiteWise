@@ -1,0 +1,510 @@
+[
+ {
+  "file": "0001-20261128T063701.eml",
+  "subject": "Invitation to tender: Main Works",
+  "to": "estimating@marlowhext.example.com.au",
+  "cc": "owner@sitewise.local",
+  "from": "SiteWise <tenders@harness.example.com.au>",
+  "envelope_to": "estimating@marlowhext.example.com.au, owner@sitewise.local",
+  "received": "2026-11-28T06:37:01Z",
+  "attachments": [
+   "Transmittal TR-002.pdf"
+  ]
+ },
+ {
+  "file": "0002-20261128T063701.eml",
+  "subject": "Invitation to tender: Main Works",
+  "to": "rhys@kestrelbuilt.example.com.au",
+  "cc": "owner@sitewise.local",
+  "from": "SiteWise <tenders@harness.example.com.au>",
+  "envelope_to": "rhys@kestrelbuilt.example.com.au, owner@sitewise.local",
+  "received": "2026-11-28T06:37:01Z",
+  "attachments": [
+   "Transmittal TR-001.pdf"
+  ]
+ },
+ {
+  "file": "0003-20261128T063701.eml",
+  "subject": "Invitation to tender: Main Works",
+  "to": "kiri@northgateres.example.com.au",
+  "cc": "owner@sitewise.local",
+  "from": "SiteWise <tenders@harness.example.com.au>",
+  "envelope_to": "kiri@northgateres.example.com.au, owner@sitewise.local",
+  "received": "2026-11-28T06:37:01Z",
+  "attachments": [
+   "Transmittal TR-004.pdf"
+  ]
+ },
+ {
+  "file": "0004-20261128T063701.eml",
+  "subject": "Invitation to tender: Main Works",
+  "to": "tenders@halvorsen.example.com.au",
+  "cc": "owner@sitewise.local",
+  "from": "SiteWise <tenders@harness.example.com.au>",
+  "envelope_to": "tenders@halvorsen.example.com.au, owner@sitewise.local",
+  "received": "2026-11-28T06:37:01Z",
+  "attachments": [
+   "Transmittal TR-003.pdf"
+  ]
+ },
+ {
+  "file": "0005-20261128T063701.eml",
+  "subject": "Invitation to tender: Main Works",
+  "to": "owen@pellbrook.example.com.au",
+  "cc": "owner@sitewise.local",
+  "from": "SiteWise <tenders@harness.example.com.au>",
+  "envelope_to": "owen@pellbrook.example.com.au, owner@sitewise.local",
+  "received": "2026-11-28T06:37:01Z",
+  "attachments": [
+   "Transmittal TR-005.pdf"
+  ]
+ },
+ {
+  "file": "0006-20261128T063701.eml",
+  "subject": "Invitation to tender: Main Works",
+  "to": "office@durandcon.example.com.au",
+  "cc": "owner@sitewise.local",
+  "from": "SiteWise <tenders@harness.example.com.au>",
+  "envelope_to": "office@durandcon.example.com.au, owner@sitewise.local",
+  "received": "2026-11-28T06:37:01Z",
+  "attachments": [
+   "Transmittal TR-006.pdf"
+  ]
+ },
+ {
+  "file": "0007-20261128T063701.eml",
+  "subject": "Invitation to tender: Structural",
+  "to": "chidi@okorostructural.example.com.au",
+  "cc": "owner@sitewise.local",
+  "from": "SiteWise <tenders@harness.example.com.au>",
+  "envelope_to": "chidi@okorostructural.example.com.au, owner@sitewise.local",
+  "received": "2026-11-28T06:37:01Z",
+  "attachments": [
+   "Transmittal TR-007.pdf"
+  ]
+ },
+ {
+  "file": "0008-20261128T063701.eml",
+  "subject": "Invitation to tender: Structural",
+  "to": "paolo@castellan.example.com.au",
+  "cc": "owner@sitewise.local",
+  "from": "SiteWise <tenders@harness.example.com.au>",
+  "envelope_to": "paolo@castellan.example.com.au, owner@sitewise.local",
+  "received": "2026-11-28T06:37:01Z",
+  "attachments": [
+   "Transmittal TR-009.pdf"
+  ]
+ },
+ {
+  "file": "0009-20261128T063701.eml",
+  "subject": "Invitation to tender: Structural",
+  "to": "annika@lindqvisteng.example.com.au",
+  "cc": "owner@sitewise.local",
+  "from": "SiteWise <tenders@harness.example.com.au>",
+  "envelope_to": "annika@lindqvisteng.example.com.au, owner@sitewise.local",
+  "received": "2026-11-28T06:37:01Z",
+  "attachments": [
+   "Transmittal TR-008.pdf"
+  ]
+ },
+ {
+  "file": "0010-20261128T063701.eml",
+  "subject": "Invitation to tender: Structural",
+  "to": "eszter@vargastructures.example.com.au",
+  "cc": "owner@sitewise.local",
+  "from": "SiteWise <tenders@harness.example.com.au>",
+  "envelope_to": "eszter@vargastructures.example.com.au, owner@sitewise.local",
+  "received": "2026-11-28T06:37:01Z",
+  "attachments": [
+   "Transmittal TR-010.pdf"
+  ]
+ },
+ {
+  "file": "0011-20261128T063701.eml",
+  "subject": "Invitation to tender: Structural",
+  "to": "hugh@ashcombe.example.com.au",
+  "cc": "owner@sitewise.local",
+  "from": "SiteWise <tenders@harness.example.com.au>",
+  "envelope_to": "hugh@ashcombe.example.com.au, owner@sitewise.local",
+  "received": "2026-11-28T06:37:01Z",
+  "attachments": [
+   "Transmittal TR-011.pdf"
+  ]
+ },
+ {
+  "file": "0012-20261128T063701.eml",
+  "subject": "Invitation to tender: Structural",
+  "to": "niamh@tierneyse.example.com.au",
+  "cc": "owner@sitewise.local",
+  "from": "SiteWise <tenders@harness.example.com.au>",
+  "envelope_to": "niamh@tierneyse.example.com.au, owner@sitewise.local",
+  "received": "2026-11-28T06:37:01Z",
+  "attachments": [
+   "Transmittal TR-012.pdf"
+  ]
+ },
+ {
+  "file": "0013-20261128T064002.eml",
+  "subject": "Addendum 1: Structural",
+  "to": "paolo@castellan.example.com.au",
+  "cc": "owner@sitewise.local",
+  "from": "SiteWise <tenders@harness.example.com.au>",
+  "envelope_to": "paolo@castellan.example.com.au, owner@sitewise.local",
+  "received": "2026-11-28T06:40:02Z",
+  "attachments": [
+   "Transmittal TR-015.pdf",
+   "Addendum 1.pdf"
+  ]
+ },
+ {
+  "file": "0014-20261128T064002.eml",
+  "subject": "Addendum 1: Structural",
+  "to": "niamh@tierneyse.example.com.au",
+  "cc": "owner@sitewise.local",
+  "from": "SiteWise <tenders@harness.example.com.au>",
+  "envelope_to": "niamh@tierneyse.example.com.au, owner@sitewise.local",
+  "received": "2026-11-28T06:40:02Z",
+  "attachments": [
+   "Transmittal TR-017.pdf",
+   "Addendum 1.pdf"
+  ]
+ },
+ {
+  "file": "0015-20261128T064002.eml",
+  "subject": "Addendum 1: Structural",
+  "to": "chidi@okorostructural.example.com.au",
+  "cc": "owner@sitewise.local",
+  "from": "SiteWise <tenders@harness.example.com.au>",
+  "envelope_to": "chidi@okorostructural.example.com.au, owner@sitewise.local",
+  "received": "2026-11-28T06:40:02Z",
+  "attachments": [
+   "Transmittal TR-013.pdf",
+   "Addendum 1.pdf"
+  ]
+ },
+ {
+  "file": "0016-20261128T064002.eml",
+  "subject": "Addendum 1: Structural",
+  "to": "annika@lindqvisteng.example.com.au",
+  "cc": "owner@sitewise.local",
+  "from": "SiteWise <tenders@harness.example.com.au>",
+  "envelope_to": "annika@lindqvisteng.example.com.au, owner@sitewise.local",
+  "received": "2026-11-28T06:40:02Z",
+  "attachments": [
+   "Transmittal TR-014.pdf",
+   "Addendum 1.pdf"
+  ]
+ },
+ {
+  "file": "0017-20261128T064002.eml",
+  "subject": "Addendum 1: Structural",
+  "to": "eszter@vargastructures.example.com.au",
+  "cc": "owner@sitewise.local",
+  "from": "SiteWise <tenders@harness.example.com.au>",
+  "envelope_to": "eszter@vargastructures.example.com.au, owner@sitewise.local",
+  "received": "2026-11-28T06:40:02Z",
+  "attachments": [
+   "Transmittal TR-016.pdf",
+   "Addendum 1.pdf"
+  ]
+ },
+ {
+  "file": "0018-20261128T064002.eml",
+  "subject": "Addendum 1: Main Works",
+  "to": "rhys@kestrelbuilt.example.com.au",
+  "cc": "owner@sitewise.local",
+  "from": "SiteWise <tenders@harness.example.com.au>",
+  "envelope_to": "rhys@kestrelbuilt.example.com.au, owner@sitewise.local",
+  "received": "2026-11-28T06:40:02Z",
+  "attachments": [
+   "Transmittal TR-018.pdf",
+   "Addendum 1.pdf"
+  ]
+ },
+ {
+  "file": "0019-20261128T064002.eml",
+  "subject": "Addendum 1: Main Works",
+  "to": "estimating@marlowhext.example.com.au",
+  "cc": "owner@sitewise.local",
+  "from": "SiteWise <tenders@harness.example.com.au>",
+  "envelope_to": "estimating@marlowhext.example.com.au, owner@sitewise.local",
+  "received": "2026-11-28T06:40:02Z",
+  "attachments": [
+   "Transmittal TR-019.pdf",
+   "Addendum 1.pdf"
+  ]
+ },
+ {
+  "file": "0020-20261128T064002.eml",
+  "subject": "Addendum 1: Main Works",
+  "to": "tenders@halvorsen.example.com.au",
+  "cc": "owner@sitewise.local",
+  "from": "SiteWise <tenders@harness.example.com.au>",
+  "envelope_to": "tenders@halvorsen.example.com.au, owner@sitewise.local",
+  "received": "2026-11-28T06:40:02Z",
+  "attachments": [
+   "Transmittal TR-020.pdf",
+   "Addendum 1.pdf"
+  ]
+ },
+ {
+  "file": "0021-20261128T064002.eml",
+  "subject": "Addendum 1: Main Works",
+  "to": "kiri@northgateres.example.com.au",
+  "cc": "owner@sitewise.local",
+  "from": "SiteWise <tenders@harness.example.com.au>",
+  "envelope_to": "kiri@northgateres.example.com.au, owner@sitewise.local",
+  "received": "2026-11-28T06:40:02Z",
+  "attachments": [
+   "Transmittal TR-021.pdf",
+   "Addendum 1.pdf"
+  ]
+ },
+ {
+  "file": "0022-20261128T064002.eml",
+  "subject": "Addendum 1: Main Works",
+  "to": "office@durandcon.example.com.au",
+  "cc": "owner@sitewise.local",
+  "from": "SiteWise <tenders@harness.example.com.au>",
+  "envelope_to": "office@durandcon.example.com.au, owner@sitewise.local",
+  "received": "2026-11-28T06:40:02Z",
+  "attachments": [
+   "Transmittal TR-022.pdf",
+   "Addendum 1.pdf"
+  ]
+ },
+ {
+  "file": "0023-20261128T064203.eml",
+  "subject": "Addendum 2: Structural",
+  "to": "chidi@okorostructural.example.com.au",
+  "cc": "owner@sitewise.local",
+  "from": "SiteWise <tenders@harness.example.com.au>",
+  "envelope_to": "chidi@okorostructural.example.com.au, owner@sitewise.local",
+  "received": "2026-11-28T06:42:03Z",
+  "attachments": [
+   "Transmittal TR-023.pdf",
+   "Addendum 2.pdf"
+  ]
+ },
+ {
+  "file": "0024-20261128T064203.eml",
+  "subject": "Addendum 2: Structural",
+  "to": "annika@lindqvisteng.example.com.au",
+  "cc": "owner@sitewise.local",
+  "from": "SiteWise <tenders@harness.example.com.au>",
+  "envelope_to": "annika@lindqvisteng.example.com.au, owner@sitewise.local",
+  "received": "2026-11-28T06:42:03Z",
+  "attachments": [
+   "Transmittal TR-024.pdf",
+   "Addendum 2.pdf"
+  ]
+ },
+ {
+  "file": "0025-20261128T064203.eml",
+  "subject": "Addendum 2: Structural",
+  "to": "paolo@castellan.example.com.au",
+  "cc": "owner@sitewise.local",
+  "from": "SiteWise <tenders@harness.example.com.au>",
+  "envelope_to": "paolo@castellan.example.com.au, owner@sitewise.local",
+  "received": "2026-11-28T06:42:03Z",
+  "attachments": [
+   "Transmittal TR-025.pdf",
+   "Addendum 2.pdf"
+  ]
+ },
+ {
+  "file": "0026-20261128T064203.eml",
+  "subject": "Addendum 2: Structural",
+  "to": "eszter@vargastructures.example.com.au",
+  "cc": "owner@sitewise.local",
+  "from": "SiteWise <tenders@harness.example.com.au>",
+  "envelope_to": "eszter@vargastructures.example.com.au, owner@sitewise.local",
+  "received": "2026-11-28T06:42:03Z",
+  "attachments": [
+   "Transmittal TR-026.pdf",
+   "Addendum 2.pdf"
+  ]
+ },
+ {
+  "file": "0027-20261128T064203.eml",
+  "subject": "Addendum 2: Structural",
+  "to": "niamh@tierneyse.example.com.au",
+  "cc": "owner@sitewise.local",
+  "from": "SiteWise <tenders@harness.example.com.au>",
+  "envelope_to": "niamh@tierneyse.example.com.au, owner@sitewise.local",
+  "received": "2026-11-28T06:42:03Z",
+  "attachments": [
+   "Transmittal TR-027.pdf",
+   "Addendum 2.pdf"
+  ]
+ },
+ {
+  "file": "0028-20261128T064203.eml",
+  "subject": "Addendum 2: Main Works",
+  "to": "rhys@kestrelbuilt.example.com.au",
+  "cc": "owner@sitewise.local",
+  "from": "SiteWise <tenders@harness.example.com.au>",
+  "envelope_to": "rhys@kestrelbuilt.example.com.au, owner@sitewise.local",
+  "received": "2026-11-28T06:42:03Z",
+  "attachments": [
+   "Transmittal TR-028.pdf",
+   "Addendum 2.pdf"
+  ]
+ },
+ {
+  "file": "0029-20261128T064203.eml",
+  "subject": "Addendum 2: Main Works",
+  "to": "estimating@marlowhext.example.com.au",
+  "cc": "owner@sitewise.local",
+  "from": "SiteWise <tenders@harness.example.com.au>",
+  "envelope_to": "estimating@marlowhext.example.com.au, owner@sitewise.local",
+  "received": "2026-11-28T06:42:03Z",
+  "attachments": [
+   "Transmittal TR-029.pdf",
+   "Addendum 2.pdf"
+  ]
+ },
+ {
+  "file": "0030-20261128T064203.eml",
+  "subject": "Addendum 2: Main Works",
+  "to": "tenders@halvorsen.example.com.au",
+  "cc": "owner@sitewise.local",
+  "from": "SiteWise <tenders@harness.example.com.au>",
+  "envelope_to": "tenders@halvorsen.example.com.au, owner@sitewise.local",
+  "received": "2026-11-28T06:42:03Z",
+  "attachments": [
+   "Transmittal TR-030.pdf",
+   "Addendum 2.pdf"
+  ]
+ },
+ {
+  "file": "0031-20261128T064203.eml",
+  "subject": "Addendum 2: Main Works",
+  "to": "office@durandcon.example.com.au",
+  "cc": "owner@sitewise.local",
+  "from": "SiteWise <tenders@harness.example.com.au>",
+  "envelope_to": "office@durandcon.example.com.au, owner@sitewise.local",
+  "received": "2026-11-28T06:42:03Z",
+  "attachments": [
+   "Transmittal TR-032.pdf",
+   "Addendum 2.pdf"
+  ]
+ },
+ {
+  "file": "0032-20261128T064203.eml",
+  "subject": "Addendum 2: Main Works",
+  "to": "kiri@northgateres.example.com.au",
+  "cc": "owner@sitewise.local",
+  "from": "SiteWise <tenders@harness.example.com.au>",
+  "envelope_to": "kiri@northgateres.example.com.au, owner@sitewise.local",
+  "received": "2026-11-28T06:42:03Z",
+  "attachments": [
+   "Transmittal TR-031.pdf",
+   "Addendum 2.pdf"
+  ]
+ },
+ {
+  "file": "0033-20261128T065325.eml",
+  "subject": "Clarification: Structural tender",
+  "to": "paolo@castellan.example.com.au",
+  "cc": "owner@sitewise.local",
+  "from": "SiteWise <tenders@harness.example.com.au>",
+  "envelope_to": "paolo@castellan.example.com.au, owner@sitewise.local",
+  "received": "2026-11-28T06:53:25Z",
+  "attachments": [
+   "Transmittal TR-033.pdf"
+  ]
+ },
+ {
+  "file": "0034-20261128T065328.eml",
+  "subject": "Clarification: Main Works tender",
+  "to": "tenders@halvorsen.example.com.au",
+  "cc": "owner@sitewise.local",
+  "from": "SiteWise <tenders@harness.example.com.au>",
+  "envelope_to": "tenders@halvorsen.example.com.au, owner@sitewise.local",
+  "received": "2026-11-28T06:53:28Z",
+  "attachments": [
+   "Transmittal TR-034.pdf"
+  ]
+ },
+ {
+  "file": "0035-20261128T065328.eml",
+  "subject": "Your tender for Structural",
+  "to": "chidi@okorostructural.example.com.au",
+  "cc": "owner@sitewise.local",
+  "from": "SiteWise <tenders@harness.example.com.au>",
+  "envelope_to": "chidi@okorostructural.example.com.au, owner@sitewise.local",
+  "received": "2026-11-28T06:53:28Z",
+  "attachments": []
+ },
+ {
+  "file": "0036-20261128T065328.eml",
+  "subject": "Your tender for Structural",
+  "to": "annika@lindqvisteng.example.com.au",
+  "cc": "owner@sitewise.local",
+  "from": "SiteWise <tenders@harness.example.com.au>",
+  "envelope_to": "annika@lindqvisteng.example.com.au, owner@sitewise.local",
+  "received": "2026-11-28T06:53:28Z",
+  "attachments": []
+ },
+ {
+  "file": "0037-20261128T065328.eml",
+  "subject": "Your tender for Structural",
+  "to": "paolo@castellan.example.com.au",
+  "cc": "owner@sitewise.local",
+  "from": "SiteWise <tenders@harness.example.com.au>",
+  "envelope_to": "paolo@castellan.example.com.au, owner@sitewise.local",
+  "received": "2026-11-28T06:53:28Z",
+  "attachments": []
+ },
+ {
+  "file": "0038-20261128T065328.eml",
+  "subject": "Your tender for Structural",
+  "to": "marcus.feld.tallow@example.com",
+  "cc": "owner@sitewise.local",
+  "from": "SiteWise <tenders@harness.example.com.au>",
+  "envelope_to": "marcus.feld.tallow@example.com, owner@sitewise.local",
+  "received": "2026-11-28T06:53:28Z",
+  "attachments": []
+ },
+ {
+  "file": "0039-20261128T065328.eml",
+  "subject": "Your tender for Main Works",
+  "to": "rhys@kestrelbuilt.example.com.au",
+  "cc": "owner@sitewise.local",
+  "from": "SiteWise <tenders@harness.example.com.au>",
+  "envelope_to": "rhys@kestrelbuilt.example.com.au, owner@sitewise.local",
+  "received": "2026-11-28T06:53:28Z",
+  "attachments": []
+ },
+ {
+  "file": "0040-20261128T065328.eml",
+  "subject": "Your tender for Main Works",
+  "to": "estimating@marlowhext.example.com.au",
+  "cc": "owner@sitewise.local",
+  "from": "SiteWise <tenders@harness.example.com.au>",
+  "envelope_to": "estimating@marlowhext.example.com.au, owner@sitewise.local",
+  "received": "2026-11-28T06:53:28Z",
+  "attachments": []
+ },
+ {
+  "file": "0041-20261128T065328.eml",
+  "subject": "Your tender for Main Works",
+  "to": "tenders@halvorsen.example.com.au",
+  "cc": "owner@sitewise.local",
+  "from": "SiteWise <tenders@harness.example.com.au>",
+  "envelope_to": "tenders@halvorsen.example.com.au, owner@sitewise.local",
+  "received": "2026-11-28T06:53:28Z",
+  "attachments": []
+ },
+ {
+  "file": "0042-20261128T065328.eml",
+  "subject": "Your tender for Main Works",
+  "to": "kiri@northgateres.example.com.au",
+  "cc": "owner@sitewise.local",
+  "from": "SiteWise <tenders@harness.example.com.au>",
+  "envelope_to": "kiri@northgateres.example.com.au, owner@sitewise.local",
+  "received": "2026-11-28T06:53:28Z",
+  "attachments": []
+ }
+]

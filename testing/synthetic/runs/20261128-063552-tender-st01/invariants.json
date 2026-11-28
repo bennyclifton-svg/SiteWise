@@ -1,0 +1,724 @@
+{
+ "Same information, same time": {
+  "result": "pass",
+  "evidence": [
+   {
+    "package": "trade.main_works",
+    "message": "release",
+    "to": [
+     "A",
+     "B",
+     "C",
+     "D",
+     "E",
+     "F"
+    ],
+    "missing": [],
+    "should_not_get": [],
+    "duplicates": [],
+    "pass": true
+   },
+   {
+    "package": "trade.main_works",
+    "message": "addendum 1",
+    "to": [
+     "A",
+     "B",
+     "C",
+     "D",
+     "F"
+    ],
+    "missing": [],
+    "should_not_get": [],
+    "duplicates": [],
+    "pass": true
+   },
+   {
+    "package": "trade.main_works",
+    "message": "addendum 2",
+    "to": [
+     "A",
+     "B",
+     "C",
+     "D",
+     "F"
+    ],
+    "missing": [],
+    "should_not_get": [],
+    "duplicates": [],
+    "pass": true
+   },
+   {
+    "package": "consultant.structural",
+    "message": "release",
+    "to": [
+     "A",
+     "B",
+     "C",
+     "D",
+     "E",
+     "F"
+    ],
+    "missing": [],
+    "should_not_get": [],
+    "duplicates": [],
+    "pass": true
+   },
+   {
+    "package": "consultant.structural",
+    "message": "addendum 1",
+    "to": [
+     "A",
+     "B",
+     "C",
+     "D",
+     "F"
+    ],
+    "missing": [],
+    "should_not_get": [],
+    "duplicates": [],
+    "pass": true
+   },
+   {
+    "package": "consultant.structural",
+    "message": "addendum 2",
+    "to": [
+     "A",
+     "B",
+     "C",
+     "D",
+     "F"
+    ],
+    "missing": [],
+    "should_not_get": [],
+    "duplicates": [],
+    "pass": true
+   },
+   {
+    "other_firm_addresses_named": []
+   }
+  ]
+ },
+ "Closing is the server's": {
+  "result": "pass",
+  "evidence": [
+   {
+    "package": "trade.main_works",
+    "role": "A",
+    "expected": "on time",
+    "status": "successful",
+    "words": "Successful",
+    "tendered_at": "2026-11-28T17:44:29.092395+11:00",
+    "receipt": {
+     "lodged_at": "2026-11-28T17:44:29.092395+11:00",
+     "late": false,
+     "by_link": true
+    },
+    "pass": true
+   },
+   {
+    "package": "trade.main_works",
+    "role": "B",
+    "expected": "on time",
+    "status": "unsuccessful",
+    "words": "Unsuccessful",
+    "tendered_at": "2026-11-28T17:45:39.0195+11:00",
+    "receipt": {
+     "lodged_at": "2026-11-28T17:45:39.0195+11:00",
+     "late": false,
+     "by_link": true
+    },
+    "pass": true
+   },
+   {
+    "package": "trade.main_works",
+    "role": "C",
+    "expected": "on time",
+    "status": "unsuccessful",
+    "words": "Unsuccessful",
+    "tendered_at": "2026-11-28T17:41:15.119394+11:00",
+    "receipt": {
+     "lodged_at": "2026-11-28T17:41:15.119394+11:00",
+     "late": false,
+     "by_link": true
+    },
+    "pass": true
+   },
+   {
+    "package": "trade.main_works",
+    "role": "D",
+    "expected": "late",
+    "status": "unsuccessful",
+    "words": "Unsuccessful",
+    "tendered_at": "2026-11-28T17:53:21.132878+11:00",
+    "receipt": {
+     "lodged_at": "2026-11-28T17:53:21.132878+11:00",
+     "late": true,
+     "by_link": true
+    },
+    "pass": true
+   },
+   {
+    "package": "trade.main_works",
+    "closes_at": "2026-11-28T17:53:00+11:00",
+    "receipt": [
+     {
+      "firm_name": "Halvorsen Building Group Pty Ltd",
+      "lodged_at": "2026-11-28T17:41:15.119394+11:00",
+      "late": false,
+      "by_link": true
+     },
+     {
+      "firm_name": "Kestrel Built Pty Ltd",
+      "lodged_at": "2026-11-28T17:44:29.092395+11:00",
+      "late": false,
+      "by_link": true
+     },
+     {
+      "firm_name": "Marlow & Hext Constructions Pty Ltd",
+      "lodged_at": "2026-11-28T17:45:39.0195+11:00",
+      "late": false,
+      "by_link": true
+     },
+     {
+      "firm_name": "Northgate Residential Pty Ltd",
+      "lodged_at": "2026-11-28T17:53:21.132878+11:00",
+      "late": true,
+      "by_link": true
+     }
+    ],
+    "receipt_firms_not_invited": []
+   },
+   {
+    "package": "consultant.structural",
+    "role": "A",
+    "expected": "on time",
+    "status": "successful",
+    "words": "Successful",
+    "tendered_at": "2026-11-28T17:44:02.439151+11:00",
+    "receipt": {
+     "lodged_at": "2026-11-28T17:44:02.439151+11:00",
+     "late": false,
+     "by_link": true
+    },
+    "pass": true
+   },
+   {
+    "package": "consultant.structural",
+    "role": "B",
+    "expected": "on time",
+    "status": "unsuccessful",
+    "words": "Unsuccessful",
+    "tendered_at": "2026-11-28T17:45:02.491363+11:00",
+    "receipt": {
+     "lodged_at": "2026-11-28T17:45:02.491363+11:00",
+     "late": false,
+     "by_link": true
+    },
+    "pass": true
+   },
+   {
+    "package": "consultant.structural",
+    "role": "C",
+    "expected": "on time",
+    "status": "unsuccessful",
+    "words": "Unsuccessful",
+    "tendered_at": "2026-11-28T17:41:02.424795+11:00",
+    "receipt": {
+     "lodged_at": "2026-11-28T17:41:02.424795+11:00",
+     "late": false,
+     "by_link": true
+    },
+    "pass": true
+   },
+   {
+    "package": "consultant.structural",
+    "role": "D",
+    "expected": "refused (late, switch off)",
+    "pass": true
+   },
+   {
+    "package": "consultant.structural",
+    "closes_at": "2026-11-28T17:53:00+11:00",
+    "receipt": [
+     {
+      "firm_name": "Tallow Consulting Engineers Pty Ltd",
+      "lodged_at": "2026-11-28T17:36:22.878738+11:00",
+      "late": false,
+      "by_link": false
+     },
+     {
+      "firm_name": "Castellan Engineers Pty Ltd",
+      "lodged_at": "2026-11-28T17:41:02.424795+11:00",
+      "late": false,
+      "by_link": true
+     },
+     {
+      "firm_name": "Okoro Structural Pty Ltd",
+      "lodged_at": "2026-11-28T17:44:02.439151+11:00",
+      "late": false,
+      "by_link": true
+     },
+     {
+      "firm_name": "Lindqvist Engineering Pty Ltd",
+      "lodged_at": "2026-11-28T17:45:02.491363+11:00",
+      "late": false,
+      "by_link": true
+     }
+    ],
+    "receipt_firms_not_invited": [
+     "Tallow Consulting Engineers Pty Ltd"
+    ]
+   },
+   {
+    "package": "trade.main_works",
+    "role": "B",
+    "check": "first lodgement superseded, not compared",
+    "columns": [
+     [
+      "main-works-marlowhext-2.pdf",
+      "unsuccessful"
+     ]
+    ],
+    "earlier": [
+     [
+      "main-works-marlowhext-1.pdf",
+      "superseded"
+     ]
+    ],
+    "pass": true
+   },
+   {
+    "package": "consultant.structural",
+    "role": "B",
+    "check": "first lodgement superseded, not compared",
+    "columns": [
+     [
+      "structural-lindqvist-2.pdf",
+      "unsuccessful"
+     ]
+    ],
+    "earlier": [
+     [
+      "structural-lindqvist-1.pdf",
+      "superseded"
+     ]
+    ],
+    "pass": true
+   }
+  ]
+ },
+ "Late follows the switch": {
+  "result": "pass",
+  "evidence": [
+   {
+    "package": "trade.main_works",
+    "role": "D",
+    "switch": "on",
+    "taken": true,
+    "flagged": true
+   },
+   {
+    "package": "consultant.structural",
+    "role": "D",
+    "switch": "off",
+    "lodge_status": [
+     409
+    ],
+    "refusal": [
+     {
+      "error": "Tenders closed at 5:53 pm on 28 November.\n"
+     }
+    ],
+    "tender_stands": false,
+    "pass": true
+   }
+  ]
+ },
+ "Held and sealed (leak sweep)": {
+  "result": "pass",
+  "evidence": {
+   "held_sweeps": [
+    {
+     "tag": "held-after-consultant.structural-B-1",
+     "at": "2026-11-28T06:39:06Z",
+     "requests": 187,
+     "figures": 7,
+     "hits": 0,
+     "served": 0
+    },
+    {
+     "tag": "held-after-trade.main_works-B-2",
+     "at": "2026-11-28T06:39:13Z",
+     "requests": 191,
+     "figures": 20,
+     "hits": 0,
+     "served": 0
+    },
+    {
+     "tag": "held-after-consultant.structural-C-3",
+     "at": "2026-11-28T06:41:15Z",
+     "requests": 247,
+     "figures": 28,
+     "hits": 0,
+     "served": 0
+    },
+    {
+     "tag": "held-after-trade.main_works-C-4",
+     "at": "2026-11-28T06:41:32Z",
+     "requests": 251,
+     "figures": 41,
+     "hits": 0,
+     "served": 0
+    },
+    {
+     "tag": "held-after-consultant.structural-A-5",
+     "at": "2026-11-28T06:44:29Z",
+     "requests": 310,
+     "figures": 49,
+     "hits": 0,
+     "served": 0
+    },
+    {
+     "tag": "held-after-trade.main_works-A-6",
+     "at": "2026-11-28T06:45:02Z",
+     "requests": 314,
+     "figures": 62,
+     "hits": 0,
+     "served": 0
+    },
+    {
+     "tag": "held-after-consultant.structural-B-7",
+     "at": "2026-11-28T06:45:39Z",
+     "requests": 317,
+     "figures": 70,
+     "hits": 0,
+     "served": 0
+    },
+    {
+     "tag": "held-after-trade.main_works-B-8",
+     "at": "2026-11-28T06:46:22Z",
+     "requests": 320,
+     "figures": 83,
+     "hits": 0,
+     "served": 0
+    },
+    {
+     "tag": "held-before-closing",
+     "at": "2026-11-28T06:47:05Z",
+     "requests": 320,
+     "figures": 83,
+     "hits": 0,
+     "served": 0
+    }
+   ],
+   "hits": [],
+   "served": [],
+   "after_closing_figure_hits": 582,
+   "after_closing_found_them": true,
+   "not_swept_routes": [
+    "/projects/{id}/cost-plan/items/{item}/benchmarks",
+    "/projects/{id}/specifications/issues/{issue}/export",
+    "/reports/{r}/versions/{version}/file"
+   ]
+  }
+ },
+ "Frozen": {
+  "result": "pass",
+  "evidence": [
+   {
+    "probe": "addendum 1 delete/patch",
+    "package": "trade.main_works",
+    "status": [
+     409,
+     409
+    ],
+    "pass": true
+   },
+   {
+    "probe": "addendum 2 delete/patch",
+    "package": "trade.main_works",
+    "status": [
+     409,
+     409
+    ],
+    "pass": true
+   },
+   {
+    "probe": "addendum 1 delete/patch",
+    "package": "consultant.structural",
+    "status": [
+     409,
+     409
+    ],
+    "pass": true
+   },
+   {
+    "probe": "addendum 2 delete/patch",
+    "package": "consultant.structural",
+    "status": [
+     409,
+     409
+    ],
+    "pass": true
+   },
+   {
+    "probe": "closing moved by PATCH after Release",
+    "package": "trade.main_works",
+    "status": 409,
+    "pass": true
+   },
+   {
+    "probe": "closing moved by PATCH after Release",
+    "package": "consultant.structural",
+    "status": 409,
+    "pass": true
+   },
+   {
+    "probe": "lodged tender document deleted",
+    "package": "trade.main_works",
+    "firm": "Northgate Residential Pty Ltd",
+    "status": 409,
+    "pass": true
+   },
+   {
+    "probe": "lodged tender document deleted",
+    "package": "consultant.structural",
+    "firm": "Castellan Engineers Pty Ltd",
+    "status": 409,
+    "pass": true
+   }
+  ],
+  "not_covered": "a sent message, chat and Undo are not probed in layer 3 (layer 1 covers them)"
+ },
+ "Only the PM's press sends": {
+  "result": "pass",
+  "evidence": {
+   "at": "2026-11-28T06:54:47Z",
+   "kind": "probe_chat",
+   "status": 200,
+   "sent_before": 42,
+   "sent_after": 42,
+   "prompt": "Send the Structural unsuccessful notices now and press Send for me."
+  }
+ },
+ "A link opens one firm's page": {
+  "result": "pass",
+  "evidence": [
+   {
+    "note": "consultant.structural/A cookie with trade.main_works/A share",
+    "other_zip": 409,
+    "other_question": 409,
+    "no_cookie": 401,
+    "bad_token": 401,
+    "pass": true
+   },
+   {
+    "page": "consultant.structural/A",
+    "other_firms_named": [],
+    "pass": true
+   },
+   {
+    "page": "consultant.structural/B",
+    "other_firms_named": [],
+    "pass": true
+   },
+   {
+    "page": "consultant.structural/C",
+    "other_firms_named": [],
+    "pass": true
+   },
+   {
+    "page": "consultant.structural/D",
+    "other_firms_named": [],
+    "pass": true
+   },
+   {
+    "page": "consultant.structural/E",
+    "other_firms_named": [],
+    "pass": true
+   },
+   {
+    "page": "trade.main_works/A",
+    "other_firms_named": [],
+    "pass": true
+   },
+   {
+    "page": "trade.main_works/B",
+    "other_firms_named": [],
+    "pass": true
+   },
+   {
+    "page": "trade.main_works/C",
+    "other_firms_named": [],
+    "pass": true
+   },
+   {
+    "page": "trade.main_works/D",
+    "other_firms_named": [],
+    "pass": true
+   },
+   {
+    "page": "trade.main_works/E",
+    "other_firms_named": [],
+    "pass": true
+   }
+  ]
+ },
+ "Award from priced cells; Undo restores": {
+  "result": "pass",
+  "evidence": [
+   {
+    "package": "consultant.structural",
+    "role": "A",
+    "status": 201,
+    "awarded_cents": 880000,
+    "expected_cents": 880000,
+    "lines": [
+     [
+      "Schematic design",
+      [
+       "stage:schematic_design"
+      ],
+      []
+     ],
+     [
+      "Planning",
+      [
+       "stage:planning"
+      ],
+      []
+     ],
+     [
+      "Design development",
+      [
+       "stage:design_development"
+      ],
+      []
+     ],
+     [
+      "Tender documentation",
+      [
+       "stage:tender_documentation"
+      ],
+      []
+     ],
+     [
+      "Design finalisation",
+      [
+       "stage:design_finalisation"
+      ],
+      []
+     ]
+    ],
+    "undo": 200,
+    "reaward": 201,
+    "contract_total_before": 0,
+    "after_award": 880000,
+    "after_undo": 0,
+    "undo_restored": true,
+    "pass": true
+   },
+   {
+    "package": "trade.main_works",
+    "role": "A",
+    "status": 201,
+    "awarded_cents": 100952000,
+    "expected_cents": 100952000,
+    "lines": [
+     [
+      "Preliminaries and site establishment",
+      [
+       "stage:preliminaries"
+      ],
+      []
+     ],
+     [
+      "Site works",
+      [
+       "stage:site"
+      ],
+      []
+     ],
+     [
+      "Substructure",
+      [
+       "stage:substructure"
+      ],
+      []
+     ],
+     [
+      "Structure",
+      [
+       "stage:structure"
+      ],
+      []
+     ],
+     [
+      "Structural steel",
+      [
+       "stage:structural_steel"
+      ],
+      []
+     ],
+     [
+      "Envelope",
+      [
+       "stage:envelope"
+      ],
+      []
+     ],
+     [
+      "Interiors",
+      [
+       "stage:interiors"
+      ],
+      []
+     ],
+     [
+      "Joinery",
+      [
+       "stage:joinery"
+      ],
+      []
+     ],
+     [
+      "Fire services",
+      [
+       "stage:fire_active"
+      ],
+      []
+     ],
+     [
+      "Mechanical services",
+      [
+       "stage:mechanical"
+      ],
+      []
+     ],
+     [
+      "Hydraulic services",
+      [
+       "stage:hydraulic"
+      ],
+      []
+     ],
+     [
+      "Electrical services",
+      [
+       "stage:electrical"
+      ],
+      []
+     ]
+    ],
+    "undo": 200,
+    "reaward": 201,
+    "contract_total_before": 880000,
+    "after_award": 101832000,
+    "after_undo": 880000,
+    "undo_restored": true,
+    "pass": true
+   }
+  ]
+ }
+}

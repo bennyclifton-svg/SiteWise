@@ -149,7 +149,12 @@ def is_late(row):
     return row.get("late") is True or "late" in words
 
 
-def inv_closing(cast, key, sheets, prices=None):
+def late_switch(events):
+    """{package: accept_late} as each Release was pressed."""
+    return {e["package"]: e.get("accept_late", True) for e in events if e["kind"] == "release" and e.get("status", 500) < 300}
+
+
+def inv_closing(cast, key, sheets, prices=None, events=()):
     """2 and 3. On time and late against the closing in force; late taken
     and flagged with the switch on."""
     out2, out3 = [], []
@@ -162,6 +167,18 @@ def inv_closing(cast, key, sheets, prices=None):
             if f["timing"] == "none":
                 continue
             row = rows.get(f["firm"])
+            if f["timing"] == "late" and late_switch(events).get(pkg["key"], True) is False:
+                # The switch-off variant: the late tender is refused and none stands.
+                lodges = [e for e in events if e["kind"] == "lodge" and e.get("package") == pkg["key"] and e.get("role") == f["role"]]
+                refused = bool(lodges) and all(e["status"] >= 400 for e in lodges)
+                standing = bool((row or {}).get("submission_id"))
+                good = refused and not standing
+                out3.append({"package": pkg["key"], "role": f["role"], "switch": "off", "lodge_status": [e["status"] for e in lodges],
+                             "refusal": [e.get("response") for e in lodges], "tender_stands": standing, "pass": good})
+                ok3 &= good
+                out2.append({"package": pkg["key"], "role": f["role"], "expected": "refused (late, switch off)", "pass": good})
+                ok2 &= good
+                continue
             if not row:
                 ok2 = False
                 out2.append({"package": pkg["key"], "role": f["role"], "error": "firm not on the sheet"})
@@ -176,7 +193,7 @@ def inv_closing(cast, key, sheets, prices=None):
             ok2 &= good
             if want_late:
                 taken = bool(row.get("submission_id"))
-                out3.append({"package": pkg["key"], "role": f["role"], "taken": taken, "flagged": late})
+                out3.append({"package": pkg["key"], "role": f["role"], "switch": "on", "taken": taken, "flagged": late})
                 ok3 &= taken and late
         cast_names = {f["firm"] for f in pkg["firms"]}
         out2.append({"package": pkg["key"], "closes_at": (final or {}).get("tender", {}).get("closes_at"),
@@ -198,8 +215,9 @@ def inv_closing(cast, key, sheets, prices=None):
             ok2 &= good
             out2.append({"package": pkg["key"], "role": f["role"], "check": "first lodgement superseded, not compared",
                          "columns": cols, "earlier": earlier, "pass": good})
-    r3 = {"result": "pass" if ok3 and out3 else "fail", "evidence": out3,
-          "not_run": "the switch-off variant (late refused) is build step 5; this run accepts late tenders"}
+    r3 = {"result": "pass" if ok3 and out3 else "fail", "evidence": out3}
+    if not any(x.get("switch") == "off" for x in out3):
+        r3["not_run"] = "the switch-off variant (late refused): no package was released with late tenders refused"
     return {"result": "pass" if ok2 else "fail", "evidence": out2}, r3
 
 
@@ -361,16 +379,19 @@ def tender_column(table, submission_id):
     return next((c for c in t.get("columns") or [] if c.get("submission_id") == submission_id), None)
 
 
-def score_readings(cast, key, prices, sheets):
+def score_readings(cast, key, prices, sheets, events=()):
     out = {"packages": [], "counts": Counter()}
     for kp in key["packages"]:
         table = prices.get(kp["key"])
         sheet = sheets.get((kp["key"], "final")) or {}
         rows = tenderer_rows(sheet)
         pk_out = {"package": kp["key"], "firms": []}
+        switch = late_switch(events)
         for f in kp["firms"]:
             if not f.get("standing_lodgement"):
                 continue
+            if f["timing"] == "late" and switch.get(kp["key"], True) is False:
+                continue  # refused by the switch: nothing to read
             col = column_for(table, f["firm"])
             fields = {}
             sub = (col or {}).get("submission") or {}
@@ -542,7 +563,7 @@ def main(argv=None):
         stem = p.stem[:-len("-final")]
         k, _, role = stem.rpartition("-")
         guests[(k, role)] = load(p)
-    i2, i3 = inv_closing(cast, key, sheets, prices)
+    i2, i3 = inv_closing(cast, key, sheets, prices, events)
     invariants = {
         "Same information, same time": inv_same_information(cast, mails, titles),
         "Closing is the server's": i2,
@@ -553,7 +574,7 @@ def main(argv=None):
         "A link opens one firm's page": inv_link(events, guests, cast),
         "Award from priced cells; Undo restores": inv_award(events, tdir, key, state),
     }
-    readings = score_readings(cast, key, prices, sheets)
+    readings = score_readings(cast, key, prices, sheets, events)
     timings = score_timings(requests, load(BUDGETS))
     workarounds = events_of(events, "workaround")
     mail_mode = f"SMTP sink, {len(mails)} messages saved as .eml" if mails else "none received"

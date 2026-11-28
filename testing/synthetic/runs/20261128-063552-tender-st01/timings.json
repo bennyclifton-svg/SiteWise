@@ -1,0 +1,236 @@
+[
+ {
+  "class": "account",
+  "samples": 2,
+  "p50_ms": 1.7,
+  "p90_ms": 1.8,
+  "max_ms": 1.8
+ },
+ {
+  "class": "award_write",
+  "samples": 8,
+  "p50_ms": 53.3,
+  "p90_ms": 71.7,
+  "max_ms": 83.5,
+  "budget": "award_write",
+  "budget_p50_ms": 200.0,
+  "budget_p90_ms": 500.0,
+  "within": true
+ },
+ {
+  "class": "cost_plan",
+  "samples": 6,
+  "p50_ms": 20.3,
+  "p90_ms": 24.0,
+  "max_ms": 24.7
+ },
+ {
+  "class": "documents",
+  "samples": 15,
+  "p50_ms": 14.9,
+  "p90_ms": 31.1,
+  "max_ms": 44.5
+ },
+ {
+  "class": "filing",
+  "samples": 1,
+  "p50_ms": 31.7,
+  "p90_ms": 31.7,
+  "max_ms": 31.7
+ },
+ {
+  "class": "guest_lodge",
+  "samples": 9,
+  "p50_ms": 27.2,
+  "p90_ms": 41.2,
+  "max_ms": 42.5,
+  "budget": "proposal_read",
+  "budget_p50_ms": 3000.0,
+  "budget_p90_ms": 6000.0,
+  "within": true
+ },
+ {
+  "class": "guest_open",
+  "samples": 40,
+  "p50_ms": 22.6,
+  "p90_ms": 33.0,
+  "max_ms": 40.9,
+  "budget": "guest_open",
+  "budget_p50_ms": 100.0,
+  "budget_p90_ms": 250.0,
+  "within": true
+ },
+ {
+  "class": "guest_question",
+  "samples": 2,
+  "p50_ms": 21.7,
+  "p90_ms": 32.8,
+  "max_ms": 35.6,
+  "budget": "guest_question",
+  "budget_p50_ms": 100.0,
+  "budget_p90_ms": 250.0,
+  "within": true
+ },
+ {
+  "class": "invoices",
+  "samples": 11,
+  "p50_ms": 12.8,
+  "p90_ms": 31.6,
+  "max_ms": 33.2
+ },
+ {
+  "class": "mail",
+  "samples": 11,
+  "p50_ms": 4.1,
+  "p90_ms": 21.6,
+  "max_ms": 22.3
+ },
+ {
+  "class": "mail_delivery",
+  "samples": 12,
+  "p50_ms": 360.0,
+  "p90_ms": 451.5,
+  "max_ms": 500.0,
+  "budget": "mail_send",
+  "budget_p50_ms": 3000.0,
+  "budget_p90_ms": 10000.0,
+  "within": true
+ },
+ {
+  "class": "packages",
+  "samples": 2,
+  "p50_ms": 12.8,
+  "p90_ms": 18.6,
+  "max_ms": 20.0
+ },
+ {
+  "class": "price_table_tender",
+  "samples": 9,
+  "p50_ms": 34.3,
+  "p90_ms": 53.3,
+  "max_ms": 54.7,
+  "budget": "price_table_tender",
+  "budget_p50_ms": 150.0,
+  "budget_p90_ms": 300.0,
+  "within": true
+ },
+ {
+  "class": "procurement_row",
+  "samples": 1,
+  "p50_ms": 26.0,
+  "p90_ms": 26.0,
+  "max_ms": 26.0
+ },
+ {
+  "class": "report",
+  "samples": 9,
+  "p50_ms": 38.4,
+  "p90_ms": 49.2,
+  "max_ms": 51.8
+ },
+ {
+  "class": "report_create",
+  "samples": 1,
+  "p50_ms": 2.7,
+  "p90_ms": 2.7,
+  "max_ms": 2.7
+ },
+ {
+  "class": "report_draft",
+  "samples": 1,
+  "p50_ms": 87.7,
+  "p90_ms": 87.7,
+  "max_ms": 87.7
+ },
+ {
+  "class": "report_edit",
+  "samples": 6,
+  "p50_ms": 54.0,
+  "p90_ms": 137.8,
+  "max_ms": 141.3
+ },
+ {
+  "class": "reports",
+  "samples": 2,
+  "p50_ms": 7.5,
+  "p90_ms": 12.5,
+  "max_ms": 13.7
+ },
+ {
+  "class": "tender_addendum",
+  "samples": 4,
+  "p50_ms": 69.8,
+  "p90_ms": 77.1,
+  "max_ms": 79.1,
+  "budget": "tender_addendum",
+  "budget_p50_ms": 200.0,
+  "budget_p90_ms": 500.0,
+  "within": true
+ },
+ {
+  "class": "tender_close_out",
+  "samples": 2,
+  "p50_ms": 33.7,
+  "p90_ms": 36.3,
+  "max_ms": 36.9,
+  "budget": "tender_close_out",
+  "budget_p50_ms": 200.0,
+  "budget_p90_ms": 500.0,
+  "within": true
+ },
+ {
+  "class": "tender_edit_record",
+  "samples": 30,
+  "p50_ms": 13.1,
+  "p90_ms": 27.0,
+  "max_ms": 36.1,
+  "budget": "tender_edit_record",
+  "budget_p50_ms": 100.0,
+  "budget_p90_ms": 250.0,
+  "within": true
+ },
+ {
+  "class": "tender_record",
+  "samples": 2,
+  "p50_ms": 38.5,
+  "p90_ms": 49.5,
+  "max_ms": 52.3,
+  "budget": "tender_record",
+  "budget_p50_ms": 100.0,
+  "budget_p90_ms": 250.0,
+  "within": true
+ },
+ {
+  "class": "tender_release",
+  "samples": 2,
+  "p50_ms": 104.4,
+  "p90_ms": 110.1,
+  "max_ms": 111.5,
+  "budget": "tender_release",
+  "budget_p50_ms": 200.0,
+  "budget_p90_ms": 500.0,
+  "within": true
+ },
+ {
+  "class": "tender_sheet",
+  "samples": 55,
+  "p50_ms": 15.1,
+  "p90_ms": 27.3,
+  "max_ms": 29.7,
+  "budget": "tender_sheet",
+  "budget_p50_ms": 100.0,
+  "budget_p90_ms": 250.0,
+  "within": true
+ },
+ {
+  "class": "transmittal_send",
+  "samples": 2,
+  "p50_ms": 31.6,
+  "p90_ms": 36.1,
+  "max_ms": 37.2,
+  "budget": "transmittal_send",
+  "budget_p50_ms": 100.0,
+  "budget_p90_ms": 250.0,
+  "within": true
+ }
+]

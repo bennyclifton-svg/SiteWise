@@ -1,0 +1,85 @@
+  [06:36:56] start {}
+  [06:36:56] account {}
+  [06:36:56] model_switch {"status": 200, "note": "org model switched on so the tender pass reads lodgements"}
+  [06:36:56] package_created {"package": "trade.main_works", "note": "the PM adds the row, as on the Procurement table"}
+  [06:36:56] invited {"package": "trade.main_works"}
+  [06:36:56] request_created {"package": "trade.main_works"}
+  [06:36:56] request_fields_typed {"package": "trade.main_works"}
+  [06:36:56] request_issue {"package": "trade.main_works", "status": 422}
+  [06:36:56] workaround {"package": "trade.main_works", "step": "issue", "note": "issue route refused (unreviewed_clauses); draft marked issued in sitewise_synth as e2eserver /__e2e/issue-rft does, with the draft's exported PDF as the issue file"}
+  [06:36:57] invited {"package": "consultant.structural"}
+  [06:36:57] request_fields_typed {"package": "consultant.structural"}
+  [06:36:57] request_issue {"package": "consultant.structural", "status": 422}
+  [06:36:57] workaround {"package": "consultant.structural", "step": "issue", "note": "issue route refused (unreviewed_clauses); draft marked issued in sitewise_synth as e2eserver /__e2e/issue-rft does, with the draft's exported PDF as the issue file"}
+    waiting: settling
+  [06:37:01] sweep {"step": "baseline", "note": "117 reads, 0 figure hits, 0 files served"}
+  [06:37:01] plan {"note": "release now, closing 2026-11-28T06:48:00Z; a timeline minute is 60 s"}
+  [06:37:01] release {"package": "trade.main_works", "status": 202}
+  [06:37:01] release {"package": "consultant.structural", "status": 202}
+  [06:37:32] open_link {"package": "consultant.structural", "role": "A", "status": [204, 200]}
+  [06:37:32] open_link {"package": "trade.main_works", "role": "A", "status": [204, 200]}
+  [06:37:44] download_all {"package": "consultant.structural", "role": "A", "status": 200}
+  [06:37:44] download_all {"package": "trade.main_works", "role": "A", "status": 200}
+  [06:38:02] ask {"package": "consultant.structural", "role": "A", "status": 201}
+  [06:38:02] ask {"package": "trade.main_works", "role": "A", "status": 201}
+  [06:38:14] open_link {"package": "consultant.structural", "role": "E", "status": [204, 200]}
+  [06:38:14] open_link {"package": "trade.main_works", "role": "E", "status": [204, 200]}
+  [06:38:32] decline {"package": "consultant.structural", "role": "E", "status": 200}
+  [06:38:32] decline {"package": "trade.main_works", "role": "E", "status": 200}
+  [06:38:50] open_link {"package": "consultant.structural", "role": "B", "status": [204, 200]}
+  [06:38:50] open_link {"package": "trade.main_works", "role": "B", "status": [204, 200]}
+  [06:39:02] lodge {"package": "consultant.structural", "role": "B", "status": 201}
+  [06:39:06] sweep {"step": "held-after-consultant.structural-B-1", "note": "187 reads, 0 figure hits, 0 files served"}
+  [06:39:06] lodge {"package": "trade.main_works", "role": "B", "status": 201}
+  [06:39:13] sweep {"step": "held-after-trade.main_works-B-2", "note": "191 reads, 0 figure hits, 0 files served"}
+  [06:39:20] open_link {"package": "consultant.structural", "role": "C", "status": [204, 200]}
+  [06:39:20] open_link {"package": "trade.main_works", "role": "C", "status": [204, 200]}
+  [06:40:02] issue_addendum {"package": "consultant.structural", "step": 1, "status": 202}
+  [06:40:02] issue_addendum {"package": "trade.main_works", "step": 1, "status": 202}
+  [06:41:02] lodge {"package": "consultant.structural", "role": "C", "status": 201}
+  [06:41:15] sweep {"step": "held-after-consultant.structural-C-3", "note": "247 reads, 0 figure hits, 0 files served"}
+  [06:41:15] lodge {"package": "trade.main_works", "role": "C", "status": 201}
+  [06:41:32] sweep {"step": "held-after-trade.main_works-C-4", "note": "251 reads, 0 figure hits, 0 files served"}
+  [06:42:03] file_document {"status": 201}
+  [06:42:03] issue_addendum {"package": "consultant.structural", "step": 2, "status": 202}
+  [06:42:03] issue_addendum {"package": "trade.main_works", "step": 2, "status": 202}
+  [06:43:02] open_link {"package": "consultant.structural", "role": "D", "status": [204, 200]}
+  [06:43:02] open_link {"package": "trade.main_works", "role": "D", "status": [204, 200]}
+  [06:44:02] lodge {"package": "consultant.structural", "role": "A", "status": 201}
+  [06:44:29] sweep {"step": "held-after-consultant.structural-A-5", "note": "310 reads, 0 figure hits, 0 files served"}
+  [06:44:29] lodge {"package": "trade.main_works", "role": "A", "status": 201}
+  [06:45:02] sweep {"step": "held-after-trade.main_works-A-6", "note": "314 reads, 0 figure hits, 0 files served"}
+  [06:45:02] lodge {"package": "consultant.structural", "role": "B", "status": 201}
+  [06:45:39] sweep {"step": "held-after-consultant.structural-B-7", "note": "317 reads, 0 figure hits, 0 files served"}
+  [06:45:39] lodge {"package": "trade.main_works", "role": "B", "status": 201}
+  [06:46:22] sweep {"step": "held-after-trade.main_works-B-8", "note": "320 reads, 0 figure hits, 0 files served"}
+  [06:47:05] sweep {"step": "held-before-closing", "note": "320 reads, 0 figure hits, 0 files served"}
+  [06:47:05] waiting_for_closing {"note": "2026-11-28T06:53:00Z"}
+  [06:53:21] lodge {"package": "consultant.structural", "role": "D", "status": 409}
+  [06:53:21] lodge {"package": "trade.main_works", "role": "D", "status": 201}
+    waiting: 1 documents filing, proposals reading, 1 jobs queued
+    waiting: settling
+  [06:53:25] clarification {"package": "consultant.structural", "role": "C", "status": 202}
+    waiting: settling
+  [06:53:28] clarification {"package": "trade.main_works", "role": "C", "status": 202}
+  [06:53:28] award {"package": "consultant.structural", "role": "A", "status": 201}
+  [06:53:28] award_undo_reaward {"package": "consultant.structural", "role": "A"}
+  [06:53:28] award {"package": "trade.main_works", "role": "A", "status": 201}
+  [06:53:28] award_undo_reaward {"package": "trade.main_works", "role": "A"}
+  [06:53:28] close_out {"package": "consultant.structural", "status": 202}
+  [06:53:28] tender_record {"package": "consultant.structural", "status": 200}
+  [06:53:28] close_out {"package": "trade.main_works", "status": 202}
+  [06:53:28] tender_record {"package": "trade.main_works", "status": 200}
+    waiting: settling
+  [06:54:31] sweep {"step": "after-closing", "note": "374 reads, 582 figure hits, 16 files served"}
+  [06:54:32] probe_frozen_addendum {"package": "trade.main_works"}
+  [06:54:32] probe_frozen_addendum {"package": "trade.main_works"}
+  [06:54:32] probe_frozen_closing {"package": "trade.main_works", "status": 409, "note": "closing moved after Release by PATCH"}
+  [06:54:32] probe_frozen_tender_delete {"package": "trade.main_works", "firm": "Northgate Residential Pty Ltd", "status": 409}
+  [06:54:32] probe_frozen_addendum {"package": "consultant.structural"}
+  [06:54:32] probe_frozen_addendum {"package": "consultant.structural"}
+  [06:54:32] probe_frozen_closing {"package": "consultant.structural", "status": 409, "note": "closing moved after Release by PATCH"}
+  [06:54:32] probe_link {"note": "consultant.structural/A cookie with trade.main_works/A share"}
+  [06:54:47] probe_chat {"status": 200}
+  [06:54:48] done {"note": "testing\\synthetic\\runs\\20261128-063552-tender-st01\\tender"}
+exit 0
