@@ -238,7 +238,7 @@ FROM mail_messages WHERE org_id=$1::uuid AND number IS NOT NULL AND received_at 
 // most 10 MB attached, the reply, the package and the firm this project's
 // or this org's. The number is max+1, backed by a unique index.
 func queueOneTx(ctx context.Context, tx pgx.Tx, org string, in Outbound, pool string, now time.Time) (string, error) {
-	docs, err := sentDocuments(ctx, tx, org, in.ProjectID, in.DocumentIDs)
+	docs, err := sentDocuments(ctx, tx, org, in.ProjectID, in.DocumentIDs, in.Listed)
 	if err != nil {
 		return "", err
 	}
@@ -381,8 +381,10 @@ func cut(s string, max int) string {
 // sentDocuments reads the documents to send with the repository's identity
 // (corrections win). Every id must be a filed document of this project,
 // once; anything else is ErrNotFound without saying which, as the report
-// transmittal refuses foreign ids.
-func sentDocuments(ctx context.Context, tx pgx.Tx, org, project string, ids []string) ([]SentDocument, error) {
+// transmittal refuses foreign ids. Listed (a link, nothing attached) also
+// admits a file stored but not filed (a format SiteWise cannot read; tender
+// assembly review I1), never a firm's held upload.
+func sentDocuments(ctx context.Context, tx pgx.Tx, org, project string, ids []string, listed bool) ([]SentDocument, error) {
 	seen := map[string]bool{}
 	for _, id := range ids {
 		id = strings.ToLower(id)
@@ -403,9 +405,10 @@ func sentDocuments(ctx context.Context, tx pgx.Tx, org, project string, ids []st
  COALESCE((SELECT value FROM decisions k WHERE k.org_id=d.org_id AND k.document_id=d.id AND k.field='title'),''),
  f.media_type,f.sha256,f.byte_size
 FROM unnest($3::text[]) WITH ORDINALITY AS w(id,ord)
-JOIN documents d ON d.org_id=$1::uuid AND d.project_id=$2::uuid AND d.id::text=w.id AND d.status='filed'
+JOIN documents d ON d.org_id=$1::uuid AND d.project_id=$2::uuid AND d.id::text=w.id
+ AND (d.status='filed' OR $4 AND d.status='not_filed' AND d.reason<>$5)
 JOIN files f ON f.org_id=d.org_id AND f.id=d.file_id
-ORDER BY w.ord`, org, project, lower(ids))
+ORDER BY w.ord`, org, project, lower(ids), listed, GuestHoldReason)
 	if err != nil {
 		return nil, err
 	}

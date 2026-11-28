@@ -307,7 +307,7 @@ type tenderState struct {
 	docInfo    map[string]listedDocument
 }
 
-type listedDocument struct{ filename, status string }
+type listedDocument struct{ filename, status, reason string }
 
 type lodgement struct {
 	at           time.Time

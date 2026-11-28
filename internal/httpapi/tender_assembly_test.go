@@ -234,3 +234,46 @@ func TestTenderReleasedLinkAdmitsOnlyTheFrozenList(t *testing.T) {
 		}
 	}
 }
+
+// A listed document still filing blocks Release; a drawing set split into
+// sheets blocks it with words that say to list the sheets; a file stored
+// but not filed (a format SiteWise cannot read) goes, and the firm sees
+// and downloads it.
+func TestTenderListedDocumentStates(t *testing.T) {
+	ctx := context.Background()
+	f := newTenderFixture(t, 1)
+	own := f.doc(t, f.m, f.project, "Joinery tender.pdf", "JT-01", "A", []byte("%PDF own"))
+	stored := f.doc(t, f.m, f.project, "Shopfront.dwg", "", "", []byte("AC1032 dwg bytes"))
+	filing := f.doc(t, f.m, f.project, "Schedule.pdf", "", "", []byte("%PDF schedule"))
+	set := f.doc(t, f.m, f.project, "Drawing set.pdf", "", "", []byte("%PDF set"))
+	for id, sql := range map[string]string{
+		stored: `UPDATE documents SET status='not_filed', reason='unsupported_format' WHERE org_id=$1::uuid AND id=$2::uuid`,
+		filing: `UPDATE documents SET status='pending' WHERE org_id=$1::uuid AND id=$2::uuid`,
+		set:    `UPDATE documents SET status='split' WHERE org_id=$1::uuid AND id=$2::uuid`,
+	} {
+		if _, err := f.conn.Exec(ctx, sql, f.m.orgID, id); err != nil {
+			t.Fatal(err)
+		}
+	}
+	f.patchTender(t, map[string]any{"request": map[string]string{"kind": "document", "document_id": own}, "document_ids": []string{own, stored, filing, set}}, http.StatusOK)
+	s := f.sheet(t)
+	if !blocked(s, "Wait for Schedule.pdf to finish filing.") || !blocked(s, "Drawing set.pdf was split into sheets; list its sheets instead.") || blocked(s, "Shopfront.dwg") || s.Release.Ready {
+		t.Fatalf("blockers %v", s.Release.Blockers)
+	}
+	f.patchTender(t, map[string]any{"document_ids": []string{own, stored}}, http.StatusOK)
+	if s := f.sheet(t); !s.Release.Ready {
+		t.Fatalf("a stored file blocks Release: %v", s.Release.Blockers)
+	}
+	if code, text := f.release(t, map[string]any{"closes_on": "2099-12-11"}); code != http.StatusAccepted {
+		t.Fatalf("release = %d %s", code, text)
+	}
+	g := f.firmGuest(t, 0)
+	p, _ := guestPage(t, g)
+	listed := false
+	for _, d := range p.Documents {
+		listed = listed || d.ID == stored
+	}
+	if !listed || guestDownload(t, g, stored) != http.StatusOK {
+		t.Fatalf("the stored file is not the firm's: listed %v, page %+v", listed, p.Documents)
+	}
+}

@@ -15,14 +15,16 @@ import { profileApi, type ProfileField, type Site } from "./profileApi";
 import { Band } from "./RegisterSheet";
 import type { SavedReport } from "./reportApi";
 import type { TransmittalSelection } from "./RfpTransmittal";
-import { blockerAction, draftList, summaryItems, withDocuments } from "./tenderAssembly";
+import { blockerAction, draftList, listedStateWords, summaryItems, withDocuments, withSheets } from "./tenderAssembly";
 import { shortDate, sydneyInputs, type TenderAssembly, type TenderSheet } from "./tenderPeriodApi";
 
 /** The project's name and its rename, from the project (the title's own). */
 export interface ProjectFacts { name: string; rename: (name: string) => Promise<void>; onAddress?: (address: string) => void }
 
 /** A filed document as the page lists it. */
-export interface ListedDocument { id: string; title: string; number?: string; revision?: string; date?: string; discipline?: string; superseded?: boolean }
+export interface ListedDocument { id: string; title: string; number?: string; revision?: string; date?: string; discipline?: string; superseded?: boolean;
+  /** Its filing state, and for a drawing set's sheet, the set and its page. */
+  status?: string; source_id?: string; sheet_page?: number }
 
 /** A tender write: the parts, the words when it saved, and the parts that put it back. */
 /** Writes the parts named; the answer's change id gives the notice its Undo. */
@@ -217,7 +219,7 @@ export function DocumentsBand({ sheet, documents, uploaded, selection, busy, wri
     const files = Array.from(e.dataTransfer.files);
     if (files.length) void addFiles(files);
   };
-  const rows = [...(own ? [own] : []), ...list];
+  const rows = own && !list.includes(own) ? [own, ...list] : list;
   return <Band title="Documents" className="tender-documents">
     <div className="tender-documents-actions" id="tender-documents">
       {selection && <>
@@ -230,9 +232,12 @@ export function DocumentsBand({ sheet, documents, uploaded, selection, busy, wri
     <div className="report-table-scroll"><table className="report-table rfp-transmittal-table tender-documents-table" aria-label="Tender documents">
       <thead><tr><th scope="col">Doc number</th><th scope="col">Title</th><th scope="col">Rev</th><th scope="col">Date</th><th scope="col">Discipline</th><th scope="col"><span className="sr-only">Remove</span></th></tr></thead>
       <tbody>{rows.length === 0 ? <tr><td colSpan={6}>No documents yet. Add them from Documents, or drop them below.</td></tr>
-        : rows.map(id => { const d = doc(id); const tenderDoc = id === own; return <tr key={id}>
+        : rows.map(id => { const d = doc(id); const tenderDoc = id === own; const state = listedStateWords(d?.status); return <tr key={id} data-state={d?.status}>
           <td>{d?.number || "—"}</td>
-          <td>{d ? (onOpenDocument ? <button type="button" className="cell-link" onClick={() => onOpenDocument(id)}>{d.title}</button> : d.title)
+          <td>{d ? <>{onOpenDocument ? <button type="button" className="cell-link" onClick={() => onOpenDocument(id)}>{d.title}</button> : d.title}
+              {state && <span className="register-muted"> · {state}</span>}
+              {d.status === "split" && documents.some(x => x.source_id === id) && <> <button type="button" className="cell-link" disabled={busy}
+                onClick={() => void write({ document_ids: withSheets(list, id, documents) }, `Listed the sheets of ${d.title} in its place.`)}>Use its sheets</button></>}</>
             : uploaded[id] ? <span>{uploaded[id]} <span className="register-muted">· filing…</span></span>
             : tenderDoc ? <span>{p.request_document?.title || "Your document"} <span className="register-muted">· filing…</span></span>
             : <span className="register-muted">Removed from Documents</span>}

@@ -9,12 +9,33 @@ export const STATUS_WORD: Record<PackageTender["status"], string> = { draft: "Dr
 
 /**
  * The tender's own list, as the Documents band edits it: what a firm's
- * link will list, less the own tender document Go puts first. Release
- * sends the own document whether or not it is also in the list.
+ * link will list, the own tender document (Go puts it first) included, so
+ * a later write keeps it unless the PM takes it off. Release sends the own
+ * document whether or not it is also in the list.
  */
 export function draftList(p: TenderParticulars): string[] {
-  const own = p.request_document?.id;
-  return p.document_ids.filter(id => id !== own);
+  return [...new Set(p.document_ids)];
+}
+
+/** A listed document's state as the Documents band shows it, beside its title; "" when filed. */
+export function listedStateWords(status: string | undefined): string {
+  switch (status) {
+    case "pending": return "filing…";
+    case "not_filed": return "not filed: sent as stored";
+    case "split": return "split into sheets";
+  }
+  return "";
+}
+
+/**
+ * Use its sheets: a drawing set split into sheets is replaced on the list,
+ * in its place, by its sheets in page order (each once).
+ */
+export function withSheets(list: readonly string[], parent: string, documents: readonly { id: string; source_id?: string; sheet_page?: number }[]): string[] {
+  const sheets = documents.filter(d => d.source_id === parent).sort((a, b) => (a.sheet_page ?? 0) - (b.sheet_page ?? 0)).map(d => d.id);
+  const out: string[] = [];
+  for (const id of list) for (const x of id === parent ? sheets : [id]) if (!out.includes(x)) out.push(x);
+  return out;
 }
 
 /** The list with these ids added at the end, each once, in the order given. */

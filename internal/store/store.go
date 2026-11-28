@@ -29,6 +29,8 @@ const (
 	StatusFiled = "filed"
 	// StatusNotFiled means the bytes are stored and will not be filed.
 	StatusNotFiled = "not_filed"
+	// StatusSplit is a drawing set whose pages were filed as sheets of their own.
+	StatusSplit = "split"
 	// JobKindIntake is the durable job created with a pending filing.
 	JobKindIntake = "intake"
 	// JobKindFullText is the first background stage after a filing commits.

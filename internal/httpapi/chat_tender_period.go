@@ -354,10 +354,6 @@ func tenderAssemblyFields(ctx context.Context, d Deps, who opActor, project, pkg
 	if err != nil {
 		return err
 	}
-	own := ""
-	if s.Particulars.RequestDocument != nil {
-		own = s.Particulars.RequestDocument.ID
-	}
 	add, err := resolve("add_documents", adds)
 	if err != nil {
 		return err
@@ -368,7 +364,8 @@ func tenderAssemblyFields(ctx context.Context, d Deps, who opActor, project, pkg
 	}
 	list := []string{}
 	for _, id := range append(append([]string{}, s.Particulars.DocumentIDs...), add...) {
-		if id != own && !slices.Contains(drop, id) && !slices.Contains(list, id) {
+		// The own tender document stays on the list unless it is removed.
+		if !slices.Contains(drop, id) && !slices.Contains(list, id) {
 			list = append(list, id)
 		}
 	}

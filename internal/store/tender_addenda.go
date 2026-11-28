@@ -551,7 +551,7 @@ func checkAddendumParts(ctx context.Context, tx pgx.Tx, org, project string, st 
 	if len(parts.DocumentIDs) > AddendumMaxDocuments {
 		return fmt.Errorf("%w: an addendum issues at most %d documents", ErrInvalidInput, AddendumMaxDocuments)
 	}
-	if _, err := sentDocuments(ctx, tx, org, project, parts.DocumentIDs); err != nil {
+	if _, err := sentDocuments(ctx, tx, org, project, parts.DocumentIDs, false); err != nil {
 		return err
 	}
 	if err := refuseSealed(ctx, tx, org, project, parts.DocumentIDs, now); err != nil {
@@ -720,7 +720,7 @@ func (s *Store) IssueAddendum(ctx context.Context, org, project, pkg, rep, actor
 	if err := tx.QueryRow(ctx, `SELECT COALESCE(max(addendum_no),0)+1 FROM reports WHERE org_id=$1::uuid AND package_id=$2::uuid AND kind='addendum'`, org, st.pkg).Scan(&number); err != nil {
 		return Addendum{}, nil, err
 	}
-	docs, err := sentDocuments(ctx, tx, org, project, parts.DocumentIDs)
+	docs, err := sentDocuments(ctx, tx, org, project, parts.DocumentIDs, false)
 	if err != nil {
 		return Addendum{}, nil, err
 	}

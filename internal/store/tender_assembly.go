@@ -91,7 +91,7 @@ func readListedDocuments(ctx context.Context, tx pgx.Tx, org, project string, id
 	if len(ids) == 0 {
 		return nil
 	}
-	rows, err := tx.Query(ctx, `SELECT id::text, filename, status FROM documents WHERE org_id=$1::uuid AND project_id=$2::uuid AND id::text=ANY($3::text[])`, org, project, ids)
+	rows, err := tx.Query(ctx, `SELECT id::text, filename, status, reason FROM documents WHERE org_id=$1::uuid AND project_id=$2::uuid AND id::text=ANY($3::text[])`, org, project, ids)
 	if err != nil {
 		return err
 	}
@@ -99,7 +99,7 @@ func readListedDocuments(ctx context.Context, tx pgx.Tx, org, project string, id
 	for rows.Next() {
 		var id string
 		var d listedDocument
-		if err := rows.Scan(&id, &d.filename, &d.status); err != nil {
+		if err := rows.Scan(&id, &d.filename, &d.status, &d.reason); err != nil {
 			rows.Close()
 			return err
 		}
@@ -160,6 +160,8 @@ func (st *tenderState) documentBlockers() []string {
 	case !sameSet(st.issuedDocs, st.docs):
 		out = append(out, fmt.Sprintf("%s issue %d lists other documents. Finalise a new revision, or put the list back.", title, st.report.IssueNumber))
 	}
+	// A document stored but not filed (a format SiteWise cannot read, or no
+	// text) is still a file the firm can download: it goes as it is.
 	removed := 0
 	for _, id := range st.report.DocumentIDs {
 		d, ok := st.docInfo[id]
@@ -168,8 +170,14 @@ func (st *tenderState) documentBlockers() []string {
 			if id != st.requestDoc {
 				removed++
 			}
-		case d.status != "filed":
+		case d.status == StatusPending:
 			out = append(out, "Wait for "+d.filename+" to finish filing.")
+		case d.status == StatusSplit:
+			// A drawing set split into sheets is a container; its sheets
+			// are the documents a firm downloads.
+			out = append(out, d.filename+" was split into sheets; list its sheets instead.")
+		case d.status == StatusNotFiled && d.reason == GuestHoldReason:
+			out = append(out, d.filename+" is a firm's upload held for checking. Take it off the list.")
 		}
 	}
 	switch {

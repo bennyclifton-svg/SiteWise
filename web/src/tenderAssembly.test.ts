@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { blockerAction, closesIn, draftList, listsTender, firmsWords, newTenderBody, queriesWords, summaryItems, withDocuments } from "./tenderAssembly";
+import { blockerAction, closesIn, draftList, listedStateWords, withSheets, listsTender, firmsWords, newTenderBody, queriesWords, summaryItems, withDocuments } from "./tenderAssembly";
 import { cellWords, type PackageTender, type TenderParticulars, type TenderSheet, type Tenderer } from "./tenderPeriodApi";
 
 const tender = (over: Partial<PackageTender> = {}): PackageTender => ({
@@ -15,11 +15,24 @@ const firm = (over: Partial<Tenderer> = {}): Tenderer => ({
 });
 
 describe("draftList", () => {
-  it("leaves out the own tender document Go lists first", () => {
-    expect(draftList(particulars({ request_kind: "document", request_document: { id: "own", title: "Own" }, document_ids: ["own", "a", "b"] }))).toEqual(["a", "b"]);
+  it("keeps the own tender document Go lists first, so a later write does not drop it", () => {
+    expect(draftList(particulars({ request_kind: "document", request_document: { id: "own", title: "Own" }, document_ids: ["own", "a", "b"] }))).toEqual(["own", "a", "b"]);
   });
   it("is the list itself with the RFP as the tender document", () => {
     expect(draftList(particulars({ request_kind: "report", document_ids: ["a"] }))).toEqual(["a"]);
+  });
+});
+
+describe("listed documents not yet filed", () => {
+  it("names each state beside the title", () => {
+    expect(listedStateWords("pending")).toBe("filing…");
+    expect(listedStateWords("not_filed")).toBe("not filed: sent as stored");
+    expect(listedStateWords("split")).toBe("split into sheets");
+    expect(listedStateWords("filed")).toBe("");
+  });
+  it("puts a split set's sheets in its place, in page order", () => {
+    const docs = [{ id: "s2", source_id: "set", sheet_page: 2 }, { id: "s1", source_id: "set", sheet_page: 1 }, { id: "x" }];
+    expect(withSheets(["a", "set", "b", "s1"], "set", docs)).toEqual(["a", "s1", "s2", "b"]);
   });
 });
 

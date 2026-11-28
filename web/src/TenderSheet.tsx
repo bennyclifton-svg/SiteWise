@@ -69,7 +69,9 @@ interface Props {
 }
 
 /** A filed document as the dialogs list it; superseded when a later revision is filed. */
-export interface TenderDocument { id: string; title: string; number?: string; revision?: string; date?: string; discipline?: string; superseded?: boolean }
+export interface TenderDocument { id: string; title: string; number?: string; revision?: string; date?: string; discipline?: string; superseded?: boolean;
+  /** Its filing state ("filed" when left out), and for a drawing set's sheet, the set and its page. */
+  status?: string; source_id?: string; sheet_page?: number }
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 const live = (t: Tenderer) => t.invited && !t.declined_at;
@@ -95,7 +97,7 @@ export function TenderSheet({ projectId, pkg, label, tick, documents, onBack, on
   // Files dropped here this visit, by document id, until they are filed.
   const [uploaded, setUploaded] = useState<Record<string, string>>({});
   // The listed documents read again as filing finishes (their status is a blocker).
-  const docsKey = documents.map(d => d.id).join(",");
+  const docsKey = documents.map(d => `${d.id}:${d.status ?? ""}`).join(",");
 
   useEffect(() => {
     let stopped = false;
@@ -602,7 +604,8 @@ function AddendumDialog({ sheet, mode, documents, projectId, onCancel, onIssued,
   const closing = extend && on ? { closes_on: on, closes_time: time || "17:00" } : { closes_on: null };
   const empty = typed.length === 0 && docs.length === 0 && !closing.closes_on;
   const next = (sheet.addenda.at(-1)?.number ?? 0) + 1;
-  const shown = documents.filter(d => !filter.trim() || `${d.number ?? ""} ${d.title}`.toLowerCase().includes(filter.trim().toLowerCase()));
+  // An addendum sends filed documents.
+  const shown = documents.filter(d => (!d.status || d.status === "filed") && (!filter.trim() || `${d.number ?? ""} ${d.title}`.toLowerCase().includes(filter.trim().toLowerCase())));
   const named = (id: string) => documents.find(d => d.id === id) ?? draft?.documents.find(d => d.id === id);
   // The draft as last saved from this dialog, so a second press edits it.
   const [held, setHeld] = useState(draft ? { id: draft.report_id, version: draft.version } : null);

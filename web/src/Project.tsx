@@ -671,6 +671,17 @@ export function Project({ projectId, catalog, projects, navigate, onSignedOut, o
         date: field("date"), discipline: catalog?.disciplines.find(o => o.id === discipline)?.label ?? discipline };
     }).sort((a, b) => Number(b.kind === "statutory_instrument") - Number(a.kind === "statutory_instrument") || a.title.localeCompare(b.title));
   }, [state.docs, catalog]);
+  // Every stored document for the tender page, each with its filing state:
+  // a tender may send a file SiteWise could not read, and lists a drawing
+  // set's sheets in place of the set (tender assembly review I1).
+  const tenderDocuments = useMemo(() => {
+    const filed = new Map(registerDocuments.map(d => [d.id, d]));
+    return Object.values(state.docs).map(d => {
+      const known = filed.get(d.id);
+      const title = d.fields.find(f => f.field === "title")?.value || d.filename;
+      return { ...(known ?? { id: d.id, title, number: d.number || "", revision: d.revision || "" }), status: d.status, source_id: d.source_id, sheet_page: d.sheet_page };
+    });
+  }, [state.docs, registerDocuments]);
   const rows: RowModel[] = useMemo(
     () =>
       state.order.flatMap((key): RowModel[] => {
@@ -871,7 +882,7 @@ export function Project({ projectId, catalog, projects, navigate, onSignedOut, o
       {costsOpened && <div className="project-reports" hidden={covered || !showCosts}><Costs projectId={projectId} tick={profileTick + reportTick} invoiceTick={invoiceTick + mailTick} onSignedOut={onSignedOut} /></div>}
       {specificationsOpened && <div className="project-reports" hidden={covered || !showSpecifications}><Specifications projectId={projectId} tick={specificationTick+profileTick+reportTick} documents={Object.values(state.docs)} onSignedOut={onSignedOut} onOpenProfile={()=>showView("profile")} /></div>}
       {programOpened && <div className="project-reports" hidden={covered || !showProgram}><Program projectId={projectId} remoteVersion={programVersion} remoteTick={programTick} onProfileChanged={() => setProfileTick((t) => t + 1)} active={showProgram && !covered} onSignedOut={onSignedOut} /></div>}
-      {reportsOpened && <div className="project-reports" hidden={covered || !showReports}><Procurement transmittal={transmittal} documents={registerDocuments} project={projectFacts} projectId={projectId} tick={profileTick + reportTick} onSignedOut={onSignedOut} onOpenCostPlan={() => showView("costs")} onOpenProfile={() => showView("profile")} onOpenDocument={id => { if (!state.docs[id]) return false; setOpenDocument(id); return true; }} onOpenQuery={openTenderQuery} /></div>}
+      {reportsOpened && <div className="project-reports" hidden={covered || !showReports}><Procurement transmittal={transmittal} documents={tenderDocuments} project={projectFacts} projectId={projectId} tick={profileTick + reportTick} onSignedOut={onSignedOut} onOpenCostPlan={() => showView("costs")} onOpenProfile={() => showView("profile")} onOpenDocument={id => { if (!state.docs[id]) return false; setOpenDocument(id); return true; }} onOpenQuery={openTenderQuery} /></div>}
       {opened.has("correspondence") && <div className="project-reports" hidden={covered || !showCorrespondence}><Correspondence tab={corrTab} onTab={setCorrTab} shown={showCorrespondence && !covered}
         data={register} projectId={projectId} mailTick={mailTick} mail={mail} onMail={setMail} raise={raiseRFI} onOpenRow={openRegisterItem} onShowView={showView} documents={registerDocuments}
         onOpenDocument={id => { if (!state.docs[id]) return false; setOpenDocument(id); return true; }} /></div>}
