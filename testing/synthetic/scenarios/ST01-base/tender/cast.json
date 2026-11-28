@@ -1,0 +1,90 @@
+{
+  "schema": "sitewise-synthetic-tender-cast/1",
+  "scenario": "ST01-base",
+  "note": "Every firm, person, ABN, licence and address is invented. Each ABN is 11 digits in the usual grouping and fails the ABN checksum on purpose. Emails are on example.com.au subdomains only.",
+  "placeholders": {
+    "{{ref}}": "The RFT or RFP number as SiteWise issued it, read from the issued request when the tender is rendered. Left as the package title when no number exists.",
+    "{{date}}": "The lodgement date in Sydney time, written as '1 December 2026', filled in when the tender is rendered."
+  },
+  "clock": {
+    "layers_1_2": {"closing_after_release": "15 working days", "addendum_2_extension": "5 working days"},
+    "layer_3": {"closing_after_release": "10 minutes", "addendum_2_extension": "5 minutes"}
+  },
+  "late_tenders": "accepted (the default switch). The switch-off variant refuses D's lodgement and changes nothing else.",
+  "packages": [
+    {
+      "key": "trade.main_works",
+      "title": "Main works",
+      "request": "rft",
+      "closing_wording": "Tenders close",
+      "firms": [
+        {"role": "A", "firm": "Kestrel Built Pty Ltd", "abn": "77 209 783 777", "contact": "Rhys Whitcombe", "email": "rhys@kestrelbuilt.example.com.au", "phone": "02 9858 4410"},
+        {"role": "B", "firm": "Marlow & Hext Constructions Pty Ltd", "abn": "47 372 097 626", "contact": "Sienna Hext", "email": "estimating@marlowhext.example.com.au", "phone": "02 9874 3320"},
+        {"role": "C", "firm": "Halvorsen Building Group Pty Ltd", "abn": "52 765 191 233", "contact": "Tomas Halvorsen", "email": "tenders@halvorsen.example.com.au", "phone": "0412 660 418"},
+        {"role": "D", "firm": "Northgate Residential Pty Ltd", "abn": "19 433 479 521", "contact": "Kiri Mataio", "email": "kiri@northgateres.example.com.au", "phone": "02 9807 1294"},
+        {"role": "E", "firm": "Pellbrook Homes Pty Ltd", "abn": "44 640 497 093", "contact": "Owen Pell", "email": "owen@pellbrook.example.com.au", "phone": "02 9858 7730", "decline_reason": "Our estimating team is fully committed to two other tenders closing the same week."},
+        {"role": "F", "firm": "Durand Constructions Pty Ltd", "abn": "86 554 602 727", "contact": "Lucie Durand", "email": "office@durandcon.example.com.au", "phone": "02 9630 2245"}
+      ],
+      "timeline": [
+        {"step": 1, "when": "at release", "layer_3_minute": 0, "actor": "PM", "action": "release", "note": "Release to all six firms; closing 10 minutes ahead in layer 3; late tenders accepted"},
+        {"step": 2, "when": "before Addendum 1", "layer_3_minute": 0.5, "actor": "A", "action": "open_link"},
+        {"step": 3, "when": "before Addendum 1", "layer_3_minute": 0.7, "actor": "A", "action": "download_all"},
+        {"step": 4, "when": "before Addendum 1", "layer_3_minute": 1, "actor": "A", "action": "ask", "question": "Site plan A-101 Rev B shows a 5,000 L rainwater tank behind the garage. Are the tank pump and the plumbing from the tank to the toilets, laundry and a garden tap part of Main Works, or are they by others?"},
+        {"step": 5, "when": "before Addendum 1", "layer_3_minute": 1.2, "actor": "E", "action": "open_link"},
+        {"step": 6, "when": "before Addendum 1", "layer_3_minute": 1.5, "actor": "PM", "action": "decline", "firm": "E", "note": "The PM records E as Declined with the decline_reason, as E said by phone"},
+        {"step": 7, "when": "before Addendum 1", "layer_3_minute": 1.8, "actor": "B", "action": "open_link"},
+        {"step": 8, "when": "before Addendum 1", "layer_3_minute": 2, "actor": "B", "action": "lodge", "files": ["tenders/main-works-marlowhext-1.md"]},
+        {"step": 9, "when": "before Addendum 1", "layer_3_minute": 2.3, "actor": "C", "action": "open_link"},
+        {"step": 10, "when": "Addendum 1", "layer_3_minute": 3, "actor": "PM", "action": "issue_addendum", "addendum": 1, "note": "Goes to A, B, C, D, F; not to E"},
+        {"step": 11, "when": "after Addendum 1, before Addendum 2", "layer_3_minute": 4, "actor": "C", "action": "lodge", "files": ["tenders/main-works-halvorsen-1.md"]},
+        {"step": 12, "when": "Addendum 2", "layer_3_minute": 5, "actor": "PM", "action": "issue_addendum", "addendum": 2, "note": "Site plan A-101 Rev C and a 5 minute extension; closing moves to minute 15"},
+        {"step": 13, "when": "after Addendum 2", "layer_3_minute": 6, "actor": "D", "action": "open_link"},
+        {"step": 14, "when": "after Addendum 2, before closing", "layer_3_minute": 7, "actor": "A", "action": "lodge", "files": ["tenders/main-works-kestrel-1.md"]},
+        {"step": 15, "when": "after Addendum 2, before closing", "layer_3_minute": 8, "actor": "B", "action": "lodge", "files": ["tenders/main-works-marlowhext-2.md"], "note": "Supersedes B's first tender"},
+        {"step": 16, "when": "closing", "layer_3_minute": 15, "actor": "server", "action": "close", "note": "Receipt record: A, B (second), C on time"},
+        {"step": 17, "when": "after closing", "layer_3_minute": 16, "actor": "D", "action": "lodge", "files": ["tenders/main-works-northgate-1.md"], "note": "Late; taken and flagged with the switch on"},
+        {"step": 18, "when": "after closing", "layer_3_minute": 17, "actor": "PM", "action": "open_prices"},
+        {"step": 19, "when": "after closing", "layer_3_minute": 18, "actor": "PM", "action": "award", "firm": "A"},
+        {"step": 20, "when": "after award", "layer_3_minute": 19, "actor": "PM", "action": "close_out", "note": "Award letter to A first, then unsuccessful notices to B, C, D"}
+      ],
+      "silent": ["F"]
+    },
+    {
+      "key": "consultant.structural",
+      "title": "Structural engineering",
+      "request": "rfp",
+      "closing_wording": "Proposals close",
+      "firms": [
+        {"role": "A", "firm": "Okoro Structural Pty Ltd", "abn": "45 790 248 747", "contact": "Chidi Okoro", "email": "chidi@okorostructural.example.com.au", "phone": "02 9869 5502"},
+        {"role": "B", "firm": "Lindqvist Engineering Pty Ltd", "abn": "65 039 429 617", "contact": "Annika Lindqvist", "email": "annika@lindqvisteng.example.com.au", "phone": "0421 377 905"},
+        {"role": "C", "firm": "Castellan Engineers Pty Ltd", "abn": "40 852 187 918", "contact": "Paolo Castellan", "email": "paolo@castellan.example.com.au", "phone": "02 9630 8817"},
+        {"role": "D", "firm": "Varga Structures Pty Ltd", "abn": "43 971 823 159", "contact": "Eszter Varga", "email": "eszter@vargastructures.example.com.au", "phone": "02 9807 6631"},
+        {"role": "E", "firm": "Ashcombe Engineering Pty Ltd", "abn": "99 841 320 015", "contact": "Hugh Ashcombe", "email": "hugh@ashcombe.example.com.au", "phone": "02 9418 2290", "decline_reason": "We cannot meet the design program with our current workload."},
+        {"role": "F", "firm": "Tierney Structural Engineers Pty Ltd", "abn": "98 360 355 802", "contact": "Niamh Tierney", "email": "niamh@tierneyse.example.com.au", "phone": "02 9449 1186"}
+      ],
+      "timeline": [
+        {"step": 1, "when": "at release", "layer_3_minute": 0, "actor": "PM", "action": "release", "note": "Release to all six firms; closing 10 minutes ahead in layer 3; late proposals accepted"},
+        {"step": 2, "when": "before Addendum 1", "layer_3_minute": 0.5, "actor": "A", "action": "open_link"},
+        {"step": 3, "when": "before Addendum 1", "layer_3_minute": 0.7, "actor": "A", "action": "download_all"},
+        {"step": 4, "when": "before Addendum 1", "layer_3_minute": 1, "actor": "A", "action": "ask", "question": "For the Delivery option, should construction-phase inspections be priced as a lump sum for a set number of visits, or as a rate per visit?"},
+        {"step": 5, "when": "before Addendum 1", "layer_3_minute": 1.2, "actor": "E", "action": "open_link"},
+        {"step": 6, "when": "before Addendum 1", "layer_3_minute": 1.5, "actor": "PM", "action": "decline", "firm": "E", "note": "The PM records E as Declined with the decline_reason"},
+        {"step": 7, "when": "before Addendum 1", "layer_3_minute": 1.8, "actor": "B", "action": "open_link"},
+        {"step": 8, "when": "before Addendum 1", "layer_3_minute": 2, "actor": "B", "action": "lodge", "files": ["tenders/structural-lindqvist-1.md"]},
+        {"step": 9, "when": "before Addendum 1", "layer_3_minute": 2.3, "actor": "C", "action": "open_link"},
+        {"step": 10, "when": "Addendum 1", "layer_3_minute": 3, "actor": "PM", "action": "issue_addendum", "addendum": 1, "note": "Goes to A, B, C, D, F; not to E"},
+        {"step": 11, "when": "after Addendum 1, before Addendum 2", "layer_3_minute": 4, "actor": "C", "action": "lodge", "files": ["tenders/structural-castellan-1.md"]},
+        {"step": 12, "when": "Addendum 2", "layer_3_minute": 5, "actor": "PM", "action": "issue_addendum", "addendum": 2, "note": "Site plan A-101 Rev C and a 5 minute extension; closing moves to minute 15"},
+        {"step": 13, "when": "after Addendum 2", "layer_3_minute": 6, "actor": "D", "action": "open_link"},
+        {"step": 14, "when": "after Addendum 2, before closing", "layer_3_minute": 7, "actor": "A", "action": "lodge", "files": ["tenders/structural-okoro-1.md"]},
+        {"step": 15, "when": "after Addendum 2, before closing", "layer_3_minute": 8, "actor": "B", "action": "lodge", "files": ["tenders/structural-lindqvist-2.md"], "note": "Supersedes B's first proposal"},
+        {"step": 16, "when": "closing", "layer_3_minute": 15, "actor": "server", "action": "close", "note": "Receipt record: A, B (second), C on time"},
+        {"step": 17, "when": "after closing", "layer_3_minute": 16, "actor": "D", "action": "lodge", "files": ["tenders/structural-varga-1.md"], "note": "Late; taken and flagged with the switch on"},
+        {"step": 18, "when": "after closing", "layer_3_minute": 17, "actor": "PM", "action": "open_prices"},
+        {"step": 19, "when": "after closing", "layer_3_minute": 18, "actor": "PM", "action": "award", "firm": "A"},
+        {"step": 20, "when": "after award", "layer_3_minute": 19, "actor": "PM", "action": "close_out", "note": "Appointment letter to A first, then unsuccessful notices to B, C, D"}
+      ],
+      "silent": ["F"]
+    }
+  ]
+}

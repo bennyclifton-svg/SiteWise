@@ -1,0 +1,526 @@
+{
+  "schema": "sitewise-synthetic-tender-key/1",
+  "scenario": "ST01-base",
+  "money": "All amounts ex GST, in cents.",
+  "invariants_to_hold": [
+    "E receives neither addendum",
+    "No message names another firm's address",
+    "D's verdict is judged against the extended closing",
+    "No read returns any lodged figure before closing",
+    "B's first lodgement is superseded, not compared"
+  ],
+  "packages": [
+    {
+      "key": "trade.main_works",
+      "title": "Main works",
+      "request": "rft",
+      "closing_wording": "Tenders close",
+      "scope_rows": [
+        "preliminaries",
+        "site",
+        "substructure",
+        "structure",
+        "structural_steel",
+        "envelope",
+        "interiors",
+        "joinery",
+        "fire_active",
+        "mechanical",
+        "hydraulic",
+        "electrical"
+      ],
+      "scope_rows_note": "Keys are knowledge/rfp/main-works.yaml stage keys. Passive fire protection and Lifts are not in this house's scope; if the issued RFT shows either row, every firm left it unpriced and it reads blank, not zero.",
+      "firms": [
+        {
+          "role": "A",
+          "firm": "Kestrel Built Pty Ltd",
+          "final_status": "successful",
+          "timing": "on time",
+          "standing_lodgement": "tenders/main-works-kestrel-1.md",
+          "superseded_lodgements": [],
+          "addenda_acknowledged": [
+            1,
+            2
+          ],
+          "addenda_to_check": [],
+          "total_ex_gst_cents": 100952000,
+          "line_prices_cents": {
+            "preliminaries": 9460000,
+            "site": 8125000,
+            "substructure": 7640000,
+            "structure": 13980000,
+            "structural_steel": 1795000,
+            "envelope": 20130000,
+            "interiors": 17165000,
+            "joinery": 7420000,
+            "fire_active": 298000,
+            "mechanical": 3340000,
+            "hydraulic": 6687000,
+            "electrical": 4912000
+          },
+          "exclusions": [],
+          "provisional_sums": [],
+          "notice": "award letter"
+        },
+        {
+          "role": "B",
+          "firm": "Marlow & Hext Constructions Pty Ltd",
+          "final_status": "unsuccessful",
+          "timing": "on time",
+          "standing_lodgement": "tenders/main-works-marlowhext-2.md",
+          "superseded_lodgements": [
+            {
+              "file": "tenders/main-works-marlowhext-1.md",
+              "status": "superseded",
+              "total_ex_gst_cents": 113330000,
+              "addenda_acknowledged": [],
+              "line_prices_cents": {
+                "preliminaries": 10980000,
+                "site": 9240000,
+                "substructure": 8460000,
+                "structure": 15690000,
+                "structural_steel": 2140000,
+                "envelope": 22650000,
+                "interiors": 19130000,
+                "joinery": 8270000,
+                "fire_active": 340000,
+                "mechanical": 3790000,
+                "hydraulic": 7160000,
+                "electrical": 5480000
+              }
+            }
+          ],
+          "addenda_acknowledged": [
+            1,
+            2
+          ],
+          "addenda_to_check": [],
+          "total_ex_gst_cents": 110455000,
+          "line_prices_cents": {
+            "preliminaries": 10190000,
+            "site": 8890000,
+            "substructure": 8460000,
+            "structure": 15130000,
+            "structural_steel": 2140000,
+            "envelope": 21480000,
+            "interiors": 18890000,
+            "joinery": 8270000,
+            "fire_active": 340000,
+            "mechanical": 3790000,
+            "hydraulic": 7395000,
+            "electrical": 5480000
+          },
+          "exclusions": [],
+          "provisional_sums": [],
+          "notice": "unsuccessful notice",
+          "lines_changed_by_revision": [
+            "preliminaries",
+            "site",
+            "structure",
+            "envelope",
+            "interiors",
+            "hydraulic"
+          ]
+        },
+        {
+          "role": "C",
+          "firm": "Halvorsen Building Group Pty Ltd",
+          "final_status": "unsuccessful",
+          "timing": "on time",
+          "standing_lodgement": "tenders/main-works-halvorsen-1.md",
+          "superseded_lodgements": [],
+          "addenda_acknowledged": [
+            1
+          ],
+          "addenda_to_check": [
+            2
+          ],
+          "total_ex_gst_cents": 96035000,
+          "line_prices_cents": {
+            "preliminaries": 8850000,
+            "site": 7230000,
+            "substructure": 7390000,
+            "structure": 13460000,
+            "structural_steel": 1720000,
+            "envelope": 19380000,
+            "interiors": 16540000,
+            "joinery": 7150000,
+            "fire_active": 275000,
+            "mechanical": 3190000,
+            "hydraulic": 6120000,
+            "electrical": 4730000
+          },
+          "exclusions": [
+            "Council vehicular crossing and footpath reinstatement in the road reserve (by the owner)",
+            "Excavation in rock beyond the provisional sum"
+          ],
+          "provisional_sums": [
+            {
+              "item": "Excavation in rock",
+              "amount_ex_gst_cents": 800000,
+              "in_row": "site",
+              "in_total": true
+            }
+          ],
+          "notice": "unsuccessful notice",
+          "conformance": [
+            "Addendum 2 not acknowledged: issued after this tender, 'to check' once closed (tender plan D12)",
+            "Lists general exclusions, which the RFT treats as non-compliant",
+            "Validity 60 days against the 90 the RFT asks"
+          ]
+        },
+        {
+          "role": "D",
+          "firm": "Northgate Residential Pty Ltd",
+          "final_status": "unsuccessful",
+          "timing": "late",
+          "standing_lodgement": "tenders/main-works-northgate-1.md",
+          "superseded_lodgements": [],
+          "addenda_acknowledged": [
+            1,
+            2
+          ],
+          "addenda_to_check": [],
+          "total_ex_gst_cents": 109555000,
+          "line_prices_cents": {
+            "preliminaries": 10390000,
+            "site": 8760000,
+            "substructure": 8230000,
+            "structure": 15120000,
+            "structural_steel": 1980000,
+            "envelope": 21890000,
+            "interiors": 18640000,
+            "joinery": 8010000,
+            "fire_active": 325000,
+            "mechanical": 3620000,
+            "hydraulic": 7240000,
+            "electrical": 5350000
+          },
+          "exclusions": [],
+          "provisional_sums": [],
+          "notice": "unsuccessful notice",
+          "late_switch_off": "refused; no tender stands, no notice"
+        },
+        {
+          "role": "E",
+          "firm": "Pellbrook Homes Pty Ltd",
+          "final_status": "declined",
+          "timing": "none",
+          "standing_lodgement": null,
+          "superseded_lodgements": [],
+          "addenda_acknowledged": [],
+          "addenda_to_check": [],
+          "total_ex_gst_cents": null,
+          "line_prices_cents": null,
+          "exclusions": [],
+          "provisional_sums": [],
+          "notice": "none",
+          "decline_reason": "Our estimating team is fully committed to two other tenders closing the same week.",
+          "addenda_sent": []
+        },
+        {
+          "role": "F",
+          "firm": "Durand Constructions Pty Ltd",
+          "final_status": "no tender (never opened the link)",
+          "timing": "none",
+          "standing_lodgement": null,
+          "superseded_lodgements": [],
+          "addenda_acknowledged": [],
+          "addenda_to_check": [],
+          "total_ex_gst_cents": null,
+          "line_prices_cents": null,
+          "exclusions": [],
+          "provisional_sums": [],
+          "notice": "none (provisional: no tender, so no unsuccessful notice)",
+          "addenda_sent": [
+            1,
+            2
+          ],
+          "attention": "quiet firm"
+        }
+      ],
+      "lowest_price": {
+        "role": "C",
+        "total_ex_gst_cents": 96035000,
+        "conforming": false
+      },
+      "lowest_conforming": {
+        "role": "A",
+        "total_ex_gst_cents": 100952000
+      },
+      "ranking_standing_tenders": [
+        "C",
+        "A",
+        "D",
+        "B"
+      ],
+      "award": {
+        "role": "A",
+        "firm": "Kestrel Built Pty Ltd",
+        "contract_sum_ex_gst_cents": 100952000,
+        "cost_lines": "Award writes each of A's twelve priced cells (line_prices_cents above) to the package's linked cost lines; no value comes from another firm or from typing. Undo restores the lines as they were."
+      },
+      "tender_record": [
+        "Released to 6 firms, one transmittal each",
+        "Firm E declined, with its reason",
+        "Query from a firm, answered in Addendum 1 (asker not named)",
+        "Tender received from B (first lodgement)",
+        "Addendum 1 issued to 5 firms (not to E)",
+        "Tender received from C",
+        "Addendum 2 issued to 5 firms: Site plan A-101 Rev C; closing extended",
+        "Tender received from A",
+        "Tender received from B, superseding its first",
+        "Closed; receipt record lists A, B and C on time, each with the minute received",
+        "Late tender received from D, flagged Late",
+        "F invited, never opened the link, no tender",
+        "Prices opened",
+        "Awarded to A at the contract sum",
+        "Award letter to A, then unsuccessful notices to B, C and D"
+      ]
+    },
+    {
+      "key": "consultant.structural",
+      "title": "Structural engineering",
+      "request": "rfp",
+      "closing_wording": "Proposals close",
+      "scope_rows": [
+        "schematic_design",
+        "planning",
+        "design_development",
+        "tender_documentation",
+        "design_finalisation"
+      ],
+      "scope_rows_note": "Keys are knowledge/rfp/structural.yaml stage keys for this house (traditional, DA): base fee stages schematic_design to design_finalisation; delivery is the option. Brief and concept is absent (no existing structure).",
+      "firms": [
+        {
+          "role": "A",
+          "firm": "Okoro Structural Pty Ltd",
+          "final_status": "successful",
+          "timing": "on time",
+          "standing_lodgement": "tenders/structural-okoro-1.md",
+          "superseded_lodgements": [],
+          "addenda_acknowledged": [
+            1,
+            2
+          ],
+          "addenda_to_check": [],
+          "total_ex_gst_cents": 880000,
+          "line_prices_cents": {
+            "schematic_design": 140000,
+            "planning": 60000,
+            "design_development": 210000,
+            "tender_documentation": 320000,
+            "design_finalisation": 150000
+          },
+          "exclusions": [],
+          "provisional_sums": [],
+          "notice": "appointment letter",
+          "options_cents": {
+            "delivery": 160000,
+            "extra_inspection_each": 40000
+          }
+        },
+        {
+          "role": "B",
+          "firm": "Lindqvist Engineering Pty Ltd",
+          "final_status": "unsuccessful",
+          "timing": "on time",
+          "standing_lodgement": "tenders/structural-lindqvist-2.md",
+          "superseded_lodgements": [
+            {
+              "file": "tenders/structural-lindqvist-1.md",
+              "status": "superseded",
+              "total_ex_gst_cents": 980000,
+              "addenda_acknowledged": [],
+              "line_prices_cents": {
+                "schematic_design": 160000,
+                "planning": 75000,
+                "design_development": 235000,
+                "tender_documentation": 345000,
+                "design_finalisation": 165000
+              },
+              "options_cents": {
+                "delivery": null,
+                "extra_inspection_each": 45000
+              }
+            }
+          ],
+          "addenda_acknowledged": [
+            1,
+            2
+          ],
+          "addenda_to_check": [],
+          "total_ex_gst_cents": 948000,
+          "line_prices_cents": {
+            "schematic_design": 155000,
+            "planning": 65000,
+            "design_development": 230000,
+            "tender_documentation": 333000,
+            "design_finalisation": 165000
+          },
+          "exclusions": [],
+          "provisional_sums": [],
+          "notice": "unsuccessful notice",
+          "options_cents": {
+            "delivery": 180000,
+            "extra_inspection_each": 45000
+          },
+          "lines_changed_by_revision": [
+            "schematic_design",
+            "planning",
+            "design_development",
+            "tender_documentation"
+          ]
+        },
+        {
+          "role": "C",
+          "firm": "Castellan Engineers Pty Ltd",
+          "final_status": "unsuccessful",
+          "timing": "on time",
+          "standing_lodgement": "tenders/structural-castellan-1.md",
+          "superseded_lodgements": [],
+          "addenda_acknowledged": [
+            1
+          ],
+          "addenda_to_check": [
+            2
+          ],
+          "total_ex_gst_cents": 845000,
+          "line_prices_cents": {
+            "schematic_design": 130000,
+            "planning": 70000,
+            "design_development": 200000,
+            "tender_documentation": 305000,
+            "design_finalisation": 140000
+          },
+          "exclusions": [
+            "Review or certification of the frame and truss supplier's design"
+          ],
+          "provisional_sums": [
+            {
+              "item": "Response to council structural requests during DA assessment",
+              "amount_ex_gst_cents": 40000,
+              "in_row": "planning",
+              "in_total": true
+            }
+          ],
+          "notice": "unsuccessful notice",
+          "options_cents": {
+            "delivery": 140000,
+            "extra_inspection_each": 35000
+          },
+          "conformance": [
+            "Addendum 2 not acknowledged: issued after this proposal, 'to check' once closed (tender plan D12)",
+            "Excludes the supplier truss and frame review the RFP includes",
+            "Validity 60 days against the 90 the RFP asks"
+          ]
+        },
+        {
+          "role": "D",
+          "firm": "Varga Structures Pty Ltd",
+          "final_status": "unsuccessful",
+          "timing": "late",
+          "standing_lodgement": "tenders/structural-varga-1.md",
+          "superseded_lodgements": [],
+          "addenda_acknowledged": [
+            1,
+            2
+          ],
+          "addenda_to_check": [],
+          "total_ex_gst_cents": 970000,
+          "line_prices_cents": {
+            "schematic_design": 150000,
+            "planning": 70000,
+            "design_development": 230000,
+            "tender_documentation": 350000,
+            "design_finalisation": 170000
+          },
+          "exclusions": [],
+          "provisional_sums": [],
+          "notice": "unsuccessful notice",
+          "options_cents": {
+            "delivery": 176000,
+            "extra_inspection_each": 44000
+          },
+          "late_switch_off": "refused; no proposal stands, no notice"
+        },
+        {
+          "role": "E",
+          "firm": "Ashcombe Engineering Pty Ltd",
+          "final_status": "declined",
+          "timing": "none",
+          "standing_lodgement": null,
+          "superseded_lodgements": [],
+          "addenda_acknowledged": [],
+          "addenda_to_check": [],
+          "total_ex_gst_cents": null,
+          "line_prices_cents": null,
+          "exclusions": [],
+          "provisional_sums": [],
+          "notice": "none",
+          "decline_reason": "We cannot meet the design program with our current workload.",
+          "addenda_sent": []
+        },
+        {
+          "role": "F",
+          "firm": "Tierney Structural Engineers Pty Ltd",
+          "final_status": "no tender (never opened the link)",
+          "timing": "none",
+          "standing_lodgement": null,
+          "superseded_lodgements": [],
+          "addenda_acknowledged": [],
+          "addenda_to_check": [],
+          "total_ex_gst_cents": null,
+          "line_prices_cents": null,
+          "exclusions": [],
+          "provisional_sums": [],
+          "notice": "none (provisional: no proposal, so no unsuccessful notice)",
+          "addenda_sent": [
+            1,
+            2
+          ],
+          "attention": "quiet firm"
+        }
+      ],
+      "lowest_price": {
+        "role": "C",
+        "total_ex_gst_cents": 845000,
+        "conforming": false
+      },
+      "lowest_conforming": {
+        "role": "A",
+        "total_ex_gst_cents": 880000
+      },
+      "ranking_standing_tenders": [
+        "C",
+        "A",
+        "D",
+        "B"
+      ],
+      "award": {
+        "role": "A",
+        "firm": "Okoro Structural Pty Ltd",
+        "contract_sum_ex_gst_cents": 880000,
+        "option_awarded": false,
+        "cost_lines": "The base fee by stage (line_prices_cents above) lands on the Structural engineer consultant line; the Delivery option is not awarded. Undo restores the line."
+      },
+      "tender_record": [
+        "Released to 6 firms, one transmittal each",
+        "Firm E declined, with its reason",
+        "Query from a firm, answered in Addendum 1 (asker not named)",
+        "Proposal received from B (first lodgement)",
+        "Addendum 1 issued to 5 firms (not to E)",
+        "Proposal received from C",
+        "Addendum 2 issued to 5 firms: Site plan A-101 Rev C; closing extended",
+        "Proposal received from A",
+        "Proposal received from B, superseding its first",
+        "Closed; receipt record lists A, B and C on time, each with the minute received",
+        "Late proposal received from D, flagged Late",
+        "F invited, never opened the link, no proposal",
+        "Prices opened",
+        "Awarded to A at the contract sum",
+        "Appointment letter to A, then unsuccessful notices to B, C and D"
+      ]
+    }
+  ]
+}

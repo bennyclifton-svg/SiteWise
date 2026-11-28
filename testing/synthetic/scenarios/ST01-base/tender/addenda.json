@@ -1,0 +1,71 @@
+{
+  "schema": "sitewise-synthetic-tender-addenda/1",
+  "scenario": "ST01-base",
+  "note": "Answers are typed once by the PM and never name the firm that asked. Addendum 2's document is filed into the project before the addendum is issued, as a new revision of Site plan A-101 (Rev C supersedes Rev B).",
+  "packages": [
+    {
+      "key": "trade.main_works",
+      "addenda": [
+        {
+          "number": 1,
+          "issued": "after step 9 (layer 3 minute 3)",
+          "answers": [
+            {
+              "query": "Site plan A-101 Rev B shows a 5,000 L rainwater tank behind the garage. Are the tank pump and the plumbing from the tank to the toilets, laundry and a garden tap part of Main Works, or are they by others?",
+              "response": "The rainwater tank, its pump and the plumbing from the tank to the toilets, the laundry and one garden tap are part of Main Works. Price them in Hydraulic services."
+            }
+          ],
+          "documents": [],
+          "closing": "unchanged"
+        },
+        {
+          "number": 2,
+          "issued": "after step 11 (layer 3 minute 5)",
+          "answers": [],
+          "documents": [
+            {
+              "file": "documents/Site plan A-101 Rev C.md",
+              "drawing_number": "A-101",
+              "revision": "C",
+              "supersedes": "corpus/Site plan A-101 Rev B.md",
+              "change": "Pedestrian path added from the front gate to the entry; driveway finish changed to exposed aggregate concrete."
+            }
+          ],
+          "closing": {"layers_1_2": "extended by 5 working days", "layer_3": "extended by 5 minutes"}
+        }
+      ]
+    },
+    {
+      "key": "consultant.structural",
+      "addenda": [
+        {
+          "number": 1,
+          "issued": "after step 9 (layer 3 minute 3)",
+          "answers": [
+            {
+              "query": "For the Delivery option, should construction-phase inspections be priced as a lump sum for a set number of visits, or as a rate per visit?",
+              "response": "Price the Delivery option as a lump sum for four inspections: footing and slab reinforcement before the pour, upper floor framing, wall and roof framing with tie-down, and a final structural check before linings. Also give a rate for each extra inspection."
+            }
+          ],
+          "documents": [],
+          "closing": "unchanged"
+        },
+        {
+          "number": 2,
+          "issued": "after step 11 (layer 3 minute 5)",
+          "answers": [],
+          "documents": [
+            {
+              "file": "documents/Site plan A-101 Rev C.md",
+              "drawing_number": "A-101",
+              "revision": "C",
+              "supersedes": "corpus/Site plan A-101 Rev B.md",
+              "change": "Pedestrian path added from the front gate to the entry; driveway finish changed to exposed aggregate concrete."
+            }
+          ],
+          "closing": {"layers_1_2": "extended by 5 working days", "layer_3": "extended by 5 minutes"}
+        }
+      ]
+    }
+  ]
+}
