@@ -2,6 +2,7 @@ package db
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"io/fs"
 	"os"
@@ -11,13 +12,15 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+
+	"sitewise/internal/reports"
 )
 
 // 095 moves the transmittal and the dates from the RFP to the tender row
 // (docs/plans/2026-11-29-tender-assembly.md, section 3). Its backfill runs
 // here over rows seeded in the pre-095 shapes, in a schema of its own. A
 // released tender keeps exactly the documents its firms could download
-// before: the transmittal of the issue it was released on.
+// before: the transmittals of the issues at or before its Release.
 func TestTenderAssemblyBackfill(t *testing.T) {
 	ctx := context.Background()
 	dsn := os.Getenv("SITEWISE_TEST_DATABASE_URL")
@@ -84,14 +87,13 @@ VALUES($1,$2,$3,'works','trade',$4,'planned','user','accepted_for_planning',CASE
 		run(`INSERT INTO reports(org_id,id,project_id,kind,package_id,title) VALUES($1,$2,$3,'rft',$4,$5)`, org, id(400+n), project, p, fmt.Sprintf("RFT %d", n))
 		return p
 	}
-	version := func(n, number int, ids []string, settings map[string]string, issuedAt string) {
-		v := id(500 + n*10 + number)
+	versionOf := func(report, v string, number int, ids []string, settings map[string]string, issuedAt string) {
 		sections := `[{"id":"project","title":"Project","blocks":[{"id":"rfp:project:information","text":"","basis":{"document_ids":["` + strings.Join(ids, `","`) + `"]}}]}]`
 		if len(ids) == 0 {
 			sections = `[]`
 		}
 		run(`INSERT INTO report_versions(org_id,id,report_id,project_id,number,status,reporting_date,source_revisions,template_id,template_version,sections)
-VALUES($1,$2,$3,$4,$5,'draft','2026-11-24','{}'::jsonb,'rft',1,$6::jsonb)`, org, v, id(400+n), project, number, sections)
+VALUES($1,$2,$3,$4,$5,'draft','2026-11-24','{}'::jsonb,'rft',1,$6::jsonb)`, org, v, report, project, number, sections)
 		for key, value := range settings {
 			run(`INSERT INTO report_settings(org_id,report_version_id,key,value,user_id) VALUES($1,$2,$3,$4::jsonb,$5)`, org, v, key, value, user)
 		}
@@ -99,12 +101,21 @@ VALUES($1,$2,$3,$4,$5,'draft','2026-11-24','{}'::jsonb,'rft',1,$6::jsonb)`, org,
 			run(`UPDATE report_versions SET status='issued', snapshot='{}'::jsonb, snapshot_sha256=repeat('a',64), export_file_sha256=decode(repeat('b',64),'hex'), issued_at=$3::timestamptz, issued_by=$4 WHERE org_id=$1 AND id=$2`, org, v, issuedAt, user)
 		}
 	}
+	version := func(n, number int, ids []string, settings map[string]string, issuedAt string) {
+		versionOf(id(400+n), id(500+n*10+number), number, ids, settings, issuedAt)
+	}
+	// The transmittal setting as the app saved it: json.Marshal of
+	// []reports.BriefValue, whose fields carry no JSON tags ("ID").
 	row := func(ids ...string) string {
-		out := []string{}
+		out := []reports.BriefValue{}
 		for _, d := range ids {
-			out = append(out, `{"id":"`+d+`"}`)
+			out = append(out, reports.BriefValue{ID: d, Label: "Drawing"})
 		}
-		return "[" + strings.Join(out, ",") + "]"
+		b, err := json.Marshal(out)
+		if err != nil || len(ids) > 0 && !strings.Contains(string(b), `"ID":`) {
+			t.Fatalf("setting shape %s %v", b, err)
+		}
+		return string(b)
 	}
 
 	// P1: issued on [d3], then a draft whose transmittal is [d1, d2]: the
@@ -133,6 +144,38 @@ VALUES($1,$2,$3,$4,$5,'draft','2026-11-24','{}'::jsonb,'rft',1,$6::jsonb)`, org,
 	version(6, 1, []string{d2}, map[string]string{"field:closes": `"2099-03-03"`, "field:questions_close": `"2099-02-20"`}, "2026-11-20T00:00:00Z")
 	p7 := pkg(7, false)
 	version(7, 1, nil, map[string]string{"field:closes": `"2020-03-03"`}, "")
+
+	// P8: a draft whose saved transmittal names no document falls back to
+	// the newest issue's printed list.
+	p8 := pkg(8, false)
+	version(8, 1, []string{d4}, nil, "2026-11-20T00:00:00Z")
+	version(8, 2, nil, map[string]string{"transmittal": row()}, "")
+	// P9: released after two issues [d1] and [d2, d3], and an issue [d4]
+	// after Release: the firms could reach the first two transmittals.
+	p9 := pkg(9, false)
+	version(9, 1, []string{d1}, nil, "2026-11-18T00:00:00Z")
+	version(9, 2, []string{d2, d3}, nil, "2026-11-20T00:00:00Z")
+	version(9, 3, []string{d4}, nil, "2026-11-26T00:00:00Z")
+	run(`INSERT INTO package_tenders(org_id,project_id,package_id,released_at,closes_set) VALUES($1,$2,$3,'2026-11-22T00:00:00Z',true)`, org, project, p9)
+	// P10: released with no issue at or before Release: nothing was
+	// downloadable, so the frozen list stays NULL.
+	p10 := pkg(10, false)
+	version(10, 1, []string{d1}, nil, "2026-11-26T00:00:00Z")
+	run(`INSERT INTO package_tenders(org_id,project_id,package_id,released_at,closes_set) VALUES($1,$2,$3,'2026-11-22T00:00:00Z',true)`, org, project, p10)
+	// P11: two RFTs on one package: the first created was never issued (its
+	// draft lists [d4]); the second was issued on [d2]. The tender reads the
+	// issued one, as the store does.
+	p11 := pkg(11, false)
+	versionOf(id(400+11), id(611), 1, nil, map[string]string{"transmittal": row(d4)}, "")
+	second := id(4111)
+	run(`INSERT INTO reports(org_id,id,project_id,kind,package_id,title,created_at) VALUES($1,$2,$3,'rft',$4,'RFT 11b',now()+interval '1 minute')`, org, second, project, p11)
+	versionOf(second, id(612), 1, []string{d2}, nil, "2026-11-20T00:00:00Z")
+	// P12: a combined member: its group holds the tender, so it gets no row.
+	group := id(712)
+	run(`INSERT INTO packages(org_id,id,project_id,kind,title,lifecycle_status,origin,review_status,role)
+VALUES($1,$2,$3,'services','Design team','planned','user','accepted_for_planning','group')`, org, group, project)
+	p12 := pkg(12, false)
+	run(`UPDATE packages SET kind='services', works_scope=NULL, group_id=$3 WHERE org_id=$1 AND id=$2`, org, p12, group)
 
 	run(assembly)
 
@@ -195,6 +238,21 @@ VALUES($1,$2,$3,$4,$5,'draft','2026-11-24','{}'::jsonb,'rft',1,$6::jsonb)`, org,
 	}
 	if got, ok := read(p7); !ok || got.closes != nil || got.closesSet {
 		t.Errorf("P7 %+v %v: a past closing is not carried", got, ok)
+	}
+	if got, ok := read(p8); !ok || !same(got.docs, d4) {
+		t.Errorf("P8 %+v %v: an empty saved transmittal falls back to the issue's [d4]", got.docs, ok)
+	}
+	if got, ok := read(p9); !ok || !same(got.released, d1, d2, d3) {
+		t.Errorf("P9 released %v: want the union of the issues before Release [d1 d2 d3]", got.released)
+	}
+	if got, ok := read(p10); !ok || got.released != nil {
+		t.Errorf("P10 released %v: no issue before Release leaves it NULL", got.released)
+	}
+	if got, ok := read(p11); !ok || !same(got.docs, d2) {
+		t.Errorf("P11 %v: want the issued RFT's [d2], not the unissued draft's", got.docs)
+	}
+	if _, ok := read(p12); ok {
+		t.Error("P12 is a combined member and has a tender row")
 	}
 	// Running it again changes nothing.
 	run(assembly[strings.Index(assembly, "-- 1."):])
