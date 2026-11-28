@@ -158,7 +158,8 @@ test("Release from the Tender sheet: no email blocks it, the email cell writes t
   await page.reload();
   await page.getByRole("button", { name: "Procurement", exact: true }).click();
   const acmeCell = planner.locator("td.firm-slot").filter({ hasText: "Acme Planning" });
-  await expect(acmeCell).toContainText(/Tendered .*held until closing/, { timeout: 20_000 });
+  await expect(acmeCell.locator(".firm-chip-held")).toHaveText("Held until closing", { timeout: 20_000 });
+  await expect(acmeCell.locator(".firm-chip")).toHaveAttribute("title", /Tendered .*Figures held until closing/);
   await expect(acmeCell).not.toContainText("$");
   // Its document is sealed: listed with when it came, nothing to open.
   await expect(page.locator('tbody.reg-doc[data-filename="acme-tender.pdf"]')).toContainText(/Tender received \d{1,2}:\d{2} [ap]m, held until closing/);

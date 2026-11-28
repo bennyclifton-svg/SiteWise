@@ -201,7 +201,10 @@ dialog.award::backdrop { background: oklch(0.2 0.01 86 / 0.35); }
 .quoted-fees small, .quote-filename { display: block; margin: 5px 0; font-weight: normal; overflow-wrap: anywhere; }
 .quoted-fees p { white-space: pre-wrap; margin: 5px 0; }
 .quoted-fees a { margin-right: 10px; }
-.consultant-comparison .prices-table { min-width: 760px; }
+/* Each firm column keeps room for its total and Award on one line; with
+   more firms than fit, the table scrolls inside its panel (DESIGN.md) rather
+   than squeezing a column until Award sits over the next total. */
+.consultant-comparison .prices-table { min-width: max(760px, calc(clamp(240px, 28vw, 380px) + var(--comparison-columns, 3) * 200px)); }
 .consultant-comparison .prices-table td { vertical-align: top; }
 .quote-confirm { padding: 20px; margin: 20px 0; border: 1px solid var(--line); max-width: 760px; }
 .quote-confirm label { display: grid; gap: 6px; margin: 12px 0; }
@@ -249,7 +252,7 @@ dialog.award::backdrop { background: oklch(0.2 0.01 86 / 0.35); }
 /* The total row keeps the same height as a fee row: label, figure and a small
    Award button on one line (owner direction, 7 Nov 2026). */
 .consultant-comparison .prices-total th > span { display: inline; margin: 0; }
-.consultant-comparison .comparison-total { display: flex; align-items: center; gap: 10px; min-height: 24px; }
+.consultant-comparison .comparison-total { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; min-height: 24px; }
 .consultant-comparison .comparison-total strong { font-variant-numeric: tabular-nums; }
 .consultant-comparison .comparison-total .prices-note { display: inline; margin: 0; }
 .consultant-comparison .prices-total .comparison-award { display: inline-flex; align-items: center; height: 24px; min-height: 0; margin: 0; padding: 0 10px; font-size: var(--fs-xs); white-space: nowrap; }

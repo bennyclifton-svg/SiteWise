@@ -194,7 +194,13 @@ test("Tender journey: Release to the tender record, the PM and four firms in the
   await page.reload();
   await procurement.click();
   const cell = (r: Role) => planner.locator("td.firm-slot").filter({ hasText: firm(r).name });
-  await expect(cell("B")).toContainText(/Tendered .*held until closing/, { timeout: 20_000 });
+  // The held words show whole in the cell, with the documents open; when it
+  // came is in the chip's title.
+  const held = cell("B").locator(".firm-chip-held");
+  await expect(held).toHaveText("Held until closing", { timeout: 20_000 });
+  await expect(held).toBeVisible();
+  expect(await held.evaluate(el => el.scrollWidth <= el.clientWidth && el.getBoundingClientRect().right <= el.closest("td")!.getBoundingClientRect().right)).toBe(true);
+  await expect(cell("B").locator(".firm-chip")).toHaveAttribute("title", /Tendered .*Figures held until closing/);
   await expect(cell("B")).not.toContainText("$");
   await shot(page, "board-held", cell("B"));
 
@@ -299,10 +305,10 @@ test("Tender journey: Release to the tender record, the PM and four firms in the
   await page.getByRole("menuitem", { name: "Open prices" }).click();
   const award = page.getByRole("button", { name: `Award to ${firm("A").name}`, exact: true });
   await expect(award).toBeEnabled({ timeout: 20_000 });
-  // FINDING: with four firms and the documents panel open, the comparison's
-  // columns are too narrow and each Award button sits over the total beside
-  // it, which takes the click. The PM hides the documents first.
-  await page.getByRole("button", { name: "Hide documents" }).click();
+  // Four firms with the documents panel open: each column keeps room for its
+  // total and Award, and the table scrolls inside its panel. The click below
+  // (no force) fails if anything covers the button.
+  await expect(page.getByRole("button", { name: "Hide documents" })).toBeVisible();
   await expect(page.locator(".consultant-comparison .prices-total")).toContainText(dollars(fees.A * stages.length));
   await shot(page, "prices-compared");
   await award.click();

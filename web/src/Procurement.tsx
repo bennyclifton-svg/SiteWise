@@ -664,7 +664,9 @@ function addendaToCheck(c: FirmCard): string {
  * with provenance and review status in its accessible description. */
 function FirmChip({ card: c, onOpen, onDetach, busy }: { card: FirmCard; onOpen?: () => void; onDetach?: () => void; busy: boolean }) {
   const description = [c.filename, `received ${c.received_on}`, STATUS_WORDS[c.status], tenderWords(c),
-    c.held_until ? "Figures held until closing" : "",
+    // The chip's second line is only "Held until closing", so it fits a
+    // narrow cell; when it came and its reading are here and in the title.
+    c.held_until ? `Figures held until closing${c.held_read === "reading" ? "; reading" : c.held_read === "unreadable" ? "; could not be read" : c.held_read === "read" ? "; read" : ""}` : "",
     addendaToCheck(c) ? `To check: its tender does not acknowledge ${addendaToCheck(c)}` : "",
     c.needs_review ? "Check proposal" : "",
     c.like_for_like ? "Like-for-like total, ex GST" : "",
@@ -679,7 +681,7 @@ function FirmChip({ card: c, onOpen, onDetach, busy }: { card: FirmCard; onOpen?
     {addendaToCheck(c) && <span className="firm-chip-status firm-chip-addenda">{addendaToCheck(c)} to check</span>}
     {/* Shown, not spoken: the description already says the firm is awarded. */}
     {c.status === "awarded" && <span className="firm-awarded" aria-hidden="true" title="Awarded"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" focusable="false"><path d="m3.5 8.5 3 3 6-7" /></svg></span>}
-    <span className="firm-chip-figure">{c.held_until ? <span className="firm-chip-held">{tenderWords(c) || "Tendered"}, held until closing{c.held_read === "reading" ? " · Reading…" : c.held_read === "unreadable" ? " · Could not read" : c.held_read === "read" ? " · Read" : ""}</span> : c.status === "reading" ? <Pending>Reading proposal…</Pending> : c.base_total != null ? `$${fmt(c.base_total).replace(/\.00$/, "")}` : c.known_base && c.known_base !== "0.00" ? `$${fmt(c.known_base).replace(/\.00$/, "")}+` : c.stated_total != null ? `$${fmt(c.stated_total).replace(/\.00$/, "")}` : "—"}</span>
+    <span className="firm-chip-figure">{c.held_until ? <span className="firm-chip-held">Held until closing</span> : c.status === "reading" ? <Pending>Reading proposal…</Pending> : c.base_total != null ? `$${fmt(c.base_total).replace(/\.00$/, "")}` : c.known_base && c.known_base !== "0.00" ? `$${fmt(c.known_base).replace(/\.00$/, "")}+` : c.stated_total != null ? `$${fmt(c.stated_total).replace(/\.00$/, "")}` : "—"}</span>
   </>;
   const className = `firm-chip${c.lowest ? " lowest" : ""}`;
   // An unplaced proposal has no row to open yet: its card is only shown.

@@ -29,7 +29,7 @@ Re-make the pictures with `UPDATE_EVIDENCE=1 npx playwright test tender-journey`
 6. The PM presses Add addendum, ticks TQ-1, rewords the question and types the answer. The dialog says the firm that asked is never named. ![](img/2026-11-28-tender-journey-06-addendum-1-dialog.png)
 7. Addendum 1 goes to all four firms; TQ-1 reads "Answered in Addendum 1". ![](img/2026-11-28-tender-journey-07-addendum-1-issued.png)
 8. Firm B drops its proposal on its page; the page shows the receipt to the minute and "Lodging again before closing replaces the earlier proposal." ![](img/2026-11-28-tender-journey-08-firm-b-lodges.png)
-9. On Procurement the PM sees B as "Tendered …, held until closing", with no figure anywhere on the row. ![](img/2026-11-28-tender-journey-09-board-held.png)
+9. On Procurement the PM sees B's card read "Held until closing" under its name, with no figure; when it came is in the card's tooltip. ![](img/2026-11-28-tender-journey-09-board-held.png)
 10. The PM presses Add addendum again, picks the revised site plan and moves the closing to 18 December. ![](img/2026-11-28-tender-journey-10-addendum-2-dialog.png)
 11. Addendum 2 goes to all four firms; the sheet shows the new closing and "Extended to 18 Dec 2099". ![](img/2026-11-28-tender-journey-11-addendum-2-issued.png)
 12. Firm B lodges a revised proposal through Choose files; its page lists both receipts. ![](img/2026-11-28-tender-journey-12-firm-b-revises.png)
@@ -40,7 +40,7 @@ Re-make the pictures with `UPDATE_EVIDENCE=1 npx playwright test tender-journey`
 17. Prices are open since closing. C's Addendum 2 reads "A2 to check" in the Addenda column; A and D show both ticked. ![](img/2026-11-28-tender-journey-17-prices-open-to-check.png)
 18. On Procurement each firm now shows its figure, and C's card says "A2 to check". ![](img/2026-11-28-tender-journey-18-board-prices-open.png)
 19. From the sheet's three dots the PM chooses Send a clarification…, picks Cremorne, and Send opens to C alone: "Clarification: Town Planner proposal", "We are reviewing your proposal…". The PM adds the question and presses Send. ![](img/2026-11-28-tender-journey-19-clarification-to-c.png)
-20. The PM opens the prices and sees the four firms side by side, A at $16,400.00. ![](img/2026-11-28-tender-journey-20-prices-compared.png)
+20. The PM opens the prices with the documents panel open: the four firms' columns keep their width and the table scrolls sideways inside its panel, each total with its Award beside it; A is $16,400.00. ![](img/2026-11-28-tender-journey-20-prices-compared.png)
 21. The PM presses Award on A, keeps the lines, presses Next: review, then Award and write to cost plan. ![](img/2026-11-28-tender-journey-21-award-review.png)
 22. Back on the sheet (Awarded), the PM presses Close-out letters: the award letter to A first, then a notice to B, C and D, none naming A or a price. The PM presses Send 4 letters; each goes as "Your proposal for Town Planner" to its own firm. ![](img/2026-11-28-tender-journey-22-close-out-letters.png)
 23. Firm B's page now says only "This request for proposal has been decided." ![](img/2026-11-28-tender-journey-23-firm-b-decided.png)
@@ -48,14 +48,18 @@ Re-make the pictures with `UPDATE_EVIDENCE=1 npx playwright test tender-journey`
 
 ## What the browser showed that the routes did not
 
-- **Award with four firms.** With the documents panel open, the
-  comparison's columns are too narrow: each Award button sits over the
-  total beside it, and that total takes the click. The PM has to hide the
-  documents first (picture 20 is taken after that). A layout defect, not
-  fixed here.
-- **The board cuts off "held until closing".** At 1600 pixels with the
-  documents open, the firm cell reads "Tendered 28 Nov 20…" (picture 9).
-  The words are on the page; they do not show.
+- **Award with four firms (fixed).** With the documents panel open, the
+  comparison's columns were too narrow and each Award button sat over the
+  total beside it, which took the click (the defect was already on the
+  base, d9e371b). Each firm column now keeps room for its total and Award,
+  the table scrolls inside its panel, and a total too tight still wraps
+  Award under the figure rather than over the next column. The journey now
+  presses Award with the documents open (pictures 20 and 21).
+- **The board cut off "held until closing" (fixed).** At 1600 pixels with
+  the documents open, the firm cell read "Tendered 28 Nov 20…". The card's
+  second line is now just "Held until closing", which fits; when it came
+  and whether it has been read are in its tooltip and description. The
+  journey checks the words are visible and not clipped (picture 9).
 - **History order after the test's clock step.** The test moves the closing
   a minute into the past, so "Closed with 4 tenders" sorts above Release in
   the History (picture 24). This comes from the test step; a real closing

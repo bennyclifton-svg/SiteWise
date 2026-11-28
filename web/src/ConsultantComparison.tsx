@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { fmt } from "./CostGrid";
 import { submissionApi, type AppointmentRow, type Column, type PriceTable, type CellState } from "./submissionApi";
 
@@ -59,7 +59,7 @@ export function ConsultantComparison({ table, projectId, busy, onOpen, onAward, 
     });
   }
   return <div className={`consultant-comparison${table.columns.length === 1 ? " appointment-single" : ""}`}>
-    <div className="prices-scroll"><table className="prices-table">
+    <div className="prices-scroll"><table className="prices-table" style={{ "--comparison-columns": columnCount - 1 } as CSSProperties}>
       <caption className="prices-sr-only">Appointment scope and fees</caption>
       <colgroup><col className="comparison-scope-col" />{table.columns.map(c => <col key={c.submission.id} />)}{slots.map(slot => <col key={slot} className="comparison-placeholder-col" />)}</colgroup>
       <thead><tr><th scope="col">Scope</th>{table.columns.map(c => <th scope="col" key={c.submission.id}><button type="button" className="comparison-firm" title="Open the proposal" onClick={() => onOpen(c.submission.id)}>{c.firm?.name || c.submission.filename}</button></th>)}{slots.map(slot => <th key={slot} scope="col" className="comparison-placeholder"><button className="comparison-add" disabled={busy || !!table.award} onClick={onAdd} aria-label={`Add consultant ${slot}`}><span>Consultant {slot}</span><span>+ Add consultant</span></button></th>)}</tr></thead>
