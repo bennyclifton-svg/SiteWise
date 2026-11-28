@@ -56,6 +56,7 @@ var noOperation = map[string]string{
 	"POST /projects/{id}/transmittals":                              "sending leaves the building; the PM presses Send on the screen (design 4.3); chat opens Send filled in",
 	"POST /projects/{id}/packages/{pkg}/tender/release":             "Release sends mail to every firm and makes their links; the PM presses Release; chat opens the Release dialog filled in",
 	"POST /projects/{id}/packages/{pkg}/tender/addenda/{rep}/issue": "issuing an addendum sends mail to every firm not declined and freezes it; the PM presses Issue; chat drafts it and opens the Add addendum dialog filled in",
+	"POST /projects/{id}/packages/{pkg}/tender/close-out":           "close-out letters send mail to the successful firm and every other firm that tendered; the PM presses Send in the close-out dialog; chat opens it filled in",
 	"POST /mail/inbound":                                            "a provider webhook: Mailgun posts mail here, signed; no session and no chat",
 	"POST /mail/inbound/mime":                                       "a provider webhook: Mailgun posts mail here, signed; no session and no chat",
 	"POST /projects/{id}/mail/address":                              "rotating the project's address stops replies to earlier sends; the PM does it on the screen (A6)",

@@ -12,6 +12,7 @@ import (
 	"sitewise/internal/delivery"
 	"sitewise/internal/invoices"
 	"sitewise/internal/reports"
+	"sitewise/internal/store"
 )
 
 // The view tool (docs/plans/2026-11-18-chat-agency.md, Task 2): chat moves
@@ -66,7 +67,8 @@ var viewFilters = map[string]map[string]namedFilter{
 // viewDialogs are the dialogs chat may open, filled in. It opens them; the
 // PM presses the button inside.
 var viewDialogs = map[string]string{"award": "the award dialog", "share": "Share", "report": "the project report", "claim": "the claim's panel",
-	"tender": "the Tender sheet", "release": "the Release dialog", "addendum": "the Add addendum dialog"}
+	"tender": "the Tender sheet", "release": "the Release dialog", "addendum": "the Add addendum dialog",
+	"clarification": "Send, as a clarification to one firm", "closeout": "the Close-out letters dialog"}
 
 // viewIn is the view tool's input.
 type viewIn struct {
@@ -168,7 +170,7 @@ func checkDialog(ctx context.Context, d Deps, who opActor, project string, in vi
 	}
 	what, ok := viewDialogs[in.Dialog]
 	if !ok {
-		return agent.View{}, "The dialogs chat can open are award (fields package and column), share (fields kind, then documents, report, or package and firm; shared_with and days if the PM said them), report (field issue yes to open its issue form), send (documents, to, cc, subject, note, reply_to, issue; or rfi with to, cc and subject to open that RFI's sheet), claim (field claim: its id or number), tender (field package: opens its Tender sheet) and release (field package: opens its Release dialog filled in; the PM presses Release)."
+		return agent.View{}, "The dialogs chat can open are award (fields package and column), share (fields kind, then documents, report, or package and firm; shared_with and days if the PM said them), report (field issue yes to open its issue form), send (documents, to, cc, subject, note, reply_to, issue; or rfi with to, cc and subject to open that RFI's sheet), claim (field claim: its id or number), tender (field package: opens its Tender sheet), release (field package: opens its Release dialog filled in; the PM presses Release), clarification (fields package and firm: opens Send to that firm alone about its own tender, after closing; the PM presses Send) and closeout (field package: opens the Close-out letters dialog after award, the award letter first; the PM presses Send)."
 	}
 	if in.Dialog == "share" {
 		fields, line, bad := checkShareDialog(ctx, d, who, project, in.Fields)
@@ -190,7 +192,7 @@ func checkDialog(ctx context.Context, d Deps, who opActor, project string, in vi
 	if in.Dialog == "claim" {
 		return checkClaimDialog(ctx, d, who, project, in)
 	}
-	if in.Dialog == "tender" || in.Dialog == "release" || in.Dialog == "addendum" {
+	if in.Dialog == "tender" || in.Dialog == "release" || in.Dialog == "addendum" || in.Dialog == "clarification" || in.Dialog == "closeout" {
 		return checkTenderDialog(ctx, d, who, project, in)
 	}
 	pkgs, err := d.Store.ReadPackages(ctx, who.OrgID, project)
@@ -339,6 +341,34 @@ func claimRowsUnassessed(ctx context.Context, d Deps, who opActor, project strin
 	return ids, nil
 }
 
+// checkClarificationDialog opens Send as a clarification to one firm that
+// tendered, after closing: the screen fills in To that firm alone and the
+// neutral opening. The PM presses Send.
+func checkClarificationDialog(s store.TenderSheet, ref string) (agent.View, string) {
+	ref = strings.TrimSpace(ref)
+	if s.Tender.Held || s.Tender.ReleasedAt == nil && s.Tender.Status != store.TenderAwarded {
+		return agent.View{}, s.PackageTitle + " is " + s.Tender.Words + ": a clarification goes after closing. Nothing on screen was changed."
+	}
+	var found []store.Tenderer
+	for _, f := range s.Tenderers {
+		if f.FirmID == strings.ToLower(ref) || strings.EqualFold(f.FirmName, ref) || len(ref) >= 4 && strings.Contains(strings.ToLower(f.FirmName), strings.ToLower(ref)) {
+			found = append(found, f)
+		}
+	}
+	if len(found) != 1 {
+		return agent.View{}, fmt.Sprintf("Name one firm on %s (field firm); %q matches %d. Nothing on screen was changed.", s.PackageTitle, ref, len(found))
+	}
+	f := found[0]
+	if f.SubmissionID == "" || f.Status == store.TendererWithdrawn {
+		return agent.View{}, f.FirmName + " has no tender on " + s.PackageTitle + " to clarify. Nothing on screen was changed."
+	}
+	if f.Email == "" {
+		return agent.View{}, f.FirmName + " has no email; add it on the Tender sheet first. Nothing on screen was changed."
+	}
+	return agent.View{Do: "open", Dialog: "clarification", Fields: map[string]string{"package": s.PackageID, "firm": f.FirmID},
+		Line: "Opened Send to " + f.FirmName + " alone, as a clarification of its tender for " + s.PackageTitle + ". Write the question and press Send."}, ""
+}
+
 // checkTenderDialog opens a package's Tender sheet, or its Release dialog
 // filled in from the package's own closing and late switch. Release sends
 // mail, so the PM presses it; chat never does.
@@ -369,6 +399,21 @@ func checkTenderDialog(ctx context.Context, d Deps, who opActor, project string,
 			line += " Closing is " + countOf(w.WorkingDaysLeft, "working day") + " away; the dialog offers to extend it."
 		}
 		return agent.View{Do: "open", Dialog: "addendum", Fields: fields, Line: line}, ""
+	}
+	if in.Dialog == "clarification" {
+		return checkClarificationDialog(s, in.Fields["firm"])
+	}
+	if in.Dialog == "closeout" {
+		// Sending is the PM's press; chat opens the dialog with Go's wording.
+		co := s.CloseOut
+		if s.Tender.Status != store.TenderAwarded || co == nil {
+			return agent.View{}, s.PackageTitle + " is not awarded (" + s.Tender.Words + "): close-out letters go after award. Nothing on screen was changed."
+		}
+		line := "Opened Close-out letters for " + s.PackageTitle + ". Press Send there: the award letter goes first."
+		if co.Unsent == 0 {
+			line = "Opened Close-out letters for " + s.PackageTitle + ". Every letter has been sent; none goes twice."
+		}
+		return agent.View{Do: "open", Dialog: "closeout", Fields: fields, Line: line}, ""
 	}
 	if s.Tender.ReleasedAt != nil {
 		return agent.View{}, s.PackageTitle + " was released already; Release goes once. Nothing on screen was changed."

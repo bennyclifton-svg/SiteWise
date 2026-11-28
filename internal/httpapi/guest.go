@@ -424,7 +424,7 @@ func postGuestQuote(w http.ResponseWriter, r *http.Request, deps Deps) {
 		case errors.Is(err, store.ErrGuestQuoteLimit):
 			http.Error(w, msgQuoteLimit, http.StatusConflict)
 		case errors.Is(err, store.ErrGuestAwarded):
-			http.Error(w, "This tender has been awarded.", http.StatusConflict)
+			http.Error(w, "This tender has been decided.", http.StatusConflict)
 		case errors.As(err, &closed):
 			http.Error(w, closed.Words, http.StatusConflict)
 		case errors.Is(err, store.ErrConflict):

@@ -14,6 +14,7 @@ import (
 	"testing"
 	"time"
 
+	"sitewise/internal/httpapi"
 	"sitewise/internal/llm"
 	"sitewise/internal/store"
 )
@@ -36,9 +37,9 @@ type tenderFixture struct {
 // newTenderFixture: a package with n invited firms (each with its own
 // email), an issued RFP whose transmittal lists two documents, on a paid
 // org with sending on.
-func newTenderFixture(t *testing.T, n int) *tenderFixture {
+func newTenderFixture(t *testing.T, n int, adjust ...func(*httpapi.Options)) *tenderFixture {
 	t.Helper()
-	f := &tenderFixture{sendFixture: newSendFixture(t, withPaidBilling)}
+	f := &tenderFixture{sendFixture: newSendFixture(t, append([]func(*httpapi.Options){withPaidBilling}, adjust...)...)}
 	f.paid(t)
 	f.docs = []string{
 		f.doc(t, f.m, f.project, "A-101 Plan.pdf", "A-101", "B", []byte("%PDF tender plan")),

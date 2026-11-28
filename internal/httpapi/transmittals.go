@@ -247,6 +247,10 @@ type transmittalBody struct {
 	// RFI is the register's RFI this message sends; a reply in its thread
 	// then answers it by rule.
 	RFI string `json:"rfi"`
+	// FirmID with PackageID makes this a clarification (tender plan, slice
+	// 5): To that one firm about its own tender, on its thread, recorded on
+	// the Tender sheet. The store checks the firm tendered on the package.
+	FirmID string `json:"firm_id"`
 }
 
 // sendError is a refusal in the PM's words, with its status.
@@ -272,6 +276,27 @@ func queueOutbound(ctx context.Context, deps Deps, session store.Session, projec
 		return store.MailMessage{}, err
 	}
 	m, err := deps.Store.QueueOutbound(ctx, session.OrgID, in, time.Now())
+	sender.finish()
+	if err != nil {
+		return m, err
+	}
+	sender.start([]store.MailMessage{m})
+	return m, nil
+}
+
+// queueClarification is queueOutbound for a clarification: the store
+// checks, under the project lock, that it goes To that firm's own address
+// alone (the PM copied in) about a tender it lodged, and records it as the
+// firm's clarification on the Tender sheet.
+func queueClarification(ctx context.Context, deps Deps, session store.Session, project string, in store.Outbound, note string) (store.MailMessage, error) {
+	sender, err := newOutboundSender(ctx, deps, session, project)
+	if err != nil {
+		return store.MailMessage{}, err
+	}
+	if in, err = sender.prepare(in, true, note); err != nil {
+		return store.MailMessage{}, err
+	}
+	m, err := deps.Store.QueueClarification(ctx, session.OrgID, in, time.Now())
 	sender.finish()
 	if err != nil {
 		return m, err
@@ -533,6 +558,28 @@ func postTransmittal(w http.ResponseWriter, r *http.Request, deps Deps) {
 	}
 	in := store.Outbound{To: body.To, Cc: body.Cc, Subject: subject, Body: body.Note, DocumentIDs: body.DocumentIDs,
 		InReplyTo: body.InReplyTo, PackageID: body.PackageID}
+	if body.FirmID != "" {
+		if body.PackageID == "" || body.Issue != "" || body.RFI != "" {
+			http.Error(w, "A clarification names its package and firm, and carries no report issue or RFI.", http.StatusBadRequest)
+			return
+		}
+		in.FirmID = body.FirmID
+		m, err := queueClarification(r.Context(), deps, session, project, in, body.Note)
+		if errors.Is(err, store.ErrConflict) {
+			http.Error(w, "A message to one firm names another firm's address. Take it out.", http.StatusConflict)
+			return
+		}
+		if err != nil {
+			writeSendError(w, deps, err)
+			return
+		}
+		if deps.Broker != nil {
+			deps.Broker.Wake(session.OrgID)
+		}
+		m.Body = redactLinks(m.Body)
+		writeJSON(w, http.StatusAccepted, m)
+		return
+	}
 	if body.Issue != "" {
 		f, err := issueFile(r.Context(), deps, session.OrgID, project, body.Issue)
 		if err != nil {
@@ -603,6 +650,15 @@ func writeSendError(w http.ResponseWriter, deps Deps, err error) {
 	switch {
 	case errors.As(err, &se):
 		http.Error(w, se.msg, se.status)
+	case errors.Is(err, store.ErrClarifyHeld):
+		http.Error(w, "A clarification goes after closing, once the tenders' figures are open.", http.StatusConflict)
+	case errors.Is(err, store.ErrClarifyNoTender):
+		http.Error(w, "That firm has no tender on this package to clarify.", http.StatusConflict)
+	case errors.Is(err, store.ErrClarifyAddress):
+		http.Error(w, "A clarification goes to that firm's own address alone; you are copied in. Take out any other address.", http.StatusBadRequest)
+	case errors.As(err, new(store.TenderNoEmail)):
+		http.Error(w, err.Error()+": add it on the Tender sheet.", http.StatusConflict)
+
 	case errors.As(err, &big):
 		http.Error(w, fmt.Sprintf("The documents come to %s, more than the 10 MB a message can carry. Send fewer at a time.", sizeLabel(big.Bytes)), http.StatusRequestEntityTooLarge)
 	case errors.Is(err, store.ErrNotFound):

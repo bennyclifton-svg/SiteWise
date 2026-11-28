@@ -315,7 +315,7 @@ func (f *guestFixture) snapshot(t *testing.T) map[string]string {
 		"reports", "report_versions", "report_edits", "guest_grants", "project_changes", "cost_items", "cost_values", "awards", "firms", "jobs",
 		"work_items", "program_activities", "profile_user_values", "chat_conversations", "chat_turns", "users", "memberships", "sessions", "invites"} {
 		var raw []byte
-		err := f.conn.QueryRow(context.Background(), `SELECT COALESCE(jsonb_agg(to_jsonb(r) - 'opens' - 'last_opened_at' ORDER BY to_jsonb(r)::text),'[]'::jsonb) FROM `+pgx.Identifier{table}.Sanitize()+` r WHERE org_id=ANY($1::uuid[])`, []string{f.m.orgID, f.foreign.orgID}).Scan(&raw)
+		err := f.conn.QueryRow(context.Background(), `SELECT COALESCE(jsonb_agg(to_jsonb(r) - 'opens' - 'last_opened_at' - 'first_opened_at' ORDER BY to_jsonb(r)::text),'[]'::jsonb) FROM `+pgx.Identifier{table}.Sanitize()+` r WHERE org_id=ANY($1::uuid[])`, []string{f.m.orgID, f.foreign.orgID}).Scan(&raw)
 		if err != nil {
 			t.Fatal(table, err)
 		}
@@ -891,14 +891,14 @@ INSERT INTO awards (org_id,id,project_id,package_id,submission_id,parent_item_id
 		t.Fatal(err)
 	}
 	other := psample.PDF(psample.Proposal{Firm: "Acme Planning", Lines: []psample.Line{{Label: "Fee", Cents: 9800000}}})
-	if code, body := acme.raw(t, http.MethodPost, "/api/guest/quote?name=late.pdf", other, true); code != http.StatusConflict || !strings.Contains(body, "awarded") {
+	if code, body := acme.raw(t, http.MethodPost, "/api/guest/quote?name=late.pdf", other, true); code != http.StatusConflict || !strings.Contains(body, "decided") {
 		t.Fatalf("quote after award = %d %s", code, body)
 	}
 	if n := f.count(t, `SELECT count(*) FROM documents WHERE org_id=$1::uuid AND filename='late.pdf'`, f.m.orgID); n != 0 {
 		t.Fatal("a refused quote left its document")
 	}
 	_, body = acme.raw(t, http.MethodGet, "/api/guest", nil, false)
-	if !strings.Contains(body, "This tender has been awarded.") {
+	if !strings.Contains(body, "This tender has been decided.") {
 		t.Fatalf("page after award %s", body)
 	}
 }

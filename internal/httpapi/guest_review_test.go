@@ -282,7 +282,7 @@ INSERT INTO awards (org_id,id,project_id,package_id,submission_id,parent_item_id
 		t.Fatal(err)
 	}
 	quote := psample.PDF(psample.Proposal{Firm: "Acme Planning", Lines: []psample.Line{{Label: "Fee", Cents: 5}}})
-	if code, msg := acme.raw(t, http.MethodPost, "/api/guest/quote?name="+url.QueryEscape("late.pdf"), quote, true); code != http.StatusConflict || !strings.Contains(msg, "awarded") {
+	if code, msg := acme.raw(t, http.MethodPost, "/api/guest/quote?name="+url.QueryEscape("late.pdf"), quote, true); code != http.StatusConflict || !strings.Contains(msg, "decided") {
 		t.Fatalf("quote after a group award = %d %q", code, msg)
 	}
 }
