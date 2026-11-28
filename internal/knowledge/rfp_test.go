@@ -314,10 +314,16 @@ func TestSkeletonFieldGroups(t *testing.T) {
 	}
 	for key, want := range map[string]string{
 		"agreement": "terms", "payment_days": "terms", "validity_days": "terms", "rates_hold_until": "terms", "pi": "terms", "pl": "terms",
-		"ref": "issue", "closes": "issue", "client": "project", "design_vehicle": "appointment", "design_loads": "appointment",
+		"ref": "issue", "client": "project", "design_vehicle": "appointment", "design_loads": "appointment",
 	} {
 		if groups[key] != want {
 			t.Errorf("%s group = %q, want %q", key, groups[key], want)
+		}
+	}
+	// The closing and the questions close are the tender's (tender assembly 4.3).
+	for _, key := range []string{"closes", "questions_close"} {
+		if g, ok := groups[key]; ok {
+			t.Errorf("%s is still an RFP field (group %q); it is set on the tender", key, g)
 		}
 	}
 	keys := []string{}

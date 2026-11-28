@@ -518,6 +518,17 @@ longer edits the closing itself; the closing is on the page.
     `tenderAssembly.test.ts`; Playwright `tender-assembly` (3 tests, Undo
     pressed), heading levels in `tender-sheet`, `tender-journey`.
     Evidence: `docs/evidence/2026-11-29-tender-assembly.md`, "Slice 3".
+  - Results (29 November 2026, shared `sitewise_test`, `go test -count=1
+    -p 1 ./...`): 44 packages pass; `internal/httpapi` fails only the known
+    `TestTransmittalPools` and `TestTransmittalFromAndGlobalCap`;
+    `internal/store` only `TestTaxInvoiceLinkRuleCases`, which passed on
+    re-run; `internal/knowledge`'s `TestSkeletonFieldGroups` still expected
+    `closes` in the RFP's issue group (slice 1 moved it to the tender and
+    did not run that package): it now asserts the closing and the questions
+    close are not RFP fields, and passes. Web: `tsc`, `npm run build`,
+    vitest 305 passed and the 3 known `program/engine.test.ts` fails;
+    Playwright `tender-assembly tender-sheet rfp-editor rfp-issue-blockers
+    tender-journey` 13 passed.
   - Left: the whole-branch review (correctness, and security on 4.2) and
     the layer 3 live harness re-run with an own-document package.
 
