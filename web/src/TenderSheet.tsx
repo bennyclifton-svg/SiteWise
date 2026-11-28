@@ -23,7 +23,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import { ApiError } from "./api";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { dialogOf, registerDialog } from "./chatView";
-import { BackButton, MoreMenu, PagePrimaryAction, type MenuItem } from "./PageActions";
+import { BackButton, MoreMenu, type MenuItem } from "./PageActions";
 import { Band } from "./RegisterSheet";
 import {
   clarificationNote, clarificationSubject, clockWords, closingWords, shortDate, startingClosing, sydneyInputs, tenderApi, zoneWords,
@@ -140,10 +140,10 @@ export function TenderSheet({ projectId, pkg, label, tick, documents, onBack, on
   // The middle step is the package's request (the RFP or RFT); before the
   // sheet has read it, the package's prices.
   const request = sheet?.particulars.report_id;
-  const back = <PagePrimaryAction surface="procurement">
+  const back = (
     <BackButton before={[{ label: "Procurement", onClick: onBack }]} to={title} onClick={() => request ? onOpenReport(request) : onOpenPrices()} here="Tender"
       title={request ? `Open ${sheet?.particulars.report_title || "the request"}` : `Open the prices for ${title}`} />
-  </PagePrimaryAction>;
+  );
   if (!sheet) return <section className="register-sheet tender-sheet" aria-label="Tender">{back}
     {loadError ? <div className="banner" role="alert"><p>{loadError}</p><button type="button" className="btn btn-small" onClick={() => { setLoadError(""); setReload(n => n + 1); }}>Try again</button></div>
       : <p role="status">Opening…</p>}</section>;

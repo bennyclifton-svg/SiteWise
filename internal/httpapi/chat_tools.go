@@ -95,7 +95,7 @@ func chatTools() []llm.Tool {
 				"ids":    map[string]any{"type": "array", "items": map[string]any{"type": "string"}, "description": "row ids, at most 200"},
 				"filter": str("with select or only, in place of ids: a set SiteWise computes by rule. " + filterList() + ". Any other set: pick ids from a read"),
 				"dialog": str("a dialog to open: award, share (a guest link to documents, an issued report, or an issued RFP or RFT for one invited firm), report (the project report), send (Send or Reply, filled in; the PM presses Send), claim (a progress claim's panel), tender (a package's Tender sheet), release (a package's Release dialog, filled in; the PM presses Release), addendum (a package's Add addendum dialog with its draft, while out to tender; the PM presses Issue), clarification (Send to one firm that tendered, about its own tender, after closing; the PM presses Send) or closeout (a package's Close-out letters after award, the award letter first; the PM presses Send)", "award", "share", "report", "send", "claim", "tender", "release", "addendum", "clarification", "closeout"),
-				"fields": map[string]any{"type": "object", "additionalProperties": map[string]any{"type": "string"}, "description": "award: package (a package id) and column (the firm's column id). share: kind (documents, report or package); documents (ids, comma separated), report (an id), or package (an id) and firm (the invited firm's name); shared_with and days only when the PM said them. report: issue (yes opens its issue form). send: documents (ids, comma separated), to and cc (addresses, or firm ids or names), subject, note (words you may draft), reply_to (a message id), issue (an issued report version id); for an RFI, rfi (its id or number) with to, cc and subject opens that RFI's sheet instead. claim: claim (its id or number). tender, release, addendum and closeout: package (a package id). clarification: package and firm (the firm's name or id)"},
+				"fields": map[string]any{"type": "object", "additionalProperties": map[string]any{"type": "string"}, "description": "award: package (a package id) and column (the firm's column id). share: kind (documents, report or package); documents (ids, comma separated), report (an id), or package (an id) and firm (the invited firm's name); shared_with and days only when the PM said them. report: issue (yes opens its issue form). send: documents (ids, comma separated), to and cc (addresses, or firm ids or names), subject, note (words you may draft), reply_to (a message id), issue (an issued report version id); to send a claim's issued payment schedule, claim (its id or number), and to and subject only if the PM gave them; for an RFI, rfi (its id or number) with to, cc and subject opens that RFI's sheet instead. claim: claim (its id or number). tender, release, addendum and closeout: package (a package id). clarification: package and firm (the firm's name or id)"},
 				"final":  map[string]any{"type": "boolean"},
 			})},
 	}
@@ -163,6 +163,8 @@ func (b *chatBox) read(ctx context.Context, input json.RawMessage) agent.Output 
 		err = readRegister(ctx, b.d, b.who, b.project, in.Part, r)
 	case "tender":
 		err = readTenderSheet(ctx, b.d, b.who, b.project, in.Part, r)
+	case "report":
+		err = readProjectReport(ctx, b.d, b.who, b.project, in.Part, r)
 	case "procurement":
 		if in.Part != "" {
 			err = readTender(ctx, b.d, b.who, b.project, in.Part, r)
