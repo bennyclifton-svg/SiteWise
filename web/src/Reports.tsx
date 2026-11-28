@@ -26,7 +26,8 @@ import { ReportTable, type RowChange } from "./ReportTable";
 
 function localDate() { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; }
 const referenceNames = { E: "Evidence", U: "User input", C: "Calculation", A: "Assumption" };
-export function Reports({ reportId, tick, onBack, onSignedOut, transmittal, backTo = "Procurement", onOpenProfile, onOpenCostPlan }: { transmittal?: TransmittalSelection; reportId: string; tick: number; /** Absent when the report is a view of its own (the project report). */ onBack?: () => void; onSignedOut: () => void; backTo?: string; /** Where a check on a fact the RFP cannot set goes. */ onOpenProfile?: () => void; onOpenCostPlan?: () => void }) {
+export function Reports({ reportId, tick, onBack, onSignedOut, transmittal, backTo = "Procurement", onOpenProfile, onOpenCostPlan, onOpenTender }: { transmittal?: TransmittalSelection; reportId: string; tick: number; /** Absent when the report is a view of its own (the project report). */ onBack?: () => void; onSignedOut: () => void; backTo?: string; /** Where a check on a fact the RFP cannot set goes. */ onOpenProfile?: () => void; onOpenCostPlan?: () => void;
+  /** Opens the package's Tender page: an RFP's transmittal, dates and send are the tender's (tender assembly 4.3). */ onOpenTender?: (pkg: string) => void }) {
   const [issueDate, setIssueDate] = useState(localDate);
   // null until the user ticks or clears it: a consultant RFP prints the
   // budget by default (owner decision, 13 October 2026); a tender to
@@ -38,17 +39,14 @@ export function Reports({ reportId, tick, onBack, onSignedOut, transmittal, back
   const [issueVersion, setIssueVersion] = useState(0);
   useEffect(() => { setIssuing(false); setIssueVersion(0); setIssueDate(localDate()); setDiscloseBudget(null); setAcceptStale(false); setStaleReason(""); }, [reportId]);
   const [view, setView] = useState<ReportView | null>(null);
-  const selectionReport = useRef("");
   const formatRefreshed = useRef("");
-  useEffect(() => {
-    if (!view?.draft || !transmittal || selectionReport.current === reportId) return;
-    const block = view.draft.sections.flatMap(s => s.blocks ?? []).find(b => b.id === "rfp:project:information");
-    transmittal.onSelectDocuments((block?.basis?.document_ids ?? []) as string[]);
-    selectionReport.current = reportId;
-  }, [view, reportId, transmittal]);
+  // The transmittal is the tender's now (tender assembly 4.3), so opening an
+  // RFP no longer selects its documents in the repository.
   const discloseBudget = () => discloseChoice ?? view?.report.kind === "rfp";
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  // The code of the error shown, when it has an action of its own (Open the tender).
+  const [errorCode, setErrorCode] = useState("");
   const [editor, setEditor] = useState<{ target: string; text: string; version: number } | null>(null);
   const [editConflict, setEditConflict] = useState(false);
   const [latest, setLatest] = useState<ReportView | null>(null);
@@ -105,8 +103,9 @@ export function Reports({ reportId, tick, onBack, onSignedOut, transmittal, back
   // The issue error names the open report's own page limit (consultant RFPs allow four).
   const pageLimit = useRef(2);
   const fail = useCallback((e: unknown) => {
+    setErrorCode("");
     if (e instanceof ApiError && e.status === 401) { onSignedOut(); return; }
-    if (e instanceof ApiError) { try { const code = JSON.parse(e.message).error; const messages: Record<string,string> = { report_overflow: `This report exceeds ${["", "one", "two", "three", "four"][pageLimit.current] ?? pageLimit.current} readable pages. Shorten the draft or reduce its scope before issuing; no PDF was issued.`, unreviewed_clauses: "Standard clauses or discipline rules still need owner review before this report can be issued.", rfp_open_checks: "Resolve the items marked in red first; no PDF was issued.", invalid_setting: "That value is not allowed for this setting.", report_stale: "Sources changed. Refresh the draft or record why you are issuing the saved state." }; if (messages[code]) { setError(messages[code]); return; } } catch { /* Ordinary API error. */ } }
+    if (e instanceof ApiError) { try { const code = JSON.parse(e.message).error; const messages: Record<string,string> = { report_overflow: `This report exceeds ${["", "one", "two", "three", "four"][pageLimit.current] ?? pageLimit.current} readable pages. Shorten the draft or reduce its scope before issuing; no PDF was issued.`, unreviewed_clauses: "SiteWise's wording for this discipline is still a draft until the owner marks it reviewed. To tender now, use your own document on the tender page.", moved_to_tender: "Set this on the tender.", rfp_open_checks: "Resolve the items marked in red first; no PDF was issued.", invalid_setting: "That value is not allowed for this setting.", report_stale: "Sources changed. Refresh the draft or record why you are issuing the saved state." }; if (messages[code]) { setError(messages[code]); setErrorCode(code); return; } } catch { /* Ordinary API error. */ } }
     setError(e instanceof ApiError && e.status === 409 ? "The saved draft or its source changed. Your wording is still here. Review the latest draft before saving again." : e instanceof ApiError && e.status === 404 ? "This report is no longer available." : "Could not load or save this report. Try again.");
   }, [onSignedOut]);
   useEffect(() => {
@@ -274,6 +273,7 @@ export function Reports({ reportId, tick, onBack, onSignedOut, transmittal, back
   openIssue.current = () => { const d = view?.draft; if (!d || view?.rfp || editor) return; setIssuing(true); setIssueVersion(d.version); setAcceptStale(false); setStaleReason(""); setDiscloseBudget(false); };
   const ready = !!view?.draft && !view?.rfp;
   useEffect(() => ready ? registerDialog(`report-issue:${reportId}`, { open: () => openIssue.current() }) : undefined, [reportId, ready]);
+  const tenderOpener = onOpenTender && view?.report.package_id ? () => onOpenTender(view.report.package_id) : undefined;
   const latestBlock = latest?.draft?.sections.flatMap(section => section.blocks).find(block => block.id === editor?.target);
   const draft = view?.draft;
   pageLimit.current = view?.page_fit?.limit ?? 2;
@@ -310,12 +310,12 @@ export function Reports({ reportId, tick, onBack, onSignedOut, transmittal, back
   // RFP's closing Issue section, where it waits for the blocking checks.
   const issueForm = (version: number, blocked = false) => draft && view && <form className={view.rfp ? "report-issue-form rfp-issue-form" : "report-notice report-issue-form"} onSubmit={e => { e.preventDefault(); void issue(version); }}>
     {!view.rfp && <h3>Issue saved report</h3>}
-    <p>Issuing freezes the wording, sources and PDF. Later changes belong to a new draft.</p>
+    <p>{view.rfp ? "Finalising freezes this revision's wording and PDF. Send it from the tender page." : "Issuing freezes the wording, sources and PDF. Later changes belong to a new draft."}</p>
     {!view.rfp && <><label htmlFor="issue-date">Reporting date</label><input id="issue-date" type="date" required value={issueDate} onChange={e => setIssueDate(e.target.value)} disabled={busy} /></>}
     {view.report.kind !== "pmp" && view.report.kind !== "monthly" && <label><input type="checkbox" checked={discloseBudget()} onChange={e => setDiscloseBudget(e.target.checked)} disabled={busy} /> Include internal budget amounts in this external report</label>}
     {!!view.stale.length && <><label><input type="checkbox" checked={acceptStale} onChange={e => setAcceptStale(e.target.checked)} disabled={busy} /> Issue the saved state despite changed or incomplete sources</label>{acceptStale && <><label htmlFor="issue-reason">Reason for using saved state</label><textarea id="issue-reason" required maxLength={1000} value={staleReason} onChange={e => setStaleReason(e.target.value)} disabled={busy} /></>}</>}
     {version !== draft.version && <p role="alert">The draft changed while this issue form was open. Cancel and reopen it to review the current version.</p>}
-    <button className="btn" disabled={busy || blocked || version !== draft.version || (!!view.stale.length && (!acceptStale || !staleReason.trim()))}>{busy ? <Pending delayed>Issuing…</Pending> : view.rfp ? "Issue report" : "Freeze and issue PDF"}</button>
+    <button className="btn" disabled={busy || blocked || version !== draft.version || (!!view.stale.length && (!acceptStale || !staleReason.trim()))}>{busy ? <Pending delayed>{view.rfp ? "Finalising…" : "Issuing…"}</Pending> : view.rfp ? "Finalise revision" : "Freeze and issue PDF"}</button>
   </form>;
   return <section className={`reports report-view${view?.report.kind === "monthly" ? " report-monthly" : ""}`} aria-label="Report" aria-busy={busy}>
     <div className="report-reader" ref={reader}>
@@ -338,7 +338,7 @@ export function Reports({ reportId, tick, onBack, onSignedOut, transmittal, back
           {draft?.period_to && <PeriodEditor key={`${draft.period_from}:${draft.period_to}:${draft.period_label}`} from={draft.period_from ?? ""} to={draft.period_to} label={draft.period_label ?? ""} busy={busy || !!editor} onSave={p => void savePeriod(p)} />}
         </PanelHead>
       </div>
-      {error && <div className="banner" role="alert"><p>{error}</p>{editConflict && editor ? <button type="button" className="btn btn-small" disabled={busy} onClick={() => void reviewLatest()}>Review latest draft</button> : <button type="button" className="btn btn-small" disabled={busy || !!editor} onClick={() => { setError(""); setReload(n => n + 1); }}>Retry loading</button>}</div>}
+      {error && <div className="banner" role="alert"><p>{error}</p>{(errorCode === "unreviewed_clauses" || errorCode === "moved_to_tender") && onOpenTender && view?.report.package_id ? <button type="button" className="btn btn-small" onClick={() => onOpenTender(view.report.package_id)}>Open the tender</button> : editConflict && editor ? <button type="button" className="btn btn-small" disabled={busy} onClick={() => void reviewLatest()}>Review latest draft</button> : <button type="button" className="btn btn-small" disabled={busy || !!editor} onClick={() => { setError(""); setReload(n => n + 1); }}>Retry loading</button>}</div>}
       {latest && editor && <section className="report-notice" aria-label="Review concurrent edit"><h3>Latest saved wording</h3><p className="report-wording">{latestBlock?.text ?? "This source is no longer in the saved draft. Your unsaved text remains in the editor below."}</p><p>Compare this with your unsaved wording below before choosing which to keep.</p>{latestBlock && !latestBlock.source_missing && latest.draft && <button type="button" className="btn" disabled={busy} onClick={() => { setView(latest); setEditor({ ...editor, version: latest.draft!.version }); setLatest(null); setEditConflict(false); setError(""); }}>Keep my wording against this version</button>}</section>}
       {!view ? !error && <p role="status"><Pending delayed>Opening report…</Pending></p> : <>
         {view.rfp_suggestion && <div className="report-notice" role="status"><strong>This package looks like {view.rfp_suggestion.title.toLowerCase()}</strong><p>Use the {view.rfp_suggestion.title.toLowerCase()} RFP, built from the reviewed golden set, instead of the generic one? This records the package's discipline; the package title alone never changes the scope.</p><div className="report-actions"><button type="button" className="btn btn-small" disabled={busy || !!editor} onClick={() => void confirmDiscipline()}>Use the {view.rfp_suggestion.title.toLowerCase()} RFP</button></div></div>}
@@ -361,14 +361,14 @@ export function Reports({ reportId, tick, onBack, onSignedOut, transmittal, back
               {/* No banner on page one: a value that blocks issue is marked in place (owner, 2026-11-06). */}
               {/* A combined engagement's page one names it and its disciplines. */}
               {section.blocks?.filter(b => b.id === "rfp:group:engagement").map(b => <p key={b.id} className="report-wording rfp-engagement">{b.text}</p>)}
-              <ProjectPage transmittal={transmittal} blocks={section.blocks ?? []} controls={view.rfp} busyKey={busyKey} onWrite={writeSetting} />
+              <ProjectPage blocks={section.blocks ?? []} controls={view.rfp} busyKey={busyKey} onWrite={writeSetting} onOpenTender={tenderOpener} />
             </section>
             : group && section.id.startsWith("part:") && group.members.some(m => m.section === section.id)
             ? <MemberPart key={section.id} section={section} member={group.members.find(m => m.section === section.id)!} onWrite={writeMember(group.members.find(m => m.section === section.id)!)} blockView={blockView} />
             : view.rfp && section.id === "transmittal"
             ? <section className="report-section" key={section.id}>
               <div className="report-section-head section-band"><h3 id={`rs-${section.id}`}>{screenTitle(section.title)}</h3></div>
-              <RfpTransmittal block={section.blocks?.find(b => b.id === "rfp:project:information")} selection={transmittal} busy={!!busyKey} onWrite={writeSetting} />
+              <RfpTransmittal block={section.blocks?.find(b => b.id === "rfp:project:information")} busy={!!busyKey} onChangeOnTender={tenderOpener} />
             </section>
             : <section className="report-section" key={section.id}>
             {view.rfp && editable.has(section.id) ? <div className="report-section-head section-band"><h3 id={`rs-${section.id}`}>{screenTitle(section.title)}</h3><button type="button" className="btn btn-small" aria-expanded={openEdits.has(section.id)} aria-controls={`rfp-edit-${section.id}`} aria-label={`${openEdits.has(section.id) ? "Done editing" : "Edit"} ${section.title}`} disabled={!!editor} onClick={() => toggleEdit(section.id)}>{openEdits.has(section.id) ? "Done" : "Edit"}</button></div> : view.rfp || view.report.kind === "monthly" ? <div className="report-section-head section-band"><h3 id={`rs-${section.id}`}>{screenTitle(section.title)}</h3></div> : <h3>{section.title}</h3>}
@@ -376,7 +376,7 @@ export function Reports({ reportId, tick, onBack, onSignedOut, transmittal, back
             {view.rfp && editable.has(section.id) && openEdits.has(section.id) && <div id={`rfp-edit-${section.id}`}><RfpSectionEditor controls={view.rfp} section={section.id} busyKey={busyKey} onWrite={writeSetting} /></div>}
             {view.rfp && section.id === "terms" && <RfpTermsTable controls={view.rfp} block={section.blocks?.find(b => b.id === "rfp:terms")} selection={transmittal} busy={busy || !!busyKey || !!editor} onWrite={ownWrite} />}
             {(section.blocks ?? []).filter(b => !(view.rfp && (b.id === OLD_TEAM_BLOCK || b.id === AGREEMENT_BLOCK))).map(b => blockView(b))}</section>)}
-          {view.rfp && <RfpIssue controls={view.rfp} busyKey={busyKey} onWrite={writeSetting} onJump={jump} missed={missed}>
+          {view.rfp && <RfpIssue controls={view.rfp} busyKey={busyKey} onWrite={writeSetting} onJump={jump} missed={missed} onOpenTender={tenderOpener}>
             {draft.sections.find(s => s.id === "issue_dates")?.blocks.filter(b => b.edited || b.source_missing).map(b => blockView(b))}
             <RfpReleaseDates controls={view.rfp} busyKey={busy || !!busyKey || !!editor ? "busy" : ""} onWrite={writeSetting} />
             {issueForm(draft.version, view.rfp.decisions.length > 0)}

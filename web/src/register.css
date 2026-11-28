@@ -208,3 +208,27 @@ button.register-chip.tender-ack[aria-pressed="true"] { color: var(--sw-text-prim
 .tender-addendum-queries legend { padding: 0; font-weight: 600; font-size: var(--fs-sm); margin-bottom: 4px; }
 .tender-addendum-window { display: grid; gap: 4px; margin: 0; color: var(--sw-warning-text); }
 .firm-chip-addenda { box-shadow: inset var(--state-check-width) 0 0 var(--state-check-edge); padding-left: 4px; }
+
+/* Tender assembly (docs/plans/2026-11-29-tender-assembly.md, 4.5): the
+   bands before Release, the drop zone (its drag look is in states.css), the
+   summary strip after Release, and the tender document's mark. */
+.tender-assembly-grid .pf-value { gap: 8px; align-items: center; }
+.tender-assembly-grid .pf-value select.input { width: auto; max-width: 100%; }
+.tender-documents-actions { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
+.tender-drop { margin: 8px 0 0; padding: 10px 12px; border: 1px dashed var(--sw-border-default); border-radius: var(--radius-sm, 8px); color: var(--sw-text-secondary); }
+.tender-drop p { margin: 0; }
+.tender-adding { margin: 6px 0 0; padding: 0; list-style: none; display: grid; gap: 4px; font-size: var(--fs-sm); }
+.tender-adding progress { width: 10rem; vertical-align: middle; }
+.tender-doc-mark { margin-left: 6px; font-size: var(--fs-xs); padding: 0 6px; border: 1px solid var(--sw-border-subtle); border-radius: 999px; }
+.tender-add-firm { max-width: 22rem; margin: 6px 0 0; }
+.tender-add-firm input { width: 100%; }
+.tender-new-kind { display: grid; gap: 4px; margin: 0; padding: 0; border: 0; }
+.tender-new-kind legend { padding: 0; font-weight: 600; font-size: var(--fs-sm); margin-bottom: 4px; }
+.tender-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); gap: 0; margin: 8px 0 12px; border-top: 1px solid var(--sw-border-subtle); border-bottom: 1px solid var(--sw-border-subtle); }
+.tender-strip-item { padding: 6px 10px; border-left: 1px solid var(--sw-border-subtle); }
+.tender-strip-item:first-child { border-left: 0; }
+.tender-strip dt { color: var(--sw-text-tertiary); font-size: var(--fs-xs); }
+.tender-strip dd { margin: 2px 0 0; font-size: var(--fs-sm); color: var(--sw-text-primary); }
+.tenders-empty { padding: 16px 15px; max-width: 46rem; color: var(--sw-text-secondary); }
+.tenders-empty p { margin: 0 0 10px; }
+.tender-release-check > .rfp-status, .tender-release-check > .rfp-blockers { margin: 6px 12px; }

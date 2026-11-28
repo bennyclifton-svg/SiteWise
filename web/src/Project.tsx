@@ -665,9 +665,12 @@ export function Project({ projectId, catalog, projects, navigate, onSignedOut, o
     const superseded = new Set(Object.values(state.docs).flatMap(d => d.supersedes_id ? [d.supersedes_id] : []));
     return Object.values(state.docs).filter(d => d.status === "filed").map(d => {
       const field = (name: string) => d.fields.find(f => f.field === name)?.value ?? "";
-      return { id: d.id, title: field("title") || d.filename, kind: field("kind"), number: field("number") || d.number || "", revision: field("revision") || d.revision || "", superseded: superseded.has(d.id) };
+      // The date and discipline are the tender's Documents band's columns, as the RFP's transmittal prints them.
+      const discipline = field("discipline");
+      return { id: d.id, title: field("title") || d.filename, kind: field("kind"), number: field("number") || d.number || "", revision: field("revision") || d.revision || "", superseded: superseded.has(d.id),
+        date: field("date"), discipline: catalog?.disciplines.find(o => o.id === discipline)?.label ?? discipline };
     }).sort((a, b) => Number(b.kind === "statutory_instrument") - Number(a.kind === "statutory_instrument") || a.title.localeCompare(b.title));
-  }, [state.docs]);
+  }, [state.docs, catalog]);
   const rows: RowModel[] = useMemo(
     () =>
       state.order.flatMap((key): RowModel[] => {
@@ -770,6 +773,9 @@ export function Project({ projectId, catalog, projects, navigate, onSignedOut, o
     const messages = await whenReady(() => tableOf("messages"));
     messages?.open?.(id);
   }, [showMessagesPanel]);
+  // The Tender page's Project band edits the project's own name, as the title does.
+  const renameProject = useCallback(async (name: string) => { await request("PATCH", `/projects/${projectId}`, { name }); dispatch({ type: "renamed", name }); onRenamed(projectId, name); }, [projectId, onRenamed]);
+  const projectFacts = useMemo(() => ({ name: state.projectName, rename: renameProject, onAddress: setAddress }), [state.projectName, renameProject]);
   const transmittal = { selectedIds: documentSelection.ids, onSelectDocuments: (ids: readonly string[]) => setDocumentSelection(selectDocumentRows(ids)),
     onShowDocuments: (ids: readonly string[]) => { setNotReadOnly(false); showDocumentsPanel(); setDocumentSelection(selectDocumentRows(ids.filter(id => state.docs[id]))); } };
   const openRow = registerItem ? register.rowOf(registerItem) : undefined;
@@ -841,7 +847,7 @@ export function Project({ projectId, catalog, projects, navigate, onSignedOut, o
     <CockpitFrame
       nav={nav}
       actionSurface={viewingRow ? "document" : registerItem ? "register" : view === "register" ? "correspondence" : view}
-      onRename={async name => { await request("PATCH", `/projects/${projectId}`, { name }); dispatch({ type: "renamed", name }); onRenamed(projectId, name); }}
+      onRename={renameProject}
       title={state.projectName}
       subtitle={address || "Site address TBC"}
       repository={repository}
@@ -865,7 +871,7 @@ export function Project({ projectId, catalog, projects, navigate, onSignedOut, o
       {costsOpened && <div className="project-reports" hidden={covered || !showCosts}><Costs projectId={projectId} tick={profileTick + reportTick} invoiceTick={invoiceTick + mailTick} onSignedOut={onSignedOut} /></div>}
       {specificationsOpened && <div className="project-reports" hidden={covered || !showSpecifications}><Specifications projectId={projectId} tick={specificationTick+profileTick+reportTick} documents={Object.values(state.docs)} onSignedOut={onSignedOut} onOpenProfile={()=>showView("profile")} /></div>}
       {programOpened && <div className="project-reports" hidden={covered || !showProgram}><Program projectId={projectId} remoteVersion={programVersion} remoteTick={programTick} onProfileChanged={() => setProfileTick((t) => t + 1)} active={showProgram && !covered} onSignedOut={onSignedOut} /></div>}
-      {reportsOpened && <div className="project-reports" hidden={covered || !showReports}><Procurement transmittal={transmittal} documents={registerDocuments} projectId={projectId} tick={profileTick + reportTick} onSignedOut={onSignedOut} onOpenCostPlan={() => showView("costs")} onOpenProfile={() => showView("profile")} onOpenDocument={id => { if (!state.docs[id]) return false; setOpenDocument(id); return true; }} onOpenQuery={openTenderQuery} /></div>}
+      {reportsOpened && <div className="project-reports" hidden={covered || !showReports}><Procurement transmittal={transmittal} documents={registerDocuments} project={projectFacts} projectId={projectId} tick={profileTick + reportTick} onSignedOut={onSignedOut} onOpenCostPlan={() => showView("costs")} onOpenProfile={() => showView("profile")} onOpenDocument={id => { if (!state.docs[id]) return false; setOpenDocument(id); return true; }} onOpenQuery={openTenderQuery} /></div>}
       {opened.has("correspondence") && <div className="project-reports" hidden={covered || !showCorrespondence}><Correspondence tab={corrTab} onTab={setCorrTab} shown={showCorrespondence && !covered}
         data={register} projectId={projectId} mailTick={mailTick} mail={mail} onMail={setMail} raise={raiseRFI} onOpenRow={openRegisterItem} onShowView={showView} documents={registerDocuments}
         onOpenDocument={id => { if (!state.docs[id]) return false; setOpenDocument(id); return true; }} /></div>}

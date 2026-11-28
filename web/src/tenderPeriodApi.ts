@@ -161,6 +161,20 @@ export interface TenderCloseOut {
   award_letter_gone?: TenderLetter;
 }
 
+/**
+ * The tender's assembly as the Tender page writes it (PATCH …/tender): the
+ * whole list, the tender document (the RFP or RFT, or one of the project's
+ * documents), the questions close (null for SiteWise's default), the
+ * closing (closes_on "" or null for none) and the late switch.
+ */
+export interface TenderAssembly {
+  document_ids?: string[];
+  request?: { kind: "document"; document_id: string } | { kind: "report" };
+  questions_close?: string | null;
+  closes_on?: string | null; closes_time?: string;
+  accept_late?: boolean;
+}
+
 /** A closing as the screen sends it: a date ("" for none) and "HH:MM", Sydney time. */
 export interface Closing { closes_on: string | null; closes_time: string; accept_late: boolean }
 
@@ -169,6 +183,11 @@ const base = (project: string, pkg: string) => `/projects/${project}/packages/${
 export const tenderApi = {
   sheet: (project: string, pkg: string) => request<TenderSheet>("GET", base(project, pkg)),
   set: (project: string, pkg: string, c: Closing, version: number) => request<PackageTender>("PATCH", base(project, pkg), { ...c, version }),
+  /** The tender's assembly before Release (plan 4.1): only the parts named are written. */
+  assemble: (project: string, pkg: string, a: TenderAssembly, version: number) => request<PackageTender>("PATCH", base(project, pkg), { ...a, version }),
+  /** Starts a tender on a package, a catalogue discipline or a title of the PM's own; idempotent per package. */
+  create: (project: string, body: { package_id: string } | { discipline_id: string } | { title: string; kind: "works" | "services" }) =>
+    request<{ package: { id: string; title: string; kind: string }; tender: PackageTender }>("POST", `/projects/${project}/tenders`, body),
   release: (project: string, pkg: string, c: Closing) => request<{ tender: PackageTender; messages: { id: string; number?: number }[] }>("POST", `${base(project, pkg)}/release`, c),
   decline: (project: string, pkg: string, firm: string, declined: boolean, reason = "") =>
     request<Tenderer>("PATCH", `/projects/${project}/procurement/packages/${pkg}/invitations/${firm}`, { declined, reason }),
@@ -227,8 +246,13 @@ export function startingClosing(s: TenderSheet): Closing {
   return { closes_on: proposed ? s.particulars.proposed_closes_on || null : null, closes_time: s.particulars.proposed_closes_time || "17:00", accept_late: s.tender.accept_late };
 }
 
-/** "Release" / "Out to tender · closes in 9 days" / "Closed · 3 tenders" / "Awarded", or "" before issue. */
+/**
+ * "Draft" (a tender row, no tender document yet) / "Release" / "Out to
+ * tender · closes in 9 days" / "Closed · 3 tenders" / "Awarded", or "" with
+ * no tender row and nothing issued (tender assembly 4.4).
+ */
 export function cellWords(t: PackageTender | undefined): string {
-  if (!t || t.status === "draft") return "";
+  if (!t) return "";
+  if (t.status === "draft") return t.has_tender ? "Draft" : "";
   return t.status === "issued" ? "Release" : t.words;
 }

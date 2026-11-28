@@ -337,3 +337,15 @@
 /* Row menu: an icon leads each action, as in the page menus. */
 .cost-row-menu button { display: flex; align-items: center; gap: 10px; }
 .cost-row-menu .cost-menu-delete .more-menu-icon { color: inherit; }
+
+/* The Tenders tab (tender assembly 4.4): the Procurement table's grammar,
+   one line a row, nine columns sharing the width. */
+.procurement-table.tenders-table { min-width: 1000px; }
+.procurement-table.tenders-table thead th { width: 9%; text-align: left; }
+.procurement-table.tenders-table thead th:nth-child(1) { width: 13%; }
+.procurement-table.tenders-table thead th:nth-child(2) { width: 17%; }
+.procurement-table.tenders-table thead th:nth-child(3) { width: 11%; }
+.procurement-table.tenders-table thead th:nth-child(5) { width: 15%; }
+.procurement-table.tenders-table thead th:nth-child(6) { width: 6%; }
+.cockpit-scroll .procurement-table.tenders-table tbody tr :is(th, td) { height: var(--ct-row-h); }
+.procurement-table.tenders-table tbody tr { cursor: pointer; }

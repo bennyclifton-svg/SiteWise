@@ -11,6 +11,11 @@
 // PM types one in here; Add addendum picks the open ones to answer once, to
 // all; a row opens its register sheet. Who asked is shown to the project
 // team only and is never printed to another firm.
+// Assembly (docs/plans/2026-11-29-tender-assembly.md, 4.5): before Release
+// the page itself puts the tender together, band by band (Project, Tender,
+// Documents, Tenderers, Release check), each field writing on change; the
+// RFP or RFT is only the document's words. After Release a summary strip
+// sits under the head and Issued documents lists what Release froze.
 // Close out (slice 5): after closing, Send a clarification opens Send to one
 // firm that tendered, about its own tender. Once awarded, Close-out letters
 // lists the award letter first and an unsuccessful notice to every other
@@ -21,14 +26,21 @@
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { ApiError } from "./api";
+import type { SavedReport } from "./reportApi";
+import type { TransmittalSelection } from "./RfpTransmittal";
+import { submissionApi } from "./submissionApi";
+import { AddFirm, DocumentsBand, IssuedDocuments, ProjectBand, ReleaseCheck, SummaryStrip, TenderBand, uploadFile, type AssemblyWrite, type ProjectFacts } from "./TenderBands";
+import { draftList, STATUS_WORD as STATUS, withDocuments, type BlockerAction } from "./tenderAssembly";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { dialogOf, registerDialog } from "./chatView";
 import { BackButton, MoreMenu, type MenuItem } from "./PageActions";
 import { Band } from "./RegisterSheet";
 import {
   clarificationNote, clarificationSubject, clockWords, closingWords, shortDate, startingClosing, sydneyInputs, tenderApi, zoneWords,
-  type Addendum, type AddendumAnswer, type CloseOutLetter, type Tenderer, type TendererAddendum, type TenderQuery, type TenderSheet as Sheet,
+  type Addendum, type AddendumAnswer, type CloseOutLetter, type TenderAssembly, type Tenderer, type TendererAddendum, type TenderQuery, type TenderSheet as Sheet,
 } from "./tenderPeriodApi";
+
+export type { ProjectFacts };
 import "./register.css";
 
 interface Props {
@@ -45,15 +57,23 @@ interface Props {
   /** Opens a query's register sheet, with the breadcrumb back to this sheet. */
   onOpenQuery?: (id: string) => void;
   onSignedOut: () => void;
+  /** The repository's selection, for Select in Documents and Add selected from Documents. */
+  transmittal?: TransmittalSelection;
+  /** The project's name and its rename, for the Project band. */
+  project?: ProjectFacts;
+  onOpenDocument?: (id: string) => boolean;
+  onOpenProfile?: () => void;
+  /** The package's RFP or RFT, when it has one. */
+  report?: SavedReport;
 }
 
 /** A filed document as the dialogs list it; superseded when a later revision is filed. */
-export interface TenderDocument { id: string; title: string; number?: string; revision?: string; superseded?: boolean }
+export interface TenderDocument { id: string; title: string; number?: string; revision?: string; date?: string; discipline?: string; superseded?: boolean }
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 const live = (t: Tenderer) => t.invited && !t.declined_at;
 
-export function TenderSheet({ projectId, pkg, label, tick, documents, onBack, onOpenPrices, onOpenReport, onOpenQuery, onSignedOut }: Props) {
+export function TenderSheet({ projectId, pkg, label, tick, documents, onBack, onOpenPrices, onOpenReport, onOpenQuery, onSignedOut, transmittal, project, onOpenDocument, onOpenProfile, report }: Props) {
   const [sheet, setSheet] = useState<Sheet | null>(null);
   const [error, setError] = useState("");
   const [loadError, setLoadError] = useState("");
@@ -67,23 +87,31 @@ export function TenderSheet({ projectId, pkg, label, tick, documents, onBack, on
   const [asking, setAsking] = useState(false);
   const [closingOut, setClosingOut] = useState(false);
   const [clarifying, setClarifying] = useState(false);
+  // The last assembly write and the parts that put it back (Undo).
+  const [undo, setUndo] = useState<TenderAssembly | null>(null);
+  const [addingFirm, setAddingFirm] = useState(false);
+  // Files dropped here this visit, by document id, until they are filed.
+  const [uploaded, setUploaded] = useState<Record<string, string>>({});
+  // The listed documents read again as filing finishes (their status is a blocker).
+  const docsKey = documents.map(d => d.id).join(",");
 
   useEffect(() => {
     let stopped = false;
-    tenderApi.sheet(projectId, pkg).then(s => { if (!stopped) { setSheet(s); setLoadError(""); } }).catch(e => {
+    // A read that left before a write can land after it: never go back a version.
+    tenderApi.sheet(projectId, pkg).then(s => { if (!stopped) { setSheet(old => old && old.package_id === s.package_id && s.tender.version < old.tender.version ? old : s); setLoadError(""); } }).catch(e => {
       if (stopped) return;
       if (e instanceof ApiError && e.status === 401) onSignedOut();
       else setLoadError(e instanceof ApiError && e.status === 404 ? "This package is no longer on Procurement." : "Could not load the tender. Try again.");
     });
     return () => { stopped = true; };
-  }, [projectId, pkg, tick, reload, onSignedOut]);
+  }, [projectId, pkg, tick, reload, onSignedOut, docsKey]);
 
   // Chat opens the Release dialog filled in (checkTenderDialog); the PM presses Release.
   const canRelease = sheet?.tender.status === "issued";
   const openRelease = useRef((): string => "");
   openRelease.current = () => {
     if (canRelease) { setReleasing(true); return ""; }
-    return sheet ? `Release is not open: this tender is ${STATUS[sheet.tender.status].toLowerCase()}${sheet.tender.status === "draft" ? "; issue the request first" : ""}.` : "";
+    return sheet ? `Release is not open: this tender is ${STATUS[sheet.tender.status].toLowerCase()}${sheet.tender.status === "draft" ? "; choose the tender document first" : ""}.` : "";
   };
   // It registers once the sheet has read, so a chat move waits for it.
   const loaded = !!sheet;
@@ -131,9 +159,65 @@ export function TenderSheet({ projectId, pkg, label, tick, documents, onBack, on
     setReload(n => n + 1);
   }, [onSignedOut]);
   const run = async (work: () => Promise<unknown>, done: string, fallback: string): Promise<boolean> => {
-    setBusy(true); setError(""); setNotice("");
+    setBusy(true); setError(""); setNotice(""); setUndo(null);
     try { await work(); setNotice(done); setReload(n => n + 1); return true; }
     catch (e) { fail(e, fallback); return false; } finally { setBusy(false); }
+  };
+
+  // An assembly write (plan 4.5): the parts named, at the tender's version.
+  // The answer carries the new version, so the next write needs no read.
+  const sheetRef = useRef(sheet);
+  sheetRef.current = sheet;
+  const write: AssemblyWrite = async (parts, done, back) => {
+    const s = sheetRef.current;
+    if (!s) return false;
+    setBusy(true); setError(""); setNotice(""); setUndo(null);
+    try {
+      const t = await tenderApi.assemble(projectId, pkg, parts, s.tender.version);
+      const own = s.particulars.request_document?.id;
+      const next = { ...s, tender: t, particulars: parts.document_ids ? { ...s.particulars, document_ids: [...(own ? [own] : []), ...parts.document_ids.filter(id => id !== own)] } : s.particulars };
+      sheetRef.current = next;
+      setSheet(next);
+      setNotice(done);
+      if (back) setUndo(back);
+      setReload(n => n + 1);
+      return true;
+    } catch (e) { fail(e, "Could not save. Try again."); return false; } finally { setBusy(false); }
+  };
+  // A file dropped on the page is filed as a drop on Documents is, then listed.
+  const fileOne = async (file: File, onProgress: (f: number) => void): Promise<string | null> => {
+    try {
+      const id = await uploadFile(projectId, file, onProgress);
+      setUploaded(u => ({ ...u, [id]: file.name }));
+      return id;
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 401) onSignedOut();
+      else setError(e instanceof ApiError && e.message && e.status > 0 && e.status < 500 ? e.message : `Could not upload ${file.name}. Drop it again.`);
+      return null;
+    }
+  };
+  const addFile = async (file: File, onProgress: (f: number) => void): Promise<string | null> => {
+    const id = await fileOne(file, onProgress);
+    const s = sheetRef.current;
+    if (!id || !s) return null;
+    const list = draftList(s.particulars);
+    return await write({ document_ids: withDocuments(list, [id]) }, `Added ${file.name}. It is filed in Documents.`, { document_ids: list }) ? id : null;
+  };
+  const invite = async (firm: Parameters<typeof submissionApi.invite>[2]) => {
+    try { await submissionApi.invite(projectId, pkg, firm); setReload(n => n + 1); return true; }
+    catch (e) { if (e instanceof ApiError && e.status === 401) onSignedOut(); return false; }
+  };
+  const blockerGo = (a: BlockerAction, words: string) => {
+    const go = (id: string) => { const el = document.getElementById(id); el?.scrollIntoView({ block: "center" }); el?.focus({ preventScroll: true }); };
+    if (a === "document") go("tender-document");
+    if (a === "finalise") { const id = sheetRef.current?.particulars.report_id ?? report?.id; if (id) onOpenReport(id); }
+    if (a === "documents") go("tender-documents");
+    if (a === "firm") setAddingFirm(true);
+    if (a === "email") {
+      const name = /^Add an email for (.+), or remove it\.$/.exec(words)?.[1];
+      const cell = [...document.querySelectorAll<HTMLInputElement>("input.tender-email")].find(i => i.getAttribute("aria-label") === `Email for ${name}`);
+      cell?.scrollIntoView({ block: "center" }); cell?.focus({ preventScroll: true });
+    }
   };
 
   const title = sheet?.package_title || label;
@@ -161,7 +245,9 @@ export function TenderSheet({ projectId, pkg, label, tick, documents, onBack, on
     // The record lists every lodgement, so it waits for closing as the figures do.
     ...(t.held ? [] : [{ label: "Tender record (PDF)", icon: null, onSelect: () => { window.location.href = tenderApi.recordUrl(projectId, sheet.package_id); } }]),
   ];
-  const why = canRelease ? (sheet.release.ready ? `Release to ${plural(going.length, "firm")}: each gets its own email and link.` : sheet.release.blockers.join(" ")) : "";
+  // Before Release the Release check band lists what stops it; the line under the head says only that it is ready.
+  const why = canRelease && sheet.release.ready ? `Release to ${plural(going.length, "firm")}: each gets its own email and link.` : "";
+  const assembling = !released && t.status !== "awarded";
 
   const start = startingClosing(sheet);
   const decline = (f: Tenderer, declined: boolean, reason = "") =>
@@ -182,16 +268,25 @@ export function TenderSheet({ projectId, pkg, label, tick, documents, onBack, on
       {released && <span className="register-chip">{closingChip(t)}</span>}
     </div><span className="register-sheet-actions">
       <MoreMenu label={`${title} tender actions`} items={items} />
-      {canRelease && <button type="button" className="btn btn-primary btn-small" disabled={busy} title={why} aria-describedby="tender-release-what" onClick={() => setReleasing(true)}>Release</button>}
+      {assembling && <button type="button" className="btn btn-primary btn-small" disabled={busy || !canRelease} title={canRelease ? why || "See the Release check" : "Choose the tender document first"} aria-describedby={why ? "tender-release-what" : undefined} onClick={() => setReleasing(true)}>Release</button>}
       {canAddendum && <button type="button" className="btn btn-primary btn-small" disabled={busy} title="An addendum goes to every firm not declined" onClick={() => setAddending("add")}>Add addendum</button>}
       {canCloseOut && <button type="button" className="btn btn-primary btn-small" disabled={busy} title="The award letter first, then a notice to every other firm that tendered" onClick={() => setClosingOut(true)}>Close-out letters</button>}
     </span></header>
-    {why && <p id="tender-release-what" className="register-send-what" role="status" data-tone={sheet.release.ready ? undefined : "alert"}>{why}</p>}
+    {released && <SummaryStrip sheet={sheet} />}
+    {why && <p id="tender-release-what" className="register-send-what" role="status">{why}</p>}
     {error && <div className="banner" role="alert"><p>{error}</p></div>}
-    {notice && <p className="reg-notice" role="status">{notice}</p>}
+    {notice && <p className="reg-notice" role="status">{notice}{undo && <> <button type="button" className="cell-link" disabled={busy} onClick={() => { const back = undo; void write(back, "Undone."); }}>Undo</button></>}</p>}
 
-    <Band title="Particulars"><div className="pf-grid register-grid">
-      <Row label="Issued">{p.issued_at
+    {assembling && <>
+      <ProjectBand projectId={projectId} project={project} onOpenProfile={onOpenProfile} onSignedOut={onSignedOut} />
+      <TenderBand sheet={sheet} report={report} documents={documents} uploaded={uploaded} busy={busy} write={write} onUpload={file => fileOne(file, () => undefined)} onOpenReport={onOpenReport} />
+      <DocumentsBand sheet={sheet} documents={documents} uploaded={uploaded} selection={transmittal} busy={busy} write={write} upload={addFile} onOpenDocument={onOpenDocument} />
+    </>}
+
+    {!assembling && <Band title="Particulars"><div className="pf-grid register-grid">
+      <Row label="Issued">{p.request_kind === "document" && p.request_document
+        ? <>Your own document, {p.request_document.title} {onOpenDocument && <button type="button" className="cell-link" onClick={() => onOpenDocument(p.request_document!.id)}>Open</button>}</>
+        : p.issued_at
         ? <>{p.report_title}{p.issue_number ? `, issue ${p.issue_number}` : ""}, {shortDate(p.issued_at)} {p.report_id && <button type="button" className="cell-link" onClick={() => onOpenReport(p.report_id!)}>Open</button>}</>
         : <>Not issued yet. {p.report_id && <button type="button" className="cell-link" onClick={() => onOpenReport(p.report_id!)}>Open {p.report_title || "the request"}</button>}</>}</Row>
       <Row label="Released">{t.released_at ? `${shortDate(t.released_at)}, ${clockWords(t.released_at)}` : "Not released"}</Row>
@@ -204,10 +299,10 @@ export function TenderSheet({ projectId, pkg, label, tick, documents, onBack, on
       <Row label="Contact">{p.contact || "Not stated"}</Row>
       <Row label="Prices">{t.held ? "Held until closing" : released && t.closes_at ? "Open since closing" : "Open"}</Row>
       <Row label="Questions close">{p.questions_close ? <>{shortDate(p.questions_close)}{p.questions_close_default && <span className="register-muted"> (default)</span>}</> : "Not set"}</Row>
-    </div></Band>
+    </div></Band>}
 
     <Band title="Tenderers">
-      {sheet.tenderers.length === 0 ? <p className="reg-empty">No firms invited. Name firms on the package's row in Procurement.</p>
+      {sheet.tenderers.length === 0 ? <p className="reg-empty">No firms invited{assembling ? " yet. Add the firms this tender goes to." : "."}</p>
         : <div className="tender-scroll"><table className="pl-table tender-firms">
           <thead><tr><th scope="col">Firm</th><th scope="col">Contact</th><th scope="col">Status</th><th scope="col">Opened</th><th scope="col">Addenda</th><th scope="col">Tender</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead>
           <tbody>{sheet.tenderers.map(f => <tr key={f.firm_id} data-declined={f.declined_at ? "" : undefined}>
@@ -224,7 +319,10 @@ export function TenderSheet({ projectId, pkg, label, tick, documents, onBack, on
               : !f.submission_id && t.status !== "awarded" && <button type="button" className="table-action" disabled={busy} onClick={() => setDeclining(f)}>Decline…</button>}</td>
           </tr>)}</tbody>
         </table></div>}
+      {assembling && <AddFirm exclude={sheet.tenderers.map(f => f.firm_id)} busy={busy} opened={addingFirm} onOpened={setAddingFirm} onAdd={invite} />}
     </Band>
+
+    {assembling && <ReleaseCheck sheet={sheet} report={report} onAction={blockerGo} />}
 
     {(t.status === "closed" || t.status === "awarded") && t.closes_at && <Band title="Received at closing">
       {sheet.receipt.length === 0 ? <p className="reg-empty">No tender was received.</p>
@@ -253,7 +351,7 @@ export function TenderSheet({ projectId, pkg, label, tick, documents, onBack, on
         </table></div>}
       {(t.status === "issued" || t.status === "out_to_tender") && <p className="tender-band-action"><button type="button" className="table-action" disabled={busy} onClick={() => setAsking(true)}>+ Add query</button></p>}
     </Band>
-    <Band title="Addenda">
+    {!assembling && <Band title="Addenda">
       {sheet.addenda.length === 0 && !sheet.addendum_draft ? <p className="reg-empty">No addenda issued</p>
         : <div className="tender-scroll"><table className="pl-table tender-addenda" aria-label="Addenda">
           <thead><tr><th scope="col">No.</th><th scope="col">Issued</th><th scope="col">Contents</th><th scope="col">Closing</th><th scope="col">Opened by</th></tr></thead>
@@ -274,7 +372,9 @@ export function TenderSheet({ projectId, pkg, label, tick, documents, onBack, on
               <button type="button" className="table-action" disabled={busy} onClick={() => void discard(sheet.addendum_draft!)}>Discard</button></td>
           </tr>}</tbody>
         </table></div>}
-    </Band>
+    </Band>}
+
+    {released && <IssuedDocuments sheet={sheet} documents={documents} onOpenReport={onOpenReport} onOpenDocument={onOpenDocument} />}
 
     {sheet.close_out && <CloseOutBand co={sheet.close_out} />}
 
@@ -310,8 +410,6 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
   return <div className="pf-row"><span className="pf-label">{label}</span><span className="pf-value">{children}</span></div>;
 }
 
-/** The status word alone; the closing chip carries the rest. */
-const STATUS: Record<Sheet["tender"]["status"], string> = { draft: "Draft", issued: "Issued", out_to_tender: "Out to tender", closed: "Closed", awarded: "Awarded" };
 
 /** "Fri 12 Dec" for the head's chip. */
 function shortDay(iso: string): string {
@@ -411,17 +509,15 @@ function QueryDialog({ firms, busy, onCancel, onConfirm }: { firms: Tenderer[]; 
   </ConfirmDialog>;
 }
 
-// ReleaseDialog is Release's one confirmation (plan 6.3): the closing, the
-// late switch, each firm with the address it goes to, and the issued
+// ReleaseDialog is Release's one confirmation (plan 6.3): the closing and
+// the late switch as the page set them (tender assembly 4.5: they are set
+// on the page, not here), each firm with the address it goes to, and the
 // documents, listed and not attached. A firm with no email blocks it.
 function ReleaseDialog({ sheet, documents, projectId, onCancel, onReleased, onConflict, onSignedOut }: {
   sheet: Sheet; documents: TenderDocument[]; projectId: string;
   onCancel: () => void; onReleased: (words: string) => void; onConflict: () => void; onSignedOut: () => void;
 }) {
   const start = startingClosing(sheet);
-  const [on, setOn] = useState(start.closes_on ?? "");
-  const [time, setTime] = useState(start.closes_time || "17:00");
-  const [late, setLate] = useState(start.accept_late);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
   const going = sheet.tenderers.filter(live);
@@ -429,11 +525,11 @@ function ReleaseDialog({ sheet, documents, projectId, onCancel, onReleased, onCo
   // The server's blockers other than a firm with no email, which is listed against that firm below.
   const other = sheet.release.blockers.filter(b => !missing.some(f => b.includes(f.firm_name)));
   const p = sheet.particulars;
-  const title = (id: string) => documents.find(d => d.id === id)?.title ?? "A filed document";
+  const title = (id: string) => documents.find(d => d.id === id)?.title ?? (id === p.request_document?.id ? p.request_document.title : "A filed document");
   const release = async () => {
     setSending(true); setError("");
     try {
-      const r = await tenderApi.release(projectId, sheet.package_id, { closes_on: on || null, closes_time: time || "17:00", accept_late: late });
+      const r = await tenderApi.release(projectId, sheet.package_id, { closes_on: start.closes_on || null, closes_time: start.closes_time || "17:00", accept_late: start.accept_late });
       const numbers = r.messages.flatMap(m => m.number ? [`TR-${String(m.number).padStart(3, "0")}`] : []);
       onReleased(`Released to ${plural(r.messages.length, "firm")}${numbers.length ? ` (${numbers.join(", ")})` : ""}. Each message is in Messages.`);
     } catch (e) {
@@ -450,20 +546,17 @@ function ReleaseDialog({ sheet, documents, projectId, onCancel, onReleased, onCo
     confirmLabel={`Release to ${plural(n, "firm")}`} busy={sending} busyLabel="Releasing…" confirmDisabled={missing.length > 0 || other.length > 0 || n === 0}
     onCancel={onCancel} onConfirm={() => void release()}>
     <div className="tender-release">
-      <fieldset className="tender-release-closing"><legend>Closing</legend>
-        <label>Date <input type="date" className="input" aria-label="Closing date" value={on} onChange={e => setOn(e.target.value)} /></label>
-        <label>Time <input type="time" className="input" aria-label="Closing time" value={time} disabled={!on} onChange={e => setTime(e.target.value)} /></label>
-        {on ? <button type="button" className="cell-link" onClick={() => setOn("")}>No closing date</button> : <span className="register-muted">No closing date: nothing will be late.</span>}
-        <span className="register-muted">{on ? "Sydney time" : ""}</span>
-        <label className="tender-release-late"><input type="checkbox" checked={late} onChange={e => setLate(e.target.checked)} /> Accept late tenders</label>
-      </fieldset>
+      <h3>Closing</h3>
+      <p>{sheet.tender.closes_at ? closingWords(sheet.tender.closes_at) : "No closing date: nothing will be late."}
+        {" · "}{start.accept_late ? "late tenders accepted, marked late" : "late tenders refused"}</p>
+      <p className="register-muted">Change the closing on the tender page before releasing.</p>
       <h3>Goes to</h3>
       {n === 0 ? <p className="send-error">No firm to release to. Invite one on Procurement.</p>
         : <ul className="tender-release-firms">{going.map(f => <li key={f.firm_id}>{f.firm_name}: {f.email.trim()
           ? <span>{f.email}</span>
           : <span className="send-error" role="alert">Add an email for {f.firm_name}, or remove it.</span>}</li>)}</ul>}
       {other.map(b => <p key={b} className="send-error" role="alert">{b}</p>)}
-      <h3>{p.report_title || "The request"}{p.issue_number ? `, issue ${p.issue_number}` : ""}</h3>
+      <h3>{p.request_kind === "document" ? "Documents" : `${p.report_title || "The request"}${p.issue_number ? `, issue ${p.issue_number}` : ""}`}</h3>
       {p.document_ids.length === 0 ? <p className="register-muted">The issued request only; it lists no other documents.</p>
         : <ul className="tender-release-docs">{p.document_ids.map(id => <li key={id}>{title(id)}</li>)}</ul>}
       <p className="register-muted">Firms download these from their link; nothing is attached.</p>

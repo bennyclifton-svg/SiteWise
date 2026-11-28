@@ -1,4 +1,4 @@
-import { RfpTransmittal, type TransmittalSelection } from "./RfpTransmittal";
+import { RfpTransmittal } from "./RfpTransmittal";
 // A consultant RFP is one report edited in place. Page one is the project,
 // always open, each value edited where it prints; the other sections open
 // their own controls under their heading. A check that blocks issue sits
@@ -133,7 +133,7 @@ type GridColumnData = { title: string; cells: GridCellData[] };
  * (.pf-card columns). Each value opens its control in place; a change saves
  * to Profile and every RFP that reads it.
  */
-export function ProjectPage({ blocks, controls, busyKey, onWrite, transmittal }: { blocks: ReportBlock[]; controls: RfpControls; busyKey: string; onWrite: Write; transmittal?: TransmittalSelection }) {
+export function ProjectPage({ blocks, controls, busyKey, onWrite, onOpenTender }: { blocks: ReportBlock[]; controls: RfpControls; busyKey: string; onWrite: Write; /** The transmittal is the tender's: it changes there. */ onOpenTender?: () => void }) {
   const byKey = new Map(controls.groups.flatMap(g => g.controls).map(c => [c.key, c]));
   const project = controls.groups.find(g => g.id === "project")?.controls ?? [];
   const blocked = blockedKeys(controls);
@@ -157,7 +157,7 @@ export function ProjectPage({ blocks, controls, busyKey, onWrite, transmittal }:
       <div className="rfp-conditions-grid">{conditions.map(c => <ControlRow key={c.key} control={c} busy={busyKey === c.key} blocked={blocked.has(c.key)} showSource={false} onWrite={onWrite} />)}</div>
     </div>}
     {/* Drafts saved before the transmittal had its own section keep it here until refreshed. */}
-    {block("rfp:project:information") && <RfpTransmittal block={block("rfp:project:information")} selection={transmittal} busy={!!busyKey} onWrite={onWrite} />}
+    {block("rfp:project:information") && <RfpTransmittal block={block("rfp:project:information")} busy={!!busyKey} onChangeOnTender={onOpenTender} />}
   </div>;
 }
 
@@ -213,7 +213,8 @@ function GridField({ control: c, id, busy, onWrite }: { control: RfpControl; id:
  * The RFP's closing section, on screen only: what still blocks issue, the
  * issue details, the advisory checks and the issue form itself.
  */
-export function RfpIssue({ controls, busyKey, onWrite, onJump, missed, children }: { controls: RfpControls; busyKey: string; onWrite: Write; onJump: (key?: string) => void; /** A blocking check whose control a jump did not find on the page. */ missed?: string; children: ReactNode }) {
+export function RfpIssue({ controls, busyKey, onWrite, onJump, missed, children, onOpenTender }: { controls: RfpControls; busyKey: string; onWrite: Write; onJump: (key?: string) => void; /** A blocking check whose control a jump did not find on the page. */ missed?: string; children: ReactNode;
+  /** The package's Tender page, where it is sent (and where an own document tenders it now). */ onOpenTender?: () => void }) {
   const n = controls.decisions.length;
   const draftRules = controls.status !== "reviewed";
   const issue: RfpControl[] = [];
@@ -221,11 +222,11 @@ export function RfpIssue({ controls, busyKey, onWrite, onJump, missed, children 
   const advisory = controls.checks.filter(c => !c.blocking);
   return <section className="report-section rfp-issue" aria-labelledby="rs-issue">
     <div className="report-section-head section-band">
-      <h3 id="rs-issue">Issue</h3>
-      <p className="rfp-status" role="status">{n ? `${n} ${n === 1 ? "item blocks" : "items block"} issue` : draftRules ? "Choices complete" : "Ready to issue"}
+      <h3 id="rs-issue">Finalise</h3>
+      <p className="rfp-status" role="status">{n ? `${n} ${n === 1 ? "item blocks" : "items block"} finalising` : draftRules ? "Choices complete" : "Ready to finalise"}
         {n > 0 && checkGo(controls, controls.decisions[0]) && <> · <CheckAction check={controls.decisions[0]} controls={controls} busyKey={busyKey} onWrite={onWrite} onJump={onJump} label={checkGo(controls, controls.decisions[0]) === "jump" ? "Show first" : undefined} /></>}</p>
     </div>
-    {draftRules && <p className="rfp-rules-note">The {controls.title.toLowerCase()} rules are a draft. You can prepare and edit this RFP; issue stays blocked until the owner marks the rules reviewed.</p>}
+    {draftRules && <p className="rfp-rules-note">The {controls.title.toLowerCase()} rules are a draft. You can prepare and edit this RFP; finalising stays blocked until the owner marks the rules reviewed. To tender now, use your own document on the tender page.{onOpenTender && <> <button type="button" className="cell-link" onClick={onOpenTender}>Open the tender</button></>}</p>}
     {/* Every blocking item, wherever its control sits, each with an action
         that goes there (owner, 28 Nov 2026: the count alone hid them). */}
     {n > 0 && <ul className="rfp-markers rfp-blockers" aria-label="Blocks issue">

@@ -6,7 +6,7 @@ import { Pending } from "./Activity";
 // report full width. Each package shows the firms whose proposals arrived
 // (docs/plans/2026-10-16-procurement-to-award-implementation.md): a proposal
 // filed anywhere lands here, and one dropped on a row lands in that package.
-import { Fragment, useCallback, useEffect, useState, type DragEvent } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState, type DragEvent } from "react";
 import { api, ApiError, type Option } from "./api";
 import { FILED_DOCUMENT_TYPE } from "./documentDrag";
 import { ConfirmDialog } from "./ConfirmDialog";
@@ -25,8 +25,9 @@ import { PanelHead, PrimaryButton } from "./PanelHead";
 import { InlineCellEditor } from "./table/InlineCellEditor";
 import { clickRow, emptySelection, prune, selectAll } from "./table/selection";
 import { dialogOf, registerDialog, showingLine, useChatTable } from "./chatView";
-import { TenderSheet, type TenderDocument } from "./TenderSheet";
+import { TenderSheet, type ProjectFacts, type TenderDocument } from "./TenderSheet";
 import { cellWords } from "./tenderPeriodApi";
+import { NewTenderDialog, TendersTab } from "./TendersTab";
 import "./reports.css";
 
 type View = { at: "table" } | { at: "report"; id: string } | { at: "prices"; pkg: string; report?: string } | { at: "tender"; pkg: string };
@@ -47,9 +48,10 @@ interface Row {
 
 interface Loaded { overview: PackageOverview; reports: SavedReport[]; board: Board }
 
-export function Procurement({ projectId, tick, onSignedOut, onOpenCostPlan, onOpenProfile, onOpenDocument, onOpenQuery, transmittal, documents = [] }: { transmittal?: TransmittalSelection; projectId: string; tick: number; onSignedOut: () => void; onOpenCostPlan?: () => void; /** An RFP check on a fact only Profile sets opens it. */ onOpenProfile?: () => void; onOpenDocument?: (documentId: string) => boolean;
+export function Procurement({ projectId, tick, onSignedOut, onOpenCostPlan, onOpenProfile, onOpenDocument, onOpenQuery, transmittal, documents = [], project }: { transmittal?: TransmittalSelection; projectId: string; tick: number; onSignedOut: () => void; onOpenCostPlan?: () => void; /** An RFP check on a fact only Profile sets opens it. */ onOpenProfile?: () => void; onOpenDocument?: (documentId: string) => boolean;
   /** Opens a tender query's register sheet over the Tender sheet; from is the breadcrumb back. */ onOpenQuery?: (id: string, from: string) => void;
-  /** Filed documents, for the Release dialog's list and the addendum's picker. */ documents?: TenderDocument[] }) {
+  /** Filed documents, for the Release dialog's list and the addendum's picker. */ documents?: TenderDocument[];
+  /** The project's name and its rename, for the Tender page's Project band (the Profile's own fields). */ project?: ProjectFacts }) {
   const [view, setView] = useState<View>({ at: "table" });
   const [data, setData] = useState<Loaded | null>(null);
   const [disciplines, setDisciplines] = useState<Option[]>([]);
@@ -67,7 +69,7 @@ export function Procurement({ projectId, tick, onSignedOut, onOpenCostPlan, onOp
   const [selection, setSelection] = useState(emptySelection);
   // Consultants and Trades are two tabs over the one table (owner, 8
   // November 2026). The open tab is a per-viewer convenience.
-  const [tab, setTabState] = useState<ProcurementTab>(() => { try { return localStorage.getItem(TAB_KEY) === "trades" ? "trades" : "consultants"; } catch { return "consultants"; } });
+  const [tab, setTabState] = useState<ProcurementTab>(() => { try { const t = localStorage.getItem(TAB_KEY); return t === "trades" || t === "tenders" ? t : "consultants"; } catch { return "consultants"; } });
   const setTab = (next: ProcurementTab) => { setTabState(next); setDraft(null); setSelection(emptySelection); try { localStorage.setItem(TAB_KEY, next); } catch { /* Storage is optional. */ } };
   // Packages chat chose to show alone (agency plan, Task 2); null shows all.
   const [only, setOnly] = useState<ReadonlySet<string> | null>(null);
@@ -94,6 +96,11 @@ export function Procurement({ projectId, tick, onSignedOut, onOpenCostPlan, onOp
   }, selection.ids, !!data);
   // Chat opens a package's Tender sheet (checkTenderDialog, "tender").
   useEffect(() => registerDialog("tender", { open: f => { if (f.package) setView({ at: "tender", pkg: f.package }); } }), []);
+  // Chat shows the Tenders tab (tender assembly 4.6; its view tool learns the name in slice 3).
+  const showTenders = useRef(() => {});
+  showTenders.current = () => { setView({ at: "table" }); setTab("tenders"); };
+  useEffect(() => registerDialog("tenders", { open: () => showTenders.current() }), []);
+  const [newTender, setNewTender] = useState(false);
   const [combining, setCombining] = useState<{ members: PackageRecord[]; names: string[]; title: string; costLabels: string[]; submissionId?: string } | null>(null);
   // Members unticked on a combine prompt (slice 5): a prompt starts ticked.
   const [unticked, setUnticked] = useState<Record<string, string[]>>({});
@@ -338,11 +345,16 @@ export function Procurement({ projectId, tick, onSignedOut, onOpenCostPlan, onOp
     catch (err) { fail(err); } finally { setBusyRow(""); }
   }
 
-  if (view.at === "report") return <Reports transmittal={transmittal} key={view.id} reportId={view.id} tick={tick} onBack={back} onSignedOut={onSignedOut} onOpenProfile={onOpenProfile} onOpenCostPlan={onOpenCostPlan} />;
+  // The RFP or RFT is only the document's words: its transmittal, dates and
+  // send are the tender's (tender assembly 4.3), so it opens the Tender page.
+  if (view.at === "report") return <Reports transmittal={transmittal} key={view.id} reportId={view.id} tick={tick} onBack={back} onSignedOut={onSignedOut} onOpenProfile={onOpenProfile} onOpenCostPlan={onOpenCostPlan}
+    onOpenTender={pkg => setView({ at: "tender", pkg })} />;
   if (view.at === "tender") {
     const pkg = data?.overview.items.find(p => p.id === view.pkg);
     const name = pkg ? disciplines.find(d => d.id === pkg.discipline_id)?.label ?? pkg.title : "Package";
     return <TenderSheet key={view.pkg} projectId={projectId} pkg={view.pkg} label={name} tick={tick} documents={documents} onBack={back} onSignedOut={onSignedOut} onOpenQuery={onOpenQuery ? id => onOpenQuery(id, `${name} tender`) : undefined}
+      transmittal={transmittal} project={project} onOpenDocument={onOpenDocument} onOpenProfile={onOpenProfile}
+      report={data?.reports.find(r => r.package_id === view.pkg && r.kind !== "pmp")}
       onOpenPrices={() => setView({ at: "prices", pkg: view.pkg, report: data?.reports.find(r => r.package_id === view.pkg && r.kind !== "pmp")?.id })}
       onOpenReport={id => setView({ at: "report", id })} />;
   }
@@ -472,7 +484,9 @@ export function Procurement({ projectId, tick, onSignedOut, onOpenCostPlan, onOp
     <PanelHead<ProcurementTab>
       title="Procurement"
       tabs={{ label: "Procurement views", idPrefix: "procurement", value: tab, onChange: setTab, items: TABS.map(([id, label]) => ({ id, label })) }}
-      action={<PrimaryButton aria-label="New discipline" disabled={!data || draft !== null} onClick={() => { setDraft(""); setError(""); }}><span aria-hidden="true">+</span> New</PrimaryButton>}
+      action={tab === "tenders"
+        ? <PrimaryButton aria-label="New tender" disabled={!data} onClick={() => { setNewTender(true); setError(""); }}><span aria-hidden="true">+</span> New tender</PrimaryButton>
+        : <PrimaryButton aria-label="New discipline" disabled={!data || draft !== null} onClick={() => { setDraft(""); setError(""); }}><span aria-hidden="true">+</span> New</PrimaryButton>}
       more={<MoreMenu label="Procurement actions" items={[{ label: "Print procurement", icon: <IconPrint />, onSelect: () => window.print() }]} />}
     >
       {tab === "consultants" && tickedRows.length >= 2 && <button type="button" className="btn btn-small" disabled={!!busyRow} onClick={() => void reviewCombine(tickedRows.map(r => r.pkg!), tickedRows.map(r => r.label))}>Combine {tickedRows.length}</button>}
@@ -491,7 +505,12 @@ export function Procurement({ projectId, tick, onSignedOut, onOpenCostPlan, onOp
       </div>;
     })}
     {only && <p className="reg-filter">{showingLine("procurement", only.size, onlyShown)} · <button type="button" className="cell-link" onClick={() => setOnly(null)}>Clear</button></p>}
-    {!data ? !error && <p role="status"><Pending delayed>Loading procurement…</Pending></p> : <div className="procurement-scroll" role="tabpanel" id={`procurement-panel-${tab}`} aria-labelledby={`procurement-tab-${tab}`}>
+    {!data ? !error && <p role="status"><Pending delayed>Loading procurement…</Pending></p> : tab === "tenders"
+      ? <div className="procurement-scroll" role="tabpanel" id="procurement-panel-tenders" aria-labelledby="procurement-tab-tenders">
+        <TendersTab live={live} tenders={data.board.tenders ?? {}} reports={data.reports} documents={documents} label={label}
+          onOpen={pkg => setView({ at: "tender", pkg })} onOpenReport={id => setView({ at: "report", id })} onOpenDocument={onOpenDocument} onNew={() => setNewTender(true)} />
+      </div>
+      : <div className="procurement-scroll" role="tabpanel" id={`procurement-panel-${tab}`} aria-labelledby={`procurement-tab-${tab}`}>
       <table className="procurement-table">
         <thead><tr><th scope="col">{tab === "consultants" ? "Consultant" : "Trade"}</th>{[1, 2, 3].map(n => <th key={n} scope="col" title="Drop a proposal on a row to add it to that package">Firm {n}</th>)}<th scope="col">{doc}</th><th scope="col">Prices</th><th scope="col"><span className="sr-only">Remove</span></th></tr></thead>
         {/* A proposal no row claims sits first, on both tabs, until the PM
@@ -514,6 +533,8 @@ export function Procurement({ projectId, tick, onSignedOut, onOpenCostPlan, onOp
         {!shown.length && draft === null && <tbody><tr><td colSpan={COLUMNS} className="procurement-empty">{tab === "consultants" ? "No consultants yet. Add one to start an RFP." : "No trades yet. Add Main Works for the head contract, or a trade let separately, to start an RFT."}</td></tr></tbody>}
       </table>
     </div>}
+    {newTender && data && <NewTenderDialog projectId={projectId} live={live} tenders={data.board.tenders ?? {}} disciplines={disciplines} label={label} onSignedOut={onSignedOut}
+      onCancel={() => setNewTender(false)} onCreated={pkg => { setNewTender(false); setReload(n => n + 1); setView({ at: "tender", pkg }); }} />}
     {combining && <ConfirmDialog tone="plain" title={`Combine ${combining.members.length} consultants?`}
       message={`${joinNames(combining.names)} become one engagement named “${combining.title}”: one row here and one fee line in the cost plan. ${combining.costLabels.length ? `These fee lines move under it and keep their budgets: ${combining.costLabels.join(", ")}.` : "No fee lines move yet."}${combining.submissionId ? " The proposal is placed on it." : ""} Double-click the name to change it. Uncombine reverses this.`}
       confirmLabel="Combine" busy={busyRow === "combine"} busyLabel="Combining…" onConfirm={() => void combine()} onCancel={() => setCombining(null)} />}
@@ -540,8 +561,8 @@ function GroupName({ group, onRename }: { group: PackageRecord; onRename: (title
 /** Discipline, three firm slots, RFP / RFT, Prices and the bin. */
 const COLUMNS = 7;
 
-type ProcurementTab = "consultants" | "trades";
-const TABS: [ProcurementTab, string][] = [["consultants", "Consultants"], ["trades", "Trades"]];
+type ProcurementTab = "consultants" | "trades" | "tenders";
+const TABS: [ProcurementTab, string][] = [["consultants", "Consultants"], ["trades", "Trades"], ["tenders", "Tenders"]];
 const TAB_KEY = "sitewise.procurement.tab";
 
 /** FirmSlots fills Firm 1-3 with the package's firms in the board's order,
