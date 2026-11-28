@@ -1256,9 +1256,25 @@ type TendersClosedError struct{ Words string }
 
 func (e TendersClosedError) Error() string { return e.Words }
 
-// TendersClosedWords is "Tenders closed at 5:00 pm on 12 December."
-func TendersClosedWords(closes time.Time) string {
-	return "Tenders closed at " + closes.In(sydney).Format("3:04 pm on 2 January") + "."
+// TendersClosedWords is "Tenders closed at 5:00 pm on 12 December.", or
+// "Proposals closed at …" on an RFP (F61).
+func TendersClosedWords(request string, closes time.Time) string {
+	return reports.WordsFor(request).Many + " closed at " + closes.In(sydney).Format("3:04 pm on 2 January") + "."
+}
+
+// grantRequest is the kind of the request a package link answers ("rfp" or
+// "rft"), for the words the firm reads; "" when none is issued.
+func grantRequest(ctx context.Context, tx pgx.Tx, g GuestGrant) (string, error) {
+	report, err := packageTenderReport(ctx, tx, g.OrgID, g.ProjectID, g.PackageID)
+	if err != nil || report == "" {
+		return "", err
+	}
+	var kind string
+	err = tx.QueryRow(ctx, `SELECT kind FROM reports WHERE org_id=$1::uuid AND id::text=$2`, g.OrgID, report).Scan(&kind)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", nil
+	}
+	return kind, err
 }
 
 // refuseLateTx is TendersClosedError when the link's package was released, has
@@ -1273,7 +1289,11 @@ func refuseLateTx(ctx context.Context, tx pgx.Tx, g GuestGrant, now time.Time) e
 	if err != nil {
 		return err
 	}
-	return TendersClosedError{Words: TendersClosedWords(*closes)}
+	request, err := grantRequest(ctx, tx, g)
+	if err != nil {
+		return err
+	}
+	return TendersClosedError{Words: TendersClosedWords(request, *closes)}
 }
 
 // GuestRefuseLate is refuseLateTx for the upload route, so a refused

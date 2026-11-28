@@ -344,7 +344,7 @@ func TestLinkPageAfterAwardIsDecided(t *testing.T) {
 		t.Fatalf("close-out = %d %s", code, text)
 	}
 	page, raw := guestPage(t, g)
-	if page.Quote == nil || page.Quote.Closed != "This tender has been decided." || page.Quote.State != "awarded" {
+	if page.Quote == nil || page.Quote.Closed != "This request for proposal has been decided." || page.Quote.State != "awarded" {
 		t.Fatalf("page quote %+v", page.Quote)
 	}
 	for _, bad := range []string{f.names[1], "123,456", "123456", "$", "accepted", "not successful"} {

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type DragEvent } from "react";
 import { TraceBand } from "./TracePage";
 import { Wordmark } from "./Wordmark";
+import { requestWords, type RequestWords } from "./requestWords";
 import { closedWords, clockWords, dayWords, daysUntil, receiptWords, zoneWords } from "./tenderTime";
 
 // The one page a guest sees (docs/plans/2026-11-17-guest-access.md, Task 9):
@@ -108,7 +109,7 @@ function linkState(q: NonNullable<Page["quote"]>): LinkState {
 /** The closing line at the head of a released link's page, or null. */
 function closingLine(q: NonNullable<Page["quote"]>, state: LinkState): string | null {
   if (!q.closes_at) return null;
-  const what = q.request === "rfp" ? "Proposals" : "Tenders";
+  const what = requestWords(q.request).many;
   if (state === "out_to_tender") {
     return `${what} close ${daysUntil(q.closes_at)}, ${dayWords(q.closes_at)} at ${clockWords(q.closes_at)} ${zoneWords(q.closes_at)}`;
   }
@@ -147,13 +148,13 @@ function sendFile(file: File, share: string, onProgress: (sent: number) => void)
 const CANCELLED = "Cancelled.";
 
 /** What became of a question the firm asked, in the server's time. */
-function askedWords(a: GuestAsked): string {
+function askedWords(a: GuestAsked, words: RequestWords): string {
   const sent = `Sent ${receiptWords(a.asked_at)}.`;
   switch (a.state) {
     case "answered": return `${sent} Answered in Addendum ${a.addendum ?? ""}`.trim() + ".";
     case "answered_privately": return `${sent} Answered to you directly.`;
     case "withdrawn": return `${sent} Withdrawn.`;
-    default: return `${sent} The answer will reach every tenderer in an addendum.`;
+    default: return `${sent} The answer will reach every ${words.firm} in an addendum.`;
   }
 }
 
@@ -201,6 +202,8 @@ export default function GuestPage() {
 
   const state = page?.quote ? linkState(page.quote) : "quote";
   const tender = !!page?.quote?.released;
+  // An RFP's link reads proposals; an RFT's tenders (F61).
+  const words = requestWords(page?.quote?.request);
   const max = (page?.quote?.takes_tender ?? (state === "out_to_tender" || state === "late")) ? MAX_TENDER : MAX_QUOTE;
   const maxWords = `${max >> 20} MB`;
   // Several files go one after another, each with its own progress line
@@ -272,7 +275,7 @@ export default function GuestPage() {
         {!page ? <div className="guest-gone">
           {error ? <p role="alert">{error}</p> : <p role="status">Opening…</p>}
         </div> : <>
-          <TraceBand title={page.title} meta={<>{page.project} · from {page.from} to {page.to} · {page.until_decided ? "works until the tender is decided" : `works until ${shown(page.works_until)}`}</>} />
+          <TraceBand title={page.title} meta={<>{page.project} · from {page.from} to {page.to} · {page.until_decided ? `works until the ${words.request} is decided` : `works until ${shown(page.works_until)}`}</>} />
           <div className="trace-home-body">
           {closing && <p className="guest-closing" role="status">{closing}</p>}
           {page.issues.length > 0 && <section className="guest-section" aria-label="Issues">
@@ -288,7 +291,7 @@ export default function GuestPage() {
           </section>}
           {(page.addenda?.length ?? 0) > 0 && <section className="guest-section" aria-label="Addenda">
             <h2 className="guest-head">Addenda</h2>
-            <p className="guest-note">Each addendum forms part of the tender documents. Acknowledge each by its number in your tender.</p>
+            <p className="guest-note">Each addendum forms part of the {words.documents}. Acknowledge each by its number in your {words.one}.</p>
             <table className="pl-table"><tbody>
               {page.addenda!.map(a => <tr key={a.id}>
                 <th scope="row">Addendum {a.number}{a.new && <span className="guest-new"> New</span>}</th>
@@ -314,7 +317,7 @@ export default function GuestPage() {
           {page.questions && <section className="guest-section" aria-label="Questions">
             <h2 className="guest-head">Questions</h2>
             {page.questions.open ? <form className="guest-question" onSubmit={e => { e.preventDefault(); void sendQuestion(); }}>
-              <p className="guest-note">Ask the project team a question about this tender{page.questions.closes_on ? `, up to ${shown(page.questions.closes_on)}` : ""}. Answers go to every tenderer in an addendum; no other tenderer is told who asked.</p>
+              <p className="guest-note">Ask the project team a question about this {words.request}{page.questions.closes_on ? `, up to ${shown(page.questions.closes_on)}` : ""}. Answers go to every {words.firm} in an addendum; no other {words.firm} is told who asked.</p>
               <label className="sr-only" htmlFor="guest-question">Your question</label>
               <textarea id="guest-question" className="input" rows={4} maxLength={page.questions.max} value={question} disabled={asking} placeholder="Type your question" onChange={e => setQuestion(e.target.value)} />
               <p><button className="btn" disabled={asking || !question.trim()}>{asking ? "Sending…" : "Send question"}</button>
@@ -322,20 +325,20 @@ export default function GuestPage() {
             </form> : page.questions.closed ? <p className="guest-note">{page.questions.closed}</p> : null}
             {askNote && <p className="guest-note" role={askNote.error ? "alert" : "status"}>{askNote.error ?? askNote.done}</p>}
             {page.questions.asked.length > 0 && <ul className="guest-asked" aria-label="Your questions">
-              {page.questions.asked.map((a, i) => <li key={i}><p className="guest-asked-question">{a.question}</p><p className="guest-note">{askedWords(a)}</p></li>)}
+              {page.questions.asked.map((a, i) => <li key={i}><p className="guest-asked-question">{a.question}</p><p className="guest-note">{askedWords(a, words)}</p></li>)}
             </ul>}
           </section>}
-          {page.quote && <section className="guest-section" aria-label={tender ? "Your tender" : "Your quote"}>
-            <h2 className="guest-head">{tender ? "Your tender" : "Your quote"}</h2>
-            {state === "closed" || state === "awarded" ? <p className="guest-note">{page.quote.closed || (state === "awarded" ? "This tender has been decided." : "Tenders have closed.")}</p> : <div className="guest-drop file-drop" data-over={over ? "true" : undefined}
+          {page.quote && <section className="guest-section" aria-label={tender ? `Your ${words.one}` : "Your quote"}>
+            <h2 className="guest-head">{tender ? `Your ${words.one}` : "Your quote"}</h2>
+            {state === "closed" || state === "awarded" ? <p className="guest-note">{page.quote.closed || (state === "awarded" ? words.decided : `${words.many} have closed.`)}</p> : <div className="guest-drop file-drop" data-over={over ? "true" : undefined}
               onDragOver={e => { if (e.dataTransfer.types.includes("Files")) { e.preventDefault(); setOver(true); } }}
               onDragLeave={() => setOver(false)} onDrop={drop}>
-              <p>Drop your {tender ? "tender" : "quote"} here, or</p>
+              <p>Drop your {tender ? words.one : "quote"} here, or</p>
               <button type="button" className="btn" disabled={sending} onClick={() => input.current?.click()}>{sending ? "Sending…" : "Choose files"}</button>
               <p className="guest-note">PDF, Word or Excel, several at once, up to {maxWords} each</p>
               <input ref={input} type="file" hidden multiple accept={QUOTE_TYPES.join(",")} onChange={e => { const f = Array.from(e.target.files ?? []); e.target.value = ""; void send(f); }} />
             </div>}
-            {tender && state === "out_to_tender" && <p className="guest-note">Lodging again before closing replaces the earlier tender.</p>}
+            {tender && state === "out_to_tender" && <p className="guest-note">Lodging again before closing replaces the earlier {words.one}.</p>}
             {files.length > 0 && <ul className="guest-sending" aria-label="Files sent">{files.map(f => <li key={f.key} data-state={f.state}>
               {f.state === "done" ? <span role="status">{f.words}</span>
                 : f.state === "failed" || f.state === "cancelled" ? <span role={f.state === "failed" ? "alert" : "status"}>{f.name}: {f.words}</span>

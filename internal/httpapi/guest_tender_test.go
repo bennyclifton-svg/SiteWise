@@ -53,7 +53,7 @@ ON CONFLICT (org_id,package_id) DO UPDATE SET closes_at=EXCLUDED.closes_at, acce
 	set("-1 hour", false)
 	files := f.count(t, `SELECT count(*) FROM files WHERE org_id=$1::uuid`, f.m.orgID)
 	code, body = acme.raw(t, http.MethodPost, "/api/guest/quote?name=late.pdf", quote("Acme Planning", 102), true)
-	if code != http.StatusConflict || !strings.HasPrefix(body, "Tenders closed at ") || !strings.Contains(body, " pm on ") && !strings.Contains(body, " am on ") {
+	if code != http.StatusConflict || !strings.HasPrefix(body, "Proposals closed at ") || !strings.Contains(body, " pm on ") && !strings.Contains(body, " am on ") {
 		t.Fatalf("late, late off = %d %s", code, body)
 	}
 	if f.count(t, `SELECT count(*) FROM files WHERE org_id=$1::uuid`, f.m.orgID) != files {
@@ -61,7 +61,7 @@ ON CONFLICT (org_id,package_id) DO UPDATE SET closes_at=EXCLUDED.closes_at, acce
 	}
 	var page store.GuestPageView
 	_, raw = acme.raw(t, http.MethodGet, "/api/guest", nil, false)
-	if err := json.Unmarshal([]byte(raw), &page); err != nil || page.Quote == nil || !strings.HasPrefix(page.Quote.Closed, "Tenders closed at ") || page.Quote.OutToTender ||
+	if err := json.Unmarshal([]byte(raw), &page); err != nil || page.Quote == nil || !strings.HasPrefix(page.Quote.Closed, "Proposals closed at ") || page.Quote.OutToTender ||
 		page.Quote.State != "closed" || page.Quote.TakesTender {
 		t.Fatalf("page after closing, late off: %s", raw)
 	}
@@ -111,7 +111,7 @@ func TestGuestLinkAnswersToItsGroupsTender(t *testing.T) {
 		t.Fatal(err)
 	}
 	code, msg := acme.raw(t, http.MethodPost, "/api/guest/quote?name=late.pdf", psample.PDF(psample.Proposal{Firm: "Acme Planning", Lines: []psample.Line{{Label: "Fee", Cents: 7}}}), true)
-	if code != http.StatusConflict || !strings.HasPrefix(msg, "Tenders closed at ") {
+	if code != http.StatusConflict || !strings.HasPrefix(msg, "Proposals closed at ") {
 		t.Fatalf("late on a member link of a group's tender = %d %s", code, msg)
 	}
 	var page store.GuestPageView

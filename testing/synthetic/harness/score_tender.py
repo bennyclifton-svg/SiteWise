@@ -102,7 +102,8 @@ def inv_same_information(cast, mails, titles):
         title = titles.get(pkg["key"], pkg["title"])
         firms = {f["role"]: f for f in pkg["firms"]}
         declined = {s["firm"] for s in pkg["timeline"] if s["action"] == "decline"}
-        kinds = {"release": lambda m: m["subject"] == f"Invitation to tender: {title}"}
+        # An RFT invites a tender, an RFP a proposal (F61).
+        kinds = {"release": lambda m: m["subject"] in (f"Invitation to tender: {title}", f"Invitation to submit a proposal: {title}")}
         for n in sorted({s["addendum"] for s in pkg["timeline"] if s["action"] == "issue_addendum"}):
             kinds[f"addendum {n}"] = (lambda n: lambda m: m["subject"].startswith(f"Addendum {n}") and m["subject"].endswith(": " + title))(n)
         for kind, pred in kinds.items():

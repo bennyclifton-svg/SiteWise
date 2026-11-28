@@ -68,7 +68,7 @@ SELECT $1::uuid, project_id, $2::uuid, $3, $3::timestamptz - interval '10 days',
 	set(`UPDATE package_tenders SET accept_late=false WHERE org_id=$1::uuid AND package_id=$2::uuid`)
 	var closed store.TendersClosedError
 	for _, at := range []time.Time{closes, closes.Add(time.Second)} {
-		if _, err := lodge(acme, "Acme refused "+at.Format("150405")+".pdf", at); !errors.As(err, &closed) || !strings.HasPrefix(closed.Words, "Tenders closed at ") {
+		if _, err := lodge(acme, "Acme refused "+at.Format("150405")+".pdf", at); !errors.As(err, &closed) || !strings.HasPrefix(closed.Words, "Proposals closed at ") {
 			t.Fatalf("late at %s, late tenders refused: %v", at, err)
 		}
 	}

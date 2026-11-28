@@ -898,7 +898,7 @@ INSERT INTO awards (org_id,id,project_id,package_id,submission_id,parent_item_id
 		t.Fatal("a refused quote left its document")
 	}
 	_, body = acme.raw(t, http.MethodGet, "/api/guest", nil, false)
-	if !strings.Contains(body, "This tender has been decided.") {
+	if !strings.Contains(body, "This request for proposal has been decided.") {
 		t.Fatalf("page after award %s", body)
 	}
 }

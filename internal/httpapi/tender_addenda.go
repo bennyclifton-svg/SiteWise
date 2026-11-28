@@ -212,24 +212,25 @@ func postAddendumIssue(w http.ResponseWriter, r *http.Request, deps Deps) {
 // It names no other firm.
 func addendumMail(project, firm string, linked bool, n store.AddendumNotice) string {
 	var b strings.Builder
-	fmt.Fprintf(&b, "%s,\n\n%s to the tender for %s on %s is attached. It forms part of the tender documents; acknowledge it in your tender by its number.\n\n",
-		oneLine(firm), n.Title, oneLine(n.PackageTitle), oneLine(project))
+	words := reports.WordsFor(n.Request)
+	fmt.Fprintf(&b, "%s,\n\n%s to the %s for %s on %s is attached. It forms part of the %s; acknowledge it in your %s by its number.\n\n",
+		oneLine(firm), n.Title, words.Request, oneLine(n.PackageTitle), oneLine(project), words.Documents, words.One)
 	switch {
 	case n.Extended && n.ClosesAt != nil:
-		fmt.Fprintf(&b, "The closing is extended. %s now close: %s (Sydney time).\n", map[bool]string{true: "Proposals", false: "Tenders"}[n.Request == "rfp"], store.ClosingWords(*n.ClosesAt))
+		fmt.Fprintf(&b, "The closing is extended. %s now close: %s (Sydney time).\n", words.Many, store.ClosingWords(*n.ClosesAt))
 	case n.ClosesAt != nil:
 		fmt.Fprintf(&b, "The closing is unchanged: %s (Sydney time).\n", store.ClosingWords(*n.ClosesAt))
 	}
-	where := "Download them from your tender link: open it from the invitation email."
+	where := "Download them from your " + words.One + " link: open it from the invitation email."
 	if !linked {
 		// Invited after Release, with no link yet: the PM sends one.
-		where = "Ask the sender for your tender link to download them."
+		where = "Ask the sender for your " + words.One + " link to download them."
 	}
 	switch {
 	case len(n.DocumentIDs) > 0:
 		fmt.Fprintf(&b, "\nIt issues %s, listed on the attached transmittal. %s\n", countOf(len(n.DocumentIDs), "document"), where)
 	case linked:
-		b.WriteString("\nIt is also on your tender link page: open the link from the invitation email.\n")
+		b.WriteString("\nIt is also on your " + words.One + " link page: open the link from the invitation email.\n")
 	}
 	return b.String()
 }

@@ -10,6 +10,8 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+
+	"sitewise/internal/reports"
 )
 
 // Close out, slice 5 of the tender plan (docs/plans/2026-11-26-tender-
@@ -162,7 +164,7 @@ func (st *tenderState) closeOut(project string) *TenderCloseOut {
 	}
 	letter := func(kind string, f Tenderer) CloseOutLetter {
 		c := CloseOutLetter{Kind: kind, FirmID: f.FirmID, FirmName: f.FirmName, Email: f.Email, linked: f.MessageID,
-			Subject: CloseOutSubject(kind, st.title), Body: CloseOutBody(kind, project, st.title, f.FirmName)}
+			Subject: CloseOutSubject(st.report.Request, st.title), Body: CloseOutBody(kind, st.report.Request, project, st.title, f.FirmName)}
 		if l := sent[f.FirmID]; l != nil {
 			c.Sent = l
 			if l.Kind != kind {
@@ -204,27 +206,30 @@ func letterName(kind string) string {
 }
 
 // CloseOutSubject is a letter's subject: the same words for the successful
-// firm and the rest, until the body.
-func CloseOutSubject(kind, pkg string) string {
-	return "Your tender for " + oneLine(pkg)
+// firm and the rest, until the body, in the request's words ("Your
+// proposal for" on an RFP, F61).
+func CloseOutSubject(request, pkg string) string {
+	return reports.WordsFor(request).YoursSubject(oneLine(pkg))
 }
 
-// CloseOutBody is Go's wording of a close-out letter. The PM may edit it in
-// the dialog. An unsuccessful notice names no other firm and no price.
-func CloseOutBody(kind, project, pkg, firm string) string {
+// CloseOutBody is Go's wording of a close-out letter, in the request's
+// words. The PM may edit it in the dialog. An unsuccessful notice names no
+// other firm and no price.
+func CloseOutBody(kind, request, project, pkg, firm string) string {
+	w := reports.WordsFor(request)
 	head := oneLine(firm) + ",\n\n"
 	on := oneLine(pkg)
 	if project != "" {
 		on += " on " + oneLine(project)
 	}
 	if kind == LetterAward {
-		return head + "Thank you for your tender for " + on + ".\n\n" +
-			"We are pleased to tell you that your tender has been accepted, subject to the contract being signed. We will send the contract documents and the next steps shortly. Please do not start work until the contract is signed.\n\n" +
-			"Tenderers who were not successful will be told after you.\n"
+		return head + "Thank you for your " + w.One + " for " + on + ".\n\n" +
+			"We are pleased to tell you that your " + w.One + " has been accepted, subject to the contract being signed. We will send the contract documents and the next steps shortly. Please do not start work until the contract is signed.\n\n" +
+			strings.ToUpper(w.Firm[:1]) + w.Firm[1:] + "s who were not successful will be told after you.\n"
 	}
-	return head + "Thank you for your tender for " + on + ".\n\n" +
-		"We regret to tell you that your tender was not successful on this occasion.\n\n" +
-		"We appreciate the time and care you put into it, and we hope to invite you to tender again.\n"
+	return head + "Thank you for your " + w.One + " for " + on + ".\n\n" +
+		"We regret to tell you that your " + w.One + " was not successful on this occasion.\n\n" +
+		"We appreciate the time and care you put into it, and we hope to invite you " + w.Again + ".\n"
 }
 
 // oneLine keeps a name on one line in a letter.

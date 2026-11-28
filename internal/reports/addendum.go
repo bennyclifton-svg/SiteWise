@@ -59,12 +59,10 @@ func AddendumSections(in AddendumInput) []Section {
 	doc := func(id string, t *Table) Block {
 		return Block{ID: id, Table: t, Origin: "calculation", ReviewStatus: "accepted_for_planning", Meaning: "stated"}
 	}
-	out := []Section{{ID: "notice", Title: "Notice to tenderers", Essential: true, Blocks: []Block{block("notice", "",
-		fmt.Sprintf("%s to the tender for %s on %s. It forms part of the tender documents. Acknowledge it in your tender by its number.", AddendumTitle(in.Number), in.Package, in.Project))}}}
-	closing, what := "The closing is unchanged.", "Tenders"
-	if in.Request == "rfp" {
-		what = "Proposals"
-	}
+	words := WordsFor(in.Request)
+	out := []Section{{ID: "notice", Title: "Notice to " + words.Firm + "s", Essential: true, Blocks: []Block{block("notice", "",
+		fmt.Sprintf("%s to the %s for %s on %s. It forms part of the %s. Acknowledge it in your %s by its number.", AddendumTitle(in.Number), words.Request, in.Package, in.Project, words.Documents, words.One))}}}
+	closing, what := "The closing is unchanged.", words.Many
 	switch {
 	case in.ClosesAfter != "" && in.ClosesBefore != "":
 		closing = "The closing is extended. " + what + " now close " + in.ClosesAfter + " (Sydney time), not " + in.ClosesBefore + "."
@@ -87,13 +85,13 @@ func AddendumSections(in AddendumInput) []Section {
 			t.Rows = append(t.Rows, []string{orDash(d.Number), d.Title, orDash(d.Revision)})
 		}
 		out = append(out, Section{ID: "documents", Title: "Documents issued", Essential: true, Blocks: []Block{
-			block("documents-note", "", "These documents are issued with this addendum. Download them from your tender link; they are not attached."), doc("documents", t)}})
+			block("documents-note", "", "These documents are issued with this addendum. Download them from your "+words.One+" link; they are not attached."), doc("documents", t)}})
 	}
 	by := in.IssuedBy
 	if by == "" {
 		by = "the project manager"
 	}
-	out = append(out, Section{ID: "issued", Title: "Issued", Essential: true, Blocks: []Block{block("issued", "", "Issued by "+by+" on "+LongDate(in.IssuedOn)+" to every tenderer.")}})
+	out = append(out, Section{ID: "issued", Title: "Issued", Essential: true, Blocks: []Block{block("issued", "", "Issued by "+by+" on "+LongDate(in.IssuedOn)+" to every "+words.Firm+".")}})
 	return out
 }
 

@@ -351,6 +351,7 @@ func postGuestQuote(w http.ResponseWriter, r *http.Request, deps Deps) {
 	// A package that takes no late tender refuses one after closing, with
 	// the closing in words, before a byte is read (decision D1).
 	var closed store.TendersClosedError
+	var decided store.GuestAwardedError
 	if err := deps.Store.GuestRefuseLate(r.Context(), g, time.Now()); errors.As(err, &closed) {
 		http.Error(w, closed.Words, http.StatusConflict)
 		return
@@ -423,8 +424,8 @@ func postGuestQuote(w http.ResponseWriter, r *http.Request, deps Deps) {
 			guestGone(w, deps)
 		case errors.Is(err, store.ErrGuestQuoteLimit):
 			http.Error(w, msgQuoteLimit, http.StatusConflict)
-		case errors.Is(err, store.ErrGuestAwarded):
-			http.Error(w, "This tender has been decided.", http.StatusConflict)
+		case errors.As(err, &decided):
+			http.Error(w, decided.Words, http.StatusConflict)
 		case errors.As(err, &closed):
 			http.Error(w, closed.Words, http.StatusConflict)
 		case errors.Is(err, store.ErrConflict):

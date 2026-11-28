@@ -67,6 +67,10 @@ ISSUE_FIELDS = {
 }
 SITE_ADDRESS = "27 Corella Rise, Denistone NSW 2114"
 
+# An RFT invites a tender, an RFP a proposal (F61): the invitation's subject
+# starts with either.
+INVITATIONS = ("Invitation to tender", "Invitation to submit a proposal")
+
 
 def now_utc():
     return datetime.now(timezone.utc)
@@ -394,7 +398,7 @@ class TenderRun:
     def open_link(self, key, role):
         f = self.firm(key, role)
         title = self.pk[key]["title"]
-        hits = self.mail.wait_for(lambda m: f["email"] in m["envelope_to"] and m["subject"].startswith("Invitation to tender")
+        hits = self.mail.wait_for(lambda m: f["email"] in m["envelope_to"] and m["subject"].startswith(INVITATIONS)
                                   and title.lower() in m["subject"].lower(), timeout=90)
         if not hits:
             self.event("open_link_failed", package=key, role=role, error="no invitation in the sink")
@@ -493,7 +497,7 @@ class TenderRun:
             pkg = next(p for p in self.cast["packages"] if p["key"] == key)
             for f in pkg["firms"]:
                 t = time.monotonic()
-                hit = self.mail.wait_for(lambda m: f["email"] in m["envelope_to"] and m["subject"].startswith("Invitation to tender")
+                hit = self.mail.wait_for(lambda m: f["email"] in m["envelope_to"] and m["subject"].startswith(INVITATIONS)
                                          and s["title"].lower() in m["subject"].lower(), timeout=60)
                 self.requests.append({"at": iso(now_utc()), "who": "sink", "class": "mail_delivery", "method": "SMTP",
                                       "path": f"release {key} {f['role']}", "status": 250 if hit else 0,

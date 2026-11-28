@@ -77,6 +77,8 @@ test("Release from the Tender sheet: no email blocks it, the email cell writes t
   await expect(sheet.getByText("Release to 2 firms: each gets its own email and link.")).toBeVisible();
 
   // Release: each firm with its address, a closing, the one press.
+  // Mail from this test only: another spec may have released first.
+  const already = ((await (await page.request.get("/__e2e/mail-sent")).json()).sent ?? []).length;
   await sheet.getByRole("button", { name: "Release", exact: true }).click();
   dialog = page.getByRole("dialog");
   await expect(dialog).toContainText("Acme Planning: tenders@acme.test");
@@ -98,8 +100,8 @@ test("Release from the Tender sheet: no email blocks it, the email cell writes t
     await expect(sheet.getByRole("row", { name: new RegExp(`^${firm}`) })).toContainText(/Sent \d/);
   }
   await expect(sheet.getByRole("button", { name: "Release", exact: true })).toHaveCount(0);
-  await expect.poll(async () => ((await (await page.request.get("/__e2e/mail-sent")).json()).sent ?? []).filter((m: { subject: string }) => m.subject.startsWith("Invitation to tender")).length, { timeout: 10_000 }).toBe(2);
-  const sent = ((await (await page.request.get("/__e2e/mail-sent")).json()).sent as { to: string[]; subject: string; link: string }[]).filter(m => m.subject.startsWith("Invitation to tender"));
+  await expect.poll(async () => ((await (await page.request.get("/__e2e/mail-sent")).json()).sent ?? []).slice(already).filter((m: { subject: string }) => m.subject.startsWith("Invitation to submit a proposal")).length, { timeout: 10_000 }).toBe(2);
+  const sent = ((await (await page.request.get("/__e2e/mail-sent")).json()).sent as { to: string[]; subject: string; link: string }[]).slice(already).filter(m => m.subject.startsWith("Invitation to submit a proposal"));
   // Each message names one firm's address and never the other's.
   for (const m of sent) expect(m.to.filter(a => a.endsWith("acme.test") || a.endsWith("bayside.test"))).toHaveLength(1);
   await page.screenshot({ path: "test-results/tender-sheet-released.png", fullPage: true });
@@ -132,7 +134,7 @@ test("Release from the Tender sheet: no email blocks it, the email cell writes t
   const guest = await guestContext.newPage();
   await guest.goto(acmeLink);
   await expect(guest.getByText(/^Proposals close in \d+ days, Friday 11 December at 5:00 pm AEDT$/)).toBeVisible();
-  await expect(guest.getByText(/works until the tender is decided/)).toBeVisible();
+  await expect(guest.getByText(/works until the request for proposal is decided/)).toBeVisible();
   const all = guest.getByRole("link", { name: "Download all" });
   await expect(all).toHaveAttribute("href", /\/api\/guest\/documents\.zip\?share=/);
   await expect(guest.getByRole("heading", { name: "Request", exact: true })).toBeVisible();
@@ -140,14 +142,14 @@ test("Release from the Tender sheet: no email blocks it, the email cell writes t
   expect(zip.status()).toBe(200);
   expect(zip.headers()["content-type"]).toContain("zip");
   expect((await zip.body()).subarray(0, 2).toString()).toBe("PK");
-  await expect(guest.getByRole("heading", { name: "Your tender" })).toBeVisible();
+  await expect(guest.getByRole("heading", { name: "Your proposal" })).toBeVisible();
   await expect(guest.getByText("up to 200 MB each")).toBeVisible();
   const pdf = await (await page.request.get(`/__e2e/proposal.pdf?firm=Acme%20Planning&abn=9&lines=${encodeURIComponent("Fee~100000")}`)).body();
   await guest.locator('input[type="file"]').setInputFiles([{ name: "acme-tender.pdf", mimeType: "application/pdf", buffer: pdf }]);
   // The receipt names the minute, from the server's time of receipt.
   await expect(guest.locator(".guest-received li")).toHaveText([/^Received \d{1,2}:\d{2} [ap]m, \w+day \d{1,2} \w+ \d{4}\. acme-tender\.pdf$/], { timeout: 20_000 });
   // Slice 2: lodging again before closing replaces the tender, and the page says so.
-  await expect(guest.getByText("Lodging again before closing replaces the earlier tender.")).toBeVisible();
+  await expect(guest.getByText("Lodging again before closing replaces the earlier proposal.")).toBeVisible();
   await guest.screenshot({ path: "test-results/tender-link-page.png", fullPage: true });
   await guestContext.close();
 
@@ -191,6 +193,7 @@ test("Add addendum from the Tender sheet reaches the firm's link page", async ({
   const sheet = page.getByRole("region", { name: /Town Planner tender/ });
   await expect(sheet.getByText("No addenda issued")).toBeVisible();
 
+  const already = ((await (await page.request.get("/__e2e/mail-sent")).json()).sent ?? []).length;
   await sheet.getByRole("button", { name: "Add addendum" }).click();
   const dialog = page.getByRole("dialog");
   await expect(dialog).toContainText("Addendum 1 to");
@@ -213,10 +216,10 @@ test("Add addendum from the Tender sheet reaches the firm's link page", async ({
   await expect(sheet.getByRole("row", { name: /^Acme Planning/ })).toContainText("A1 not opened");
   await page.screenshot({ path: "test-results/tender-sheet-addendum.png", fullPage: true });
 
-  await expect.poll(async () => ((await (await page.request.get("/__e2e/mail-sent")).json()).sent ?? []).filter((m: { subject: string }) => m.subject.startsWith("Addendum 1")).length, { timeout: 10_000 }).toBe(2);
+  await expect.poll(async () => ((await (await page.request.get("/__e2e/mail-sent")).json()).sent ?? []).slice(already).filter((m: { subject: string }) => m.subject.startsWith("Addendum 1")).length, { timeout: 10_000 }).toBe(2);
   const sent = (await (await page.request.get("/__e2e/mail-sent")).json()).sent as { to: string[]; subject: string; link: string }[];
   // The newest invitation to Acme: an earlier test released another project to the same address.
-  const link = sent.filter(m => m.subject.startsWith("Invitation to tender") && m.to.includes("tenders@acme.test")).at(-1)!.link;
+  const link = sent.filter(m => m.subject.startsWith("Invitation to submit a proposal") && m.to.includes("tenders@acme.test")).at(-1)!.link;
   const guestContext = await browser.newContext();
   const guest = await guestContext.newPage();
   await guest.goto(link);
@@ -257,7 +260,7 @@ test("A firm's question on its link page is answered in an addendum", async ({ p
   expect((await page.request.post(`${base}/release`, { headers: origin, data: { closes_on: "2099-12-11", closes_time: "17:00", accept_late: true } })).status()).toBe(202);
   // This Release's two invitations: earlier tests released other projects to the same addresses.
   const invitations = async () => (((await (await page.request.get("/__e2e/mail-sent")).json()).sent ?? []) as { to: string[]; subject: string; link: string }[])
-    .slice(already).filter(m => m.subject.startsWith("Invitation to tender"));
+    .slice(already).filter(m => m.subject.startsWith("Invitation to submit a proposal"));
   await expect.poll(async () => (await invitations()).length, { timeout: 10_000 }).toBe(2);
   const sent = await invitations();
   const acmeLink = sent.find(m => m.to.includes("tenders@acme.test"))!.link;
@@ -269,7 +272,7 @@ test("A firm's question on its link page is answered in an addendum", async ({ p
   await acme.goto(acmeLink);
   const questions = acme.getByRole("region", { name: "Questions" });
   await expect(questions.getByRole("heading", { name: "Questions" })).toBeVisible();
-  await expect(questions).toContainText("no other tenderer is told who asked");
+  await expect(questions).toContainText("no other invited firm is told who asked");
   await expect(questions.getByRole("button", { name: "Send question" })).toBeDisabled();
   await questions.getByLabel("Your question").fill("Is <b>scaffold</b> by others?");
   const asked = acme.waitForResponse(r => r.url().endsWith("/api/guest/question") && r.request().method() === "POST");
@@ -279,7 +282,7 @@ test("A firm's question on its link page is answered in an addendum", async ({ p
   // Plain text: the markup shows as typed, never as HTML.
   await expect(mine).toHaveCount(1);
   await expect(mine.first()).toContainText("Is <b>scaffold</b> by others?");
-  await expect(mine.first()).toContainText(/Sent \d{1,2}:\d{2} [ap]m, \w+day \d{1,2} \w+ \d{4}\. The answer will reach every tenderer in an addendum\./);
+  await expect(mine.first()).toContainText(/Sent \d{1,2}:\d{2} [ap]m, \w+day \d{1,2} \w+ \d{4}\. The answer will reach every invited firm in an addendum\./);
   await expect(questions.locator("b")).toHaveCount(0);
   await acme.screenshot({ path: "test-results/tender-link-question.png", fullPage: true });
 
@@ -361,8 +364,8 @@ test("Close out: a clarification to one firm, the close-out letters, the tender 
   const already = ((await (await page.request.get("/__e2e/mail-sent")).json()).sent ?? []).length;
   expect((await page.request.post(`${base}/release`, { headers: origin, data: { closes_on: "2099-12-11", closes_time: "17:00", accept_late: true } })).status()).toBe(202);
   const since = async () => (((await (await page.request.get("/__e2e/mail-sent")).json()).sent ?? []) as { to: string[]; subject: string; link: string }[]).slice(already);
-  await expect.poll(async () => (await since()).filter(m => m.subject.startsWith("Invitation to tender")).length, { timeout: 10_000 }).toBe(2);
-  const invitations = (await since()).filter(m => m.subject.startsWith("Invitation to tender"));
+  await expect.poll(async () => (await since()).filter(m => m.subject.startsWith("Invitation to submit a proposal")).length, { timeout: 10_000 }).toBe(2);
+  const invitations = (await since()).filter(m => m.subject.startsWith("Invitation to submit a proposal"));
   // Both firms lodge on their own link pages.
   for (const [firm, address] of [["Acme Planning", "tenders@acme.test"], ["Bayside Planning", "office@bayside.test"]]) {
     const context = await browser.newContext();
@@ -392,8 +395,8 @@ test("Close out: a clarification to one firm, the close-out letters, the tender 
   await expect(dialog.getByRole("heading", { name: "Clarification to Bayside Planning" })).toBeVisible();
   await expect(dialog.getByLabel("To")).toHaveValue("office@bayside.test");
   await expect(dialog.getByLabel("To")).toHaveAttribute("readonly", "");
-  await expect(dialog.getByLabel("Subject")).toHaveValue("Clarification: Town Planner tender");
-  await expect(dialog.getByLabel("Note")).toHaveValue(/^Bayside Planning,\n\nWe are reviewing your tender for Town Planner/);
+  await expect(dialog.getByLabel("Subject")).toHaveValue("Clarification: Town Planner proposal");
+  await expect(dialog.getByLabel("Note")).toHaveValue(/^Bayside Planning,\n\nWe are reviewing your proposal for Town Planner/);
   const clarified = page.waitForResponse(r => r.url().endsWith(`/projects/${project}/transmittals`) && r.request().method() === "POST");
   await dialog.getByRole("button", { name: "Send", exact: true }).click();
   expect((await clarified).status()).toBe(202);
@@ -426,8 +429,8 @@ test("Close out: a clarification to one firm, the close-out letters, the tender 
   await expect(band.getByRole("row", { name: /Award letter/ })).toContainText(/TR-\d{3}/);
   await expect(band.getByRole("row", { name: /Unsuccessful notice/ })).toContainText(/TR-\d{3}/);
   await expect(sheet.getByRole("button", { name: "Close-out letters" })).toBeVisible();
-  await expect.poll(async () => (await since()).filter(m => m.subject === "Your tender for Town Planner").length, { timeout: 10_000 }).toBe(2);
-  const out = (await since()).filter(m => m.subject === "Your tender for Town Planner");
+  await expect.poll(async () => (await since()).filter(m => m.subject === "Your proposal for Town Planner").length, { timeout: 10_000 }).toBe(2);
+  const out = (await since()).filter(m => m.subject === "Your proposal for Town Planner");
   for (const m of out) expect(m.to.filter(a => a.endsWith("acme.test") || a.endsWith("bayside.test"))).toHaveLength(1);
 
   // The tender record downloads as one PDF.

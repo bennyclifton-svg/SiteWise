@@ -116,9 +116,9 @@ func TestAddendumReachesEveryFirmNotDeclined(t *testing.T) {
 		// Release has none yet and is told to ask for it.
 		where := "open it from the invitation email"
 		if m.firm == inv.FirmID {
-			where = "Ask the sender for your tender link"
+			where = "Ask the sender for your proposal link"
 		}
-		if !strings.Contains(m.body, "Addendum 1 to the tender") || strings.Contains(m.body, "/g#t=") || !strings.Contains(m.body, where) {
+		if !strings.Contains(m.body, "Addendum 1 to the request for proposal") || strings.Contains(m.body, "/g#t=") || !strings.Contains(m.body, where) {
 			t.Fatalf("body %q", m.body)
 		}
 		// The sheet, then the notice attached, then the documents listed.

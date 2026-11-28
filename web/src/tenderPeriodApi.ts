@@ -1,4 +1,5 @@
 import { request } from "./api";
+import { requestWords } from "./requestWords";
 import { sydneyInputs } from "./tenderTime";
 
 export { clockWords, closingWords, dayWords, receiptWords, shortDate, sydneyInputs, zoneWords } from "./tenderTime";
@@ -95,7 +96,10 @@ export interface TenderReceipt {
 }
 
 export interface TenderParticulars {
-  report_id?: string; report_title?: string; issue_id?: string; issue_number?: number; issued_at?: string;
+  report_id?: string; report_title?: string;
+  /** The issued request's kind: an RFP takes proposals, an RFT tenders (F61). */
+  request?: "rfp" | "rft";
+  issue_id?: string; issue_number?: number; issued_at?: string;
   document_ids: string[]; contact?: string;
   questions_close?: string; questions_close_default?: boolean;
   validity_days?: number; valid_until?: string; rft_closes?: string;
@@ -180,11 +184,17 @@ export const tenderApi = {
   recordUrl: (project: string, pkg: string) => `/api${base(project, pkg)}/record`,
 };
 
-/** A clarification's neutral opening: to one firm, about its own tender only. */
-export function clarificationNote(firm: string, pkg: string): string {
+/** A clarification's subject: "Clarification: Main Works tender", or "… proposal" on an RFP. */
+export function clarificationSubject(pkg: string, request?: string): string {
+  return `Clarification: ${pkg} ${requestWords(request).one}`;
+}
+
+/** A clarification's neutral opening: to one firm, about its own tender (or proposal) only. */
+export function clarificationNote(firm: string, pkg: string, request?: string): string {
+  const one = requestWords(request).one;
   return `${firm},
 
-We are reviewing your tender for ${pkg} and ask you to clarify the following, about your own tender only. Please reply to this email in writing.
+We are reviewing your ${one} for ${pkg} and ask you to clarify the following, about your own ${one} only. Please reply to this email in writing.
 
 1. 
 `;

@@ -26,7 +26,7 @@ import { dialogOf, registerDialog } from "./chatView";
 import { BackButton, MoreMenu, PagePrimaryAction, type MenuItem } from "./PageActions";
 import { Band } from "./RegisterSheet";
 import {
-  clarificationNote, clockWords, closingWords, shortDate, startingClosing, sydneyInputs, tenderApi, zoneWords,
+  clarificationNote, clarificationSubject, clockWords, closingWords, shortDate, startingClosing, sydneyInputs, tenderApi, zoneWords,
   type Addendum, type AddendumAnswer, type CloseOutLetter, type Tenderer, type TendererAddendum, type TenderQuery, type TenderSheet as Sheet,
 } from "./tenderPeriodApi";
 import "./register.css";
@@ -112,7 +112,7 @@ export function TenderSheet({ projectId, pkg, label, tick, documents, onBack, on
     const send = dialogOf("send");
     if (!sheet || !send) return "Send could not be opened.";
     if (!f.email) return `Add an email for ${f.firm_name} first.`;
-    send.open({ to: f.email, subject: `Clarification: ${sheet.package_title} tender`, note: clarificationNote(f.firm_name, sheet.package_title), package: sheet.package_id, firm: f.firm_id, firm_name: f.firm_name });
+    send.open({ to: f.email, subject: clarificationSubject(sheet.package_title, sheet.particulars.request), note: clarificationNote(f.firm_name, sheet.package_title, sheet.particulars.request), package: sheet.package_id, firm: f.firm_id, firm_name: f.firm_name });
     return "";
   };
   const openClarify = useRef((_firm?: string): string => "");

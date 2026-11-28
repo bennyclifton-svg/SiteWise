@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"sitewise/internal/auth"
+	"sitewise/internal/reports"
 	"sitewise/internal/store"
 )
 
@@ -235,7 +236,7 @@ func postTenderRelease(w http.ResponseWriter, r *http.Request, deps Deps) {
 			return
 		}
 		in.Firms = append(in.Firms, store.ReleaseFirm{FirmID: t.FirmID, TokenHash: hash})
-		msg := store.Outbound{To: []string{t.Email}, Subject: "Invitation to tender: " + title, PackageID: sheet.PackageID, FirmID: t.FirmID,
+		msg := store.Outbound{To: []string{t.Email}, Subject: reports.WordsFor(sheet.Particulars.Request).InvitationSubject(title), PackageID: sheet.PackageID, FirmID: t.FirmID,
 			DocumentIDs: sheet.Particulars.DocumentIDs, Listed: true,
 			Body: releaseBody(sender.who.ProjectName, title, t.FirmName, particulars, closes, late, deps.PublicOrigin+"/g#t="+token)}
 		note := "Issued for tender. The documents are on your link page; none is attached."
@@ -283,10 +284,8 @@ func oneLine(s string) string {
 func releaseBody(project, pkg, firm string, p store.TenderParticulars, closes *time.Time, late bool, link string) string {
 	var b strings.Builder
 	// A consultant's request is answered with a proposal; an RFT with a tender.
-	what, one, invited := "Tenders", "tender", "You are invited to tender for"
-	if p.Request == "rfp" {
-		what, one, invited = "Proposals", "proposal", "You are invited to submit a proposal for"
-	}
+	words := reports.WordsFor(p.Request)
+	what, one, invited := words.Many, words.One, words.Invited
 	fmt.Fprintf(&b, "%s,\n\n%s %s on %s.\n\n", oneLine(firm), invited, pkg, oneLine(project))
 	if closes != nil {
 		fmt.Fprintf(&b, "%s close: %s (Sydney time).\n", what, store.ClosingWords(*closes))

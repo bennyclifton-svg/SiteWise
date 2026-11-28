@@ -50,6 +50,13 @@ var (
 	ErrGuestDuplicate = errors.New("guest upload matches another project file")
 )
 
+// GuestAwardedError is ErrGuestAwarded with what the firm is told, in the
+// request's words ("This request for proposal has been decided.").
+type GuestAwardedError struct{ Words string }
+
+func (e GuestAwardedError) Error() string { return e.Words }
+func (e GuestAwardedError) Unwrap() error { return ErrGuestAwarded }
+
 // GuestGrantInput is what the PM's Share dialog sends.
 type GuestGrantInput struct {
 	Kind        string   `json:"kind"`
@@ -537,11 +544,12 @@ WHERE p.org_id=$1::uuid AND p.id=$2::uuid`, g.OrgID, g.ProjectID, g.CreatedBy).S
 			}
 			// The latest issue's transmittal is what the firm downloads.
 			ids = transmittalIDs(sections)
-			box, err := guestQuoteBox(ctx, tx, g)
-			if err != nil {
+			var request string
+			if err := tx.QueryRow(ctx, `SELECT kind FROM reports WHERE org_id=$1::uuid AND id::text=$2`, g.OrgID, report).Scan(&request); err != nil {
 				return out, err
 			}
-			if err := tx.QueryRow(ctx, `SELECT kind FROM reports WHERE org_id=$1::uuid AND id::text=$2`, g.OrgID, report).Scan(&box.Request); err != nil {
+			box, err := guestQuoteBox(ctx, tx, g, request)
+			if err != nil {
 				return out, err
 			}
 			out.Quote = &box
@@ -665,8 +673,8 @@ func transmittalIDs(sections []reports.Section) []string {
 
 // guestQuoteBox is this firm's own quotes on this package, filename and date
 // only, and whether one more is taken.
-func guestQuoteBox(ctx context.Context, tx pgx.Tx, g GuestGrant) (GuestQuoteBox, error) {
-	box := GuestQuoteBox{Received: []GuestReceived{}}
+func guestQuoteBox(ctx context.Context, tx pgx.Tx, g GuestGrant, request string) (GuestQuoteBox, error) {
+	box := GuestQuoteBox{Received: []GuestReceived{}, Request: request}
 	var awarded bool
 	if err := tx.QueryRow(ctx, awardedSQL, g.OrgID, g.PackageID).Scan(&awarded); err != nil {
 		return box, err
@@ -674,7 +682,7 @@ func guestQuoteBox(ctx context.Context, tx pgx.Tx, g GuestGrant) (GuestQuoteBox,
 	if awarded {
 		// Decided, and nothing more: no firm's name and no figure. Each
 		// firm's own letter goes by email only (slice 5).
-		box.Closed = "This tender has been decided."
+		box.Closed = reports.WordsFor(request).Decided
 	}
 	var released *time.Time
 	err := tx.QueryRow(ctx, `SELECT released_at, closes_at, accept_late FROM package_tenders WHERE org_id=$1::uuid AND package_id=`+linkTenderSQL, g.OrgID, g.PackageID).Scan(&released, &box.ClosesAt, &box.AcceptLate)
@@ -692,7 +700,7 @@ func guestQuoteBox(ctx context.Context, tx pgx.Tx, g GuestGrant) (GuestQuoteBox,
 		box.ClosesAt = nil // a closing set before Release is not the firm's yet
 	}
 	if box.Released && box.Closed == "" && box.ClosesAt != nil && !box.AcceptLate && !time.Now().Before(*box.ClosesAt) {
-		box.Closed = TendersClosedWords(*box.ClosesAt)
+		box.Closed = TendersClosedWords(request, *box.ClosesAt)
 	}
 	rows, err := tx.Query(ctx, `SELECT filename, received_on::text, created_at FROM submissions WHERE org_id=$1::uuid AND project_id=$2::uuid AND package_id=$3::uuid AND firm_id=$4::uuid AND document_id IS NOT NULL ORDER BY created_at DESC, id`, g.OrgID, g.ProjectID, g.PackageID, g.FirmID)
 	if err != nil {
@@ -904,7 +912,11 @@ func (s *Store) OpenGuestQuote(ctx context.Context, g GuestGrant, documentID str
 		return GuestQuote{}, err
 	}
 	if awarded {
-		return GuestQuote{}, ErrGuestAwarded
+		request, err := grantRequest(ctx, tx, g)
+		if err != nil {
+			return GuestQuote{}, err
+		}
+		return GuestQuote{}, GuestAwardedError{Words: reports.WordsFor(request).Decided}
 	}
 	if err := refuseLateTx(ctx, tx, g, now); err != nil {
 		return GuestQuote{}, err

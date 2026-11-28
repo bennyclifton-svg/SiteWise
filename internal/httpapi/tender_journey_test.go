@@ -438,7 +438,7 @@ func TestTenderJourney(t *testing.T) {
 			t.Fatalf("addenda %+v queries %+v", s.Addenda, s.Queries)
 		}
 		add1 = s.Addenda[0]
-		sameRecipients(t, "Addendum 1", j.sentTo(t, before, "Addendum 1 to the tender"), roleA, roleB, roleC, roleD, roleF)
+		sameRecipients(t, "Addendum 1", j.sentTo(t, before, "Addendum 1 to the request for proposal"), roleA, roleB, roleC, roleD, roleF)
 		// The notice names no firm, the asker least of all.
 		resp := j.guests[roleB].send(t, http.MethodGet, "/api/guest/addenda/"+add1.VersionID+"/file", nil, false, nil)
 		pdf, _ := io.ReadAll(resp.Body)
@@ -496,7 +496,7 @@ func TestTenderJourney(t *testing.T) {
 			t.Fatalf("after the extension %+v %+v", s.Tender, s.Addenda)
 		}
 		extended = *s.Tender.ClosesAt
-		sameRecipients(t, "Addendum 2", j.sentTo(t, before, "Addendum 2 to the tender"), roleA, roleB, roleC, roleD, roleF)
+		sameRecipients(t, "Addendum 2", j.sentTo(t, before, "Addendum 2 to the request for proposal"), roleA, roleB, roleC, roleD, roleF)
 		// The extension changes no earlier verdict: B's tender was judged on
 		// the closing in force when it came.
 		if at := j.closingAtReceipt(t, bFirst.sub); !at.Equal(releaseClosing) {
@@ -708,7 +708,7 @@ func TestTenderJourney(t *testing.T) {
 		// A link page after award says only that the tender is decided.
 		for _, i := range []int{roleB, roleC} {
 			p, raw := guestPage(t, j.guests[i])
-			if p.Quote == nil || p.Quote.Closed != "This tender has been decided." {
+			if p.Quote == nil || p.Quote.Closed != "This request for proposal has been decided." {
 				t.Errorf("firm %s's page after award %+v", roleName[i], p.Quote)
 			}
 			if strings.Contains(raw, j.names[roleA]) {
@@ -824,7 +824,7 @@ func TestTenderJourneyLateRefused(t *testing.T) {
 	docs := j.count(t, `SELECT count(*) FROM documents WHERE org_id=$1::uuid`, j.m.orgID)
 	pdf := psample.PDF(psample.Proposal{Firm: j.names[roleD], Lines: []psample.Line{{Label: j.items[0], Cents: 3555500}}})
 	code, body := j.guests[roleD].raw(t, http.MethodPost, "/api/guest/quote?name=D+tender.pdf", pdf, true)
-	if code != http.StatusConflict || !strings.HasPrefix(body, "Tenders closed at ") {
+	if code != http.StatusConflict || !strings.HasPrefix(body, "Proposals closed at ") {
 		t.Fatalf("late, late off = %d %s", code, body)
 	}
 	if j.count(t, `SELECT count(*) FROM files WHERE org_id=$1::uuid`, j.m.orgID) != files ||
@@ -837,7 +837,7 @@ func TestTenderJourneyLateRefused(t *testing.T) {
 		t.Fatalf("late %d, receipt %+v", s.Tender.Late, s.Receipt)
 	}
 	p, _ := guestPage(t, j.guests[roleD])
-	if p.Quote == nil || p.Quote.TakesTender || !strings.HasPrefix(p.Quote.Closed, "Tenders closed at ") {
+	if p.Quote == nil || p.Quote.TakesTender || !strings.HasPrefix(p.Quote.Closed, "Proposals closed at ") {
 		t.Fatalf("D's page after closing, late off %+v", p.Quote)
 	}
 }
