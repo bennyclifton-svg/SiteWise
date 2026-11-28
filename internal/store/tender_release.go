@@ -46,6 +46,8 @@ const (
 	TendererWithdrawn    = "withdrawn"
 	TendererSuccessful   = "successful"
 	TendererUnsuccessful = "unsuccessful"
+	// TendererNoTender: awarded, and the firm never tendered (silent).
+	TendererNoTender = "no_tender"
 )
 
 // GuestAwardGraceDays is how long a package link lives after its award
@@ -610,6 +612,11 @@ func (st *tenderState) firmStatus(f Tenderer) (string, string) {
 		return TendererSuccessful, "Successful"
 	case f.DeclinedAt != nil:
 		return TendererDeclined, "Declined"
+	case st.awarded && f.SubmissionID == "":
+		// A silent firm was never in the running: it did not tender.
+		return TendererNoTender, "Did not tender"
+	case st.awarded && f.subStatus == SubmissionWithdrawn:
+		return TendererWithdrawn, "Withdrawn"
 	case st.awarded:
 		return TendererUnsuccessful, "Unsuccessful"
 	case f.SubmissionID != "" && f.subStatus == SubmissionWithdrawn:

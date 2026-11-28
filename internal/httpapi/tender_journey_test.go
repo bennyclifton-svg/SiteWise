@@ -337,7 +337,7 @@ func TestTenderJourney(t *testing.T) {
 	j := newJourney(t)
 	hits := j.a.jevHits.Load()
 	inv, snt, opn, tnd, lat, dec := store.TendererInvited, store.TendererSent, store.TendererOpened, store.TendererTendered, store.TendererLate, store.TendererDeclined
-	suc, uns := store.TendererSuccessful, store.TendererUnsuccessful
+	suc, uns, non := store.TendererSuccessful, store.TendererUnsuccessful, store.TendererNoTender
 	syd := store.SydneyLocation()
 	var releaseClosing, extended time.Time
 	var tq1 string
@@ -669,7 +669,7 @@ func TestTenderJourney(t *testing.T) {
 		if err := json.Unmarshal([]byte(text), &table); err != nil || table.Award == nil || centsOf(table.Award.Total) != aTender.total() {
 			t.Errorf("award total %+v (want %s): %v", table.Award, centsText(aTender.total()), err)
 		}
-		j.check(t, expect{store.TenderAwarded, [6]string{suc, uns, uns, uns, dec, uns}})
+		j.check(t, expect{store.TenderAwarded, [6]string{suc, uns, uns, uns, dec, non}})
 		j.attention(t, nil, []string{attLate, attAddenda, attLetters})
 	})
 
@@ -701,7 +701,7 @@ func TestTenderJourney(t *testing.T) {
 		if !got[j.firms[roleB]] || !got[j.firms[roleC]] || !got[j.firms[roleD]] || got[j.firms[roleE]] || got[j.firms[roleF]] {
 			t.Errorf("unsuccessful notices to %v", got)
 		}
-		s = j.check(t, expect{store.TenderAwarded, [6]string{suc, uns, uns, uns, dec, uns}})
+		s = j.check(t, expect{store.TenderAwarded, [6]string{suc, uns, uns, uns, dec, non}})
 		if s.CloseOut.Unsent != 0 {
 			t.Errorf("%d letters unsent", s.CloseOut.Unsent)
 		}
@@ -749,7 +749,7 @@ func TestTenderJourney(t *testing.T) {
 			}
 		}
 		text := strings.Join(words, "\n")
-		for _, want := range []string{"Lodgements", "Set at Release", "Extended by Addendum 2", "Declined", "No capacity this quarter", "TQ-1",
+		for _, want := range []string{"Lodgements", "Set at Release", "Extended by Addendum 2", "Declined", "No capacity this quarter", "Did not tender", "TQ-1",
 			"On time", "Late", "Awarded to " + j.names[roleA], "Clarification", "Award letter", "Unsuccessful notice", "Sydney time"} {
 			if !strings.Contains(text, want) {
 				t.Errorf("the record lacks %q:\n%s", want, text)

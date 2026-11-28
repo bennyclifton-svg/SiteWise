@@ -335,6 +335,13 @@ func getChatRead(w http.ResponseWriter, r *http.Request, d Deps) {
 		http.Error(w, "area is cost_plan, profile, accommodation, program, procurement, attention, delivery, report, shares, mail, variations, tender or outline", http.StatusUnprocessableEntity)
 		return
 	}
+	// A read refused in words (a part missing or unknown) is the caller's
+	// to put right, as chat's own tool refuses it.
+	var refused *opError
+	if errors.As(err, &refused) {
+		http.Error(w, refused.Message, http.StatusBadRequest)
+		return
+	}
 	if err != nil {
 		d.Log.Printf("chat read failed: %v", err)
 		http.Error(w, "read failed", http.StatusInternalServerError)

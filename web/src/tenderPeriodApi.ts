@@ -9,7 +9,7 @@ export { clockWords, closingWords, dayWords, receiptWords, shortDate, sydneyInpu
 // status and its words are Go's; nothing here works one out.
 
 export type TenderStatus = "draft" | "issued" | "out_to_tender" | "closed" | "awarded";
-export type TendererStatus = "invited" | "sent" | "send_failed" | "opened" | "tendered" | "late" | "declined" | "withdrawn" | "successful" | "unsuccessful";
+export type TendererStatus = "invited" | "sent" | "send_failed" | "opened" | "tendered" | "late" | "declined" | "withdrawn" | "successful" | "unsuccessful" | "no_tender";
 
 export interface PackageTender {
   package_id: string; status: TenderStatus; words: string;

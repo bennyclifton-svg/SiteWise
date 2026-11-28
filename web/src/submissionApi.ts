@@ -105,7 +105,7 @@ export const STATUS_WORDS: Record<SubmissionStatus | TendererStatus, string> = {
   reading: "Reading…", received: "Received", needs_review: "Needs review", awarded: "Awarded", unsuccessful: "Unsuccessful",
   superseded: "Superseded", withdrawn: "Withdrawn", not_proposal: "Not a proposal", invited: "Invited",
   // An invited firm's place in the tender period (tender plan 6.1).
-  sent: "Sent", send_failed: "Not sent", opened: "Opened", tendered: "Tendered", late: "Late", declined: "Declined", successful: "Successful",
+  sent: "Sent", send_failed: "Not sent", opened: "Opened", tendered: "Tendered", late: "Late", declined: "Declined", successful: "Successful", no_tender: "Did not tender",
 };
 
 export const FLAG_WORDS: Record<string, string> = {

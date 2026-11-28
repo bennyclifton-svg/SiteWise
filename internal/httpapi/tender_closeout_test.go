@@ -250,6 +250,10 @@ func TestCloseOutLettersAwardFirstOnceEach(t *testing.T) {
 	if strings.Join(co.NoLetter, ",") != f.names[2]+","+f.names[3] {
 		t.Fatalf("no letter %v", co.NoLetter)
 	}
+	// The declined firm reads Declined and the silent one Did not tender.
+	if st := s.Tenderers; st[2].Status != store.TendererDeclined || st[3].Status != store.TendererNoTender || st[3].Words != "Did not tender" || st[1].Status != store.TendererUnsuccessful {
+		t.Fatalf("statuses after award %+v", st)
+	}
 	// Go's notice names no other firm and no price.
 	if b := co.Letters[1].Body; strings.Contains(b, f.names[0]) || strings.Contains(b, "$") || !strings.Contains(b, "not successful") {
 		t.Fatalf("notice wording %q", b)
@@ -481,6 +485,10 @@ func TestChatOpensCloseOutAndClarificationNeverSends(t *testing.T) {
 	}
 	if n := f.count(t, `SELECT count(*) FROM mail_messages WHERE org_id=$1::uuid`, f.m.orgID); n != before {
 		t.Fatalf("chat queued %d messages", n-before)
+	}
+	// With no package named, the read is refused in words, not failed.
+	if code, words := f.m.text(t, http.MethodGet, "/api/projects/"+f.project+"/chat/read?area=tender", nil); code != http.StatusBadRequest || !strings.Contains(words, "Name the package") {
+		t.Fatalf("tender read with no package = %d %s", code, words)
 	}
 	_, read := f.m.text(t, http.MethodGet, "/api/projects/"+f.project+"/chat/read?area=tender&part="+f.pkg, nil)
 	if !strings.Contains(read, "Close-out letters") || !strings.Contains(read, "award letter | "+f.names[0]+" | not sent") {
