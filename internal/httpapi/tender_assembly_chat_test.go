@@ -239,3 +239,19 @@ func TestChatShowsTheTendersTab(t *testing.T) {
 		t.Fatalf("a screen move changed records: %d→%d, %d→%d", changes, c, prepared, p)
 	}
 }
+
+// The own tender document stays on the list through a later add from chat,
+// and goes only when it is removed (review M4).
+func TestChatKeepsTheOwnDocumentListed(t *testing.T) {
+	f := newTenderFixture(t, 1)
+	own := f.doc(t, f.m, f.project, "Planning tender.pdf", "PT-01", "A", []byte("%PDF own"))
+	f.m.ops(t, f.project, "procurement", http.StatusOK, op("procurement.set_tender", map[string]any{"package": f.pkg, "tender_document": own, "documents": []string{own}}))
+	f.m.ops(t, f.project, "procurement", http.StatusOK, op("procurement.set_tender", map[string]any{"package": f.pkg, "add_documents": []string{f.docs[0]}, "tender_document": "report"}))
+	if s := f.sheet(t); strings.Join(s.Particulars.DocumentIDs, ",") != own+","+f.docs[0] {
+		t.Fatalf("list %v: the own document was dropped", s.Particulars.DocumentIDs)
+	}
+	f.m.ops(t, f.project, "procurement", http.StatusOK, op("procurement.set_tender", map[string]any{"package": f.pkg, "remove_documents": []string{own}}))
+	if s := f.sheet(t); strings.Join(s.Particulars.DocumentIDs, ",") != f.docs[0] {
+		t.Fatalf("list %v after removing it", s.Particulars.DocumentIDs)
+	}
+}
