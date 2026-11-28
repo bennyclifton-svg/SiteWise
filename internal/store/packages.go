@@ -246,6 +246,22 @@ func (s *Store) CreatePackage(ctx context.Context, org, project, actor string, p
 	if err := lockProject(ctx, tx, org, project); err != nil {
 		return p, err
 	}
+	if p, err = s.createPackageTx(ctx, tx, org, project, actor, p); err != nil {
+		return p, err
+	}
+	if err := s.finishPackagesWrite(ctx, tx, org, project); err != nil {
+		return p, err
+	}
+	return p, nil
+}
+
+// createPackageTx is CreatePackage in the caller's transaction, under its
+// project lock, without the packages event: POST /tenders makes a titled
+// package and its tender row together.
+func (s *Store) createPackageTx(ctx context.Context, tx pgx.Tx, org, project, actor string, p procurement.Package) (procurement.Package, error) {
+	if err := procurement.ValidatePackage(p); err != nil {
+		return p, fmt.Errorf("%w: %v", ErrInvalidPackage, err)
+	}
 	var projectExists bool
 	if err := tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM projects WHERE org_id=$1::uuid AND id=$2::uuid)`, org, project).Scan(&projectExists); err != nil {
 		return p, err
@@ -260,7 +276,7 @@ func (s *Store) CreatePackage(ctx context.Context, org, project, actor string, p
 	p.Origin, p.ReviewStatus, p.Meaning = "user", "accepted_for_planning", "stated"
 	p.SourceProposalKey, p.RetiredAt = "", nil
 	p.Provenance, _ = json.Marshal(map[string]string{"actor": actor})
-	_, err = tx.Exec(ctx, `INSERT INTO packages(org_id,id,project_id,kind,works_scope,discipline_id,title,novation,lifecycle_status,origin,review_status,meaning,provenance,engaged_by) VALUES($1::uuid,$2::uuid,$3::uuid,$4,NULLIF($5,''),NULLIF($6,''),$7,$8,$9,'user','accepted_for_planning','stated',$10::jsonb,NULLIF($11,''))`, org, p.ID, project, p.Kind, p.WorksScope, p.DisciplineID, p.Title, p.NovationState(), p.LifecycleStatus, p.Provenance, p.EngagedBy)
+	_, err := tx.Exec(ctx, `INSERT INTO packages(org_id,id,project_id,kind,works_scope,discipline_id,title,novation,lifecycle_status,origin,review_status,meaning,provenance,engaged_by) VALUES($1::uuid,$2::uuid,$3::uuid,$4,NULLIF($5,''),NULLIF($6,''),$7,$8,$9,'user','accepted_for_planning','stated',$10::jsonb,NULLIF($11,''))`, org, p.ID, project, p.Kind, p.WorksScope, p.DisciplineID, p.Title, p.NovationState(), p.LifecycleStatus, p.Provenance, p.EngagedBy)
 	if err != nil {
 		return p, err
 	}
@@ -282,9 +298,6 @@ func (s *Store) CreatePackage(ctx context.Context, org, project, actor string, p
 		}
 		p.Stages[i] = stage
 	}
-	if err := s.finishPackagesWrite(ctx, tx, org, project); err != nil {
-		return p, err
-	}
 	return p, nil
 }
 
@@ -301,6 +314,15 @@ func (s *Store) CreateDisciplinePackage(ctx context.Context, org, project, actor
 	if err := lockProject(ctx, tx, org, project); err != nil {
 		return p, err
 	}
+	if p, err = s.createDisciplinePackageTx(ctx, tx, org, project, actor, p); err != nil {
+		return p, err
+	}
+	return p, s.finishPackagesWrite(ctx, tx, org, project)
+}
+
+// createDisciplinePackageTx is CreateDisciplinePackage in the caller's
+// transaction, under its project lock, without the packages event.
+func (s *Store) createDisciplinePackageTx(ctx context.Context, tx pgx.Tx, org, project, actor string, p procurement.Package) (procurement.Package, error) {
 	var exists bool
 	if err := tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM projects WHERE org_id=$1::uuid AND id=$2::uuid)`, org, project).Scan(&exists); err != nil {
 		return p, err
@@ -334,10 +356,7 @@ func (s *Store) CreateDisciplinePackage(ctx context.Context, org, project, actor
 	// A discipline the user picked is their choice, not a calculation.
 	// insertProposedPackage refuses a discipline a live package holds.
 	p.Origin = "user"
-	if p, err = s.insertProposedPackage(ctx, tx, org, project, p, provenance, plan); err != nil {
-		return p, err
-	}
-	return p, s.finishPackagesWrite(ctx, tx, org, project)
+	return s.insertProposedPackage(ctx, tx, org, project, p, provenance, plan)
 }
 
 func packageActor(ctx context.Context, tx pgx.Tx, org, actor string) error {

@@ -199,9 +199,16 @@ WHERE r.org_id=$1::uuid AND r.project_id=$2::uuid AND r.id=$3::uuid)`, org, proj
 JOIN packages p ON p.org_id=i.org_id AND p.project_id=i.project_id AND p.id=i.package_id AND p.retired_at IS NULL
 WHERE i.org_id=$1::uuid AND i.project_id=$2::uuid AND i.package_id=$3::uuid AND i.firm_id=$4::uuid)`, org, project, g.PackageID, g.FirmID).Scan(&ok)
 		if err == nil && ok {
+			// An issued RFP or RFT, or a released tender (whose tender
+			// document may be the PM's own file, with no report at all).
 			var report string
 			report, err = packageTenderReport(ctx, tx, org, project, g.PackageID)
 			ok = report != ""
+			if err == nil && !ok {
+				var lt linkTender
+				lt, err = readLinkTender(ctx, tx, g)
+				ok = lt.released
+			}
 		}
 	}
 	if err != nil {
@@ -266,6 +273,46 @@ ORDER BY r.created_at, r.id LIMIT 1`, org, project, pkg).Scan(&id)
 		return "", nil
 	}
 	return id, err
+}
+
+// linkTender is a package link's tender as the guest routes read it
+// (tender assembly 4.2): whether it is released, the list Release froze,
+// the own tender document, and the package's kind and title.
+type linkTender struct {
+	released     bool
+	releasedDocs []string
+	requestDoc   string
+	kind, title  string
+}
+
+// ownDocument: the tender went out with the PM's own tender document.
+func (t linkTender) ownDocument() bool { return t.released && t.requestDoc != "" }
+
+// readLinkTender reads the tender a package link answers to: its group's
+// once combined (linkTenderSQL), else its own. No tender row reads as not
+// released.
+func readLinkTender(ctx context.Context, tx pgx.Tx, g GuestGrant) (linkTender, error) {
+	var t linkTender
+	err := tx.QueryRow(ctx, `SELECT k.kind, k.title, COALESCE(t.released_at IS NOT NULL, false), COALESCE(t.released_document_ids::text[], '{}'), COALESCE(t.request_document_id::text, '')
+FROM packages k LEFT JOIN package_tenders t ON t.org_id=k.org_id AND t.package_id=k.id
+WHERE k.org_id=$1::uuid AND k.project_id=$3::uuid AND k.id=`+linkTenderSQL, g.OrgID, g.PackageID, g.ProjectID).Scan(&t.kind, &t.title, &t.released, &t.releasedDocs, &t.requestDoc)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return linkTender{}, nil
+	}
+	if !t.released {
+		t.releasedDocs, t.requestDoc = nil, ""
+	}
+	return t, err
+}
+
+// ownTenderTitle is a link page's title when the tender document is the
+// PM's own file: "<package> tender", or "<package> request for proposal"
+// for a consultant's package.
+func ownTenderTitle(t linkTender) string {
+	if t.kind == "services" {
+		return t.title + " request for proposal"
+	}
+	return t.title + " tender"
 }
 
 // liveGrantSQL is what makes a grant work at time $2: not revoked, not
@@ -466,6 +513,8 @@ type GuestDocument struct {
 	Number   string `json:"number"`
 	Title    string `json:"title"`
 	Revision string `json:"revision"`
+	// TenderDocument marks the PM's own tender document, listed first.
+	TenderDocument bool `json:"tender_document,omitempty"`
 }
 
 type GuestIssue struct {
@@ -493,6 +542,8 @@ type GuestQuoteBox struct {
 	// tender now with the tender limits (several files, 200 MB each).
 	State       string `json:"state"`
 	TakesTender bool   `json:"takes_tender"`
+	// QuestionsClose is the released tender's questions close, a date.
+	QuestionsClose string `json:"questions_close,omitempty"`
 	// Request is the request's kind: "rfp" (proposals close) or "rft"
 	// (tenders close), for the page's words.
 	Request string `json:"request,omitempty"`
@@ -521,31 +572,52 @@ WHERE p.org_id=$1::uuid AND p.id=$2::uuid`, g.OrgID, g.ProjectID, g.CreatedBy).S
 		return out, err
 	}
 	ids := g.DocumentIDs
+	ownRequest := ""
 	switch g.Kind {
 	case GuestDocuments:
 		out.Title = countWords(len(ids), "document")
 	case GuestReport, GuestPackage:
+		var lt linkTender
+		if g.Kind == GuestPackage {
+			if lt, err = readLinkTender(ctx, tx, g); err != nil {
+				return out, err
+			}
+		}
 		report, title, err := grantReport(ctx, tx, g)
 		if err != nil {
 			return out, err
 		}
 		out.Title = title
-		history, sections, err := reportHistory(ctx, tx, g.OrgID, report)
-		if err != nil {
-			return out, err
+		var sections []reports.Section
+		if !lt.ownDocument() && report != "" {
+			// With the PM's own tender document the RFP's issues are not
+			// this tender's: none is listed.
+			history, issued, err := reportHistory(ctx, tx, g.OrgID, report)
+			if err != nil {
+				return out, err
+			}
+			sections = issued
+			for _, h := range history {
+				out.Issues = append(out.Issues, GuestIssue{ID: h.ID, Number: h.Number, ReportingDate: h.ReportingDate})
+			}
 		}
-		for _, h := range history {
-			out.Issues = append(out.Issues, GuestIssue{ID: h.ID, Number: h.Number, ReportingDate: h.ReportingDate})
+		if lt.ownDocument() {
+			out.Title, ownRequest = ownTenderTitle(lt), lt.requestDoc
 		}
 		ids = nil
 		if g.Kind == GuestPackage {
 			if err := guestLinkLife(ctx, tx, g, &out); err != nil {
 				return out, err
 			}
-			// The latest issue's transmittal is what the firm downloads.
+			// Before Release the latest issue's transmittal is what the firm
+			// downloads; after it, what Release froze (the own tender
+			// document first). A draft list is never listed.
 			ids = transmittalIDs(sections)
-			var request string
-			if err := tx.QueryRow(ctx, `SELECT kind FROM reports WHERE org_id=$1::uuid AND id::text=$2`, g.OrgID, report).Scan(&request); err != nil {
+			if lt.released {
+				ids = lt.releasedDocs
+			}
+			request, err := grantRequest(ctx, tx, g)
+			if err != nil {
 				return out, err
 			}
 			box, err := guestQuoteBox(ctx, tx, g, request)
@@ -591,8 +663,26 @@ WHERE p.org_id=$1::uuid AND p.id=$2::uuid`, g.OrgID, g.ProjectID, g.CreatedBy).S
 		for _, v := range values {
 			out.Documents = append(out.Documents, guestDocumentRow(v))
 		}
+		out.Documents = tenderDocumentFirst(out.Documents, ownRequest)
 	}
 	return out, nil
+}
+
+// tenderDocumentFirst lists the own tender document first, marked.
+func tenderDocumentFirst(docs []GuestDocument, request string) []GuestDocument {
+	if request == "" {
+		return docs
+	}
+	out := make([]GuestDocument, 0, len(docs))
+	for _, d := range docs {
+		if strings.EqualFold(d.ID, request) {
+			d.TenderDocument = true
+			out = append([]GuestDocument{d}, out...)
+			continue
+		}
+		out = append(out, d)
+	}
+	return out
 }
 
 // guestLinkLife says how long a package link works (D5): until award plus
@@ -625,6 +715,18 @@ func grantReport(ctx context.Context, tx pgx.Tx, g GuestGrant) (string, string, 
 		var err error
 		if report, err = packageTenderReport(ctx, tx, g.OrgID, g.ProjectID, g.PackageID); err != nil {
 			return "", "", err
+		}
+		if report == "" {
+			// No issued RFP or RFT: a released tender still has its page,
+			// titled by its package (tender assembly 4.2); else it is gone.
+			lt, err := readLinkTender(ctx, tx, g)
+			if err != nil {
+				return "", "", err
+			}
+			if !lt.released {
+				return "", "", ErrGuestGone
+			}
+			return "", ownTenderTitle(lt), nil
 		}
 	}
 	var title string
@@ -685,7 +787,8 @@ func guestQuoteBox(ctx context.Context, tx pgx.Tx, g GuestGrant, request string)
 		box.Closed = reports.WordsFor(request).Decided
 	}
 	var released *time.Time
-	err := tx.QueryRow(ctx, `SELECT released_at, closes_at, accept_late FROM package_tenders WHERE org_id=$1::uuid AND package_id=`+linkTenderSQL, g.OrgID, g.PackageID).Scan(&released, &box.ClosesAt, &box.AcceptLate)
+	var questions string
+	err := tx.QueryRow(ctx, `SELECT released_at, closes_at, accept_late, COALESCE(questions_close::text, '') FROM package_tenders WHERE org_id=$1::uuid AND package_id=`+linkTenderSQL, g.OrgID, g.PackageID).Scan(&released, &box.ClosesAt, &box.AcceptLate, &questions)
 	switch {
 	case errors.Is(err, pgx.ErrNoRows):
 		box.ClosesAt = nil
@@ -696,6 +799,11 @@ func guestQuoteBox(ctx context.Context, tx pgx.Tx, g GuestGrant, request string)
 		box.State = tenderLinkState(awarded, box.ClosesAt, box.AcceptLate, time.Now())
 		box.OutToTender = box.State == "open"
 		box.TakesTender = box.State == "open" || box.State == "closed_late_accepted"
+		// The questions close beside the closing (tender assembly 4.2): the
+		// PM's date, else SiteWise's default, as the sheet works it out.
+		if box.QuestionsClose, err = linkQuestionsClose(ctx, tx, g, questions, box.ClosesAt, released); err != nil {
+			return box, err
+		}
 	default:
 		box.ClosesAt = nil // a closing set before Release is not the firm's yet
 	}
@@ -715,6 +823,22 @@ func guestQuoteBox(ctx context.Context, tx pgx.Tx, g GuestGrant, request string)
 		box.Received = append(box.Received, r)
 	}
 	return box, rows.Err()
+}
+
+// linkQuestionsClose is a released tender's questions close: the PM's date,
+// else 7 working days before the closing on the project's calendar, never
+// before Release (tenderState.questionsClose); "" with no closing.
+func linkQuestionsClose(ctx context.Context, tx pgx.Tx, g GuestGrant, set string, closes, released *time.Time) (string, error) {
+	if set != "" || closes == nil {
+		return set, nil
+	}
+	cal, _, err := projectCalendar(ctx, tx, g.OrgID, g.ProjectID)
+	if err != nil {
+		return "", err
+	}
+	st := tenderState{cal: cal}
+	q, _ := st.questionsClose(closes, released)
+	return q, nil
 }
 
 // tenderLinkState is a released tender as its links read it (GuestQuoteBox.State).
@@ -755,6 +879,15 @@ func (s *Store) GuestDocumentFile(ctx context.Context, g GuestGrant, doc string)
 	case GuestDocuments:
 		allowed = containsString(g.DocumentIDs, doc)
 	case GuestPackage:
+		// After Release: what Release froze (the own tender document
+		// included). Before and after: an issued revision's transmittal
+		// (identical after Release by the release check, kept for links
+		// made before 095). The draft list is never read here.
+		lt, err := readLinkTender(ctx, tx, g)
+		if err != nil {
+			return GuestFile{}, err
+		}
+		allowed = lt.released && containsString(lowerAll(lt.releasedDocs), doc)
 		report, err := packageTenderReport(ctx, tx, g.OrgID, g.ProjectID, g.PackageID)
 		if err != nil {
 			return GuestFile{}, err
@@ -830,8 +963,14 @@ func (s *Store) GuestIssueFile(ctx context.Context, g GuestGrant, version string
 		return IssuedReport{}, err
 	}
 	report, _, err := grantReport(ctx, tx, g)
+	var lt linkTender
+	if err == nil && g.Kind == GuestPackage {
+		lt, err = readLinkTender(ctx, tx, g)
+	}
 	tx.Rollback(ctx)
-	if errors.Is(err, ErrGuestGone) {
+	if errors.Is(err, ErrGuestGone) || err == nil && (report == "" || lt.ownDocument()) {
+		// No report, or the tender went out with the PM's own document:
+		// no RFP issue is this link's to download.
 		return IssuedReport{}, ErrNotFound
 	}
 	if err != nil {
@@ -1093,6 +1232,14 @@ WHERE v.org_id=$1::uuid AND r.project_id=$2::uuid AND v.report_id::text=$3 AND v
 		case !errors.Is(err, pgx.ErrNoRows):
 			return out, err
 		}
+	}
+	if f.PackageID != "" && !out.Issued && validUUID(f.PackageID) {
+		// A released tender has its link page with no issued report too.
+		lt, err := readLinkTender(ctx, tx, GuestGrant{OrgID: org, ProjectID: project, PackageID: f.PackageID})
+		if err != nil {
+			return out, err
+		}
+		out.Issued = lt.released
 	}
 	if f.FirmID != "" {
 		err := tx.QueryRow(ctx, `SELECT email FROM firms WHERE org_id=$1::uuid AND id::text=$2`, org, f.FirmID).Scan(&out.SuggestTo)

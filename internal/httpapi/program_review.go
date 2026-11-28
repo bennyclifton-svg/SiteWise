@@ -172,6 +172,7 @@ var programReviewRoutes = map[string]bool{
 	"POST /projects/{id}/packages/{pkg}/uncombine":       true,
 	"POST /projects/{id}/packages/{pkg}/ungroup":         true,
 	"POST /projects/{id}/procurement/rows":               true,
+	"POST /projects/{id}/tenders":                        true,
 	"POST /projects/{id}/procurement/create":             true,
 	"POST /projects/{id}/procurement/dismiss":            true,
 	"POST /projects/{id}/procurement/adopt":              true,

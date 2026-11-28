@@ -100,6 +100,11 @@ func answerReportSetting(w http.ResponseWriter, r *http.Request, deps Deps, org 
 			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid_setting", "message": "that value is not allowed for this setting"})
 			return
 		}
+		if errors.Is(err, store.ErrMovedToTender) {
+			// The transmittal and the dates live on the tender (tender assembly 4.3).
+			writeJSON(w, http.StatusConflict, map[string]string{"error": "moved_to_tender", "message": "Set this on the tender."})
+			return
+		}
 		reportError(w, err)
 		return
 	}

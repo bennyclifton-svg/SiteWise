@@ -119,7 +119,41 @@ func readReportSettings(ctx context.Context, tx pgx.Tx, org, version string) (rf
 		}
 		out[key] = rfp.Setting{Value: value, Basis: basis}
 	}
-	return out, rows.Err()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	rows.Close()
+	var report string
+	if err := tx.QueryRow(ctx, `SELECT report_id::text FROM report_versions WHERE org_id=$1::uuid AND id::text=$2`, org, version).Scan(&report); err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return out, nil
+		}
+		return nil, err
+	}
+	return out, withTenderTransmittal(ctx, tx, org, report, out)
+}
+
+// withTenderTransmittal puts the tender's list in place of the RFP's own
+// transmittal setting (tender assembly 4.3): the transmittal lives on the
+// tender, and the RFP or RFT on a package prints it, a deleted document
+// left off. Other reports keep their settings as they are.
+func withTenderTransmittal(ctx context.Context, tx pgx.Tx, org, report string, settings rfp.Settings) error {
+	project, ids, ok, err := tenderTransmittal(ctx, tx, org, report)
+	if err != nil || !ok {
+		return err
+	}
+	rows := []reports.BriefValue{}
+	if len(ids) > 0 {
+		if rows, err = reportDocumentScheduleSelection(ctx, tx, org, project, ids); err != nil {
+			return err
+		}
+	}
+	raw, err := json.Marshal(rows)
+	if err != nil {
+		return err
+	}
+	settings[rfp.TransmittalSetting] = rfp.Setting{Value: raw}
+	return nil
 }
 
 // assembleRFP builds a consultant RFP draft from the snapshot. It freezes
@@ -182,6 +216,10 @@ func (s *Store) SetReportSettingInGroup(ctx context.Context, org, id, actor, key
 	return s.SetReportSettingsInGroup(ctx, org, id, actor, []SettingChange{{Key: key, Value: value}}, version)
 }
 
+// ErrMovedToTender refuses an RFP setting that now lives on the tender:
+// the transmittal, the closing and the questions close (tender assembly 4.3).
+var ErrMovedToTender = errors.New("set this on the tender")
+
 // SettingChange is one setting in a batch; a nil Value deletes it.
 type SettingChange struct {
 	Key   string          `json:"key"`
@@ -213,6 +251,11 @@ func (s *Store) SetReportSettingsInGroup(ctx context.Context, org, id, actor str
 	r, err := readReport(ctx, tx, org, id)
 	if err != nil {
 		return d, "", err
+	}
+	for _, c := range changes {
+		if rfp.MovedToTender(c.Key) {
+			return d, "", ErrMovedToTender
+		}
 	}
 	if err := lockProject(ctx, tx, org, r.ProjectID); err != nil {
 		return d, "", err
@@ -263,41 +306,115 @@ func (s *Store) SetReportSettingsInGroup(ctx context.Context, org, id, actor str
 			return d, "", err
 		}
 	}
-	template, ok := s.workCatalog().CurrentReportTemplate(d.TemplateID)
-	if !ok {
-		return d, "", ErrInvalidReport
-	}
-	edits, err := readReportEdits(ctx, tx, org, d.ID)
-	if err != nil {
+	if d, err = s.rebuildRFPDraftTx(ctx, tx, org, d, rfp.Resolve(disc, sk, drivers, settings)); err != nil {
 		return d, "", err
 	}
-	sections, err := rfp.Sections(rfp.Resolve(disc, sk, drivers, settings), template)
-	if err != nil {
-		return d, "", err
-	}
-	if sections, err = reports.ApplyEdits(sections, edits); err != nil {
-		return d, "", err
-	}
-	sections, refs, err := reports.Cite(sections)
-	if err != nil {
-		return d, "", err
-	}
-	sectionsRaw, _ := json.Marshal(sections)
-	if err = tx.QueryRow(ctx, `UPDATE report_versions SET sections=$3::jsonb,version=version+1,updated_at=now() WHERE org_id=$1::uuid AND id=$2::uuid AND status='draft' RETURNING version`, org, d.ID, sectionsRaw).Scan(&d.Version); err != nil {
-		return d, "", err
-	}
-	d.Sections = sections
-	if err := saveReportReferences(ctx, tx, org, d.ID, refs); err != nil {
-		return d, "", err
-	}
-	d.References = refs
-	d.MaterialAssumptions = reports.MaterialAssumptions(refs)
 	// A member's choice changes its combined engagement's document too, in
 	// this transaction.
 	if group, err = s.recomposeGroupOf(ctx, tx, org, r); err != nil {
 		return d, "", err
 	}
 	return d, group, s.finishReportWrite(ctx, tx, org, r, d.ID, "ready")
+}
+
+// rebuildRFPDraftTx writes a discipline draft's sections from its resolved
+// RFP, with the user's edits and references, in the caller's transaction.
+func (s *Store) rebuildRFPDraftTx(ctx context.Context, tx pgx.Tx, org string, d ReportDraft, resolved rfp.Resolved) (ReportDraft, error) {
+	template, ok := s.workCatalog().CurrentReportTemplate(d.TemplateID)
+	if !ok {
+		return d, ErrInvalidReport
+	}
+	edits, err := readReportEdits(ctx, tx, org, d.ID)
+	if err != nil {
+		return d, err
+	}
+	sections, err := rfp.Sections(resolved, template)
+	if err != nil {
+		return d, err
+	}
+	if sections, err = reports.ApplyEdits(sections, edits); err != nil {
+		return d, err
+	}
+	sections, refs, err := reports.Cite(sections)
+	if err != nil {
+		return d, err
+	}
+	sectionsRaw, _ := json.Marshal(sections)
+	if err = tx.QueryRow(ctx, `UPDATE report_versions SET sections=$3::jsonb,version=version+1,updated_at=now() WHERE org_id=$1::uuid AND id=$2::uuid AND status='draft' RETURNING version`, org, d.ID, sectionsRaw).Scan(&d.Version); err != nil {
+		return d, err
+	}
+	d.Sections = sections
+	if err := saveReportReferences(ctx, tx, org, d.ID, refs); err != nil {
+		return d, err
+	}
+	d.References = refs
+	d.MaterialAssumptions = reports.MaterialAssumptions(refs)
+	return d, nil
+}
+
+// rebuildTenderRFPs rebuilds the current draft of the package's RFP or RFT
+// (a combined engagement's whole document) after its tender's list changed,
+// so the draft prints the tender's documents. A report with no draft, or
+// one never built from the rules, is left as it is.
+func (s *Store) rebuildTenderRFPs(ctx context.Context, tx pgx.Tx, org, project, pkg string) error {
+	rows, err := tx.Query(ctx, `SELECT id::text FROM reports WHERE org_id=$1::uuid AND project_id=$2::uuid AND package_id=$3::uuid AND kind IN ('rfp','rft') AND current_draft_version_id IS NOT NULL ORDER BY created_at, id`, org, project, pkg)
+	if err != nil {
+		return err
+	}
+	var ids []string
+	for rows.Next() {
+		var id string
+		if err := rows.Scan(&id); err != nil {
+			rows.Close()
+			return err
+		}
+		ids = append(ids, id)
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return err
+	}
+	for _, id := range ids {
+		r, err := readReport(ctx, tx, org, id)
+		if err != nil {
+			return err
+		}
+		d, err := readDraftState(ctx, tx, org, r.CurrentDraftVersionID)
+		if err != nil {
+			return err
+		}
+		if d.Status != "draft" || !isRFPTemplate(d.TemplateID) {
+			continue
+		}
+		if _, ok := groupDraft(d.SourceRevisions); ok {
+			if _, err := s.recomposeGroupTx(ctx, tx, org, r); err != nil {
+				return err
+			}
+		} else {
+			settings, err := readReportSettings(ctx, tx, org, d.ID)
+			if err != nil {
+				return err
+			}
+			_, _, _, resolved, err := s.storedRFP(d.SourceRevisions, settings)
+			if errors.Is(err, ErrInvalidReport) {
+				continue
+			}
+			if err != nil {
+				return err
+			}
+			if _, err := s.rebuildRFPDraftTx(ctx, tx, org, d, resolved); err != nil {
+				return err
+			}
+		}
+		if err := BumpRevision(ctx, tx, org, project, "reports"); err != nil {
+			return err
+		}
+		payload, _ := json.Marshal(map[string]string{"project_id": project, "report_id": r.ID, "version_id": d.ID, "state": "ready"})
+		if _, err := appendEvent(ctx, s.q.WithTx(tx), org, "report", "", string(payload)); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // transmittalSelection turns the document ids a user chose into the

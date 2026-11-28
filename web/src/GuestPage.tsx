@@ -10,7 +10,7 @@ import { closedWords, clockWords, dayWords, daysUntil, receiptWords, zoneWords }
 // sends to a server; it is posted once for the guest cookie and cleared
 // from the address bar.
 
-interface GuestDocument { id: string; number: string; title: string; revision: string }
+interface GuestDocument { id: string; number: string; title: string; revision: string; tender_document?: boolean }
 interface GuestIssue { id: string; number: number; reporting_date: string }
 /** An issued addendum to the tender: its notice and the documents it issues; new until the link is opened after it. */
 interface GuestAddendum { id: string; number: number; issued_on: string; issued_at: string; new: boolean; documents: GuestDocument[] }

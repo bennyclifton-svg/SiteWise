@@ -150,6 +150,11 @@ func (s *Store) groupSectionsTx(ctx context.Context, tx pgx.Tx, org string, r Re
 	if err != nil {
 		return nil, state, err
 	}
+	if source == "" {
+		if err := withTenderTransmittal(ctx, tx, org, r.ID, shared); err != nil {
+			return nil, state, err
+		}
+	}
 	cat := s.workCatalog()
 	st := groupState{}
 	parts := []memberPart{}

@@ -252,7 +252,11 @@ func TestGroupRFPSettingsWriteToTheMemberAndTheGroup(t *testing.T) {
 		t.Fatalf("member key on the group: %v", err)
 	}
 	// The issue details are the engagement's, stored once on the group.
-	d, group, err = s.SetReportSettingInGroup(ctx, orgA, g.report.ID, userA, "field:closes", json.RawMessage(`"2026-12-11"`), v.Draft.Version)
+	// The closing is the tender's (tender assembly 4.3), never the RFP's.
+	if _, _, err := s.SetReportSettingInGroup(ctx, orgA, g.report.ID, userA, "field:closes", json.RawMessage(`"2026-12-11"`), v.Draft.Version); !errors.Is(err, store.ErrMovedToTender) {
+		t.Fatalf("closing on the group's RFP: %v", err)
+	}
+	d, group, err = s.SetReportSettingInGroup(ctx, orgA, g.report.ID, userA, "field:issued", json.RawMessage(`"2026-12-11"`), v.Draft.Version)
 	if err != nil || group != g.report.ID || !strings.Contains(draftBlock(d, "rfp:header").Text, "2026-12-11") {
 		t.Fatalf("shared setting: %v %+v", err, draftBlock(d, "rfp:header"))
 	}
@@ -260,7 +264,7 @@ func TestGroupRFPSettingsWriteToTheMemberAndTheGroup(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if c := rfpControl(own.RFP, "field:closes"); c.Set {
+	if c := rfpControl(own.RFP, "field:issued"); c.Set {
 		t.Fatal("a shared setting is not copied to members")
 	}
 	// Wrong org and wrong project are refused.
@@ -355,7 +359,7 @@ func TestGroupRFPIssuesAsOneAndUncombineKeepsMembers(t *testing.T) {
 	// Settle the shared issue details once, then each member's decisions.
 	v := g.view(t)
 	version := v.Draft.Version
-	for key, value := range map[string]string{"field:ref": `"RFP-7"`, "field:issued": `"2026-11-07"`, "field:closes": `"2026-11-28"`, "field:agreement": `"AS 4122-2010 as amended"`} {
+	for key, value := range map[string]string{"field:ref": `"RFP-7"`, "field:issued": `"2026-11-07"`, "field:agreement": `"AS 4122-2010 as amended"`} {
 		d, _, err := s.SetReportSettingInGroup(ctx, orgA, g.report.ID, userA, key, json.RawMessage(value), version)
 		if err != nil {
 			t.Fatalf("%s: %v", key, err)

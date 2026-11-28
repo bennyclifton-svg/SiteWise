@@ -527,6 +527,12 @@ func (s *Store) reportSectionsTx(ctx context.Context, tx pgx.Tx, org string, r R
 	if err != nil {
 		return nil, state, err
 	}
+	if source == "" {
+		// A new RFP prints its tender's list from the start.
+		if err := withTenderTransmittal(ctx, tx, org, r.ID, settings); err != nil {
+			return nil, state, err
+		}
+	}
 	sections, err := s.assembleRFP(snap, template, settings, edits, useLastCompleted, &state)
 	return sections, state, err
 }

@@ -116,7 +116,26 @@ type PackageTender struct {
 	// letters are still to send under it (slice 5).
 	AwardedAt     *time.Time `json:"awarded_at,omitempty"`
 	LettersUnsent int        `json:"letters_unsent,omitempty"`
+	// The tender document (tender assembly 4.1): RequestKind "document" (the
+	// PM's own file, RequestID its document) or "report" (the package's RFP
+	// or RFT, RequestID the report); "" when there is neither.
+	RequestKind  string `json:"request_kind"`
+	RequestTitle string `json:"request_title,omitempty"`
+	RequestID    string `json:"request_id,omitempty"`
+	// Addenda is how many addenda are issued; Queries the tender queries on
+	// the register (withdrawn ones left out), QueriesOpen those still open.
+	Addenda     int `json:"addenda"`
+	Queries     int `json:"queries"`
+	QueriesOpen int `json:"queries_open"`
+	// HasTender: a tender row exists, so the Tenders tab lists the package.
+	HasTender bool `json:"has_tender"`
 }
+
+// Tender document kinds (PackageTender.RequestKind).
+const (
+	RequestOwnDocument = "document"
+	RequestReport      = "report"
+)
 
 // Tenderer is one firm on the package as the Tender sheet lists it.
 type Tenderer struct {
@@ -158,13 +177,21 @@ type Tenderer struct {
 type TenderParticulars struct {
 	ReportID    string `json:"report_id,omitempty"`
 	ReportTitle string `json:"report_title,omitempty"`
-	// Request is the issued request's kind: "rfp" (a consultant's request
-	// for proposal: proposals close) or "rft" (tenders close).
-	Request     string     `json:"request,omitempty"`
-	IssueID     string     `json:"issue_id,omitempty"`
-	IssueNumber int        `json:"issue_number,omitempty"`
-	IssuedAt    *time.Time `json:"issued_at,omitempty"`
-	// DocumentIDs are the issue's transmittal: what each firm's link lists.
+	// Request is the request's kind: "rfp" (a consultant's request for
+	// proposal: proposals close) or "rft" (tenders close). With the PM's
+	// own tender document and no RFP or RFT it follows the package:
+	// services is "rfp".
+	Request string `json:"request,omitempty"`
+	// RequestKind is "document" (the PM's own tender document,
+	// RequestDocument) or "report" (the RFP or RFT); "" when neither.
+	RequestKind     string                 `json:"request_kind"`
+	RequestDocument *TenderRequestDocument `json:"request_document,omitempty"`
+	IssueID         string                 `json:"issue_id,omitempty"`
+	IssueNumber     int                    `json:"issue_number,omitempty"`
+	IssuedAt        *time.Time             `json:"issued_at,omitempty"`
+	// DocumentIDs is what each firm's link lists: before Release the own
+	// tender document (first) and the tender's list, after it the list
+	// Release froze.
 	DocumentIDs []string `json:"document_ids"`
 	Contact     string   `json:"contact,omitempty"`
 	// QuestionsClose is a date; Default says SiteWise worked it out (7
@@ -175,13 +202,17 @@ type TenderParticulars struct {
 	// ValidUntil is the closing date plus the validity, the last day an
 	// offer stands; "" without a closing or a validity.
 	ValidUntil string `json:"valid_until,omitempty"`
-	// RFTCloses is the issued document's own closing date, if it printed one.
-	RFTCloses string `json:"rft_closes,omitempty"`
 	// ProposedClosesOn and ProposedClosesTime are what Release fills in:
-	// the closing already set, else the RFT's date and 5:00 pm.
+	// the closing set on the tender (none: no date, and 5:00 pm).
 	ProposedClosesOn   string `json:"proposed_closes_on,omitempty"`
 	ProposedClosesTime string `json:"proposed_closes_time"`
 	TimeZone           string `json:"time_zone"`
+}
+
+// TenderRequestDocument is the PM's own tender document.
+type TenderRequestDocument struct {
+	ID    string `json:"id"`
+	Title string `json:"title"`
 }
 
 // TenderEvent is one line of the sheet's history.
@@ -259,10 +290,24 @@ type tenderState struct {
 	draft   *Addendum
 	acks    map[string]map[string]acknowledgement
 	missing map[string][]int
-	// commercial are the filenames of commercial documents the issued
-	// transmittal lists (tender_probity.go): each one blocks Release.
+	// commercial are the filenames of commercial documents the tender
+	// lists (tender_probity.go): each one blocks Release.
 	commercial []string
+	// The tender row's assembly (migration 095): the package's kind, the
+	// list being assembled, the own tender document, the PM's questions
+	// close, and what Release froze (nil before Release).
+	kind          string
+	docs          []string
+	requestDoc    string
+	questionsDate string
+	releasedDocs  []string
+	// issuedDocs is the newest issue's printed transmittal; docInfo every
+	// listed document still in Documents, by id.
+	issuedDocs []string
+	docInfo    map[string]listedDocument
 }
+
+type listedDocument struct{ filename, status string }
 
 type lodgement struct {
 	at           time.Time
@@ -322,7 +367,8 @@ func tenderStates(ctx context.Context, tx pgx.Tx, org, project, pkg string, now 
 	out := map[string]*tenderState{}
 	var order []string
 	rows, err := tx.Query(ctx, `SELECT p.id::text, p.title, t.closes_at, t.released_at, COALESCE(t.accept_late, true), COALESCE(t.version, 0), COALESCE(t.closes_set, false),
- aw.id IS NOT NULL, COALESCE(aw.firm, ''), COALESCE(aw.id, ''), aw.created_at
+ aw.id IS NOT NULL, COALESCE(aw.firm, ''), COALESCE(aw.id, ''), aw.created_at,
+ t.package_id IS NOT NULL, p.kind, COALESCE(t.document_ids::text[], '{}'), COALESCE(t.request_document_id::text, ''), COALESCE(t.questions_close::text, ''), t.released_document_ids::text[]
 FROM packages p LEFT JOIN package_tenders t ON t.org_id=p.org_id AND t.package_id=p.id
 LEFT JOIN LATERAL (SELECT a.id::text AS id, a.created_at, s.firm_id::text AS firm FROM awards a JOIN submissions s ON s.org_id=a.org_id AND s.id=a.submission_id
    WHERE a.org_id=p.org_id AND a.package_id IN (p.id, p.group_id) AND a.undone_at IS NULL ORDER BY a.created_at LIMIT 1) aw ON true
@@ -332,8 +378,9 @@ ORDER BY p.id`, org, project, pkg)
 		return nil, nil, err
 	}
 	for rows.Next() {
-		st := &tenderState{fields: map[string]string{}, fieldSource: map[string]string{}, lodged: map[string]lodgement{}, acks: map[string]map[string]acknowledgement{}}
-		if err := rows.Scan(&st.pkg, &st.title, &st.tender.ClosesAt, &st.tender.ReleasedAt, &st.tender.AcceptLate, &st.tender.Version, &st.tender.closesSet, &st.awarded, &st.awardFirm, &st.awardID, &st.tender.AwardedAt); err != nil {
+		st := &tenderState{fields: map[string]string{}, fieldSource: map[string]string{}, lodged: map[string]lodgement{}, acks: map[string]map[string]acknowledgement{}, docInfo: map[string]listedDocument{}}
+		if err := rows.Scan(&st.pkg, &st.title, &st.tender.ClosesAt, &st.tender.ReleasedAt, &st.tender.AcceptLate, &st.tender.Version, &st.tender.closesSet, &st.awarded, &st.awardFirm, &st.awardID, &st.tender.AwardedAt,
+			&st.tender.HasTender, &st.kind, &st.docs, &st.requestDoc, &st.questionsDate, &st.releasedDocs); err != nil {
 			rows.Close()
 			return nil, nil, err
 		}
@@ -349,8 +396,31 @@ ORDER BY p.id`, org, project, pkg)
 	if len(out) == 0 {
 		return out, order, nil
 	}
+	// Each package's RFP or RFT, issued or not: the one with an issue first,
+	// as the guest page picks it (packageTenderReport).
+	rows, err = tx.Query(ctx, `SELECT DISTINCT ON (r.package_id) r.package_id::text, r.id::text, r.title, r.kind
+FROM reports r
+WHERE r.org_id=$1::uuid AND r.project_id=$2::uuid AND r.kind IN ('rfp','rft') AND r.package_id IS NOT NULL AND ($3='' OR r.package_id::text=$3)
+ORDER BY r.package_id, EXISTS(SELECT 1 FROM report_versions v WHERE v.org_id=r.org_id AND v.report_id=r.id AND v.status='issued') DESC, r.created_at, r.id`, org, project, pkg)
+	if err != nil {
+		return nil, nil, err
+	}
+	for rows.Next() {
+		var p, id, title, kind string
+		if err := rows.Scan(&p, &id, &title, &kind); err != nil {
+			rows.Close()
+			return nil, nil, err
+		}
+		if st := out[p]; st != nil {
+			st.report.ReportID, st.report.ReportTitle, st.report.Request = id, title, kind
+		}
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return nil, nil, err
+	}
 	// The newest issue of each package's RFP or RFT, as the guest page
-	// shows it: its fields and its transmittal.
+	// shows it: its fields and its printed transmittal.
 	rows, err = tx.Query(ctx, `SELECT DISTINCT ON (r.package_id) r.package_id::text, r.id::text, r.title, r.kind, v.id::text, v.number, v.issued_at,
  COALESCE(jsonb_path_query_first(v.sections, '$[*].blocks[*] ? (@.id == "rfp:header").basis.fields'), '{}'::jsonb),
  COALESCE(jsonb_path_query_first(v.sections, '$[*].blocks[*] ? (@.id == "rfp:project:information").basis.document_ids'), '[]'::jsonb)
@@ -380,11 +450,9 @@ ORDER BY r.package_id, r.created_at, r.id, v.number DESC`, org, project, pkg)
 		}
 		var ids []string
 		if json.Unmarshal(docs, &ids) == nil {
-			rep.DocumentIDs = unique(ids)
+			st.issuedDocs = unique(lowerAll(ids))
 		}
-		if rep.DocumentIDs == nil {
-			rep.DocumentIDs = []string{}
-		}
+		rep.DocumentIDs = []string{}
 		st.report = rep
 	}
 	rows.Close()
@@ -393,7 +461,12 @@ ORDER BY r.package_id, r.created_at, r.id, v.number DESC`, org, project, pkg)
 	}
 	var listed []string
 	for _, st := range out {
+		st.assemble()
 		listed = append(listed, st.report.DocumentIDs...)
+		listed = append(listed, st.docs...)
+	}
+	if err := readListedDocuments(ctx, tx, org, project, listed, out); err != nil {
+		return nil, nil, err
 	}
 	commercial, err := commercialDocuments(ctx, tx, org, project, listed)
 	if err != nil {
@@ -405,6 +478,14 @@ ORDER BY r.package_id, r.created_at, r.id, v.number DESC`, org, project, pkg)
 				st.commercial = append(st.commercial, name)
 			}
 		}
+		if st.requestDoc != "" {
+			title := st.docInfo[st.requestDoc].filename
+			st.report.RequestDocument = &TenderRequestDocument{ID: st.requestDoc, Title: title}
+			st.tender.RequestTitle = title
+		}
+	}
+	if err := countTenderQueries(ctx, tx, org, project, pkg, out); err != nil {
+		return nil, nil, err
 	}
 	// The invited firms, in the order they were named.
 	rows, err = tx.Query(ctx, `SELECT i.package_id::text, i.firm_id::text, f.name, f.contact, f.email, f.phone, f.version, i.created_at, i.declined_at, i.declined_reason
@@ -549,6 +630,7 @@ ORDER BY m.package_id, m.firm_id, m.received_at, m.id`, org, project, pkg)
 		st.cal = cal
 		st.settle(now)
 		st.settleAddenda()
+		st.tender.Addenda = len(st.addenda)
 		if st.awarded {
 			st.tender.LettersUnsent = st.closeOut("").Unsent
 		}
@@ -594,8 +676,6 @@ func (st *tenderState) settle(now time.Time) {
 		t.ClosesState = "set"
 	case t.closesSet || t.ReleasedAt != nil:
 		t.ClosesState = "cleared"
-	case validDate(st.fields["closes"]):
-		t.ClosesState = "proposed"
 	default:
 		t.ClosesState = "none"
 	}
@@ -673,7 +753,6 @@ func (st *tenderState) particulars() TenderParticulars {
 	p := st.report
 	p.TimeZone = "Australia/Sydney"
 	p.Contact = st.fields["contact"]
-	p.RFTCloses = st.fields["closes"]
 	if n, err := strconv.Atoi(st.fields["validity_days"]); err == nil && n > 0 {
 		p.ValidityDays = n
 	}
@@ -681,8 +760,6 @@ func (st *tenderState) particulars() TenderParticulars {
 	if c := st.tender.ClosesAt; c != nil {
 		local := c.In(SydneyLocation())
 		p.ProposedClosesOn, p.ProposedClosesTime = local.Format("2006-01-02"), local.Format("15:04")
-	} else if st.tender.ReleasedAt == nil && !st.tender.closesSet && validDate(p.RFTCloses) {
-		p.ProposedClosesOn = p.RFTCloses
 	}
 	p.QuestionsClose, p.QuestionsCloseDefault = st.questionsClose(st.tender.ClosesAt, st.tender.ReleasedAt)
 	p.ValidUntil = st.tender.ValidUntil
@@ -690,14 +767,14 @@ func (st *tenderState) particulars() TenderParticulars {
 }
 
 // questionsClose is the questions-close date against a closing: the PM's
-// own date when set, else SiteWise's default, 7 working days before that
+// own date on the tender when set, else SiteWise's default, 7 working days before that
 // closing and never before the day of Release (a firm is never invited
 // with questions already closed). The closing is the one nominated at
 // Release, or the current one after an extension; never the request's
 // proposed closing (F61). No closing, no default.
 func (st *tenderState) questionsClose(closes, released *time.Time) (string, bool) {
-	if q := st.fields["questions_close"]; q != "" && st.fieldSource["questions_close"] == "user" {
-		return q, false
+	if st.questionsDate != "" {
+		return st.questionsDate, false
 	}
 	if closes == nil {
 		return "", false
@@ -720,14 +797,10 @@ func (st *tenderState) releaseCheck(archived bool) TenderReleaseCheck {
 		c.Blockers = append(c.Blockers, "This project is archived.")
 	case st.awarded:
 		c.Blockers = append(c.Blockers, "This package is awarded.")
-	case !st.issued:
-		c.Blockers = append(c.Blockers, "Issue the RFP or RFT first.")
 	case st.tender.ReleasedAt != nil:
 		c.Blockers = append(c.Blockers, "Released "+sydneyMinute(*st.tender.ReleasedAt)+".")
 	default:
-		for _, name := range st.commercial {
-			c.Blockers = append(c.Blockers, CommercialDocumentError{Filename: name}.Error())
-		}
+		c.Blockers = append(c.Blockers, st.documentBlockers()...)
 	}
 	live := 0
 	for _, f := range st.firms {
@@ -907,6 +980,16 @@ type TenderSettings struct {
 	SetCloses  bool
 	ClosesAt   *time.Time
 	AcceptLate *bool
+	// SetDocuments: DocumentIDs is the whole transmittal (tender assembly
+	// 4.1). SetRequest: RequestDocumentID is the PM's own tender document,
+	// "" for the package's RFP or RFT. SetQuestionsClose: QuestionsClose is
+	// a date, "" for SiteWise's default.
+	SetDocuments      bool
+	DocumentIDs       []string
+	SetRequest        bool
+	RequestDocumentID string
+	SetQuestionsClose bool
+	QuestionsClose    string
 	// Version, when above zero, is the tender row's version the PM saw.
 	Version int64
 }
@@ -920,6 +1003,16 @@ func (s *Store) SetTender(ctx context.Context, org, project, pkg string, in Tend
 	}
 	if in.SetCloses && in.ClosesAt != nil && !in.ClosesAt.After(now) {
 		return PackageTender{}, ErrTenderClosingPast
+	}
+	if in.SetDocuments {
+		in.DocumentIDs = idList(unique(lowerAll(in.DocumentIDs)))
+		if len(in.DocumentIDs) > GuestMaxDocuments {
+			return PackageTender{}, fmt.Errorf("%w: a tender lists at most %d documents", ErrInvalidInput, GuestMaxDocuments)
+		}
+	}
+	in.RequestDocumentID = strings.ToLower(in.RequestDocumentID)
+	if in.SetQuestionsClose && in.QuestionsClose != "" && !validDate(in.QuestionsClose) {
+		return PackageTender{}, fmt.Errorf("%w: give the questions close as a date", ErrInvalidInput)
 	}
 	tx, err := s.pool.Begin(ctx)
 	if err != nil {
@@ -957,10 +1050,42 @@ func (s *Store) SetTender(ctx context.Context, org, project, pkg string, in Tend
 		late = *in.AcceptLate
 	}
 	named := st.tender.closesSet || in.SetCloses
-	if _, err := tx.Exec(ctx, `INSERT INTO package_tenders (org_id,project_id,package_id,closes_at,accept_late,updated_at,closes_set) VALUES ($1::uuid,$2::uuid,$3::uuid,$4,$5,$6,$7)
-ON CONFLICT (org_id,package_id) DO UPDATE SET closes_at=EXCLUDED.closes_at, accept_late=EXCLUDED.accept_late, closes_set=EXCLUDED.closes_set, version=package_tenders.version+1, updated_at=EXCLUDED.updated_at`,
-		org, project, pkg, closes, late, now, named); err != nil {
+	docs, request, questions := st.docs, st.requestDoc, st.questionsDate
+	if in.SetDocuments {
+		docs = in.DocumentIDs
+	}
+	if in.SetRequest {
+		request = in.RequestDocumentID
+	}
+	if in.SetQuestionsClose {
+		questions = in.QuestionsClose
+	}
+	// Each listed id is a document of this project and org, never a
+	// commercial document or a sealed tender (Release refuses them too).
+	if in.SetDocuments {
+		if err := checkTenderDocuments(ctx, tx, org, project, docs, now); err != nil {
+			return PackageTender{}, err
+		}
+	}
+	if in.SetRequest && request != "" {
+		if err := checkTenderDocuments(ctx, tx, org, project, []string{request}, now); err != nil {
+			return PackageTender{}, err
+		}
+	}
+	if _, err := tx.Exec(ctx, `INSERT INTO package_tenders (org_id,project_id,package_id,closes_at,accept_late,updated_at,closes_set,document_ids,request_document_id,questions_close)
+VALUES ($1::uuid,$2::uuid,$3::uuid,$4,$5,$6,$7,$8::text[]::uuid[],NULLIF($9,'')::uuid,NULLIF($10,'')::date)
+ON CONFLICT (org_id,package_id) DO UPDATE SET closes_at=EXCLUDED.closes_at, accept_late=EXCLUDED.accept_late, closes_set=EXCLUDED.closes_set,
+ document_ids=EXCLUDED.document_ids, request_document_id=EXCLUDED.request_document_id, questions_close=EXCLUDED.questions_close,
+ version=package_tenders.version+1, updated_at=EXCLUDED.updated_at`,
+		org, project, pkg, closes, late, now, named, docs, request, questions); err != nil {
 		return PackageTender{}, err
+	}
+	// The RFP or RFT prints the tender's list: its draft is rebuilt in this
+	// transaction, so the document and the tender never disagree.
+	if in.SetDocuments {
+		if err := s.rebuildTenderRFPs(ctx, tx, org, project, pkg); err != nil {
+			return PackageTender{}, err
+		}
 	}
 	if err := invitationEvent(ctx, tx, s, org, project, pkg, "tender"); err != nil {
 		return PackageTender{}, err
@@ -1153,6 +1278,18 @@ func (s *Store) ReleaseTender(ctx context.Context, org, project, pkg, actor stri
 	if err := refuseCommercial(ctx, tx, org, project, st.report.DocumentIDs); err != nil {
 		return nil, err
 	}
+	// The release check again, under the lock: the tender document, the
+	// list and its filing (tender assembly 4.1).
+	if blockers := st.documentBlockers(); len(blockers) > 0 {
+		return nil, TenderBlockedError{Words: blockers[0]}
+	}
+	// The messages list what Release freezes, or nothing goes.
+	for _, m := range in.Messages {
+		if !sameSet(m.DocumentIDs, st.report.DocumentIDs) {
+			return nil, fmt.Errorf("%w: the documents changed while Release was open", ErrConflict)
+		}
+	}
+	frozen := st.report.DocumentIDs
 	emails := map[string]string{} // firm -> its address, lower case
 	var missing []string
 	for _, f := range st.firms {
@@ -1182,9 +1319,9 @@ func (s *Store) ReleaseTender(ctx context.Context, org, project, pkg, actor stri
 			return nil, err
 		}
 	}
-	if _, err := tx.Exec(ctx, `INSERT INTO package_tenders (org_id,project_id,package_id,closes_at,released_at,accept_late,updated_at,closes_set) VALUES ($1::uuid,$2::uuid,$3::uuid,$4,$5,$6,$5,true)
+	if _, err := tx.Exec(ctx, `INSERT INTO package_tenders (org_id,project_id,package_id,closes_at,released_at,accept_late,updated_at,closes_set,released_document_ids) VALUES ($1::uuid,$2::uuid,$3::uuid,$4,$5,$6,$5,true,$7::text[]::uuid[])
 ON CONFLICT (org_id,package_id) DO UPDATE SET closes_at=EXCLUDED.closes_at, released_at=EXCLUDED.released_at, accept_late=EXCLUDED.accept_late, closes_set=true,
- version=package_tenders.version+1, updated_at=EXCLUDED.updated_at`, org, project, pkg, in.ClosesAt, now, in.AcceptLate); err != nil {
+ released_document_ids=EXCLUDED.released_document_ids, version=package_tenders.version+1, updated_at=EXCLUDED.updated_at`, org, project, pkg, in.ClosesAt, now, in.AcceptLate, frozen); err != nil {
 		return nil, err
 	}
 	ids, err := queueOutboundSetTx(ctx, tx, org, in.Messages, now)
@@ -1266,8 +1403,16 @@ func TendersClosedWords(request string, closes time.Time) string {
 // "rft"), for the words the firm reads; "" when none is issued.
 func grantRequest(ctx context.Context, tx pgx.Tx, g GuestGrant) (string, error) {
 	report, err := packageTenderReport(ctx, tx, g.OrgID, g.ProjectID, g.PackageID)
-	if err != nil || report == "" {
+	if err != nil {
 		return "", err
+	}
+	if report == "" {
+		// No RFP or RFT (the PM's own tender document): the package's kind.
+		lt, err := readLinkTender(ctx, tx, g)
+		if err != nil || lt.kind == "" {
+			return "", err
+		}
+		return requestForKind(lt.kind), nil
 	}
 	var kind string
 	err = tx.QueryRow(ctx, `SELECT kind FROM reports WHERE org_id=$1::uuid AND id::text=$2`, g.OrgID, report).Scan(&kind)

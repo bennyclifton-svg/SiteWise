@@ -27,6 +27,13 @@ export interface PackageTender {
   /** The live award's time, and the close-out letters still to send under it (slice 5). */
   awarded_at?: string;
   letters_unsent?: number;
+  /** The tender document (tender assembly 4.1): the PM's own file, the RFP or RFT, or neither yet. */
+  request_kind: "document" | "report" | "";
+  request_title?: string; request_id?: string;
+  /** Issued addenda; tender queries (withdrawn left out) and those still open. */
+  addenda: number; queries: number; queries_open: number;
+  /** A tender row exists: the Tenders tab lists it. */
+  has_tender: boolean;
 }
 
 export interface Tenderer {
@@ -99,6 +106,9 @@ export interface TenderParticulars {
   report_id?: string; report_title?: string;
   /** The issued request's kind: an RFP takes proposals, an RFT tenders (F61). */
   request?: "rfp" | "rft";
+  request_kind: "document" | "report" | "";
+  /** The PM's own tender document, when that is the tender document. */
+  request_document?: { id: string; title: string };
   issue_id?: string; issue_number?: number; issued_at?: string;
   document_ids: string[]; contact?: string;
   questions_close?: string; questions_close_default?: boolean;

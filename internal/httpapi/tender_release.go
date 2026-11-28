@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"sitewise/internal/auth"
+	"sitewise/internal/procurement"
 	"sitewise/internal/reports"
 	"sitewise/internal/store"
 )
@@ -30,6 +31,7 @@ const (
 var tenderRoutes = map[string]func(http.ResponseWriter, *http.Request, Deps){
 	"GET /projects/{id}/packages/{pkg}/tender":                               getTenderSheet,
 	"PATCH /projects/{id}/packages/{pkg}/tender":                             patchTender,
+	"POST /projects/{id}/tenders":                                            postTender,
 	"POST /projects/{id}/packages/{pkg}/tender/release":                      postTenderRelease,
 	"PATCH /projects/{id}/procurement/packages/{pkg}/invitations/{firm}":     patchInvitation,
 	"PUT /projects/{id}/procurement/packages/{pkg}/invitations/{firm}/email": putTendererEmail,
@@ -38,6 +40,7 @@ var tenderRoutes = map[string]func(http.ResponseWriter, *http.Request, Deps){
 func init() {
 	routePaths["GET /projects/{id}/packages/{pkg}/tender"] = pathTenderSheet
 	routePaths["PATCH /projects/{id}/packages/{pkg}/tender"] = pathTenderEditRecord
+	routePaths["POST /projects/{id}/tenders"] = pathTenderEditRecord
 	routePaths["POST /projects/{id}/packages/{pkg}/tender/release"] = pathTenderRelease
 	routePaths["PATCH /projects/{id}/procurement/packages/{pkg}/invitations/{firm}"] = pathTenderEditRecord
 	routePaths["PUT /projects/{id}/procurement/packages/{pkg}/invitations/{firm}/email"] = pathTenderEditRecord
@@ -45,13 +48,21 @@ func init() {
 
 func tenderError(w http.ResponseWriter, deps Deps, err error) {
 	var noEmail store.TenderNoEmail
+	var blocked store.TenderBlockedError
+	var commercial store.CommercialDocumentError
 	switch {
 	case errors.As(err, &noEmail):
 		http.Error(w, "Add an email for "+strings.Join(noEmail.Firms, ", ")+", or remove it.", http.StatusConflict)
+	case errors.As(err, &blocked):
+		http.Error(w, blocked.Words, http.StatusConflict)
+	case errors.As(err, &commercial):
+		http.Error(w, commercial.Error(), http.StatusConflict)
 	case errors.Is(err, store.ErrTenderReleased):
-		http.Error(w, "This tender has been released. After Release the closing moves only through an addendum.", http.StatusConflict)
+		// tender_released: every assembly write after Release (plan 7).
+		w.Header().Set("X-Error-Code", "tender_released")
+		http.Error(w, "This tender has been released. Documents go out as an addendum, and the closing moves only through an addendum.", http.StatusConflict)
 	case errors.Is(err, store.ErrTenderNotIssued):
-		http.Error(w, "Issue the RFP or RFT before releasing it.", http.StatusConflict)
+		http.Error(w, "Choose the tender document, or finalise the RFP or RFT, before releasing.", http.StatusConflict)
 	case errors.Is(err, store.ErrTenderAwarded):
 		http.Error(w, "This package is awarded.", http.StatusConflict)
 	case errors.Is(err, store.ErrTenderNoFirms):
@@ -95,6 +106,54 @@ type closingBody struct {
 	ClosesTime presentString `json:"closes_time"`
 	AcceptLate *bool         `json:"accept_late"`
 	Version    int64         `json:"version"`
+	// The tender's assembly (tender assembly 4.1), on PATCH only: the whole
+	// transmittal, the tender document ({"kind":"document","document_id"}
+	// or {"kind":"report"}, null for the report) and the questions close
+	// (a date, null for SiteWise's default).
+	DocumentIDs    json.RawMessage `json:"document_ids"`
+	Request        json.RawMessage `json:"request"`
+	QuestionsClose presentString   `json:"questions_close"`
+}
+
+// assembly reads the body's assembly fields into settings; a message
+// for the PM when one is not in the shape it takes.
+func (b closingBody) assembly(in *store.TenderSettings) string {
+	if len(b.DocumentIDs) > 0 {
+		var ids []string
+		if json.Unmarshal(b.DocumentIDs, &ids) != nil || ids == nil {
+			return "Give document_ids as a list of document ids ([] for none)."
+		}
+		if len(ids) > store.GuestMaxDocuments {
+			return fmt.Sprintf("A tender lists at most %d documents.", store.GuestMaxDocuments)
+		}
+		in.SetDocuments, in.DocumentIDs = true, ids
+	}
+	if len(b.Request) > 0 {
+		in.SetRequest = true
+		if string(b.Request) != "null" {
+			var r struct {
+				Kind       string `json:"kind"`
+				DocumentID string `json:"document_id"`
+			}
+			if json.Unmarshal(b.Request, &r) != nil {
+				return `Give request as {"kind":"document","document_id":"…"} or {"kind":"report"}.`
+			}
+			switch r.Kind {
+			case "report":
+			case "document":
+				if !uuidPattern.MatchString(r.DocumentID) {
+					return "Name the tender document by its document id."
+				}
+				in.RequestDocumentID = r.DocumentID
+			default:
+				return `Give request as {"kind":"document","document_id":"…"} or {"kind":"report"}.`
+			}
+		}
+	}
+	if b.QuestionsClose.Set {
+		in.SetQuestionsClose, in.QuestionsClose = true, strings.TrimSpace(b.QuestionsClose.Value)
+	}
+	return ""
 }
 
 // presentString is a JSON string that may be null, and says whether the
@@ -138,7 +197,10 @@ func readClosing(w http.ResponseWriter, r *http.Request, deps Deps) (closingBody
 	return body, true
 }
 
-// patchTender sets the closing and the late switch before Release.
+// patchTender sets the closing, the late switch and the tender's assembly
+// (its documents, its tender document and its questions close) before
+// Release. Each document id must be this project's, never commercial or
+// sealed; after Release every write is refused (tender_released).
 func patchTender(w http.ResponseWriter, r *http.Request, deps Deps) {
 	if !pathIDs(w, r, "pkg") {
 		return
@@ -156,8 +218,12 @@ func patchTender(w http.ResponseWriter, r *http.Request, deps Deps) {
 		tenderError(w, deps, err)
 		return
 	}
-	t, err := deps.Store.SetTender(r.Context(), session.OrgID, r.PathValue("id"), r.PathValue("pkg"),
-		store.TenderSettings{SetCloses: set, ClosesAt: closes, AcceptLate: body.AcceptLate, Version: body.Version}, time.Now())
+	in := store.TenderSettings{SetCloses: set, ClosesAt: closes, AcceptLate: body.AcceptLate, Version: body.Version}
+	if msg := body.assembly(&in); msg != "" {
+		http.Error(w, msg, http.StatusBadRequest)
+		return
+	}
+	t, err := deps.Store.SetTender(r.Context(), session.OrgID, r.PathValue("id"), r.PathValue("pkg"), in, time.Now())
 	if err != nil {
 		tenderError(w, deps, err)
 		return
@@ -166,6 +232,74 @@ func patchTender(w http.ResponseWriter, r *http.Request, deps Deps) {
 		deps.Broker.Wake(session.OrgID)
 	}
 	writeJSON(w, http.StatusOK, t)
+}
+
+// postTender starts a tender (tender assembly 4.1): on an existing live
+// package ({"package_id"}), on a catalogue discipline's row, made as
+// procurement/rows makes it ({"discipline_id"}), or on a package of the
+// PM's own title ({"title","kind"}, kind works or services, works when
+// left out). It makes the tender row, once per package, and sends nothing.
+func postTender(w http.ResponseWriter, r *http.Request, deps Deps) {
+	session, ok := deliverySession(w, r, deps, true)
+	if !ok {
+		return
+	}
+	var body struct {
+		PackageID    string `json:"package_id"`
+		DisciplineID string `json:"discipline_id"`
+		Title        string `json:"title"`
+		Kind         string `json:"kind"`
+	}
+	if err := readJSON(w, r, deps.MaxBodyBytes, &body); err != nil {
+		http.Error(w, "Name the package (package_id), a discipline (discipline_id) or a title.", http.StatusBadRequest)
+		return
+	}
+	named := 0
+	for _, v := range []string{body.PackageID, body.DisciplineID, strings.TrimSpace(body.Title)} {
+		if v != "" {
+			named++
+		}
+	}
+	if named != 1 || len(body.DisciplineID) > 100 || len(body.Title) > 1000 {
+		http.Error(w, "Name exactly one of package_id, discipline_id or title.", http.StatusBadRequest)
+		return
+	}
+	if body.PackageID != "" && !uuidPattern.MatchString(body.PackageID) {
+		http.Error(w, "not found", http.StatusNotFound)
+		return
+	}
+	in := store.NewTender{PackageID: body.PackageID, Title: body.Title, Kind: body.Kind}
+	if body.DisciplineID != "" {
+		for _, d := range rowDisciplines(deps) {
+			if d.ID == body.DisciplineID {
+				if p, found := procurement.DisciplinePackage(d.ID, d.Label); found {
+					in.Discipline = &p
+				}
+				break
+			}
+		}
+		if in.Discipline == nil {
+			http.Error(w, "unknown or unsupported discipline", http.StatusUnprocessableEntity)
+			return
+		}
+	}
+	p, t, created, err := deps.Store.CreateTender(r.Context(), session.OrgID, r.PathValue("id"), session.UserID, in, time.Now())
+	if err != nil {
+		if errors.Is(err, store.ErrInvalidPackage) {
+			packageError(w, err)
+			return
+		}
+		tenderError(w, deps, err)
+		return
+	}
+	if deps.Broker != nil {
+		deps.Broker.Wake(session.OrgID)
+	}
+	status := http.StatusOK
+	if created {
+		status = http.StatusCreated
+	}
+	writeJSON(w, status, map[string]any{"package": p, "tender": t})
 }
 
 // releaseResult is Release's answer: the tender after it, and the queued
@@ -226,6 +360,11 @@ func postTenderRelease(w http.ResponseWriter, r *http.Request, deps Deps) {
 	// proposed one (F61).
 	particulars := sheet.Particulars
 	particulars.QuestionsClose = sheet.QuestionsCloseAt(closes, now)
+	// With the PM's own tender document, its contact is the releasing user
+	// (plan 4.1); the validity is unknown.
+	if particulars.RequestKind == store.RequestOwnDocument && particulars.Contact == "" {
+		particulars.Contact = sender.who.Email
+	}
 	// Each sheet is rendered inside the store's transaction, under the
 	// project lock, as every send's sheet is (its number is known there).
 	title := oneLine(sheet.PackageTitle)
