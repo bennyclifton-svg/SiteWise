@@ -709,15 +709,21 @@ func projectDocument(ctx context.Context, tx pgx.Tx, org, project, id string) er
 	return nil
 }
 
-// nextNumber is the project's next RFI number, under the project lock the
-// caller holds. Retired rows keep their numbers, so a number is never
-// reused; the unique index backs the lock.
+// nextNumber is the project's next number of a numbered kind, under the
+// project lock the caller holds. A number is never reused: the run's
+// highest number ever given is kept in delivery_numbers (migration 086),
+// which Undo does not put back, so a row deleted by Undo keeps its number
+// out of use, as a retired row does. The rows' own highest number is taken
+// too, so a counter that fell behind cannot hand out a number in use.
 func nextNumber(ctx context.Context, tx pgx.Tx, org, project, kind string) (*int, error) {
 	if !delivery.Numbered(kind) {
 		return nil, nil
 	}
 	var n int
-	err := tx.QueryRow(ctx, `SELECT COALESCE(max(number),0)+1 FROM project_delivery_items WHERE org_id=$1::uuid AND project_id=$2::uuid AND kind=$3`, org, project, kind).Scan(&n)
+	err := tx.QueryRow(ctx, `INSERT INTO delivery_numbers AS c (org_id, project_id, kind, last)
+SELECT $1::uuid, $2::uuid, $3::text, COALESCE(max(number),0)+1 FROM project_delivery_items WHERE org_id=$1::uuid AND project_id=$2::uuid AND kind=$3
+ON CONFLICT (org_id, project_id, kind) DO UPDATE SET last = GREATEST(c.last, EXCLUDED.last - 1) + 1
+RETURNING last`, org, project, kind).Scan(&n)
 	return &n, err
 }
 

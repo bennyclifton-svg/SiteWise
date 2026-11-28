@@ -58,6 +58,7 @@
   "package_invitations_org_id_firm_id_fkey": "FOREIGN KEY (org_id, firm_id) REFERENCES firms(org_id, id) ON DELETE CASCADE",
   "package_invitations_org_id_project_id_package_id_fkey": "FOREIGN KEY (org_id, project_id, package_id) REFERENCES packages(org_id, project_id, id) ON DELETE CASCADE",
   "package_tenders_org_id_project_id_package_id_fkey": "FOREIGN KEY (org_id, project_id, package_id) REFERENCES packages(org_id, project_id, id) ON DELETE CASCADE",
+  "delivery_numbers_org_id_project_id_fkey": "FOREIGN KEY (org_id, project_id) REFERENCES projects(org_id, id) ON DELETE CASCADE",
   "tender_acknowledgements_org_id_decided_by_fkey": "FOREIGN KEY (org_id, decided_by) REFERENCES users(org_id, id) DEFERRABLE INITIALLY DEFERRED",
   "tender_acknowledgements_org_id_project_id_fkey": "FOREIGN KEY (org_id, project_id) REFERENCES projects(org_id, id) ON DELETE CASCADE",
   "tender_acknowledgements_org_id_project_id_report_id_fkey": "FOREIGN KEY (org_id, project_id, report_id) REFERENCES reports(org_id, project_id, id) ON DELETE CASCADE",

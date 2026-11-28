@@ -183,6 +183,8 @@ func TestNextWaveCompositeForeignKeys(t *testing.T) {
 		f["package_tenders"] = row{"org_id": org, "project_id": p, "package_id": pkg}
 		// An addendum acknowledged on a tender; the report key's control is the RFP.
 		f["tender_acknowledgements"] = row{"org_id": org, "project_id": p, "submission_id": submission, "report_id": report, "source": "pm", "decided_by": u}
+		// The register's number counter (086).
+		f["delivery_numbers"] = row{"org_id": org, "project_id": p, "kind": "rfi", "last": 1}
 		f["accommodation_lines"] = row{"org_id": org, "project_id": p, "id": id(3600 + n), "line_key": "offices#1", "name": "Office 1"}
 		f["schedule_items"] = row{"org_id": org, "project_id": p, "package_id": pkg, "key": "stage:design", "kind": "stage", "label": "Design", "base": true, "ordinal": 0, "source": "rfp"}
 		f["submissions"] = row{"org_id": org, "id": submission, "project_id": p, "package_id": pkg, "firm_id": firm, "filename": "proposal.pdf", "status": "received", "received_on": "2026-10-16"}
