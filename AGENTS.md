@@ -272,7 +272,7 @@ existing confirmation, and leaves frozen baselines and issued history intact.
 Before changing one of these surfaces, read its sections in
 `docs/decisions.md`. That file records what each built plan decided, what it
 left open and where the code departs from it; the built plans themselves
-were deleted on 29 November 2026 and are in git at `371894c`. A section is
+were deleted on 29 November 2026 and are in git at `6fedaa1`. A section is
 named after its plan. Plans that are not finished stay in `docs/plans/`.
 
 - Profile: `docs/design/2026-10-03-project-profile.md`; run-time feedback

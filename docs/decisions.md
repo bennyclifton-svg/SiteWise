@@ -11,9 +11,13 @@ where the two differ.
 How far to trust it: it is a summary written by an agent and checked against
 the code, not the owner's own words. "Owner" marks a decision the plan
 recorded as the owner's; "plan states" or "plan default" marks one the plan
-made and nobody overruled. The full plans are in git at commit `371894c`
-(`git show 371894c:docs/plans/<name>.md`); 32 older plans that nothing
-cited were deleted one commit earlier and are at `9e701a5`.
+made and nobody overruled. The full plans are in git at commit `6fedaa1`
+(`git show 6fedaa1:docs/plans/<name>.md`); 32 older plans that nothing
+cited were deleted one commit earlier and are at `19c08d0`.
+Two are not in git at all, because they carry a real client's figures:
+`2026-11-26-payment-schedules.md` and
+`2026-11-26-project-report-golden-format.md` are kept beside the owner's
+PDFs in `docs/paysch-report-golden/`, which is ignored and never pushed.
 
 ## Plans still open
 
@@ -352,7 +356,7 @@ Status: built, plan deleted. All eight slices are built: `internal/invoices/sche
 
 ### 2026-11-29-claims-invoices-one-table
 
-Status: built, plan deleted. Committed in `9e701a5`. `claimKindEdited` is in `internal/store/claims.go`, `web/src/claimWords.ts` exists, and `ProgressClaims.tsx` is gone.
+Status: built, plan deleted. Committed in `19c08d0`. `claimKindEdited` is in `internal/store/claims.go`, `web/src/claimWords.ts` exists, and `ProgressClaims.tsx` is gone.
 
 **Decisions still binding:**
 

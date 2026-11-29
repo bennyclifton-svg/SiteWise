@@ -50,3 +50,7 @@ data/eval/consent/private/
 # Notice pick answer key: the owner's real mail. Never published.
 data/eval/notice/private/
 data/eval/claim/private/
+# The owner's real payment schedule and project report, the two plans written
+# from them and the wireframe carry a real client's contract figures. Never published.
+docs/paysch-report-golden/
+docs/design/mockups/2026-11-26-payment-schedule/
