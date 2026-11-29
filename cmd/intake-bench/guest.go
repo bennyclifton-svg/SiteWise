@@ -20,8 +20,7 @@ import (
 // guestLinks samples guest_open (the link exchange and the guest page read
 // on a package link whose RFT transmittal holds 50 documents), team (share
 // create, list and revoke) and procurement_board (the board with link
-// state), as award.go samples procurement_invite
-// (docs/plans/2026-11-17-guest-access.md, Task 10). Nothing here calls Jev.
+// state), as award.go samples procurement_invite. Nothing here calls Jev.
 func (a *apiClient) guestLinks(ctx context.Context, st *store.Store, dsn string, n int) error {
 	project, err := a.createProject(ctx, "Guest link benchmark")
 	if err != nil {

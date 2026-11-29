@@ -1,4 +1,4 @@
-# Electrical services RFT (docs/plans/2026-11-08-trade-rft.md). Generated from one spec so every trade
+# Electrical services RFT. Generated from one spec so every trade
 # has the same shape; edit it as knowledge. Draft until the owner reviews it.
 id: trade-electrical
 version: 1
@@ -16,7 +16,7 @@ scale:
 role:
   - key: contractor
     text: "You are the electrical contractor. Your job is to install a safe, compliant and complete electrical installation the documents show, test it, and hand it over certified."
-    provenance: [{kind: seed, ref: "data/reference/clerk/data/seed/electrical-services-guide.md"}, {kind: client_decision, ref: "docs/plans/2026-11-08-trade-rft.md", why: "Owner 2026-11-08: trade RFTs open like the consultant RFPs, with what the firm is engaged to achieve."}]
+    provenance: [{kind: seed, ref: "data/reference/clerk/data/seed/electrical-services-guide.md"}, {kind: client_decision, ref: "docs/decisions.md, section 2026-11-08-trade-rft", why: "Owner 2026-11-08: trade RFTs open like the consultant RFPs, with what the firm is engaged to achieve."}]
   - key: duties
     text: |-
       To do this you:

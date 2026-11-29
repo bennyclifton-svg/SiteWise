@@ -145,8 +145,7 @@ func Handler(deps Deps) http.Handler {
 }
 
 // apiRoutes is every API route. It is a function so the operations
-// coverage test can walk the same table the server serves
-// (docs/plans/2026-11-14-change-log-undo-operations.md, task 5).
+// coverage test can walk the same table the server serves.
 func apiRoutes() map[string]func(http.ResponseWriter, *http.Request, Deps) {
 	routes := map[string]func(http.ResponseWriter, *http.Request, Deps){
 		"POST /projects/{id}/specifications/cells":                         writeSpecification,
@@ -525,7 +524,7 @@ var routePaths = map[string]string{
 	"POST /projects/{id}/packages/{pkg}/stage-sync":                    pathStageSyncWrite,
 	"GET /reports/{r}/stage-sync":                                      pathReportRead,
 	"POST /reports/{r}/stage-sync":                                     pathStageSyncWrite,
-	// Invited firms on a Procurement row (docs/plans/2026-11-11-procurement-invited-firms.md).
+	// Invited firms on a Procurement row.
 	"POST /projects/{id}/procurement/packages/{pkg}/invitations":          pathSubmissionWrite,
 	"DELETE /projects/{id}/procurement/packages/{pkg}/invitations/{firm}": pathSubmissionWrite,
 	"PUT /projects/{id}/procurement/packages/{pkg}/invitations/{firm}":    pathSubmissionWrite,

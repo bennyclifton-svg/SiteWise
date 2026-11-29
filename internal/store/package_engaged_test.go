@@ -11,8 +11,7 @@ import (
 	"sitewise/internal/store"
 )
 
-// "Engaged by" is retired (combined engagements slice 5, owner decision 3 of
-// 7 November 2026): a subconsultant is a group with its lead. No new value is
+// "Engaged by" is retired (owner decision, 7 November 2026): a subconsultant is a group with its lead. No new value is
 // written; a value stored earlier stays, keeps its RFP wording, and is cleared
 // when the PM combines.
 func TestPackageEngagedByRetired(t *testing.T) {

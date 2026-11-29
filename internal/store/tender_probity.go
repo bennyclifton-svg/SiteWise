@@ -38,7 +38,7 @@ func commercialParts(x string) (kindByPM, kindAny, onTender, submission, placed,
 // A tender's own tender document (package_tenders.request_document_id) is
 // the PM's request, which reads like a tender: on it only a kind the PM set
 // and a submission the PM or a firm's link placed count; a kind Jev or a
-// rule decided does not (F62). Release, the PATCH check, the link page and
+// rule decided does not. Release, the PATCH check, the link page and
 // the download all read this one rule.
 func commercialDocSQL(x string) string {
 	kindByPM, kindAny, onTender, submission, placed, invoice := commercialParts(x)

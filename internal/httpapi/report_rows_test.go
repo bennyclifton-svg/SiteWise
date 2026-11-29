@@ -36,7 +36,7 @@ func reportView(t *testing.T, m *member, report string) store.ReportView {
 	return v
 }
 
-// The row routes (project report plan, section 7): each is the PM's
+// The row routes: each is the PM's
 // session, the report's org, and the draft version the screen saw.
 func TestReportRowRoutes(t *testing.T) {
 	a, m, project, _ := chatApp(t, func(int, llm.Conversation) llm.Turn { return llm.Turn{Text: "ok"} })
@@ -93,7 +93,7 @@ func TestReportRowRoutes(t *testing.T) {
 	}
 }
 
-// From chat (project report plan, section 9): a cell, a row, a hidden
+// From chat: a cell, a row, a hidden
 // row, a move and a give-back apply at once with Undo; the period waits for
 // the PM's click; the read names each table and row key.
 func TestReportRowOperations(t *testing.T) {

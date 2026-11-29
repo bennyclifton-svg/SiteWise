@@ -14,7 +14,7 @@ import (
 )
 
 // TestMailBudgets holds the mail rows of bench/budgets.json on the local test
-// database (email intake Task 10, correspondence Task 9): the webhook with a
+// database: the webhook with a
 // 5 MB message of two PDFs, the record read with 1,000 messages, accept and
 // the two edits, and Send with two documents. Mail leaves through a sink.
 // mail_send (queued to accepted) is logged, not gated: the sink accepts at

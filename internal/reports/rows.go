@@ -8,7 +8,7 @@ import (
 	"time"
 )
 
-// What the PM owns in the report's tables (project report plan, section 6):
+// What the PM owns in the report's tables:
 // a row of their own, or their words laid over a generated row. Update
 // never touches either; a typed-over cell whose SiteWise value has moved is
 // flagged and holds issue until the PM keeps theirs or takes SiteWise's.

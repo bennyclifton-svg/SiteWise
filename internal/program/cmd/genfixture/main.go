@@ -103,7 +103,7 @@ func generate(r *rand.Rand) program.Input {
 			continue
 		}
 		typ := []string{program.LinkFS, program.LinkFS, program.LinkFS, program.LinkFS, program.LinkSS, program.LinkSS, program.LinkFF, program.LinkSF}[r.Intn(8)]
-		// FF and SF into a stage with activities are refused (plan 6.5).
+		// FF and SF into a stage with activities are refused.
 		if rows[j].Kind == program.KindStage && (typ == program.LinkFF || typ == program.LinkSF) {
 			typ = program.LinkFS
 		}

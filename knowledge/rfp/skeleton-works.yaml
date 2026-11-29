@@ -1,4 +1,4 @@
-# Shared trade RFT parts (docs/plans/2026-11-08-trade-rft.md). A trade RFT
+# Shared trade RFT parts. A trade RFT
 # is a consultant RFP in the same format with tender terms: every list this
 # file leaves out (flags, pathways, procurement routes, work types, project
 # rows, evaluation) is the consultant skeleton's, so page one is the same on
@@ -13,7 +13,7 @@ omit_fields: [pi, payment_days, rates_hold_until, design_vehicle, design_loads]
 fields:
   - {key: ref, label: RFT reference, kind: text, required: true, group: issue}
   # The closing, the questions close and the late switch are set on the
-  # tender page, not here (docs/plans/2026-11-29-tender-assembly.md, 4.3):
+  # tender page, not here:
   # the invitation and the link page state them.
   - {key: contact, label: Contact for this tender, kind: text, required: true, group: issue, help: "The one person tenderers deal with."}
   - key: agreement
@@ -58,16 +58,16 @@ terms:
     provenance: [{kind: practice, ref: "Security of payment legislation applies in every Australian state; periods come from the contract and the Act, not this RFT"}]
   - key: possession
     text: "Site possession from {field:start_by}."
-    provenance: [{kind: client_decision, ref: "docs/plans/2026-11-08-trade-rft.md", why: "Owner 2026-11-08: trade RFTs follow the RFP format; dates print only when the project manager sets them."}]
+    provenance: [{kind: client_decision, ref: "docs/decisions.md, section 2026-11-08-trade-rft", why: "Owner 2026-11-08: trade RFTs follow the RFP format; dates print only when the project manager sets them."}]
   - key: completion
     text: "Practical completion by {field:completion}."
-    provenance: [{kind: client_decision, ref: "docs/plans/2026-11-08-trade-rft.md", why: "Owner 2026-11-08: trade RFTs follow the RFP format; dates print only when the project manager sets them."}]
+    provenance: [{kind: client_decision, ref: "docs/decisions.md, section 2026-11-08-trade-rft", why: "Owner 2026-11-08: trade RFTs follow the RFP format; dates print only when the project manager sets them."}]
   - key: damages
     text: "Liquidated damages: {field:liquidated_damages}."
-    provenance: [{kind: client_decision, ref: "docs/plans/2026-11-08-trade-rft.md", why: "Printed only when the project manager sets it; no amount is assumed."}]
+    provenance: [{kind: client_decision, ref: "docs/decisions.md, section 2026-11-08-trade-rft", why: "Printed only when the project manager sets it; no amount is assumed."}]
   - key: security
     text: "Security or retention: {field:security}."
-    provenance: [{kind: client_decision, ref: "docs/plans/2026-11-08-trade-rft.md", why: "Printed only when the project manager sets it; no amount is assumed."}]
+    provenance: [{kind: client_decision, ref: "docs/decisions.md, section 2026-11-08-trade-rft", why: "Printed only when the project manager sets it; no amount is assumed."}]
   - key: insurance
     text: "Hold public liability cover of {field:pl} throughout the works."
     provenance: [{kind: client_decision, ref: "owner 2026-11-10: insurance limits print as a numbered term", why: "PL is the client's default (threshold works_insurance), not a statutory minimum; stating it as a term lets the terms table edit it where it reads."}]
@@ -88,15 +88,15 @@ terms:
   - key: closing
     text: "Tenders close at the date and time stated in your invitation, Sydney time."
     closing: true
-    provenance: [{kind: client_decision, ref: "docs/plans/2026-11-26-tender-management.md (section 3.3 item 1, decision D2)", why: "Owner 2026-11-26: the closing is nominated at Release, so the RFT points to the invitation and never contradicts it."}]
+    provenance: [{kind: client_decision, ref: "docs/decisions.md, section 2026-11-26-tender-management (section 3.3 item 1, decision D2)", why: "Owner 2026-11-26: the closing is nominated at Release, so the RFT points to the invitation and never contradicts it."}]
   - key: lodgement
     text: "Download the documents and lodge your tender through the link in your invitation email. You may lodge at any time before closing; a later lodgement replaces an earlier one. The time SiteWise records is the time of lodgement."
     closing: true
-    provenance: [{kind: client_decision, ref: "docs/plans/2026-11-26-tender-management.md (decisions D7 and D11)", why: "Owner 2026-11-26: release by link, not attachment; tenders may be lodged at any time before closing."}]
+    provenance: [{kind: client_decision, ref: "docs/decisions.md, section 2026-11-26-tender-management (decisions D7 and D11)", why: "Owner 2026-11-26: release by link, not attachment; tenders may be lodged at any time before closing."}]
   - key: late
     text: "Late tenders: as stated in your invitation."
     closing: true
-    provenance: [{kind: client_decision, ref: "docs/plans/2026-11-26-tender-management.md (decision D1)", why: "The late switch is the package's and may change before Release, after this document is issued, so the invitation states it."}]
+    provenance: [{kind: client_decision, ref: "docs/decisions.md, section 2026-11-26-tender-management (decision D1)", why: "The late switch is the package's and may change before Release, after this document is issued, so the invitation states it."}]
   - key: questions_close
     text: "Send questions to the contact named here by the questions close stated in your invitation; later questions may not be answered."
     closing: true

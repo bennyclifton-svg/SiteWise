@@ -30,7 +30,7 @@ const (
 
 // releaseKnowledge is the repository knowledge with one release question
 // authored on a real hold point, in a temporary copy: release questions
-// are owner content (WP-P15) and are not written into knowledge/.
+// are owner content and are not written into knowledge/.
 func releaseKnowledge(t *testing.T) *knowledge.Catalog {
 	t.Helper()
 	_, file, _, _ := runtime.Caller(0)

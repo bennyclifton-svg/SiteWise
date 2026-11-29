@@ -314,7 +314,7 @@ var scopeAction = map[string]bool{"new": true, "replace": true, "upgrade": true,
 // withoutInapplicableConditions drops a read header condition whose
 // taxonomy applies_to leaves out the project's building category, so a
 // house is not given an industrial hazardous process from asbestos
-// passages (knock-down D5, docs/plans/2026-11-06-knockdown-two-buildings.md).
+// passages.
 // The user's value is kept; an unknown category keeps every row.
 func withoutInapplicableConditions(rows []Row, category, class string, cat *knowledge.Catalog) []Row {
 	tax := cat.Taxonomy()

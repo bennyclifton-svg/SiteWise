@@ -43,7 +43,7 @@ func commentBlock(t *testing.T, m *member, report string) (text string, edited b
 
 // From chat: Update applies at once with nothing to undo; a comment applies
 // at once and Undo puts it back; a cleared comment comes back on Undo; a
-// report of another org is never found (monthly plan, Task 10).
+// report of another org is never found.
 func TestProjectReportOperations(t *testing.T) {
 	a, m, project, _ := chatApp(t, func(int, llm.Conversation) llm.Turn { return llm.Turn{Text: "ok"} })
 	// No report yet: the read says how to make one, and opening it is refused.
@@ -159,7 +159,7 @@ func TestChatOpensTheProjectReportToIssue(t *testing.T) {
 var figureSigns = regexp.MustCompile(`[$,]`)
 
 // The report's Needs attention and chat's attention read are one list
-// (Task 5's test, with the report as the second reader).
+// (the attention test, with the report as the second reader).
 func TestProjectReportAttentionEqualsChats(t *testing.T) {
 	_, m, project, _ := chatApp(t, func(int, llm.Conversation) llm.Turn { return llm.Turn{Text: "ok"} })
 	m.ops(t, project, "cost_plan", http.StatusOK,

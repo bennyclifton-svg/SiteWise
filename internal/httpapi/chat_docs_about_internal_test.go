@@ -52,7 +52,7 @@ func TestTitleNames(t *testing.T) {
 }
 
 // TestDocumentsAboutBudget holds chat_tool_read for the documents tool with
-// about on the plan's size: 2,000 documents and 200,000 passages, every
+// about at the budgeted size: 2,000 documents and 200,000 passages, every
 // passage labelled with a building system as the profile's reading would.
 // The figure is the tool's own Go work: the document list, the one counting
 // query and the ranking. The gate runs it with go test.

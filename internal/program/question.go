@@ -2,7 +2,7 @@ package program
 
 import "sitewise/internal/knowledge"
 
-// The program no longer asks Profile questions (plan 7.3). Flood, bushfire
+// The program no longer asks Profile questions. Flood, bushfire
 // and every other determinant, condition and planning value are answered on
 // the Profile. The strip asks only for a start date, which is not a Question.
 

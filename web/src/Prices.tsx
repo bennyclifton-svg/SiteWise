@@ -71,8 +71,8 @@ export function Prices({ projectId, pkg, reportId, tick, onBack, onSignedOut, on
     return () => { stopped = true; };
   }, [projectId, pkg, tick, fail]);
 
-  // Chat opens the award dialog on one firm's column; the PM presses Award
-  // (agency plan, Task 2). It is offered only once the table has loaded.
+  // Chat opens the award dialog on one firm's column; the PM presses Award.
+  // It is offered only once the table has loaded.
   useEffect(() => {
     if (!table) return;
     return registerDialog(`award:${pkg}`, { open: fields => { if (table.columns.some(c => c.submission.id === fields.column)) { setShowReport(false); setAwardFor(fields.column); } } });
@@ -221,7 +221,7 @@ export function Prices({ projectId, pkg, reportId, tick, onBack, onSignedOut, on
     if (docId && !onOpenDocument?.(docId)) window.open(submissionApi.fileURL(projectId, c.submission.id, page), "_blank", "noopener");
   }
 
-  // Held until closing (owner, D7): the server sends no figure, so the
+  // Held until closing (owner decision): the server sends no figure, so the
   // table is only who tendered and when; nothing here can be edited.
   if (table?.held_until) return <section className="prices" aria-label="Price table">
     <header className="prices-head">

@@ -17,8 +17,7 @@ import (
 	"sitewise/internal/invoices"
 )
 
-// The variation register (docs/plans/2026-11-17-variations-progress-claims.md,
-// Task 3). A variation belongs to a live contract (an award) and to one of
+// The variation register. A variation belongs to a live contract (an award) and to one of
 // its lines; every write is captured for Undo, bumps the cost revision and
 // tells open views of the cost plan to refresh.
 
@@ -73,8 +72,8 @@ type ContractLine struct {
 	Amount *int64
 }
 
-// Claims are taken on every live contract, consultants included (payment
-// schedules plan, owner decision 7). A services contract's claim is its own
+// Claims are taken on every live contract, consultants included (owner
+// decision). A services contract's claim is its own
 // tax invoice unless the PM says otherwise.
 func (c Contract) Claims() bool { return true }
 
@@ -83,7 +82,7 @@ func (c Contract) Services() bool { return c.Kind != "works" }
 
 // ActOn says the contract's schedules name the Security of Payment Act:
 // the PM's switch where set, else on for works and off for services (owner
-// decision 8).
+// decision).
 func (c Contract) ActOn() bool {
 	if c.ActApplies != nil {
 		return *c.ActApplies

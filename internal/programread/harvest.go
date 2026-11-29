@@ -1,5 +1,4 @@
-// Package programread is Reading A of the Program plan
-// (docs/plans/2026-10-18-program.md section 10.2): a program file dropped on
+// Package programread is the Program's Reading A: a program file dropped on
 // Program is harvested by code into rows, code settles every target whose
 // label matches a row exactly, and one background Jev fan-out picks, for
 // each target still open, which shortlisted row is the same work, or none.
@@ -76,7 +75,7 @@ type Harvest struct {
 	Checks   []string `json:"checks"`
 }
 
-// Header keywords (plan 10.2 harvest step 1).
+// Header keywords.
 type column int
 
 const (
@@ -154,7 +153,7 @@ type rawRow struct {
 	fileID, label, start, finish, dur, pred, level string
 }
 
-// HarvestText reads one file's text into rows (plan 10.2 harvest steps 1–4).
+// HarvestText reads one file's text into rows.
 // perWeek is the program's working days per week, for durations and lags
 // written in weeks.
 func HarvestText(filename string, text identity.Text, perWeek int) Harvest {

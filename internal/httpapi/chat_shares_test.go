@@ -29,7 +29,7 @@ func shareView(events []chatEvent) *chatEvent {
 	return nil
 }
 
-// From chat (guest access plan): Share opens filled in from checked ids and
+// From chat: Share opens filled in from checked ids and
 // makes no link; anything but documents, an issued report or an issued RFT
 // is refused; read(shares) prints who holds a link and never a token; a
 // revoke is prepared and waits for the PM's click.

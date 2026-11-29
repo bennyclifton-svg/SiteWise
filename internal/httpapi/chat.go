@@ -18,7 +18,7 @@ import (
 	"sitewise/internal/store"
 )
 
-// Chat is the chat strip's server side (docs/plans/2026-11-15-chat-agent.md).
+// Chat is the chat strip's server side.
 // It is the one path that waits on the model; no screen read or write
 // reaches it. Nil switches chat off for every org.
 type Chat struct {
@@ -86,8 +86,8 @@ func chatSystem(prompt string) string {
 // declineWords are chat's fixed words for a request it cannot do yet. The
 // prompt (knowledge/chat/system.md) tells the model to use exactly these
 // words, and a turn whose answer carries them is stored as declined: the
-// share of such turns is the measure of what chat cannot do (agency plan,
-// Task 7). TestDeclineWordsAreThePrompts holds the two together.
+// share of such turns is the measure of what chat cannot do.
+// TestDeclineWordsAreThePrompts holds the two together.
 const declineWords = "I can't do that from chat yet"
 
 // declined reports whether an answer carries the fixed words, with either
@@ -167,7 +167,7 @@ func postChat(w http.ResponseWriter, r *http.Request, d Deps) {
 	var in struct {
 		ConversationID string `json:"conversation_id"`
 		Text           string `json:"text"`
-		// Screen is what the strip says is on screen (agency plan, Task 1).
+		// Screen is what the strip says is on screen.
 		Screen *screenIn `json:"screen"`
 	}
 	if readProposalJSON(w, r, d.MaxBodyBytes, &in) != nil {
@@ -442,7 +442,7 @@ func postChatPrepared(w http.ResponseWriter, r *http.Request, d Deps) {
 		return
 	}
 	// The operations read the current values now, not those of the turn
-	// that prepared them (review change 7).
+	// that prepared them.
 	done, bad := applyOps(withOpRequest(r.Context(), r), d, opActor{s.OrgID, s.UserID}, project, batch)
 	if bad != nil {
 		if err := d.Store.ReopenChatPrepared(r.Context(), s.OrgID, id); err != nil {

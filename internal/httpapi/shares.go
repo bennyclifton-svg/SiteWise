@@ -11,7 +11,7 @@ import (
 	"sitewise/internal/store"
 )
 
-// Share routes (docs/plans/2026-11-17-guest-access.md, Task 6): the PM makes,
+// Share routes: the PM makes,
 // lists and revokes guest links on one project. A share makes no person: no
 // user, membership, invite or seat. None calls Jev or the LLM.
 

@@ -8,7 +8,7 @@ import (
 	"sitewise/internal/store"
 )
 
-// Record fields worked out at record time (correspondence plan, Task 1).
+// Record fields worked out at record time.
 
 const (
 	firmAcme   = "11111111-1111-4111-8111-aaaaaaaaf001"
@@ -172,7 +172,7 @@ func TestMailOutsideAdmitted(t *testing.T) {
 	}
 }
 
-// Security review M1: a reply to a send admits only someone it was sent to:
+// From the security review: a reply to a send admits only someone it was sent to:
 // the exact address, or its registrable domain when that is not free mail.
 func TestMailReplyAdmitsOnlyItsRecipients(t *testing.T) {
 	ctx := context.Background()

@@ -1,0 +1,1219 @@
+# Decisions and open questions
+
+This is the record of what the plans in `docs/plans/` decided, for the code
+that is now built. It was digested from those plans on 29 November 2026, and
+the built plans were then deleted. Each section is named after the plan it
+came from; knowledge files cite a section as `docs/decisions.md#<section>`.
+
+Read the section for a surface before changing it. `AGENTS.md` still rules
+where the two differ.
+
+How far to trust it: it is a summary written by an agent and checked against
+the code, not the owner's own words. "Owner" marks a decision the plan
+recorded as the owner's; "plan states" or "plan default" marks one the plan
+made and nobody overruled. The full plans are in git at commit `371894c`
+(`git show 371894c:docs/plans/<name>.md`); 32 older plans that nothing
+cited were deleted one commit earlier and are at `9e701a5`.
+
+## Plans still open
+
+These are not finished, so they stay in `docs/plans/`:
+
+- `2026-10-12-asmm-natspec-scope-views.md`: Nothing is built: there is no `knowledge/classifications/` and no classification loader.
+- `2026-10-13-residential-specification-schema.md`: It is superseded by the 14 Oct general plan, which is still in flight (KEEP below). That plan names this one's 38-section Newham gap analysis as supporting evidence. Moving that analysis to `docs/evidence/` would settle it.
+- `2026-10-14-project-specification-schema.md`: Only the first vertical slice exists. Specifications is off the nav until it is ready, and the evidence note's "Remaining target work" lists six open items.
+- `2026-10-21-source-to-cost-plan-design.md`: Parts 1 and 2 are built (commits 114971c and 5ceda66, `knowledge/costs/budget_splits.yaml`, `TestBriefFiguresInTheCostPlan`). Part 4, risk lines, has no code.
+- `2026-10-28-synthetic-test-corpus.md`: in flight. `testing/synthetic/STATUS.md` shows T15, T16, T18, T19 and T20 not started, T07, T08 and T14 at map review, and most types waiting at owner gate 3.
+- `2026-11-10-trades-catalogue.md`: T1 is built (`internal/knowledge/trades.go`) and T3 is drafted (49 `trade-*.yaml`). T2, T4, T5 and T6 are not built: `main-works.yaml` still uses row-level `separate:`, and `package_groups.go` still refuses non-consultant rows.
+- `2026-11-14-email-intake.md`: The code is built (`internal/mailin`, the mail tables, `MailIn.tsx`), but Task 0 (Mailgun behaviour check) and Task 11 (go-live) have never run, and AGENTS.md tells readers to start with this plan's "Task 0 findings" section.
+- `2026-11-23-correspondence-between-parties.md`: Slices 1 and 2 plus the 25 Nov raised-by-us and Correspondence nav are built. Slices 3 to 5 (outside people, partners, list views and export) are not built, and the plan holds the owner's direction for them.
+- `2026-drawing-intelligence.md`: Only step 1 is built: image assets and the opt-in header in `internal/jev/client.go`, tested in `images_test.go`. The title-block locator eval, symbol counting, spec gap check and the rest are not built, and every owner decision is open.
+
+## Intake
+
+### 2026-drawing-intelligence
+
+Status: not finished; the plan is kept at `docs/plans/2026-drawing-intelligence.md`. Only step 1 is built: image assets and the opt-in header in `internal/jev/client.go`, tested in `images_test.go`. The title-block locator eval, symbol counting, spec gap check and the rest are not built, and every owner decision is open.
+
+**Decisions still binding:**
+
+- Plan states, a recommendation and not owner-approved: code finds, reads and counts; Jev names and locates; Jev never transcribes, measures or counts. Image work is background only, never on the filing path. Every image-derived value starts amber. Each step needs its own design note and benchmark.
+
+**Open questions:**
+
+- All eight owner decisions are open: use Dreamer-ready Images and Box at all; the model strategy (filing on jev-1.13.0, 1.14 for Box); a background latency and token budget; the pilot discipline and sheets; who labels the gold set and how many sheets; gate thresholds for steps 2 and 4; whether drawings feed the profile without per-document opt-in; whether OCR stays Tesseract with Box-aimed crops.
+
+**Not built:**
+
+- Steps 2 to 7: the title-block locator eval, the Box-filtered runs and aimed OCR, the one-discipline symbol pilot, the spec gap check and revision flags, profile, procurement and cost quantities, and fills and hatches.
+
+## Profile
+
+### 2026-10-12-asmm-natspec-scope-views
+
+Status: not finished; the plan is kept at `docs/plans/2026-10-12-asmm-natspec-scope-views.md`. Nothing is built: there is no `knowledge/classifications/` and no classification loader.
+
+**Decisions still binding:**
+
+- O1 (owner, 12 Oct 2026): the scheme is ANZSMM 2018 (id `asmm`). Its codes come only from the owner's paid PDF, never from memory or unofficial uploads.
+- O2 (owner): NATSPEC National Classification List, April 2026. It was already transcribed, git-ignored, to `data/reference/classifications/natspec-2026-04.yaml`. `aus_spec` workgroups are never shown.
+- O3 (owner): two views, ANZSMM and NATSPEC, with ANZSMM the default, replacing the 0–13 rail on screen. System ids stay as the internal engine (recommended, pending the owner's confirmation).
+- O4 (owner): commit codes and titles only. Usage notes are written in our own words, and source PDFs stay git-ignored.
+- The crosswalk is classified once per system, offline, with one Jev fan-out per system. The toggle never calls Jev (plan states).
+
+**Open questions:**
+
+- O5: list each system once under its primary code with the others as tags. This was explained to the owner and is awaiting a final answer.
+- Task 0: the owner has not yet supplied the ANZSMM PDF.
+- O3: confirmation is pending that system ids stay internal.
+
+**Not built:**
+
+- All phases.
+
+### 2026-11-04-synthetic-findings-fixes
+
+Status: built, plan deleted. the fixes are merged and re-run (STATUS.md, 4 to 6 Nov), and `lopsidedChoice` is in `internal/profile/reconcile.go`.
+
+**Decisions still binding:**
+
+- Plan states (F10): on a Class 1 project the certifier package defaults to certification (principal certifier). Other classes keep the advisory default.
+- Plan states (F4): the procurement-route question is asked wherever its cue words appear, inside the existing fan-out.
+
+**Deviations worth keeping:**
+
+- F15's rule (3 sources, 3 times the rest) was replaced by R12 in the 7 Nov plan: 3 distinct documents and twice the rest.
+
+**Not built:**
+
+- Out of scope, known gaps: lifecycle answers are never applied, and supersession is never written.
+
+### 2026-11-06-knockdown-two-buildings
+
+Status: built, plan deleted. D2 is built (`oldBuildingAction` in `internal/profile/existing.go`, `action_test.go`), and profile-12 and profile-13 are in `internal/profile/questions.go`.
+
+**Decisions still binding:**
+
+- Owner approved D1 to D5 on 6 Nov 2026. Demolishing an existing building affirms `existing_building`. On a part whose work type is `new`, `investigate` and `remove` readings do not replace the default action. The building type is the building being delivered. An unknown residential subclass suggests only the systems common to every residential list. A header condition limited to other categories is dropped unless the user set it.
+- Owner ruling, 6 Nov 2026: a dual occupancy is a house, because there is no strata scheme. Townhouses are a registered strata or community scheme with common property.
+
+**Open questions:**
+
+- Owner decision: whether to add a knock-down work type or an old-building part. Until one exists, the structural "existing assessment" stage turns on for a knock-down.
+
+**Not built:**
+
+- F24, F26 and F29 were deferred. F27 was later fixed by R12.
+
+### 2026-11-07-synthetic-findings-f31-f42
+
+Status: built, plan deleted. merged and re-run (STATUS.md, 7 Nov; `lopsidedRatio = 2`). Rulings R11 to R14 are in `testing/synthetic/reference/OWNER_RULINGS.md`.
+
+**Decisions still binding:**
+
+- Owner R12 (7 Nov 2026): choices, flags and free text settle on a strong majority, counted by documents (one document, one vote). Numbers and money keep the old rule. The ratio was lowered from 3x to 2x after the first re-run (d314652).
+- Owner R13: the architect's brief is always priced. The masterplan only on a large project (`flag.multi_building` or `flag.staged`).
+- Owner R14: mixed-use apartment count and shop area must be read. Podium and tower levels stay unasked (`read_by_design: false`).
+
+**Not built:**
+
+- STATUS.md lists these as still open after the re-run: missed "no" flags, `proj.regulated_design`, the survey site-area line, F6, F24, F26 and F29.
+
+### 2026-11-08-unit-mix
+
+Status: built, plan deleted. `units_1_bed` and the others are in `knowledge/profile/taxonomy.yaml`; memory records a live Jev check of 9/9.
+
+**Decisions still binding:**
+
+- Plan states: a count is a candidate only when it is written against a type phrase. Percent mixes and bare type phrases give no candidate. The mix text is built from known counts only, and no total is invented from a partial mix.
+
+**Not built:**
+
+- Out of scope: unit sizes, accessible or adaptable counts, a mix editor and cost or program use of the mix.
+
+### 2026-11-11-accommodation-and-full-capture
+
+Status: built, plan deleted. `knowledge/profile/spaces.yaml` (now version 2) and the details it lists are built. The 11 Nov schedule-lines plan replaced its table.
+
+**Decisions still binding:**
+
+- Plan states: `proj.budget_aspiration` (a feasibility allowance) is never the construction budget and is never spread.
+- Owner ruling, 24 Oct 2026, restated here: the landlord stays a user choice. Plan states: vacant possession of the works floors alone is not "vacant".
+
+**Deviations worth keeping:**
+
+- Two reconciliation merges apply only to their fields: a floor run inside a wider run is one answer (`proj.works_levels`), and the same sums written two ways are one contribution (`proj.contributions_stated`).
+
+**Not built:**
+
+- Not captured, by choice: HVAC design figures, SSD and CC assessment periods, the rent-free period, ROM assumptions, and who provides sprinklers and exits between landlord and tenant.
+
+### 2026-11-11-accommodation-schedule-lines
+
+Status: built, plan deleted. `internal/profile/accommodation.go`, migration 054 and the `accommodation_edit` budget exist.
+
+**Decisions still binding:**
+
+- Owner, 11 Nov 2026: one line per room, columns Space | Level | Area | Comment, placed below the Consultant team. An area is never divided. A typed cell, a deleted line or a deleted placeholder stays as the user left it. Lines are flagged in words, never removed, when the documents list fewer rooms.
+- Plan states: no area or rule number comes from the schedule sources. A minimum set by an instrument would come later as a rule with `verified: false`.
+
+**Not built:**
+
+- Totals, use in RFPs, the Cost Plan and the Program, drawing room tags, NCC sanitary counts from the occupant load, and undo.
+- `spec_home_profile_edit` had no headroom against its 50 ms budget (measured 50.9 to 59.2 ms p50) and "needs its own look". `project_delete` rose to about 950 ms.
+
+## Cost Plan
+
+### 2026-10-10-cost-plan-autofill
+
+Status: built, plan deleted. It is built and then superseded by default-inclusion: `knowledge/costs/elements.yaml`, `starter_lines.yaml` and migration `021p` exist.
+
+**Decisions still binding:**
+
+- Owner, 10 Oct 2026:
+  - C2: one construction line per top-level building system.
+  - C3: access and egress is itemised as a group of costed sub-items.
+  - C4: trades map to systems through data (`elements.yaml`), and anything unmapped goes to Main Works.
+  - C6: tender breakdowns land as children of the package line.
+- Draft catalogue structure may suggest labels only, never money and never reviewed status. Starter lines carry no percentages or amounts (plan states).
+- An unknown `applies_when` value never removes a starter line (plan states).
+
+**Deviations worth keeping:**
+
+- C1 (suggest, then accept or dismiss) is superseded by default inclusion.
+
+**Not built:**
+
+- Owner-supplied $/m² rates per element.
+- Contingency as a percentage, once the owner confirms the rate.
+- Reading an uploaded QS cost plan.
+- A class-specific starter list (for example HIA groupings) is left as an owner call.
+
+### 2026-10-10-cost-plan-default-inclusion
+
+Status: built, plan deleted. It is built: `POST /cost-plan/prepare` is in `internal/httpapi/projects.go`, and the four sections are in `web/src/CostGrid.tsx`.
+
+**Decisions still binding:**
+
+- Owner (10 Oct 2026): four sections in a fixed order (Fees and charges, Consultants, Construction, Contingency).
+- Default lines are saved automatically when you open Costs. There is no Keep or Dismiss step.
+- Owner approved:
+  - Legacy `other` and `exclusions` rows sit at the end of Contingency.
+  - Deleting a group needs one confirmation that names the child count.
+- GET routes stay read-only. Preparation is an explicit POST, and freezing a baseline reconciles defaults first (plan states).
+- A deleted line's source key is suppressed so preparation never recreates it (plan states).
+
+### 2026-10-10-cost-plan-grid
+
+Status: built, plan deleted. It is built: migration `021o_cost_retire_estimate.sql` and `web/src/CostGrid.tsx`.
+
+**Decisions still binding:**
+
+- Owner, 10 Oct 2026: `estimate` is retired as a metric and budget is the one planning figure. Frozen baselines keep their old estimates so their totals do not move.
+- Budget Variance on a line is budget minus forecast, positive when under budget (QS convention). The `totals.variance` used by the PMP keeps forecast minus budget (plan states).
+- Remaining stays unknown until Claimed to Date is entered (plan states).
+
+**Deviations worth keeping:**
+
+- The owner's decision 2 (Variations and This Month as placeholder columns) is presumably superseded by the variations and claims work.
+
+### 2026-10-11-cost-plan-direct-editing
+
+Status: built, plan deleted. It is built: there is an inline contract editor, and `internal/costs` `ResolveCostPackage` gives the "Head contractor" fallback.
+
+**Decisions still binding:**
+
+- Owner approved, 11 Oct 2026:
+  - An unmatched construction line displays "Head contractor" as a planning label only. Its cost stays unallocated in package totals until a real package resolves.
+  - When several packages match, the line stays Unassigned.
+- On Construction, Category is the contractor package and Item is the physical scope. Changing Category never changes the physical scope (plan states).
+- The No. column is display-only and is not an invoice or variation matching key. Links store the item ID (plan states).
+
+### 2026-10-15-invoice-intake
+
+Status: built, plan deleted. It is built (migration `031_invoices.sql`, `internal/invoices`) and later extended by the claims and invoices plans.
+
+**Decisions still binding:**
+
+- Answered 15 Oct 2026:
+  - An invoice split across lines shows as one row per activity line.
+  - The month is the period it is certified in, defaulting to the upload month.
+  - Invoices link to packages; there is no supplier table.
+- Every check runs in code, flags the row amber, and never blocks entry (plan states).
+
+**Open questions:**
+
+- The owner never supplied the field list. The implementation took the provisional columns.
+
+**Not built:**
+
+- Scanned invoices are stored but not read.
+- A multi-invoice PDF is not split.
+- Foreign currency is not converted.
+
+### 2026-10-16-invoice-intake-implementation
+
+Status: built, plan deleted. It is built: `031_invoices.sql`, `internal/invoices` and `cmd/invoice-eval`.
+
+**Decisions still binding:**
+
+- Assumed by the agent while the owner was away; any of these can be reversed:
+  - `packages.supplier_abn` is set only by a user act, never by Jev.
+  - On an `inc_tax` plan, remaining and % spent are unknown.
+  - Invoices are not in the document register in v1.
+- No excelize. The .xlsx is written with the standard library (plan states, Lane C reasoning).
+
+**Deviations worth keeping:**
+
+- Assumption 4 (claims are not invoices: no retention, no SOP dates) is superseded by the later claims plans.
+
+### 2026-10-21-source-to-cost-plan-design
+
+Status: not finished; the plan is kept at `docs/plans/2026-10-21-source-to-cost-plan-design.md`. Parts 1 and 2 are built (commits 114971c and 5ceda66, `knowledge/costs/budget_splits.yaml`, `TestBriefFiguresInTheCostPlan`). Part 4, risk lines, has no code.
+
+**Decisions still binding:**
+
+- Owner, 21 Oct 2026: the stated construction budget is spread across the construction lines by a split. Editing a line does not rebalance the others; the difference is shown instead. The budget lives in the cost plan's totals area and in the Profile, not as a line.
+- Owner, 21 Oct 2026: there is no "suggested" state on Procurement. Default consultant rows are real packages, the Engaged by column is gone, each row has Firm 1 to 3 slots, and a bin replaces the ⋯ menu.
+- Plan states: a spread fills only lines whose budget is unknown. A changed budget re-spreads only lines still holding an unedited proposal from the earlier spread. When the GST basis is not stated, the totals area says so and nothing is converted.
+- Plan states: a feasibility allowance is never the construction budget.
+
+**Deviations worth keeping:**
+
+- Owner decision 7 said an accepted engagement letter awards automatically. The build reads the appointment's fee and awards it in one click (955623c, `internal/proposals/appointment.go`).
+
+**Not built:**
+
+- Part 4, owner decision 8: a cost risk a document names ("allow for excavation difficulty", "build-over") becomes an unpriced child line with a Risk tag and the source sentence. Nothing in `internal/costs` or `internal/store` does this.
+- The "separate small defects" list (client cue `**Client:**`, `sig.*-stated` reconciliation, false "not included" readings) is unverified.
+
+### 2026-11-11-cost-plan-bulk-actions
+
+Status: built, plan deleted. `internal/store/cost_bulk.go`, the route, `web/tests/cost-bulk.spec.ts` and the `costs_bulk` budget exist.
+
+**Decisions still binding:**
+
+- Plan states: Duplicate copies the label "(copy)", category, quantities and budget allowance, never the contract amount or what has been claimed. A group line is not copied; its lines are.
+
+**Not built:**
+
+- Out of scope: undo, copy and paste, and editing an amount across several lines.
+
+### 2026-11-17-variations-progress-claims
+
+Status: built, plan deleted. `variations`, `progress_claim_lines`, `internal/invoices/claim.go`, `sopa.go` and `knowledge/contracts/security_of_payment.yaml` exist. The screen side is superseded by the payment-schedules and claims-in-one-table plans.
+
+**Decisions still binding (plan defaults unless noted):**
+
+- A progress claim is an invoice of kind `progress_claim`, with its own question version `claim-1`, so the calibrated `invoice-1` thresholds are untouched.
+- Due-date fallbacks always err early, never late. A missing holiday year gives "serve by"; an unverified Act gives the contract's date and "the Act may set an earlier date"; with no state the date is "unknown". Business days for Security of Payment never use the project calendar's rostered days off or shutdowns.
+- Forecast Variations is the PM's estimate, else the claimed amount, labelled "claimed". Forecast Final Cost on an awarded line is contract plus approved plus forecast variations. Frozen baselines keep what they froze.
+- Not legal advice: the screen names the inputs used.
+
+**Open questions:**
+
+- Decision 2, public holidays: `calendars.yaml` holds none, so every date is "serve by" or "to check".
+- Decision 7: the claim answer key (`data/eval/claim/`) is empty, so Jev's claim picks stay blank.
+
+**Deviations worth keeping:**
+
+- The plan recorded QLD as `verified: true` (read 17 Nov 2026). The knowledge file has QLD `verified: false` ("not re-read for this file"), and only NSW is verified (owner, 20 Nov 2026).
+
+**Not built:**
+
+- Extension-of-time assessment that moves Program dates. Adjudication, interest, retention trusts. Jev reading a variation claim letter.
+
+### 2026-11-26-payment-schedules
+
+Status: built, plan deleted. All eight slices are built: `internal/invoices/schedule.go`, `internal/store/breakdown.go`, migrations 090 to 093, `export` schedule layout. The four-tab screen was later folded into one table by the 29 Nov plan.
+
+**Decisions still binding (owner, 27 Nov 2026: every recommended answer in section 14 taken as the owner's):**
+
+- An unplaced invoice on a contract with a claim waiting for its invoice does not count until placed. This reverses "a flag never keeps an invoice out of the ledger".
+- Payment list totals are the sum of the rows, even where the owner's golden prints a cent less.
+- Retention: a rate and base typed once per contract, the movement typed per claim, no default rate, no release rule. The first base offered is the Works sub total.
+- A provisional sum over its allowance is flagged, not blocked; the excess is a variation. A provisional sum is final only when the PM marks it so.
+- Schedules apply on every live contract. On a services contract the Act line is off unless the PM switches it on. The Act is named only from a verified row, with no section number on the sheet. A late issue is red on screen, and the sheet itself does not say it is late.
+- The approval block is a typed name and a blank signature line. A signature image or logo is a later Lane C change.
+- The late-claim defect was fixed: a claim lapses (counts at the claimed amount) only past a verified Act row's own date.
+- Rejected designs: counting the tax invoice instead of the claim; claims with their own pipeline; reading `tender_lines` live for the breakdown (a re-read deletes non-PM lines).
+
+**Open questions:**
+
+- For the owner, from their own papers: was the full retention ever held on the golden's contract (section 2.3), and is V02 a second quantity or the same work as its provisional sum (section 2.4)?
+
+**Deviations worth keeping:**
+
+- The operations are `claims.breakdown_*`, not `contracts.*`, to avoid a new change-log area. The contract sum stays the cost lines' own, and the breakdown supplies only the provisional adjustment. Retention may be moved in dollars as well as percent. There is no `claim_no` field (the existing `number` is used).
+
+**Not built:**
+
+- The grown bench fixture (12 contracts of 80 breakdown lines), a live chat run, a real claim, and Mailgun.
+
+### 2026-11-29-claims-invoices-one-table
+
+Status: built, plan deleted. Committed in `9e701a5`. `claimKindEdited` is in `internal/store/claims.go`, `web/src/claimWords.ts` exists, and `ProgressClaims.tsx` is gone.
+
+**Decisions still binding:**
+
+- Owner, 29 Nov 2026: three tabs (Cost Plan, Claims / Invoices, Variations) and one PAY SCH chip per row on a live contract. The chip's title and accessible name state its state in words.
+- An invoice made its own claim gets no retention row (an empty one would block Issue). Its kind cannot change once a schedule is issued. Between creating a schedule and Issue the invoice is out of the totals.
+
+**Open questions:**
+
+- A first claim from a firm whose ABN SiteWise has not seen is filed as an invoice, and its chip makes a one-line schedule. Options, none built: (a) leave it; (b) Go reads the claim's own table from the stored file on the chip's click, with no Jev; (c) when "progress claim" or "payment claim" is printed and the project has one works contract, take that contract.
+
+**Not built:**
+
+- Out of scope: retention held and paid on the Cost Plan grid; grouping the table by contract; due and past-due tags in the table.
+
+## Procurement
+
+### 2026-10-10-procurement-table
+
+Status: built, plan deleted. It is built (the completion record of 10 Oct, `web/src/Procurement.tsx`). Its layout was later changed by the tender plans.
+
+**Decisions still binding:**
+
+- Owner, 10 Oct 2026:
+  - P2: a consultant discipline makes an RFP and a trade discipline makes an RFT. There is no report-type choice, and suppliers cannot be added.
+  - P3: choosing a discipline saves the package. Each discipline has one live package.
+  - P4: profile suggestions show as suggested rows.
+- Create on a package that already has a report returns that report (200), not a second one (plan states).
+
+**Deviations worth keeping:**
+
+- The table loads with three parallel reads (packages, reports and work titles) plus the catalogue, not the two the plan outlined.
+
+**Not built:**
+
+- P6: the PMP's own tab.
+- The owner's acceptance check on the live Petersham structural row was outstanding when the plan was recorded.
+
+### 2026-10-11-procurement-cost-removal
+
+Status: built, plan deleted. It is implemented (the plan's status line), and AGENTS.md restates the rule.
+
+**Decisions still binding:**
+
+- Only cost lines explicitly assigned to the package, and their descendants, are offered for deletion. An automatic construction-category match alone never selects a line (plan states).
+
+### 2026-10-11-procurement-default-disciplines
+
+Status: built, plan deleted. It is built despite its header saying "nothing built": migration `021q_package_novation_state.sql`, `facade_type` in `knowledge/determinants.yaml`, and `scope_additions` in `package_defaults.yaml`.
+
+**Decisions still binding:**
+
+- Owner, 11 Oct 2026:
+  - D1: there is no single "Services Engineer" suggestion. Electrical, Hydraulic, Mechanical and Fire Services are suggested separately.
+  - D2: work type alone is enough to suggest packages.
+  - D3: every known building class adds its top-up.
+  - D4: scope drives specialists.
+  - D6: a removed row is not suggested again on that project.
+- D10 (raised by the owner, 11 Oct 2026): a Facade engineer is triggered by a complexity reading (`facade_type`), never by the facade being in scope.
+- D11 (owner, 11 Oct 2026): Design & Construct does not mean novated. Novation is `no`, `option` (the D&C default) or `yes`, and only `yes` lets the RFP say the appointment is novated.
+
+**Open questions:**
+
+- The D8 default lists are the agent's proposal and still need owner review (they are draft).
+
+**Not built:**
+
+- Trade suggestions from scope.
+- Comms/security and structure scope adding ICT, Security and Structural.
+- A "why suggested" hint.
+
+### 2026-10-16-procurement-process-to-award
+
+Status: built, plan deleted. It is built per its implementation plan (migration `032_procurement_award.sql`, `internal/proposals`), and Phase 4 is superseded by the tender comparison LLM work.
+
+**Decisions still binding:**
+
+- Answered 16 Oct 2026:
+  - Award sets the parent's contract value and leaves the budget as set.
+  - The PM chooses which items to roll up at award.
+  - Ratings are qualitative only (Strong, Acceptable, Concern), with no weights or scores.
+  - The firm directory is shared across the organisation's projects.
+- Price items come from the PM's RFP selections, never hard-coded per discipline. The owner will keep refining the scope by stage, so nothing may hard-code its rows.
+- Extras a firm offered unasked are kept out of totals until award (plan states).
+
+**Open questions:**
+
+- The proposed budgets (`proposal_read`, `price_table`, `award_write`, `procurement_report`) were marked as needing owner sign-off.
+
+### 2026-10-16-procurement-to-award-implementation
+
+Status: built, plan deleted. Every task is ticked, and `032_procurement_award.sql`, the firms and submissions tables and `internal/proposals` exist.
+
+**Decisions still binding:**
+
+- Deviation, assumed: the proposal questions do not ride in the filing call. The filing replay compares requests byte for byte, so they run in their own fan-out straight after filing.
+- Firm by rule: a checksum-valid ABN, or an exact normalised name match, settles the firm. Otherwise SiteWise creates a draft (amber) firm (assumed).
+- A proposal priced inc GST is normalised by code (÷ 1.1 to the cent) with a note. A percentage fee is computed only from a known construction budget; otherwise it stays unknown (assumed).
+
+**Open questions:**
+
+- Threshold policy for `proposal-1`: Wilson lower bound z = 1.645, green ≥ 0.95, amber ≥ 0.70. This is the agent's proposal, "owner to sign off".
+
+**Deviations worth keeping:**
+
+- `schedule_items` are synced from the RFP draft only where they are used, not on every RFP edit, to save about 8 ms per setting click.
+- A group cost line may hold a budget only.
+
+### 2026-10-19-comparison-alignment
+
+Status: built, plan deleted. AGENTS.md says the tender comparison (`docs/plans/2026-11-14-tender-comparison-plan.md`) replaces this plan.
+
+**Decisions still binding:**
+
+- Plan states: never divide a bundled fee by guess, never combine unknown amounts, and never combine rates into lump sums.
+
+### 2026-11-07-combined-engagements-slice1
+
+Status: built, plan deleted. `internal/store/package_groups.go`, migration 046 (not 045 as planned) and the `packages_combine` budget exist.
+
+**Decisions still binding:**
+
+- Plan states: a group is a services package with no discipline, and a discipline row belongs to at most one group. Combining or uncombining is refused while any member has a live award, and a member's own RFP cannot be issued while it is grouped.
+- Plan states: a frozen baseline is untouched by combining; only live lines move.
+
+**Not built:**
+
+- The cost-plan group line may still not be relabelled when the group is renamed. Slices 2 to 5 call this a known gap. The code now only renames a group that still carries its default title (`followDefaultTitle`), and no line relabelling was found.
+
+### 2026-11-07-combined-engagements-slice3
+
+Status: built, plan deleted. merged at da3f4d2 (group price table, award under member lines, bench samples).
+
+**Decisions still binding:**
+
+- Owner decision 2: a lump sum is never split across disciplines by guesswork. An amount that cannot be placed stays unplaced and visible for the PM.
+- Plan states: a priced line goes to a member only when the bid names that discipline (code match on labels and aliases). A bid that prices only some members leaves the others unknown, not zero.
+- Plan states: members cannot be awarded alone while grouped.
+
+### 2026-11-07-combined-engagements-slice4
+
+Status: built, plan deleted. `internal/store/group_stages.go` and the `stage_sync_write_group` budget exist; merged at adb23c7.
+
+**Decisions still binding:**
+
+- Plan states: a group has one set of stage lines, the union of its members' stages in program order. Members' own stage lines stay inert while grouped and are never rewritten. Their stage sync, Update or Keep and stage edits are refused (`ErrPackageGrouped`, 409).
+- Plan states: groups combined before this slice get no stage lines until combined again. There was no backfill, because the feature was unreleased.
+
+### 2026-11-07-combined-engagements-slice5
+
+Status: built, plan deleted. `internal/procurement/combine_prompts.go` and `errEngagedByRetired` (`internal/store/packages.go`) exist; merged at 0cb55b2.
+
+**Decisions still binding:**
+
+- Owner decision 3 (design): subconsultants are just a group. "Engaged by" is retired as a setting: setting it is refused, clearing it is allowed, the column and stored values stay, and combining clears it. Uncombining does not restore it.
+- Plan states: the app never combines on its own. A dismissed combine prompt stays dismissed on that project for good, even if a new Services Engineer row appears later (the owner asked for "remembered").
+- Plan states: a combined services filing that no group covers gets no Jev package question and waits unplaced.
+
+### 2026-11-08-trade-rft
+
+Status: built, plan deleted. `knowledge/rfp/skeleton-works.yaml`, `main-works.yaml`, `consultant-general.yaml` and `trade-general.yaml` exist, and Procurement has Consultants and Trades tables.
+
+**Decisions still binding:**
+
+- Owner, 8 Nov 2026: consultants get an RFP and trades get an RFT. There is no request-for-quote variant and no separate supplier document, and a supply is still a trade row with an RFT. Every RFT uses the consultant RFP format.
+- Plan states: Main Works is proposed on every project that builds and can be dismissed. Main Works holds whatever is not let separately.
+- Plan states: a trade's price rows are the systems it builds, each mapped to the Delivery stage. New knowledge files are draft, and issue stays blocked until the owner reviews them.
+
+### 2026-11-10-trades-catalogue
+
+Status: not finished; the plan is kept at `docs/plans/2026-11-10-trades-catalogue.md`. T1 is built (`internal/knowledge/trades.go`) and T3 is drafted (49 `trade-*.yaml`). T2, T4, T5 and T6 are not built: `main-works.yaml` still uses row-level `separate:`, and `package_groups.go` still refuses non-consultant rows.
+
+**Decisions still binding:**
+
+- Owner, 10 Nov 2026: the 55-trade list in `knowledge/works/trades.yaml` is agreed, commercial trades included. Trades combine like consultants, and suggested bundles are prompts only, never a limit.
+- Owner, 10 Nov 2026 (was O1): Main Works carve-out moves to line level, keeping the head contract to about 15 price rows.
+- Plan states: the trades list stays out of the filing vocabulary (`data/intake/disciplines.json` stays at 58 entries) so filing is unchanged.
+
+**Not built:**
+
+- T2: line-level `separate:` with "By separate contract: <trade or package>" and about 15 more Main Works lines.
+- T4: combining trades. A group holds trades or consultants, never both. Main Works cannot join. The combined RFT prints one section per trade.
+- T5: bundles as dismissable Combine prompts.
+- T6: Cost Plan lines follow the new trades.
+- Later: proposing trades from Profile scope through `builds`.
+
+### 2026-11-11-procurement-invited-firms
+
+Status: built, plan deleted. migration 052, `internal/store/package_invitations.go` (with `CorrectInvitation`) and the `procurement_invite` and `procurement_board` budgets exist.
+
+**Decisions still binding:**
+
+- Owner, 11 Nov 2026: a firm keeps the cell it first took on the row, invited or first received. Rows with no nominations order by first upload. An invited firm that never quotes stays visible as Invited after the award.
+- Plan states: a nomination is never priced, compared or awarded. There is no fuzzy firm matching ("Smith Arch" and "Smith Architects Pty Ltd" stay two firms).
+- Owner feedback, 11 Nov 2026: PI expiry is not shown on the board's firm cards. A proposal waiting for a package is the table's first row, not a strip.
+
+**Not built:**
+
+- Out of scope: more than three nominations, a "declined to tender" status, and filling nominations from the profile's tenderers detail.
+
+### 2026-11-17-guest-access
+
+Status: built, plan deleted. `guest_grants`, `internal/httpapi/guest.go`, `shares.go`, `ShareDialog.tsx` and `GuestPage.tsx` exist. The security review was done on 18 Nov 2026 per the evidence note.
+
+**Decisions still binding:**
+
+- The link model: a link with no account. A guest is never in `users`, `memberships`, `invites` or `sessions`, because a member session opens every project in the org. Two cookie names exist and only the `/guest` routes read `sitewise_guest`.
+- Plan defaults: link life is 30 days for documents and reports and 21 days for an RFP/RFT (the PM sets 1 to 180; package links were later changed by tender D5). Any org member shares and revokes. No response-form workbook in v1, because it is built from the live draft. Quotes after award are refused. Archived projects pause their links. Forwarded links are not locked to one browser. One error sentence covers unknown, expired, revoked and archived links (no oracle).
+
+**Open questions:**
+
+- Owner decisions 1 (link model), 4 (a report link shows every issued version, newest first, never a draft) and 6 (Copy link only, versus SiteWise mailing it) were left to the owner. The plan does not record an answer. The code follows the defaults, and the index records 4 as an agreement.
+
+**Deviations worth keeping:**
+
+- Guest quote limits are 5 per link per hour and 10 per link lifetime, not the plan's 20 per hour.
+- A guest quote skips every automatic per-document read (visual identity, register job, notice write, consent read, sheet split). Security review finding 2.
+- Duplicate bytes are answered as a receipt and nothing is stored, so a rival's file is not confirmed.
+
+## Tenders
+
+### 2026-11-14-tender-comparison-plan
+
+Status: built, plan deleted. `internal/tender/` (types, ops, reconciler) and `tender_sum_read_cents` in migration 055 exist. AGENTS.md still cites this file as the plan to read, so that citation needs repointing.
+
+**Decisions still binding:**
+
+- Convention, plan states: `testing/rft/` and `data/eval/tender/private/` hold real firms and prices. Never put a firm name or a real price into a tracked file, test, commit message or log line, because the repository is public. Tests use invented names and figures.
+- Reserved keys: `tender:not_broken_down` is the system row. `ensureSchedule` and the RFP refresh must leave any `tender:` key alone.
+- Old-style (non-tender-read) submissions on the same package must ignore the system row in totals.
+
+**Open questions:**
+
+- Covered in AGENTS.md: the slice 1 gate was not a clean pass, and the answer key is not owner-reviewed.
+
+### 2026-11-14-tender-comparison-slice4
+
+Status: built, plan deleted. `internal/tender/ops.go`, `web/tests/tender-edit.spec.ts` and `ApplyTenderOps` with change-log undo exist.
+
+**Decisions still binding:**
+
+- `check_column` is not in the change log: a batch holding only that returns no change id. An undo cannot put back a checked state or a re-read (plan states).
+- `submission_prices` and `submissions` are not captured. They are rebuilt from the lines after every edit and every undo.
+
+### 2026-11-26-tender-management
+
+Status: built, plan deleted. All five slices are built and live (ee4a6b6): migrations 080 to 087, `QueueOutboundSet`, `tender_letters`, `TestTenderJourney`.
+
+**Decisions still binding (owner, 26 Nov 2026):**
+
+- D1: late tenders are a per-package switch, on by default; on means taken, flagged Late and compared. D2: the closing is nominated at Release; the date is optional and the time defaults to 5:00 pm Sydney. D7: figures are held and frozen until closing, by trigger, against PM, chat and Undo; with no closing date nothing is held. D11: delivery is by link, never attachment, with Download all and 200 MB uploads. D9: Sydney time, printed with the zone.
+- Recommended defaults taken: D3 (queries on the link page), D4 (an addendum is a one-page notice; the RFT is re-issued only as an addendum's document), D5 (link life from Release to award plus 30 days, then read-only), D6 (no automatic reminders), D8 (a re-issue during a tender also needs an addendum), D10 (the award letter is queued before the unsuccessful notices).
+- Built rules worth keeping: no addendum or extension after closing. One award letter per package and one close-out letter per firm, ever. Unsuccessful notices may not name another firm or carry an amount. Register numbers are never reused (`delivery_numbers`). Addendum answers carry a name-guard tick.
+
+**Open questions:**
+
+- D12, to confirm with the owner: an addendum issued after a firm's standing tender reads "issued after this tender" until closing, then "to check".
+- A project time zone (later).
+
+**Not built:**
+
+- Emailed queries and tenders (need intake). The Jev addenda-acknowledgement noul (needs an answer key in `data/eval/addenda/`). A firm that tendered without being invited is sent no addendum.
+
+### 2026-11-27-tender-simulation-suite
+
+Status: built, plan deleted. `internal/httpapi/tender_journey_test.go` (including the late-off run), `web/tests/tender-journey.spec.ts`, `testing/synthetic/harness/tender.py`, `score_tender.py` and `ST01-base/tender/` exist.
+
+**Decisions still binding:**
+
+- Plan states: invariants (eight probity rules) are pass or fail; readings are scored as counts, with no blended score. No product code is changed to make a test easier; a step that needs one is a finding.
+
+**Open questions:**
+
+- Findings F55, F59 and F60 are open in `testing/synthetic/FINDINGS.md`. F55: no RFP or RFT can be issued while the knowledge is draft, which is an owner gate. F59: a Free org cannot run one six-firm tender under the send caps. F60: a fee proposal received before Release from an uninvited firm counts as a tender.
+
+**Not built:**
+
+- The `ST02-base` tender scenario (`testing/synthetic/scenarios/ST02-base/` has no `tender/`).
+
+### 2026-11-29-tender-assembly
+
+Status: built, plan deleted. Migrations 095 and 096, `internal/store/tender_assembly.go` and `web/tests/tender-assembly.spec.ts` exist, and the branch's commits are on `main`. AGENTS.md still says "not merged" and cites this plan.
+
+**Decisions still binding (owner, 29 Nov 2026):**
+
+- Each thing has one home: the tender page assembles and sends; the RFP or RFT is only the document's words. The transmittal, closing, questions close, late switch and firms live on the tender. The RFP no longer prints the closing or the questions close, and writes of those settings answer 409 `moved_to_tender`.
+- Owner, after reviewing the built page: Procurement is one page (the Tenders tab is gone). New tender sits in the three dots. The Tender page reads Tender, Tenderers, Documents, with no Questions close row (SiteWise's default applies and chat can set it).
+- A document on a tender is not a proposal. A tender's own document is commercial only on the PM's kind or a placed submission (F62).
+- After Release a link admits only `released_document_ids` and issued addenda's documents.
+
+**Open questions:**
+
+- F55 (marking RFP knowledge reviewed) is owner-only.
+
+**Deviations worth keeping:**
+
+- The status words are Draft, Ready, Out to tender, Closed, Awarded; "issued" now means a tender document is chosen. Starting a tender that creates a new package waits for a click in chat, because packages have no capture trigger. A document Jev filed as commercial stays commercial until the PM corrects its kind.
+
+## RFP
+
+### 2026-10-09-consultant-rfp-build
+
+Status: built, plan deleted. It is built: `internal/rfp`, `knowledge/rfp/*.yaml` (18 consultant disciplines plus trades), `data/eval/rfp/answer-keys/` and migration `021l_report_settings.sql`.
+
+**Decisions still binding:**
+
+- O1 (owner, 9 Oct 2026): the consultant RFP limit is three pages. Text is never shrunk below the minimum and scope is never dropped to fit.
+- The RFP path has no Jev call. Every driver is a saved fact or an RFP setting (plan §2.10).
+- Three-valued drivers (plan states):
+  - An unknown becomes a decision or a printed assumption, never a silent "no".
+  - An unverified statutory threshold may only raise a decision (`suggest:`). It never selects scope (`when:`).
+- Plan recommendations O3 to O9:
+  - O3: blank client allowances block issue.
+  - O4: the discipline comes from `discipline_id`; a title only suggests one.
+  - O5: regulated-design applicability is the user's recorded decision, never decided by class alone.
+  - O6: an unsupported pathway (REF, modification, planning proposal) blocks issue.
+  - O8: client defaults are never presented as market rates or statute.
+- Issue is blocked while a discipline file is `status: draft`. Only the owner flips a file to `reviewed`.
+
+**Open questions:**
+
+- O7: the owner sets a review-time target after seeing the Phase A examples.
+- O9: one project-level source for facts shared across RFPs is deferred to a later plan.
+
+**Deviations worth keeping:**
+
+- The appointment is one setting, `boundary:range`, so a range is never half-saved.
+- When a shared module's activation is unknown, its rows are left out with an advisory check, unless the module says `ask`.
+- Consultant RFP PDFs omit the citation list; it stays in the issue record.
+
+**Not built:**
+
+- Owner sign-off of the Phase A content, the 12 answer keys (`reviewed: false`), the task 7 source-fidelity comparison, and the flip of each discipline to `reviewed`. Every `knowledge/rfp` file is still draft.
+
+### 2026-10-10-rfp-page-one-design
+
+Status: built, plan deleted. It was built on branch `rfp/page-one` (the plan's "As built" section) and later refined by the RFP terms and table work.
+
+**Decisions still binding:**
+
+- Owner, 10 Oct 2026: page one is the project, the same on every RFP. Project facts edited in the RFP write to their home in the Profile (owner decision D1, `internal/rfp/homes.go`).
+- Site conditions stay on page one, each printed with its answer (owner choice).
+
+**Deviations worth keeping:**
+
+- To hold three pages, conditions print as one line per answer state, not as a table.
+- Heritage and existing building print as conditions, not grid rows.
+- Scope-decision flags never print as conditions.
+
+### 2026-10-11-consultant-audit-trade-rft-plan
+
+Status: built, plan deleted. Its trade direction is superseded by the trades that were built (`knowledge/rfp/trade-*.yaml`, including formwork and steel fixing). The `docs/rft-library` per-trade ledger pilot was not followed; only `master-list.md` exists.
+
+**Decisions still binding:**
+
+- Formwork and steel fixing stay separate packages even when one contractor prices both (plan states).
+- Trade RFT research leaves rates, productivity, quantities and commercial periods unfilled rather than inventing norms (plan states).
+
+**Not built:**
+
+- No dedicated consultant RFP template for façade, heritage or archaeology. The recommended next consultant work was these three, then acoustic, ESD/BASIX and waterproofing.
+- 30 consultant filing labels have no dedicated template (a `consultant-general.yaml` exists).
+- Open question: should heritage split into built heritage, historical archaeology and Aboriginal cultural heritage?
+
+### 2026-10-13-house-rfp-brief
+
+Status: built, plan deleted. It is built: migration `021r_package_engaged_by.sql`, plus `internal/rfp/house_test.go` and `house_certifier_test.go`.
+
+**Decisions still binding:**
+
+- Owner, 13 Oct 2026:
+  - The construction budget is printed in the architect RFP by default.
+  - A house uses the shared client default insurance limits (unverified).
+  - Who engages each other consultant is a question for each package.
+  - A Class 1 house gets one documentation set.
+  - Who lodges the planning application (architect or owner) is a question. The certifier never lodges a CDC.
+- A stated budget never overrides the cost plan (plan states).
+
+**Not built:**
+
+- Over-suggestion of consultants for a CDC house was left out of scope.
+- The 103 planning questions shown for a house in the Profile (a separate relevance defect) were left out of scope.
+
+### 2026-11-07-combined-engagements-slice2
+
+Status: built, plan deleted. merged at a9b0f2b. The group RFP is built, and `RfpStages` on the group follows in slice 4.
+
+**Decisions still binding:**
+
+- Plan states (owner decision 2 of the design): the group fee schedule asks for a sum per discipline and allows a stage to be priced as one combined amount.
+- Plan states: an item one member's template gives to another member's discipline is shown once, under the discipline that does it, marked "within this engagement", and never dropped.
+- Plan states: uncombining keeps every member's report unchanged. An RFP issued before combining stays in history.
+
+### 2026-11-07-rfp-role-purpose
+
+Status: built, plan deleted. the role order is built, and `internal/rfp/sections.go:268` records that the owner removed the Design team table.
+
+**Decisions still binding:**
+
+- Owner direction, 7 Nov 2026: every role reads Purpose, Duties, Fit for purpose by building type, then Boundary. A fit sentence that names an instrument is NSW only and marked not verified.
+- Owner, 7 Nov 2026: the Design team table is removed from every RFP, and the consultant team lives on the Profile. `design_team: true` is still in `architecture.yaml` and `town-planning.yaml`, but no table prints.
+
+## Program
+
+### 2026-10-18-program
+
+Status: built, plan deleted. `internal/program/`, `internal/programread/`, `cmd/program-eval/`, migrations 035 to 040 and the `program_*` budgets are all in the tree.
+
+**Decisions still binding:**
+
+- Owner, 19 Oct 2026 (WP-P0): the approval pathway is the existing Profile condition `planning` and the procurement route is the existing condition `procurement_route`. No duplicate planning keys. `excavation_volume` waits until a reviewed `per_unit` row needs it (Q1).
+- Q2: dragging a bar later sets `snet`. Dragging it earlier lowers or removes `snet` and never breaks a link.
+- Q3: the R7 reading is its own job, `proposal_program`, with version `proposal-program-1`. `proposal-1` stays unchanged.
+- Q5: the `other` catalogue stage is approved. A user may later set the real catalogue stage of a stage they made.
+- Owner, 3 Nov 2026: a pending review change only lights Update program with a count. No banner opens by itself and no date moves. Every change is raised, with no size cut-off.
+- Owner, 21 Oct 2026: library content may be drafted from general industry knowledge by a research agent, cited to `docs/research/`, and kept `status: draft` until the owner reviews it.
+- Owner direction, 25 Oct 2026: a program opens complete. Packages add no program rows, and consultants follow the stage's own activities. A blank GFA is taken as 250 m². An uncovered activity takes `du.activity-default`. Assumed durations show "≈". The default duration rows are `status: reviewed` on the owner's direction; fragments stay draft. `2026-11-12-program-outline.md` (outside this slice) amends this.
+
+**Open questions:**
+
+- Q4 (the three starting project types), Q6 (calendar sources; `calendars.yaml` is still `calendars: []`) and Q7 (time–cost parameter sets) were all deferred to WP-P15.
+- Q8: the program budgets are still marked "proposed" in `bench/budgets.json`, waiting for the owner's sign-off.
+
+**Deviations worth keeping:**
+
+- There is no construction synonym list, so label matching normalises without synonyms. No gold sets exist, so `program_row`, `program_stage_weeks` and `hold_point_release` ship uncalibrated and their answers stay blank (`data/program/thresholds.json` has no questions).
+- A program with no start date counts working days from Monday 2001-01-01.
+- The chart's x axis counts working days, so weekends take no width.
+- The RFP fee table comes from the discipline's stage list, not from package stages.
+
+**Not built:**
+
+- Hold points: the authored `hold_point.before/after` values are free text, not system ids, so generation inserts none. No `release` question is authored.
+- WP-P15 library content: calendars, the time–cost model and owner review of the fragments.
+
+### 2026-11-07-common-project-stages
+
+Status: built, plan deleted. `knowledge/works/stages.yaml` holds the seven stages, with migration 047 and `internal/program/common_stages_test.go`.
+
+**Decisions still binding:**
+
+- Owner, 7 Nov 2026: every consultant RFP, the Program and the Cost Plan use the same seven stages in order. Stage 7 is Delivery, not Contract administration. A discipline leaves out a stage it has no work in.
+- Owner, 7 Nov 2026: design and construct keeps Design development before the tender (to about 70 to 80%), then design finalisation under the contractor. Interiors fold into Design development.
+- Owner, 7 Nov 2026: existing projects are test data. Migration 047 re-points ids only so they do not error, and draft RFP choices saved under old stage keys are dropped.
+- Plan states: issued RFP versions, priced cells, awards, cost lines and invoices keep their old stage keys.
+
+**Open questions:**
+
+- §7 Q1, whether services concept goes to Schematic design while landscape, access and cost concept go to Brief and concept, was built as proposed. No owner answer is recorded.
+
+**Not built:**
+
+- The D&C, ECI and managing-contractor "Design development" activity has no sourced duration and takes the default until the owner gives one.
+- Out of scope: linking award lines to a project stage for cashflow.
+
+### 2026-11-12-program-outline
+
+Status: built, plan deleted. `GenInput.Outline` in `internal/program/generate.go`, `fallback_for` in `knowledge/program/fragments.yaml` and `internal/knowledge/program.go`.
+
+**Decisions still binding:**
+
+- Owner, 12 Nov 2026: when the NCC class is unknown, use a generic set of activities that ignores the class (Class 1a library lengths, marked assumed). A first program is 20 to 30 rows, stages included. Update program stays visible. The chart opens fitted to the program's full extent. The aim is "80 percent right with a logical stage flow the user edits".
+- Owner, same day: pressing Update program is the user committing to every update. No review panel and no Adopt/Keep. It applies the whole difference in one version-pinned batch with one undo. Accept proposed values now offers only readings from a dropped program file.
+- Construction length, first match: the user's value, an accepted reading, the Profile's construction duration, then the library trade chain's span. Nothing new is invented.
+
+**Not built:**
+
+- The detailed generation (`Outline` false) is kept and tested for a later "break Delivery into trades" action. That action is not built.
+
+## Specifications
+
+### 2026-10-13-residential-specification-schema
+
+Status: not finished; the plan is kept at `docs/plans/2026-10-13-residential-specification-schema.md`. It is superseded by the 14 Oct general plan, which is still in flight (KEEP below). That plan names this one's 38-section Newham gap analysis as supporting evidence. Moving that analysis to `docs/evidence/` would settle it.
+
+**Decisions still binding:**
+
+- A builder's exclusion never removes the building's requirement. A PC heading never creates a zero allowance or a price (plan states).
+- Unassigned finish schemes are alternatives, never the installed specification (plan states).
+- The private `Newham Kit/Specification.pdf` must be registered separately from the existing `newham-spec` DOCX, which has a different hash (plan states).
+
+**Open questions:**
+
+- The whole document is marked "proposed direction, for owner review".
+
+### 2026-10-14-coordinated-specification-workspace
+
+Status: built, plan deleted. It is implemented (migrations 022 to 029, evidence `docs/evidence/2026-10-14-coordinated-specification-implementation.md`). AGENTS.md cites it as the Specifications note.
+
+**Decisions still binding:**
+
+- Coverage (managed here, covered externally, partial, not applicable) is the user's decision, never inferred from an upload (plan states).
+- Confirming a reading does not select a product or transfer maintenance. A newer upload never automatically becomes the authority (plan states).
+- Issue freezes the rows. A later document revision flags live references for review without rewriting what was issued (plan states).
+
+### 2026-10-14-project-specification-schema
+
+Status: not finished; the plan is kept at `docs/plans/2026-10-14-project-specification-schema.md`. Only the first vertical slice exists. Specifications is off the nav until it is ready, and the evidence note's "Remaining target work" lists six open items.
+
+**Decisions still binding:**
+
+- The owner authorised implementation on 14 Oct 2026.
+- Importing a document and authoring directly are equal routes into the same records. Direct entry needs no document or consultant (plan states).
+- Determinants answer only rule- or scope-driving questions. Colours, SKUs and finishes never become determinants or global defaults (plan states).
+- A product sheet, quote or source claim is never verified compliance. Choosing a product does not accept a contract (plan states).
+
+**Not built:**
+
+- Slices 2 to 5 in full:
+  - room/zone hierarchy and multi-source reconciliation;
+  - schemes, assemblies, ordered coatings and conditional alternatives;
+  - structured quotes;
+  - visual schedules, room and work-section views, and revision comparison;
+  - Profiler summaries and RFP/RFT projections;
+  - calibrated import evaluation on both private golden PDFs.
+
+## Register
+
+### 2026-11-17-consent-conditions
+
+Status: built, plan deleted. `internal/consent/` (split, read, key), `cmd/consent-eval`, `internal/program/consent.go` (`SourceConsent`, `consent_gate_open`) and `ops_consent.go` exist.
+
+**Decisions still binding (plan defaults, decisions 1 to 8; decision 9 is the owner's via the index):**
+
+- `condition` is its own kind, not `approval`. A notice is read automatically after filing when Go recognises it as a Statutory Instrument, with Read conditions for anything else. There is one hold point per gate, at most five, shown in the outline program too. There is no hold point for during-works, ongoing or throughout conditions. The RFP line is a scope line at the gate's stage, not a returnable. Only the PM marks a condition satisfied. Version 1 covers NSW development consents and s4.55 modifications. Money stays as the council's text.
+- Notices over 600 conditions are refused. Condition text is kept up to 12,000 characters, and Jev sees the first 3,500.
+
+**Open questions:**
+
+- The answer key (`data/eval/consent/private/`) needs the owner's review. No Jev pick goes green until then.
+
+**Not built:**
+
+- Out of scope and still absent: approvals other than consents (s138, Sydney Water, CDCs), contributions or bonds into the Cost Plan, guest evidence uploads.
+
+### 2026-11-17-rfis-review-comments
+
+Status: built, plan deleted. Migration 066, `delivery_readings`, `internal/delivery/due.go`, the `register` job and `data/eval/register/answers.json` exist. The register later moved to Correspondence › Register.
+
+**Decisions still binding (plan defaults 2 to 7):**
+
+- RFI response time defaults to five working days, shown as typical, on the Program's calendar (Monday to Friday with no program). Jev answer suggestions stay hidden until the key and cut-off are approved; rule matches show from day one. LLM drafting is in chat only, with no register button. RFI numbering runs RFI-001 per project and is never reused, with the sender's number shown as "Ref". An answered RFI stays open until the PM closes it.
+- One table for unlike kinds: a kind's extra field goes in the detail strip first, and a seventh column needs "a reason stronger than one kind's convenience".
+
+**Open questions:**
+
+- The answer key for Question A must be owner-reviewed and needs at least 60 documents. The cut-off file (`data/register/thresholds.json`) does not exist.
+
+**Not built:**
+
+- Deferred: review comments (sheet import, PDF markups, a Jev call per comment), labelling Main Works exclusions by system, child systems, an RFI PDF form.
+
+### 2026-11-23-correspondence-between-parties
+
+Status: not finished; the plan is kept at `docs/plans/2026-11-23-correspondence-between-parties.md`. Slices 1 and 2 plus the 25 Nov raised-by-us and Correspondence nav are built. Slices 3 to 5 (outside people, partners, list views and export) are not built, and the plan holds the owner's direction for them.
+
+**Decisions still binding:**
+
+- Owner decisions 1 to 35, 23 Nov 2026, are the direction for slices 3 to 5. Among them: SiteWise is the record, never run beside Procore. Outsiders get their own account and organisation and are never members of the host's org. A partner is whole-project or register-level. A party keeps read-only access and export for good. No contract register, and terms are optional. Handing a project to a D&C contractor is a partner grant, not a transfer of the host.
+- Peer review answers, accepted 23 Nov 2026: decision 17 is narrowed, so a claim lapsed under a verified Security of Payment row still counts at the claimed amount. The agreed completion date is its own term, never `proj.target_completion`. Notification mail goes as account mail (the `SendTeamInvite` path), not through `queueOutbound`. No clause numbers on screen until the owner reads AS 4902.
+- Answered open questions 1 to 9 (who settles, reassigning, deleting a project with parties, one firm with many organisations, the first link, reply defaults, claims as register rows, Free plan caps, a party's "what is due").
+
+**Open questions:**
+
+- Assumptions for the owner to confirm (section 15). Weather and wet-day allowances. Separable portions. A linked project per side. A true change of owner. What a principal may see of an assessment before issue. A lawyer to confirm that lodging in SiteWise counts as service.
+
+**Not built:**
+
+- Slices 3 (outside people), 4 (partners, a builder as host) and 5 (list views, one-item export). The builder's own time bar for lodging. Sending a raised item by mail.
+
+## Mail
+
+### 2026-11-14-email-intake
+
+Status: not finished; the plan is kept at `docs/plans/2026-11-14-email-intake.md`. The code is built (`internal/mailin`, the mail tables, `MailIn.tsx`), but Task 0 (Mailgun behaviour check) and Task 11 (go-live) have never run, and AGENTS.md tells readers to start with this plan's "Task 0 findings" section.
+
+**Decisions still binding:**
+
+- Owner, 14 Nov 2026: one address per project, created with the project. Owner, 20 Nov 2026: the address is the project's name (migration 078, `store.MailLocalBase`). This supersedes the build's random `p-` address.
+- Security review, 19 Nov 2026: no sender-written header is trusted (SPF and `X-Mailgun-*` included). A sender is authenticated only by a DKIM signature verified in Go over the raw message and aligned with the From domain. Anything else is held as "Could not confirm the sender".
+
+**Open questions:**
+
+- Task 0 findings 1 to 7 are all unobserved: `body-mime` on the mime route; whether the raw bytes are exact enough for DKIM; whether `body-plain` is filled on HTML-only mail; the largest message; how `recipient` is written for Bcc; whether a retry reuses its signature; field order in the multipart post; whether `X-Mailgun-Sflag` is present in `body-mime`; which headers Gmail and Microsoft 365 sign. Each finding maps to one `mailin` function.
+- Go-live gate (Task 11): a Caddy rule limiting `/api/mail/inbound*` to Mailgun's source ranges; a signing key used only for this webhook; MX records; spam filtering on.
+
+**Deviations worth keeping:**
+
+- Every refusal answers the same 406. Every signed token is recorded (`mail_webhook_tokens`) to stop replay with a different body. Held reason `busy` applies past 60 filed messages per project per hour. The plan limit is checked once before recording, and a message never goes from filed back to held.
+
+**Not built:**
+
+- A Jev question for the kind of email (needs about 50 real emails). Message bodies as profile evidence. An outside-sender allow-list. Unpacking an attached message. Keeping the `.eml`. A receipt to the sender. The bench binary was not extended.
+
+### 2026-11-17-correspondence-transmittals
+
+Status: built, plan deleted. `internal/correspondence/` (mime, send, notice), `internal/httpapi/transmittals.go` and `SendDialog` exist. Task 8 is not built.
+
+**Decisions still binding (plan defaults, the index's decisions 1 and 2):**
+
+- Outside senders: file an authenticated message that replies to one SiteWise sent for this project, or that comes from a linked firm's exact address. A domain match links a firm but never admits it.
+- From address: "Org name via SiteWise" at the project's address, with Reply-To the PM and the project address and Cc the PM. Fallback: `SITEWISE_MAIL_FROM`.
+- One TR series per project for sent mail, never reused; received mail is unnumbered. Send cap: 100 messages and 500 recipients per org per day, and the sender's email must be confirmed. A member's copy is Out; "Fwd:"/"FW:" is In from the original sender.
+- Contract time bars were cut (copyrighted forms, amended by special conditions). "Holds revision B" means sent, never "has".
+
+**Open questions:**
+
+- Whether an RFT sent by transmittal to an invited firm also gives that firm a package link. The plan's recommendation is no, until the owner decides.
+- The notice pick stays hidden until the owner approves a cut-off. `data/mail/thresholds.json` does not exist, and `data/eval/notice/` holds only a README.
+
+**Not built:**
+
+- Task 8: links for sends over 10 MB (no `sent_as`). Sends over 10 MB are refused with the size.
+- A failed-delivery (bounce) webhook. "Sent" means only that the mail service accepted it.
+- The owner's live check: a real transmittal, a reply, and a supersession.
+
+## Report
+
+### 2026-11-17-monthly-report
+
+Status: built, plan deleted. Superseded by `2026-11-26-project-report-golden-format.md` (template version 2, built), which reuses this plan's engine. The `monthly` kind, `reports.Attention` and `report_monthly.go` exist.
+
+**Decisions still binding (plan defaults; decision 11 is the owner's):**
+
+- Decision 11, the money an outside reader sees: the client's own figures in full (contingency included) and each awarded firm's contract sum, never an unawarded firm's price. The internal-budget checkbox is hidden for this kind.
+- "High risk": no ranking. Needs attention lists explicit states only. Status words are computed only where the rule is exact.
+- Decision 12: the PMP stays untouched, and no screen opens it. Revisit after three issued project reports.
+- The report reads Remaining from the invoice ledger (as the grid does), never from `costs.Derived.Remaining`.
+
+**Deviations worth keeping:**
+
+- Decision 3 (four pages) and the paragraph comments were reversed by the golden-format plan.
+
+### 2026-11-26-project-report-golden-format
+
+Status: built, plan deleted. Slices 0 to 6 are built: `internal/reports/golden.go`, migration 094 (`report_rows`, `report_images`, period), `web/src/ReportTable.tsx`.
+
+**Decisions still binding (section 12 recommendations, taken as the owner's on 28 Nov 2026):**
+
+- A PM may type over a SiteWise figure. It is marked theirs and re-checked when the record moves, and it holds issue until kept or replaced. It is never written back to the record.
+- The screen keeps the app's origin colours, and only the PDF and Word file use the golden's blue, grey, green and yellow. Carried text is black, and grey italic is only for placeholders and TBD.
+- There is no page limit for this report (this reverses the four-page rule). Today's eight sections are review lists on screen, never issued.
+- Placeholder lists come from the golden and are draft, editable per project. Fund source on a variation is a report cell. Revisions are "Issue N", renameable. "Prepared by" is typed once and carried. The title is "Project report". Dropped images are stored with the report, never filed and never read by Jev.
+- The code kind stays `monthly`, and the word "month" never appears where a user reads.
+
+**Open questions:**
+
+- Q1, EOT days, calendar or working: the golden counts working days and the register counts calendar days. The recommendation is an optional project term; it is not built.
+- Q2: one agreed completion date per project. Per-contract dates are report cells until the correspondence plan's later slices.
+- Q10: the disclaimer wording is to come from the owner. Until then the block prints nothing.
+- The template stays `status: draft` until the owner reviews it.
+
+**Deviations worth keeping:**
+
+- Placeholder lists live in Go (`golden.go`), not the template. Section 06 does not count documents per system, because filings carry a discipline, not a system. Word shows an image's caption, not the picture. The page count is not shown after Update.
+
+**Not built:**
+
+- A golden-size bench fixture (20 pages, 8 images). A page of a filed PDF used as an image.
+
+## Chat
+
+### 2026-11-14-change-log-undo-operations
+
+Status: built, plan deleted. Tasks 1 to 4 were built by the tender work (`internal/store/change.go`, `change_undo.go`, migration 056). Tasks 5 to 9 were absorbed into the chat plan's Task 3 and built (`internal/httpapi/ops.go`, `ops_routes.go`).
+
+**Decisions still binding:**
+
+- Owner, 14 Nov 2026: a chat change applies at once with Undo. Speed is the owner's condition: a screen write is not marked and does no new work beyond one trigger check per row.
+
+**Deviations worth keeping:**
+
+- A batch spans several store transactions. "Nothing stays applied" is achieved by undoing what was captured, not by one transaction.
+- A write made outside a transaction is not captured. Each operation's apply-then-undo test is the guard.
+
+**Not built:**
+
+- Follow-ups listed: Undo for screen edits on the Cost Plan (marking the handlers' contexts).
+
+### 2026-11-15-chat-agent
+
+Status: built, plan deleted. `internal/agent`, `llm.Converse`, migration 061, `data/eval/chat/`, `cmd/chat-eval` and `Chat.tsx` exist. AGENTS.md cites this plan's "Amendments, Progress, Deviations", so the citation must move with this digest.
+
+**Decisions still binding:**
+
+- Owner, 15 Nov 2026 (Task 0 answers): rule 1 gains the fourth job (answering from records, messages and documents). A turn that read a message or document prepares its changes for a click. Replies are drafts. The one org switch covers passages and message bodies leaving the server.
+- Owner amendments, 15 Nov 2026: one model round for a simple command (`final: true`); Go answers exact known reads with no model call; a Go `calc` tool does all arithmetic; vouching operations are `Click`; "no mention found" with the words and the coverage line, never a bare "no"; one org-wide switch (per-project is a follow-up).
+- Live measurement must not touch the live server without the owner present.
+
+**Open questions:**
+
+- Owner still to: review the command key and the prompt (`knowledge/chat/`, all draft); choose Haiku or Sonnet (default Haiku, thinking off; `SITEWISE_CHAT_THINKING=1` is hidden thinking); set the key's floor for `tools/check.ps1`.
+- `profile-run.spec.ts:120` (five scope rows on a laptop's first screen) fails because of the strip. The plan says this is the owner's to settle.
+- The Account switch wording is draft and flagged for the owner (`web/src/Account.tsx`).
+
+**Deviations worth keeping:**
+
+- Operations forward to the screen's own handler (`ops_forward.go`) rather than calling the store directly. An operation whose tables are not captured is prepared, never applied. The delete-needs-a-click rule is stricter than the plan's: four or more lines, half the plan, every line, or a line with a contract or claimed amount. Award from chat opens the dialog and never awards.
+- Earlier turns are replayed as text plus card lines, not as tool results. There is one `max_tokens` cap. The outline holds names and ids only.
+- Figures fall in three classes: Go-tagged, "seen" (typed or returned this turn) and the model's own. Only the model's own counts as unchecked.
+- A profile read marks the turn as outside text only when a document-read value runs past four words.
+
+**Not built:**
+
+- The live-server timing was never measured. The chat rows are not in `cmd/intake-bench`. Read-ahead for a command that needs a figure, and the cache re-warm after five minutes idle, are listed and not done. 32 write routes remain in `pendingOperation`, mostly report settings and package scope, stage and combine routes.
+
+### 2026-11-18-chat-agency
+
+Status: built, plan deleted. Merged to local main `3994871`. The `view` tool, `chatView.ts`, screen context and `chat_turns.declined` exist.
+
+**Decisions still binding:**
+
+- The rule table, plan states and the wave adopted it: moving the screen is done at once, with no Undo and no click, even after a document read. Sign-in, billing, team, the model switch, and deleting or archiving a project are never done from chat.
+- Screen context sends ids and counts only, never titles (at most 200 ids), so it is not outside text. An operation on "these" with more than 200 selected is refused, never applied to a part.
+- "Undo that" is answered by Go with no model call.
+
+**Open questions:**
+
+- Decision 2, a file dropped on the strip: not in this wave. If done later, it goes through the ordinary upload, never through the model.
+- Decision 3, the decline log: counts for every org, message text read only for the owner's own org (plan default).
+- The key's `screen` group floor is for the owner to set.
+
+## Accounts
+
+### 2026-11-03-accounts
+
+Status: built, plan deleted. `internal/httpapi/accounts.go` (signup, signin, password forgot and reset), the `account_auth` budget, `SITEWISE_SMTP_USER` and `sitewise set-password` all exist.
+
+**Decisions still binding:**
+
+- Owner, 3 Nov 2026: sign-up is open, with no access codes and no approval; Jev readings run at the owner's cost. One person has one account and many projects, with no teammates, invites or sharing. A person belongs to one company.
+- Plan states: someone who signs up with another person's email is accepted for now; the real owner takes the account back with Forgot password.
+- Plan states: invite tokens stay in the code for dev login, the bench and browser tests.
+
+**Deviations worth keeping:**
+
+- The plan recommended Resend for mail. `docs/deployment.md` now uses Mailgun SMTP.
+
+**Not built:**
+
+- Out of scope, not built: email verification (though `POST /email/verify` routes now exist), Google or Microsoft sign-in, changing email, deleting an account, 2FA.
+
+## Foundation and other
+
+### 2026-10-04-next-wave-architecture-schema
+
+Status: built, plan deleted. It is built: migrations 011 to 021 (sites, work_items, proposals, packages, package_scope, delivery, reports, cost_plan), `internal/works`, and `knowledge/works/*` all exist.
+
+**Decisions still binding:**
+
+- The site, not the project, holds what exists. Building facts are keyed to the site so that a later project on the same building starts from what is known. Version 1 has one project per site (owner direction, 4 Oct 2026).
+- Keep three concepts apart: origin (document, user, calculation or assumption), review status, and meaning (stated, requirement, allowance or forecast). Unknown is an explicit value, never zero or false (plan states).
+- A system that is present in an existing building does not, by that alone, put it in the works scope (plan states).
+- Structural adequacy, ground conditions and compliance are never defaulted as favourable. SiteWise proposes an investigation or an allowance instead (plan states).
+- Unforeseen-condition records carry no invented frequencies or cost percentages. A frequency is recorded only where a source states it, with `verified: false` (plan states).
+- Builder-side subcontract procurement and multi-project sites are outside this foundation (plan states).
+
+**Not built:**
+
+- K5 (owner interviews on past projects) and K6 (the 0991/0777 walk-through) are not done.
+- Owner review of the works-layer knowledge (`interface_consequences`, `cq.*`, `uc.*`) is outstanding; it is all still draft.
+
+### 2026-10-04-next-wave-implementation-plan
+
+Status: built, plan deleted. M2/M3 are built and committed (plan §0.2, commit `7445288`), and the tables and packages it specifies are in the tree. Its status link, `docs/plans/NEXT-WAVE-STATUS.md`, no longer exists.
+
+**Decisions still binding:**
+
+- D-02 (owner, 5 Oct 2026): the primary users are the owner-side PM and the D&C contractor.
+- D-04/D-05/D-07 (owner, 5 Oct 2026):
+  - There is one user-values table, and a key-scope registry classifies each key as site or project.
+  - An existing system's condition lives on the site.
+  - The project work type is singular, and a part may override it.
+- D-32 (adopted in the plan's review amendment): a derivation that uses unverified inputs shows amber with "Planning only — inputs not verified". It never shows green or "compliant".
+- D-33 (adopted): one accountable design package per work item. It can be a services package or a works package that explicitly carries design. A supply-only package cannot hold design.
+- D-37 (owner chose option b, 5 Oct 2026): the five intake component budgets are gated only on the target VPS (`where: release`). User paths gate on every host.
+- D-14 (plan states, "Recommended"):
+  - Money is rounded once, at the line, by `costs.Round`, half away from zero.
+  - Amounts are `numeric(18,2)` and rates are `numeric(18,4)`.
+  - GST basis is set per plan version.
+- D-15 (implemented under the 7 Oct authorisation): pure-Go gopdf with embedded Go fonts. A4, 10 pt body, 8.5 pt minimum, 15 mm margins. Overflow refuses issue.
+- D-18 (planning default): existing 50/150 ms paths are never loosened. `profile_edit` is gated on the bench project; large projects are governed by `profile_rebuild` at 100/300 ms.
+
+**Open questions:**
+
+- D-04 side question: is `existing_building` a site key or a project key? The agent classified it as project. The owner never answered.
+- D-12, D-13, D-16, D-22, D-23, D-24, D-29 and D-30 are planning defaults that the plan marks "not independently evidenced owner approval".
+- F28: the owner has not accepted a filing-accuracy baseline. Held-out title accuracy was 0.29, with 15 titles wrong at high confidence.
+
+**Not built:**
+
+- The scored quality gates (§8.6) have never passed: the frozen, owner-reviewed keys for Petersham/0991, the 30% active-time saving, and target-VPS release evidence. The owner named Petersham `03 ANX Q PPR` as the scored corpus on 7 Oct.
+
+### 2026-10-05-owner-decision-packet
+
+Status: built, plan deleted. It is a historical record of answers. Those answers are carried in the implementation plan's §4.13/§5 above.
+
+**Decisions still binding:**
+
+- The owner's verbatim answers (5 Oct 2026): A to D-04, D-06, D-05, D-07, D-03 and D-09.
+- D-02 was changed to "owner-side PM and D&C Contractor, keeping target user audience larger".
+- On F28 and F29 the owner said "you choose" (delegated to the agent).
+- §7 recommendations left unedited and taken as accepted (plan states): D-13 (forecast is commitment, else estimate, else budget), D-22 (copy the Clerk rosters as draft), D-23 (the agent drafts keys and the owner reviews them; manifest holds ID, path and hash), D-29, D-30, and the K0 record shapes approved as a format while content stays draft.
+
+**Deviations worth keeping:**
+
+- The packet's green-band answer (D-06) is superseded by D-32 (amber, "planning only").
+
+### 2026-10-28-production-readiness
+
+Status: built, plan deleted. the cleanup is implemented (evidence in `docs/evidence/2026-10-28-production-readiness.md`), and the app has been live since November.
+
+**Decisions still binding:**
+
+- Owner, 28 Oct 2026: this cleanup excluded the assistant proposal.
+- Plan states: a filename is display only and never becomes an accepted document title.
+- Plan states: no hover-only actions; important actions stay discoverable on touch and keyboard.
+- Plan states: no invented completeness percentages, no skeleton Gantt and no invented project metadata or status chips.
+- Plan states: repository columns stay editable. Missing is not "n/a", and n/a is never inferred from a file extension.
+
+**Open questions:**
+
+- Deferred, not decided: Recent tabs (needs a real timestamp), a new-project dialog with autocomplete, org switching and settings, and header status chips.
+
+**Not built:**
+
+- The "remaining release work" list may be stale; whether it was done is not recorded: the Program route and browser fixtures, the browser-suite failures, refreshing the private Jev recordings and the missing proposal answer key, the Meridian wrong green, and `spec_home_profile_edit` over its 50 ms budget. The 11 Nov accommodation plan also says that budget has no headroom.
+
+### 2026-10-28-synthetic-test-corpus
+
+Status: not finished; the plan is kept at `docs/plans/2026-10-28-synthetic-test-corpus.md`. in flight. `testing/synthetic/STATUS.md` shows T15, T16, T18, T19 and T20 not started, T07, T08 and T14 at map review, and most types waiting at owner gate 3.
+
+**Decisions still binding:**
+
+- Owner answers, 28 Oct 2026: live Jev calls are approved, and every exchange is recorded anyway. The harness may press profile Update after each wave. Near-duplicates are left out of the pilot, with one later stress case. Commit only `testing/synthetic/` and scan for real firm or fee data before any push, because the repository is public.
+- Plan states, provisional until DISCOVERY.md §13 is answered: unsupported fields are keyed `supported: false` and reported apart from accuracy. Amber counts as the app's answer. NSW is the default state.
+- Plan states: a key is never edited to match the app; it changes only when it was wrong, with the reason in `notes.md`. The harness runs only against 127.0.0.1.
+
+**Open questions:**
+
+- Owner gate 3 on every type that has run (STATUS.md).
+- DISCOVERY.md §13 questions not listed among the owner answers here (Q2 to Q7, Q9, Q10, Q12 to Q14) still run on provisional defaults.
+
+**Not built:**
+
+- Tasks 3 and 9 (scaling to all 20 types) for the five types not started and the three at map review.
+
+### 2026-11-17-next-wave-index
+
+Status: built, plan deleted. All six plans it indexes are built.
+
+**Decisions still binding:**
+
+- The wave's five rules, plan states, 18 Nov 2026. (1) The record writes itself: the PM corrects, does not type. (2) A message is a record and what is owed is a register row; one Go function (`Attention`) says what needs a look, and no screen grows its own list of due things. (3) Chat can do what a screen can: undoable changes apply at once, vouches wait for a click, and what leaves the building is opened filled in. (4) The model has one door, the strip: no "draft with AI" buttons. (5) Nothing new to look at unless it has rows.
+- Agreements: one business-day helper (`program.BusinessDayAfter`). Security of Payment dates skip public holidays only, never a builder's rostered day off. One post-filing `register` job carries both RFI and condition picks. Variations keep their own table, outside the register. Frozen means frozen: sent or filed messages, issued reports and issued payment schedules.
+- Not chased (positioning vs Aconex and Procore): site diaries, defects, photos, a phone app, review matrices and ITPs. SiteWise is the PM's own record, not the project's neutral one.
+
+**Open questions:**
+
+- Decision 7, public holidays (NSW and QLD government lists for 2026 to 2028, shared with Program): `knowledge/program/calendars.yaml` still has no `public_holiday` rows.
+- Decision 8, answer keys from the owner: about 50 emails, about 60 RFI replies, 20 or more claims, and a review of the consent key. All are still empty or unreviewed.
+
+**Deferred:**
+
+- Review-comment sheets: revisit after RFIs and conditions have run on two projects.

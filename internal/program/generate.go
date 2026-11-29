@@ -12,7 +12,7 @@ import (
 	"sitewise/internal/knowledge"
 )
 
-// Generation (plan 7.2) turns the Profile, the included work items, the live
+// Generation turns the Profile, the included work items, the live
 // packages and the program library into a proposed program. It is pure: no
 // database, no Jev, no clock. The same GenInput always gives the same Plan,
 // so the store can insert it, the question strip can regenerate it in memory
@@ -83,7 +83,7 @@ const (
 	noteFallback         = "No length for this building class yet; a house (Class 1a) length is assumed. Drag to adjust."
 )
 
-// GenInput is everything plan 7.1 lists, as plain values the store reads
+// GenInput is everything generation reads, as plain values the store reads
 // with ordinary queries. Nothing here is fetched by generation itself.
 type GenInput struct {
 	// Values are known determinant values by id (comma-separated for
@@ -117,7 +117,7 @@ type GenInput struct {
 	UserDurations map[string]int
 	// DocumentDurations are accepted document readings by source_key, and
 	// StageReadings are accepted readings for a stage by catalogue stage id
-	// (plan 7.7: evidence follows the catalogue id, not the row).
+	// (evidence follows the catalogue id, not the row).
 	DocumentDurations map[string]Reading
 	StageReadings     map[string]Reading
 	// WorkingWeek is the program's Mon=1 … Sun=64 mask; 0 is Mon–Fri. It
@@ -131,7 +131,7 @@ type GenInput struct {
 	Outline bool
 	// ConsentGates counts the live, applicable consent conditions per gate
 	// (before_cc, before_work, before_occupation, before_subdivision). A gate
-	// with any gets one hold point (consent plan, Task 7).
+	// with any gets one hold point.
 	ConsentGates map[string]int
 }
 
@@ -260,7 +260,7 @@ type Plan struct {
 	// ConstructionStageKey is the stage the consent-lapse check reads.
 	ConstructionStageKey string `json:"construction_stage_key,omitempty"`
 	// StartSuggestion is the consent date, offered as a one-tap start and
-	// never applied (plan 7.2 step 9). The program start stays null.
+	// never applied. The program start stays null.
 	StartSuggestion string `json:"start_suggestion,omitempty"`
 	// Notes are generation checks (skeleton tie, unknown lag, skipped link).
 	Notes []Check `json:"notes"`

@@ -10,8 +10,7 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// The one send path's records (docs/plans/2026-11-17-correspondence-
-// transmittals.md, Task 3). A transmittal is an Out message: numbered once
+// The one send path's records. A transmittal is an Out message: numbered once
 // under the project lock, its parts the sheet then the documents as they
 // were, queued for the outbox. A sent message is frozen like any other.
 
@@ -20,12 +19,12 @@ const (
 	MailSendMaxBytes     = 10 << 20
 	MailSendPerDay       = 100
 	MailRecipientsPerDay = 500
-	// A free plan's day (security review H3; the owner's to change).
+	// A free plan's day (security review; the owner's to change).
 	MailFreeSendPerDay       = 10
 	MailFreeRecipientsPerDay = 50
 	// MailGlobalPerDay is every paid org's sends together in a day, and
 	// MailFreeGlobalPerDay every free org's, unless the settings name others
-	// (reviews H3, MEDIUM-3).
+	// (security reviews).
 	MailGlobalPerDay      = 2000
 	MailFreeGlobalPerDay  = 200
 	MailMaxRecipients     = 20
@@ -115,7 +114,7 @@ func (s *Store) QueueOutbound(ctx context.Context, org string, in Outbound, now 
 // QueueOutboundSet records several messages of one project in one
 // transaction under one project lock: every message is queued, or none is.
 // The daily caps are checked against the whole set, so a set that would
-// cross a cap on its fourth message queues nothing (tender plan 5.3).
+// cross a cap on its fourth message queues nothing.
 func (s *Store) QueueOutboundSet(ctx context.Context, org string, set []Outbound, now time.Time) ([]MailMessage, error) {
 	if len(set) == 0 || !validUUID(org) || !validUUID(set[0].ProjectID) {
 		return nil, ErrNotFound
@@ -207,7 +206,7 @@ FROM mail_messages WHERE org_id=$1::uuid AND number IS NOT NULL AND received_at 
 	if sentToday+len(set) > perDay || recipientsToday+addresses > recipients {
 		return nil, ErrMailCap
 	}
-	// Every org together: SiteWise is one sending domain (review H3).
+	// Every org together: SiteWise is one sending domain (security review).
 	pool := first.Pool
 	if pool != "paid" {
 		pool = "free"
@@ -553,8 +552,7 @@ WHERE o.id=$1::uuid`, org, project, user).Scan(&out.OrgName, &out.ProjectName, &
 }
 
 // IssuedVersion is an issued version of one of this project's reports, for
-// Send: its frozen PDF goes as it was issued (the report plan's Send issue
-// N…). ErrNotFound for anything else.
+// Send: its frozen PDF goes as it was issued (Send issue N…). ErrNotFound for anything else.
 type IssuedVersion struct {
 	ID, ReportID, Title string
 	Number              int

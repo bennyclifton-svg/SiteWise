@@ -1,4 +1,4 @@
-# Below-ground waterproofing RFT (docs/plans/2026-11-10-trades-catalogue.md, slice T3). Same shape as
+# Below-ground waterproofing RFT. Same shape as
 # trade-structural-steel.yaml; edit it as knowledge. Research and open questions:
 # docs/research/2026-11-10-trades/site-substructure.md. Draft until the owner reviews it.
 id: trade-below-ground-waterproofing
@@ -17,7 +17,7 @@ scale:
 role:
   - key: contractor
     text: "You are the below-ground waterproofing contractor. Your job is to keep ground moisture and groundwater out of the building with the tanking, membranes, waterstops and drained cavities the documents show, continuous at every joint and penetration, inspected before it is covered."
-    provenance: [{kind: seed, ref: "data/reference/clerk/data/seed/commercial-construction-guide.md (Waterproofing in Commercial Buildings)"}, {kind: client_decision, ref: "docs/plans/2026-11-08-trade-rft.md", why: "Owner 2026-11-08: trade RFTs open like the consultant RFPs, with what the firm is engaged to achieve."}]
+    provenance: [{kind: seed, ref: "data/reference/clerk/data/seed/commercial-construction-guide.md (Waterproofing in Commercial Buildings)"}, {kind: client_decision, ref: "docs/decisions.md, section 2026-11-08-trade-rft", why: "Owner 2026-11-08: trade RFTs open like the consultant RFPs, with what the firm is engaged to achieve."}]
   - key: duties
     text: |-
       To do this you:

@@ -247,7 +247,7 @@ func TestBlobReferencedCountsHeldMail(t *testing.T) {
 	}
 }
 
-// A filed message is a record: no edit, no delete, no discard (A7).
+// A filed message is a record: no edit, no delete, no discard.
 func TestFiledMailIsFrozen(t *testing.T) {
 	ctx := context.Background()
 	st := profileStore(t)

@@ -15,7 +15,7 @@ import (
 	"sitewise/internal/store"
 )
 
-// The view tool (docs/plans/2026-11-18-chat-agency.md, Task 2): chat moves
+// The view tool: chat moves
 // the screen. A move changes no record, so it has no Undo and no click.
 
 // viewFilters are the named filters per table (chat_filters.go): sets that
@@ -45,13 +45,13 @@ var viewFilters = map[string]map[string]namedFilter{
 		"overdue":  {rows: registerFilter(registerOverdue), shown: "past the response date", none: "No RFI is past its response date."},
 		"with_me":  {rows: registerFilter(registerWithMe), shown: "with you (answered, or your drafts)", none: "Nothing on the register is with you."},
 		"to_check": {rows: registerFilter(registerToCheck), shown: "to check (a possible answer or evidence, or a condition SiteWise read)", none: "No register row has anything to check."},
-		// Consent conditions (plan 6). Open before a gate is
+		// Consent conditions. Open before a gate is
 		// reports.ConditionOpenBefore, the definition the attention rules use.
 		"open_before_cc": {rows: registerFilter(conditionOpenBefore(delivery.GateConstructionCertificate)), shown: "consent conditions open before the construction certificate", none: "No consent condition is open before the construction certificate."},
 		"open_before_oc": {rows: registerFilter(conditionOpenBefore(delivery.GateOccupation)), shown: "consent conditions open before occupation", none: "No consent condition is open before occupation."},
 		"no_one":         {rows: registerFilter(conditionNoOne), shown: "consent conditions with no one to act", none: "Every open consent condition has someone to act."},
 	},
-	// Variations and claims (plan 3): each is reports.Attention's own rule
+	// Variations and claims: each is reports.Attention's own rule
 	// or the claim's figures, so the screen, chat and the report agree.
 	"variations": {
 		"undecided": {rows: attentionRule(attentionLedger, reports.RuleVariationsUndecided), shown: "waiting for a decision", none: "No variation is waiting for a decision."},
@@ -293,7 +293,7 @@ func checkReportDialog(ctx context.Context, d Deps, who opActor, project string,
 
 // checkClaimDialog opens one progress claim's panel with its assessment in
 // place. Issuing leaves the building, so the PM presses Issue payment
-// schedule there (variations plan, decision 9); chat never issues.
+// schedule there; chat never issues.
 func checkClaimDialog(ctx context.Context, d Deps, who opActor, project string, in viewIn) (agent.View, string) {
 	v, err := d.Store.InvoiceLedger(ctx, who.OrgID, project, todaySydney())
 	if err != nil {
@@ -311,7 +311,7 @@ func checkClaimDialog(ctx context.Context, d Deps, who opActor, project string, 
 }
 
 // claimsAwaitingInvoice are the claims with no tax invoice linked that are
-// not their own (slice 6 of the payment schedules plan).
+// not their own.
 func claimsAwaitingInvoice(ctx context.Context, d Deps, who opActor, project string) ([]string, error) {
 	v, err := d.Store.InvoiceLedger(ctx, who.OrgID, project, todaySydney())
 	if err != nil {

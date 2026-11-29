@@ -2,18 +2,17 @@ import { MoreMenu } from "./PageActions";
 import { PanelHead } from "./PanelHead";
 import { startRowDrag } from "./table/RowHandle";
 import { IconBin, IconCalendar, IconDownload, IconPrint, IconUpload, IconFitHeight, IconFitScreen, IconFitSelection, IconLinks, IconRedo, IconSequence, IconUndo } from "./icons";
-// The Program view (plan docs/plans/2026-10-18-program.md section 9):
-// toolbar, the completion header and a split pane with
+// The Program view: toolbar, the completion header and a split pane with
 // the grid on the left and the chart on the right sharing one vertical
 // scroll. Every date comes from the server's `computed`, except during a
 // drag, when the TypeScript engine previews it (chart/useDrag.ts).
 //
-// Editing (WP-P8): every edit is one POST /program/ops batch through
+// Editing: every edit is one POST /program/ops batch through
 // `apply`, the one place a write response replaces state. Writes queue so
 // each carries the version the last answer returned; a drag shows its
 // preview at once and is replaced by the server's answer, or restored with
 // its message (422) or the newer version (409). An SSE refetch that lands
-// during a drag waits for the release (plan 8.3).
+// during a drag waits for the release.
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type DragEvent, type KeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactElement } from "react";
 import { flushSync } from "react-dom";
@@ -53,7 +52,7 @@ import "./program.css";
 
 interface Props {
   projectId: string;
-  /** Newest program version announced by `program.changed` (plan 8.3), and its program. */
+  /** Newest program version announced by `program.changed`, and its program. */
   remoteVersion: RemoteProgram;
   /** Bumped by `program.review` and `program.readings`: the review or the readings changed, not the version. */
   remoteTick?: number;
@@ -80,10 +79,10 @@ function storedGridW(): number {
     return GRID_W;
   }
 }
-/** Below this pane width the grid shows the name column only (plan 9.1). */
+/** Below this pane width the grid shows the name column only. */
 const NARROW = 720;
 const X_CHUNK = 256;
-/** Rows on one A3 landscape page at 28 px with the header (plan 9.7). */
+/** Rows on one A3 landscape page at 28 px with the header. */
 // A3 landscape less the 10 mm margins is 400 × 277 mm: 1511 × 1046 CSS px.
 // Grid plus chart fit that width; rows per page fit that height under the
 // 44 px timescale, and the first page leaves room for the heading and the
@@ -95,12 +94,12 @@ const PRINT_GRID_W = 520;
 const PRINT_CHART_W = PRINT_PAGE_W - PRINT_GRID_W - 11;
 /** Room the shell's printed title takes above the program when it cannot be measured. */
 const PRINT_SHELL_H = 80;
-/** Grid columns the arrow keys move between (plan 9.5). */
+/** Grid columns the arrow keys move between. */
 const COLS = ["name", "duration", "start", "finish", "predecessors"];
 
 const expandKey = (p: string) => `sitewise.program.expanded.v1.${p}`;
 
-// Per-browser view preference (plan 7.5): never on the program, no undo.
+// Per-browser view preference: never on the program, no undo.
 function readExpanded(p: string): Set<string> {
   try {
     const raw = localStorage.getItem(expandKey(p));
@@ -120,7 +119,7 @@ function writeExpanded(p: string, ids: Set<string>) {
 }
 
 // Today as YYYY-MM-DD in local time: display only (the today line), never
-// program logic (plan 2, product rule 9).
+// program logic.
 function todayString(): string {
   const d = new Date();
   const p = (n: number) => String(n).padStart(2, "0");
@@ -267,7 +266,7 @@ export function Program({ projectId, remoteVersion, remoteTick = 0, active, onSi
   useEffect(load, [load]);
 
   // A newer version from another viewer: refetch now, or on release when a
-  // drag is in progress (plan 8.3).
+  // drag is in progress.
   // Each announcement refetches at most once, so a GET that answers with a
   // lower version (a recreated program) can never refetch in a loop.
   const fetchedFor = useRef<RemoteProgram | null>(null);
@@ -278,7 +277,7 @@ export function Program({ projectId, remoteVersion, remoteTick = 0, active, onSi
     else load();
   }, [remoteVersion, view, load]);
 
-  // The review or the readings changed (plan 8.3 events that carry no
+  // The review or the readings changed (events that carry no
   // version): refetch, after the drag when one is in progress.
   const seenTick = useRef(remoteTick);
   useEffect(() => {
@@ -361,7 +360,7 @@ export function Program({ projectId, remoteVersion, remoteTick = 0, active, onSi
     const withKids = stagesWithChildren(view.activities);
     const today = cal.relative ? null : cal.indexOnOrAfter(todayString());
     const byId = new Map(view.activities.map((a) => [a.id, a]));
-    // Row → label of the row driving its start, for "held by Slab" (plan 9.5).
+    // Row → label of the row driving its start, for "held by Slab".
     const drivers = new Map<string, string>();
     const linkById = new Map(view.links.map((l) => [l.id, l]));
     for (const id of view.computed.driving_links ?? []) {
@@ -384,7 +383,7 @@ export function Program({ projectId, remoteVersion, remoteTick = 0, active, onSi
   }, [view]);
 
   // Readings, hold-point evidence and releases, for the panels, the grid
-  // markers and the chart's amber outlines (plan 10.2 to 10.4).
+  // markers and the chart's amber outlines.
   const docs = useMemo(() => {
     if (!view || !model) return null;
     const groups = groupReadings(view.readings);
@@ -417,7 +416,7 @@ export function Program({ projectId, remoteVersion, remoteTick = 0, active, onSi
     return { groups, live, notes, marks, holdInfo, released, holds, imports, proposalReadings, orphans: orphanEvidence(groups) };
   }, [view, model]);
 
-  // Rows chat chose to show alone (agency plan, Task 2), with their stages
+  // Rows chat chose to show alone, with their stages
   // kept so each row stays under its own heading; null shows all.
   const [only, setOnly] = useState<ReadonlySet<string> | null>(null);
   const [onlyShown, setOnlyShown] = useState("");
@@ -675,7 +674,7 @@ export function Program({ projectId, remoteVersion, remoteTick = 0, active, onSi
   // --- edits ---------------------------------------------------------------------
 
   /**
-   * Sends one batch. A milestone given days asks first (plan 13.1); a row
+   * Sends one batch. A milestone given days asks first; a row
    * added by the batch opens for naming once the server has given it an id.
    */
   const commit = useCallback(
@@ -843,7 +842,7 @@ export function Program({ projectId, remoteVersion, remoteTick = 0, active, onSi
       if ("error" in diff) return keep(diff.error);
       const ops = [...diff.ops];
       setEditing(null);
-      // Enter on the last cell adds a row below (plan 9.5).
+      // Enter on the last cell adds a row below.
       if (key === "enter") {
         ops.push(addBelow(r, "below-1"));
         commit(ops, { added: { temp: "below-1", parent: r.stage ? null : r.parentId } });
@@ -864,7 +863,7 @@ export function Program({ projectId, remoteVersion, remoteTick = 0, active, onSi
 
   const onCatalogue = useCallback((id: string, stage: string) => stage !== "other" && commit([{ op: "update", id, catalogue_stage_id: stage }]), [commit]);
 
-  // --- dragging grid rows to reorder (plan 9.4) --------------------------------
+  // --- dragging grid rows to reorder ---------------------------------------------
 
   const onHandleDown = useCallback(
     (e: ReactPointerEvent<HTMLElement>, id: string) => {
@@ -920,7 +919,7 @@ export function Program({ projectId, remoteVersion, remoteTick = 0, active, onSi
     setDragging: (on) => (on ? (dragging.current = true) : releaseDrag()),
   });
 
-  // --- print: every row, no virtualisation (plan 9.7) ------------------------
+  // --- print: every row, no virtualisation -----------------------------------
 
   useEffect(() => {
     if (!active) return;
@@ -945,7 +944,7 @@ export function Program({ projectId, remoteVersion, remoteTick = 0, active, onSi
     if (n !== printFirst) setPrintFirst(n);
   }, [printing, printFirst]);
 
-  // --- keyboard (plan 9.5) ----------------------------------------------------
+  // --- keyboard ---------------------------------------------------------------
 
   function moveFocus(dRow: number, dCol: number, extend: boolean, inChart: string | null) {
     const id = inChart ?? focus?.id ?? sel.anchor ?? order[0];
@@ -1121,7 +1120,7 @@ export function Program({ projectId, remoteVersion, remoteTick = 0, active, onSi
   const stageChoices = view.activities.filter((a) => !a.parent_id).map((a) => ({ id: a.id, label: a.label }));
 
   // Program files: dropped on the view or picked with Import, filed through
-  // intake, then read in the background (plan 10.2).
+  // intake, then read in the background.
   const importFiles = (files: File[]) => {
     const ok = files.filter((f) => importable(f.name));
     if (ok.length < files.length) setToast({ text: "Only PDF, DOCX and XLSX program files can be imported.", alert: true });
@@ -1466,7 +1465,7 @@ export function Program({ projectId, remoteVersion, remoteTick = 0, active, onSi
   );
 }
 
-/** "Delete Build and its 3 activities? 4 rows and 6 links are removed." (plan 13.1) */
+/** "Delete Build and its 3 activities? 4 rows and 6 links are removed." */
 function deleteWords(p: DeletePlan): string {
   const parts: string[] = [];
   if (p.stages.length) parts.push(`Delete ${p.stages.join(", ")} with ${p.stages.length === 1 ? "its" : "their"} activities? ${p.rows} row${p.rows === 1 ? "" : "s"} and ${p.links} link${p.links === 1 ? "" : "s"} are removed.`);
@@ -1619,7 +1618,7 @@ function firstPrintRows(reserve: number): number {
   return Math.max(4, Math.min(PRINT_ROWS, Math.floor((PRINT_PAGE_H - reserve - SCALE_H - 8) / ROW_H)));
 }
 
-// A3 landscape pages (plan 9.7): every row in the current view, the
+// A3 landscape pages: every row in the current view, the
 // timescale header repeated on each page, the chart fitted to the page.
 function PrintPages({
   rows,

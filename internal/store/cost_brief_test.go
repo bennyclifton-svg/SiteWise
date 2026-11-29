@@ -11,7 +11,7 @@ import (
 
 // The brief's contingency, owner-supplied items and budget exclusions land
 // in the cost plan; an edited figure stays the PM's, and a repeat writes
-// nothing (docs/plans/2026-10-21-source-to-cost-plan-design.md).
+// nothing.
 func TestBriefFiguresInTheCostPlan(t *testing.T) {
 	ctx := context.Background()
 	s, _, part := workStore(t)

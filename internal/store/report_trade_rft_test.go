@@ -151,7 +151,7 @@ func TestTradeRFTUsesTheRFPFormat(t *testing.T) {
 	}
 
 	// A supply and a consultant without a file use the general files.
-	// Every listed trade has its own file (docs/plans/2026-11-10-trades-catalogue.md),
+	// Every listed trade has its own file,
 	// so the fallback is shown with an id no file names.
 	if _, sv := open(create("supplier.unlisted", "Unlisted supply")); sv.RFP.Discipline != "trade-general" || !strings.Contains(text(sv), "Trade package: Unlisted supply.") {
 		t.Fatalf("supply RFT %q", sv.RFP.Discipline)

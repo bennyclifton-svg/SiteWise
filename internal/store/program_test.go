@@ -210,7 +210,6 @@ func TestProgramCreateLoadAndPackageStages(t *testing.T) {
 	if again, err := s.ReadPackages(ctx, orgA, projectA); err != nil || len(again) != 1 || again[0].Stages[0].ID != pkg.Stages[0].ID {
 		t.Fatalf("packages after link: %v %+v", err, again)
 	}
-	// JSON keys follow plan 8.2.
 	raw, _ := json.Marshal(st)
 	// Deleting the project removes the program, though a package stage
 	// points at one of its stages.
@@ -560,8 +559,8 @@ func TestProgramMove(t *testing.T) {
 	}
 }
 
-// TestProgramMoveRelative: dragging works without a start date (plan 13.1,
-// 13.3 Q2). Constraint dates count from engine.RelativeEpoch, and set_start
+// TestProgramMoveRelative: dragging works without a start date (owner
+// answer). Constraint dates count from engine.RelativeEpoch, and set_start
 // keeps every constraint on the same working-day index; undo restores them.
 func TestProgramMoveRelative(t *testing.T) {
 	ctx := context.Background()

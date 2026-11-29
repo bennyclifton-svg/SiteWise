@@ -11,15 +11,14 @@ import (
 	"sitewise/internal/store"
 )
 
-// Addenda, slice 3 of the tender plan (docs/plans/2026-11-26-tender-
-// management.md, 5.3): a draft addendum's writes, its issue to every firm
+// Addenda: a draft addendum's writes, its issue to every firm
 // not declined, the PM's tick of an acknowledgement, and the firm's
 // download of an issued notice. None calls Jev or the model. Issue sends
 // mail, so it is the PM's press: chat drafts with Undo and opens the Add
 // addendum dialog filled in (ops_routes.go). There is no route that sends
 // an addendum to one firm.
 
-// pathTenderAddendum: an addendum's issue to every firm (plan 5.7: held to
+// pathTenderAddendum: an addendum's issue to every firm (held to
 // 2 × transmittal_send for 8 firms, as Release is).
 const pathTenderAddendum = "tender_addendum"
 

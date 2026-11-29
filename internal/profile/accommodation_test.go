@@ -9,8 +9,7 @@ import (
 	"sitewise/internal/profile"
 )
 
-// The Accommodation schedule as lines
-// (docs/plans/2026-11-11-accommodation-schedule-lines.md): placeholders from
+// The Accommodation schedule as lines: placeholders from
 // the building type, lines from the documents' readings and the card's
 // counts, and the user's edits on top. Code only; nothing here calls Jev.
 

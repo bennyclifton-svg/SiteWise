@@ -15,8 +15,7 @@ import (
 	"sitewise/internal/store"
 )
 
-// Tender management, slice 5 (docs/plans/2026-11-26-tender-management.md):
-// a clarification goes to one firm on its thread; close-out letters go the
+// Close out: a clarification goes to one firm on its thread; close-out letters go the
 // award letter first, each To one firm, an unsuccessful notice naming no
 // other firm and no price, never twice, and stay sent after an Undo of the
 // award; silent and declined firms get nothing; the tender record is

@@ -1,8 +1,7 @@
 import { resolve } from "node:path";
 import { expect, test, type Browser, type BrowserContext, type Locator, type Page } from "@playwright/test";
 
-// Layer 2 of the tender simulation suite
-// (docs/plans/2026-11-27-tender-simulation-suite.md, sections 2 and 3): one
+// Layer 2 of the tender simulation suite: one
 // consultant's request for proposal walked through the screens, from the
 // Tender sheet to the tender record, with the PM's browser and one browser
 // per firm on its own link page. Only the set-up (the project, the package,

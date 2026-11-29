@@ -12,8 +12,7 @@ import (
 	"sitewise/internal/delivery"
 )
 
-// The consent read (docs/plans/2026-11-17-consent-conditions.md, Tasks 4
-// and 5). A notice of determination is read into proposed condition rows by
+// The consent read. A notice of determination is read into proposed condition rows by
 // a background job: Go split it, Jev picked who acts, the system and whether
 // evidence is needed. UpsertConditions writes the rows in one transaction.
 

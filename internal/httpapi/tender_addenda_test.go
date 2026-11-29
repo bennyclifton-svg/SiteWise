@@ -19,8 +19,7 @@ import (
 	"sitewise/internal/store"
 )
 
-// Tender management, slice 3 (docs/plans/2026-11-26-tender-management.md,
-// section 8): an addendum reaches every firm not declined and there is no
+// Addenda: an addendum reaches every firm not declined and there is no
 // route to a subset; an issued addendum is frozen; numbering per package,
 // under concurrency; the extension, refused after closing; acknowledgement
 // by Go's rule and the PM's tick; the link page's Addenda. Every firm and

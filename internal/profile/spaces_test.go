@@ -11,7 +11,7 @@ import (
 
 // The Meridian brief's table and the fee proposal's scope list, as filed:
 // each space and the values written beside it become candidates for that
-// space only (docs/plans/2026-11-11-accommodation-and-full-capture.md).
+// space only.
 func TestHarvestSpacesMeridian(t *testing.T) {
 	cat := repoCatalog(t)
 	brief := strings.Join([]string{
@@ -169,7 +169,7 @@ func TestHarvestSpacesOtherTypes(t *testing.T) {
 
 // A line's comment comes from what the brief requires of each space: its
 // requirement phrases, what it sits next to, a per-room area and a list of
-// room sizes (docs/plans/2026-11-11-accommodation-schedule-lines.md). Each is
+// room sizes. Each is
 // asked of the space named in its own clause only.
 func TestHarvestSpaceComments(t *testing.T) {
 	cat := repoCatalog(t)

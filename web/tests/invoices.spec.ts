@@ -208,10 +208,8 @@ test("ten invoices dropped at once land in the ledger, re-map moves the summary,
   await expect(table.getByRole("row").nth(1)).toContainText("Unallocated");
 
   await page.getByRole("tab", { name: "Variations", exact: true }).click();
-  // The placeholder became the Variations tab (plan
-  // 2026-11-17-variations-progress-claims.md, built 19 Nov 2026; claims
-  // moved to their own tab, plan 2026-11-26-payment-schedules.md); with no
-  // awarded contract it says where contracts come from.
+  // The placeholder became the Variations tab (built 19 Nov 2026; claims
+  // moved to their own tab); with no awarded contract it says where contracts come from.
   await expect(page.getByRole("region", { name: "Variations", exact: true }).getByRole("heading", { name: "No live contracts yet" })).toBeVisible();
   await page.getByRole("tab", { name: /Invoices/ }).click();
   await page.screenshot({ path: testInfo.outputPath("invoices-desktop.png"), fullPage: true });

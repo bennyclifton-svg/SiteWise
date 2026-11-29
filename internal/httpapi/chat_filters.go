@@ -11,7 +11,7 @@ import (
 	"sitewise/internal/store"
 )
 
-// Named filters (docs/plans/2026-11-18-chat-agency.md, Task 4). For a set
+// Named filters. For a set
 // that is a rule, not a judgement, the model names the filter and Go
 // computes the rows. Where a filter is an attention rule it reads
 // reports.Attention itself (attentionRule), so chat, the report and the

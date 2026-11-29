@@ -10,7 +10,7 @@ import (
 	"sitewise/internal/store"
 )
 
-// Combined engagements, slice 2: Create RFP on a group, edit a member's
+// Combined engagements: Create RFP on a group, edit a member's
 // part through the existing setting route, read the one document.
 func TestGroupRFPAPI(t *testing.T) {
 	a := newApp(t, withProfile(t))

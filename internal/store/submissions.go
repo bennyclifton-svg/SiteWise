@@ -83,7 +83,7 @@ func SydneyDate(t time.Time) string {
 	return t.In(sydney).Format("2006-01-02")
 }
 
-// sydney is every date's zone, loaded once (tender plan D9).
+// sydney is every date's zone, loaded once.
 var sydney = func() *time.Location {
 	if loc, err := time.LoadLocation("Australia/Sydney"); err == nil {
 		return loc
@@ -99,7 +99,7 @@ func (s *Store) OpenSubmission(ctx context.Context, org, project, documentID, pa
 }
 
 // OpenSubmissionFor is OpenSubmission for a proposal dropped on a firm's
-// cell (docs/plans/2026-11-11-procurement-invited-firms.md): with firmID it
+// cell: with firmID it
 // is that directory firm's, by the user's word, so the read keeps the firm.
 func (s *Store) OpenSubmissionFor(ctx context.Context, org, project, documentID, packageID, firmID string, now time.Time) (string, error) {
 	tx, err := s.pool.Begin(ctx)
@@ -119,7 +119,7 @@ func (s *Store) OpenSubmissionFor(ctx context.Context, org, project, documentID,
 
 // openSubmissionTx is OpenSubmissionFor inside the caller's transaction,
 // which already holds the project lock. A guest's quote uses it under the
-// same lock as its grant check (docs/plans/2026-11-17-guest-access.md, Task 4).
+// same lock as its grant check.
 func (s *Store) openSubmissionTx(ctx context.Context, tx pgx.Tx, org, project, documentID, packageID, firmID string, now time.Time) (string, error) {
 	var filename string
 	err := tx.QueryRow(ctx, `SELECT filename FROM documents WHERE org_id=$1::uuid AND project_id=$2::uuid AND id::text=$3`, org, project, documentID).Scan(&filename)
@@ -297,7 +297,7 @@ WHERE org_id=$1::uuid AND project_id=$2::uuid AND retired_at IS NULL AND lifecyc
 	}
 	// A combined services filing that no candidate serves, on a project
 	// whose services have their own rows, is not guessed onto one of them:
-	// it waits for the PM to combine or place it (slice 5). No package
+	// it waits for the PM to combine or place it. No package
 	// question, so no schedules either.
 	if pc.PackageID == "" && pc.Discipline == servicesFiling && countDiscipline(pc.Packages, servicesFiling) == 0 && servicesSplit(candidates) {
 		pc.Packages = nil
@@ -415,7 +415,7 @@ func (s *Store) FirmLookup(ctx context.Context, org string) func(abns, keys []st
 		}
 		if len(keys) > 0 {
 			// The page's ABNs matched no firm, so a name match with another ABN
-			// is a different or stale firm (F37); only a firm with no ABN may
+			// is a different or stale firm; only a firm with no ABN may
 			// match by name then.
 			rows, err := s.pool.Query(ctx, `SELECT id::text,name,COALESCE(abn,''),address,contact,email,phone FROM firms WHERE org_id=$1::uuid AND name_key = ANY($2::text[]) AND (abn IS NULL OR NOT $3) LIMIT 2`, org, keys, len(abns) > 0)
 			if err != nil {
@@ -522,8 +522,8 @@ func (s *Store) CommitSubmissionRead(ctx context.Context, org, id string, out pr
 	if err != nil {
 		return false, err
 	}
-	// Only the reading on arrival writes a held tender's figures (owner,
-	// D7): the first read, or the automatic re-asks of its grey answers
+	// Only the reading on arrival writes a held tender's figures (owner
+	// decision): the first read, or the automatic re-asks of its grey answers
 	// (DueSubmissionRechecks, at most three). Nothing a person starts.
 	if status == SubmissionReading || recheck {
 		if err := markReading(ctx, tx); err != nil {
@@ -655,7 +655,7 @@ WHERE org_id=$1::uuid AND id::text=$2`, org, id, next, kindColumn(kind), pkg, fi
 		return false, err
 	}
 	// Which addenda the tender acknowledges, by Go's cited-number rule over
-	// the text just stored (tender plan 5.4). No Jev call.
+	// the text just stored. No Jev call.
 	if err := acknowledgeByRuleTx(ctx, tx, org, project, id); err != nil {
 		return false, err
 	}
@@ -738,7 +738,7 @@ func (s *Store) resolveFirm(ctx context.Context, tx pgx.Tx, org string, match *p
 		return "", nil
 	}
 	// With a decided ABN that no firm holds, a same-named firm with another
-	// ABN is not this firm (F37): a new draft firm keeps the printed ABN.
+	// ABN is not this firm: a new draft firm keeps the printed ABN.
 	rows, err := tx.Query(ctx, `SELECT id::text FROM firms WHERE org_id=$1::uuid AND name_key=$2 AND (abn IS NULL OR $3 = '') LIMIT 2`, org, key, abn)
 	if err != nil {
 		return "", err
@@ -821,7 +821,7 @@ WHERE NOT EXISTS (SELECT 1 FROM submission_prices WHERE org_id=$1::uuid AND subm
 
 // supersedeEarlier marks an earlier live submission from the same firm for
 // the same package superseded by this one. An awarded one is never moved.
-// A tender never crosses its closing (tender plan 3.3 item 4): one lodged
+// A tender never crosses its closing: one lodged
 // late by link neither replaces nor is replaced by one on time; both stand
 // and the later reads Late. On the same side of the closing the newer
 // lodgement stands, as before.

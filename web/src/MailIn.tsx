@@ -9,15 +9,14 @@ import { sendState } from "./SendDialog";
 import { clickRow, emptySelection, selectAll, type Selection } from "./table/selection";
 import "./mail.css";
 
-// The repository's head and its Messages list (email intake Task 9;
-// correspondence Task 6). The address line shows only when email intake is
-// on; the Documents | Messages toggle only once the project has a message
-// (the wave's rule 5). A message is a record: nothing here edits or deletes
+// The repository's head and its Messages list. The address line shows only
+// when email intake is on; the Documents | Messages toggle only once the
+// project has a message. A message is a record: nothing here edits or deletes
 // one that is filed or sent. Bodies are shown as text, never as HTML.
 
 /**
- * The chip's buttons (agreement 9). "Add to register" posts a notice row;
- * the other two are plan 3's, through its own routes, each started only by
+ * The chip's buttons. "Add to register" posts a notice row;
+ * the other two go through the Cost Plan's own routes, each started only by
  * the PM's click: Read as progress claim sends a filed attachment's bytes to
  * POST /invoices as the picked contract's progress claim (the one claim
  * fan-out already budgeted); Add variation posts the variation with the
@@ -133,8 +132,8 @@ function Messages({ projectId, list, reload, onOpenDocument }: { projectId: stri
   };
   const patch = (m: MailMessage, body: Record<string, unknown>) => request("PATCH", `/projects/${projectId}/mail/${m.id}`, { version: m.version, ...body });
   // A delay pick covers a notice of delay and an EOT claim alike (Jev's one
-  // eot_delay option), so the PM says which: each is its own numbered kind
-  // (correspondence plan, section 18). Every other pick is a notice row.
+  // eot_delay option), so the PM says which: each is its own numbered kind.
+  // Every other pick is a notice row.
   const addToRegister = (m: MailMessage, kind: "notice" | "eot_claim" | "delay_notice" = m.notice === "eot_delay" ? "eot_claim" : "notice") => act(() => request("POST", `/projects/${projectId}/delivery`,
     kind === "notice" ? {
       kind, title: m.subject || "Notice", status: "open",
@@ -242,8 +241,8 @@ function MessageBody({ projectId, message, busy, onOpenDocument, onAccept, onDis
   );
 }
 
-/** Picks the contract (and the line, or the attachment) for plan 3's two
- * actions. Nothing happens until the PM presses the button. */
+/** Picks the contract (and the line, or the attachment) for the claim and
+ * variation actions. Nothing happens until the PM presses the button. */
 function ContractPicker({ projectId, message, action, onClose, onDone }: {
   projectId: string; message: MailMessage; action: "claim" | "variation"; onClose: () => void; onDone: (words: string) => void;
 }) {

@@ -102,7 +102,7 @@ func TestScheduleAlert(t *testing.T) {
 
 // A schedule's date passing with none served makes the claimed amount the
 // amount counted only under the Act, and only on a row the owner has
-// verified (AGENTS.md; plan 2026-11-26-payment-schedules, decision 12). A
+// verified (AGENTS.md). A
 // date from the contract's own period, or from an unverified row, warns.
 func TestScheduleLapsedNeedsAVerifiedRowsOwnDate(t *testing.T) {
 	verified := &SOPAct{State: "NSW", ScheduleSection: "s 14(4)", ScheduleDays: 10, Verified: true}

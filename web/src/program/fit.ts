@@ -1,4 +1,4 @@
-// Fit to screen, fit to selection and fit height (plan 9.6). Browser only,
+// Fit to screen, fit to selection and fit height. Browser only,
 // pure and cheap: each is a handful of arithmetic over an extent the caller
 // already has, so all three finish well inside one frame.
 
@@ -7,7 +7,7 @@ import { ROW_H, ROW_H_MIN, type Scale } from "./layout";
 export const PX_MIN = 0.05;
 export const PX_MAX = 96;
 export const PX_DEFAULT = 12;
-/** Room kept free at the chart's right edge (plan 9.6). */
+/** Room kept free at the chart's right edge. */
 const MARGIN = 48;
 
 export function clampPx(px: number): number {

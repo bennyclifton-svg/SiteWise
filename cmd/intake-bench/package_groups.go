@@ -20,7 +20,7 @@ import (
 
 // packageGroups times combine then uncombine of two consultant rows whose
 // draft fee lines exist, so each write re-parents fee lines in its one
-// transaction (docs/plans/2026-11-07-combined-engagements-slice1.md). The
+// transaction. The
 // Procurement and cost plan reads with a group in place count towards their
 // own budgets.
 func (a *apiClient) packageGroups(ctx context.Context, n int) error {
@@ -108,8 +108,7 @@ func nestedUnder(raw []byte, group string, members []string) error {
 	return nil
 }
 
-// groupRFP times a combined engagement's RFP for five consultants
-// (docs/plans/2026-11-07-combined-engagements-slice2.md): the first build,
+// groupRFP times a combined engagement's RFP for five consultants: the first build,
 // which also assembles every member's draft in its transaction, a refresh,
 // the group's read and a member's setting edited through the group. The
 // builds count towards report_assemble_group (the report_assemble budget);
@@ -211,8 +210,7 @@ func (a *apiClient) groupRFP(ctx context.Context, n int) error {
 	return nil
 }
 
-// combineForProposal times Combine for this proposal
-// (docs/plans/2026-11-07-combined-engagements-slice5.md): an unplaced
+// combineForProposal times Combine for this proposal: an unplaced
 // proposal on a split project with a Services Engineer row, the Procurement
 // read with its combine prompt (packages_read), the combine that places the
 // proposal on the new group, then uncombine, which leaves the proposal

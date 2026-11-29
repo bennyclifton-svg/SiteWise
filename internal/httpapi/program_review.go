@@ -15,8 +15,7 @@ import (
 	"sitewise/internal/store"
 )
 
-// The ask-first review (plan docs/plans/2026-10-18-program.md section 7.4):
-// the program_review job, GET /program/changes and POST
+// The ask-first review: the program_review job, GET /program/changes and POST
 // /program/changes/decide. No Jev anywhere: the review regenerates in code
 // and diffs by source key.
 //
@@ -144,8 +143,7 @@ func publishReview(ctx context.Context, broker *events.Broker, lg *log.Logger, o
 // the program's inputs (Profile, planning values, work items, packages and
 // their stages), program writes, and opening the program.
 var programReviewRoutes = map[string]bool{
-	// Consent conditions place the Program's gate hold points (consent
-	// plan, Task 7). The background read writes rows too; opening the
+	// Consent conditions place the Program's gate hold points. The background read writes rows too; opening the
 	// Program kicks the review for those.
 	"POST /projects/{id}/delivery":                       true,
 	"PATCH /projects/{id}/delivery/{item}":               true,

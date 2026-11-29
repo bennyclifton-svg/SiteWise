@@ -12,7 +12,7 @@ import (
 	"sitewise/internal/store"
 )
 
-// The late switch (decision D1), either side of closing: off, the link
+// The late switch, either side of closing: off, the link
 // refuses a tender after closing with the closing in words; on, it takes
 // it. Late is judged on lodgement through the link only: the PM's own drop
 // of an emailed quote is never marked late.
@@ -82,7 +82,7 @@ ON CONFLICT (org_id,package_id) DO UPDATE SET closes_at=EXCLUDED.closes_at, acce
 		status[firm.FirmID] = firm
 	}
 	// Acme lodged on time, then late: the on-time tender is its tender and
-	// stands beside the late one (slice 2: a late lodgement never replaces
+	// stands beside the late one (a late lodgement never replaces
 	// an on-time one); the firm's words name the late one too. The closing
 	// moved after receipt changes neither: each was judged at its receipt.
 	if a := status[f.firmA]; a.Status != store.TendererTendered || a.LateAt == nil || !strings.Contains(a.Words, "late tender") || status[f.firmB].Status != store.TendererTendered {

@@ -15,7 +15,7 @@ import (
 	engine "sitewise/internal/program"
 )
 
-// Plain messages returned with a 422 (plan 8.1 and 13.1).
+// Plain messages returned with a 422.
 const (
 	MsgTwoTiers        = "Programs have two levels: stages and activities."
 	MsgNotInProgram    = "That row is not in this program."
@@ -79,7 +79,7 @@ func (o OptInt) MarshalJSON() ([]byte, error) {
 	return json.Marshal(*o.Value)
 }
 
-// ProgramOp is one edit of a batch (plan 8.1). Any id field may name the
+// ProgramOp is one edit of a batch. Any id field may name the
 // temp_id of a row added earlier in the same batch.
 type ProgramOp struct {
 	WorkingWeek      *int     `json:"working_week,omitempty"`
@@ -121,7 +121,8 @@ func (o ProgramOp) MarshalJSON() ([]byte, error) {
 }
 
 // ProgramResult is the authoritative state after a write plus what the
-// batch did, serialised as plan 8.2 with the op feedback beside it.
+// batch did, serialised as the program state with the op feedback beside
+// it.
 type ProgramResult struct {
 	ProgramState
 	ProgramFeedback
@@ -578,8 +579,7 @@ func (w *programWork) setKids(stage string, seq []string) {
 	w.dirty = true
 }
 
-// rechain rewrites chain links where a sequence changed (plan 5 "Chain
-// links", 9.4): a chain between two rows that are no longer neighbours is
+// rechain rewrites chain links where a sequence changed: a chain between two rows that are no longer neighbours is
 // retired; two rows that became neighbours get a chain unless a link
 // already joins them or it would close a loop. Inside a stage an activity
 // joins the chain only when nothing else drives it. Other links never change.
@@ -634,7 +634,7 @@ func (w *programWork) tryLink(pred, succ, origin string) (*ProgramLink, bool) {
 }
 
 // firstChild gives a leaf stage's duration to the activity that becomes its
-// first child (plan 6.5), when that activity has none of its own. Either
+// first child, when that activity has none of its own. Either
 // way the stage no longer has a duration: its span comes from its children.
 func (w *programWork) firstChild(stage, child *ProgramActivity) {
 	if stage.DurationDays == nil {
@@ -659,7 +659,7 @@ func (w *programWork) firstChild(stage, child *ProgramActivity) {
 }
 
 // lastChild makes a stage that lost its last activity a leaf again with
-// its last span in working days (plan 6.5). out is the output from before
+// its last span in working days. out is the output from before
 // the activity left.
 func (w *programWork) lastChild(stageID string, out engine.Output) {
 	stage := w.live(stageID)
@@ -769,7 +769,7 @@ func (w *programWork) opUpdate(i int, o ProgramOp) error {
 			if v == nil {
 				return opErr(i, "duration_days", "A milestone takes 0 days.")
 			}
-			if *v > 0 { // plan 13.1: a milestone resized above 0 becomes an activity
+			if *v > 0 { // a milestone resized above 0 becomes an activity
 				a.Kind = engine.KindActivity
 			}
 		case engine.KindHoldPoint:
@@ -817,7 +817,7 @@ func (w *programWork) opUpdate(i int, o ProgramOp) error {
 		}
 		if NullText(*o.CatalogueStageID) != a.CatalogueStageID {
 			a.CatalogueStageID = NullText(*o.CatalogueStageID)
-			w.stageChange = true // plan 13.3 Q5: a remap is a stage change
+			w.stageChange = true // owner answer: a remap is a stage change
 		}
 	}
 	edited(a)
@@ -832,11 +832,11 @@ func (w *programWork) knownStage(id string) bool {
 	return w.catalogue != nil && w.catalogue(id)
 }
 
-// opMove shifts rows (plan 8.1, owner answer Q2): later sets a start no
+// opMove shifts rows (owner answer): later sets a start no
 // earlier than the new date; earlier lowers or removes that constraint and
 // never breaks a link. A stage with activities moves its activities. All or
 // none: when links hold any row, nothing moves and the held rows are named.
-// A relative program moves too (plan 13.1): its constraint dates count from
+// A relative program moves too: its constraint dates count from
 // engine.RelativeEpoch, and a move to a date reads that date the same way.
 func (w *programWork) opMove(i int, o ProgramOp) error {
 	out0 := w.output()
@@ -1082,7 +1082,7 @@ func (w *programWork) opDelete(i int, o ProgramOp) error {
 }
 
 // ownStageLink refuses a move that would leave a row linked to its own
-// stage (plan 5: never a row and its own parent).
+// stage (never a row and its own parent).
 func (w *programWork) ownStageLink(i int, row, stage *ProgramActivity) error {
 	for _, p := range [][2]string{{row.ID, stage.ID}, {stage.ID, row.ID}} {
 		if id, ok := w.pairs[p]; ok && w.links[id].Origin != "chain" {
@@ -1462,7 +1462,7 @@ func (w *programWork) opSetStart(o ProgramOp) error {
 }
 
 // opCalendarDay stores a calendar day on any program. A relative program
-// keeps the rows but ignores them (plan 6.1: no holidays without a start
+// keeps the rows but ignores them (no holidays without a start
 // date; the engine skips them), so they take effect once a start date is set.
 // set_start converts constraints by index under each calendar as it is, so a
 // day stored on a relative program does not shift a constraint until then.

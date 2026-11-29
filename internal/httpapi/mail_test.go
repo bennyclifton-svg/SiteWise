@@ -29,8 +29,8 @@ import (
 	"sitewise/internal/store"
 )
 
-// Test posts are hand-written in Mailgun's documented forward() shape
-// (docs/plans/2026-11-14-email-intake.md, Task 6), with dummy content only.
+// Test posts are hand-written in Mailgun's documented forward() shape, with
+// dummy content only.
 // The signing key is a test key; nothing here reaches Mailgun.
 const (
 	mailTestKey    = "test-webhook-signing-key"
@@ -754,7 +754,7 @@ func TestMailAtThePlanLimit(t *testing.T) {
 	}
 }
 
-// Decision 7 and A1: a member's own message is Out, a forward is In from its
+// A member's own message is Out, a forward is In from its
 // original sender, and an authenticated firm on the project is filed.
 func TestMailDirectionAndOutsideSenders(t *testing.T) {
 	ctx := context.Background()

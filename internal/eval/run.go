@@ -48,7 +48,7 @@ type CaseResult struct {
 	Link      string
 	Truth     map[string]Label
 	// Sheets is set when the application would split the case into drawing
-	// sheets; its calls are part of the recording (AT-35).
+	// sheets; its calls are part of the recording.
 	Sheets *SheetRun
 }
 

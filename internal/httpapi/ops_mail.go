@@ -8,9 +8,8 @@ import (
 	"sitewise/internal/store"
 )
 
-// Mail from chat (docs/plans/2026-11-17-correspondence-transmittals.md,
-// A4 and "From chat"). Accepting held mail starts Jev filing, so it is a
-// prepared read: always a card for the PM's click (plan 0, decision 1).
+// Mail from chat. Accepting held mail starts Jev filing, so it is a
+// prepared read: always a card for the PM's click (owner decision).
 // Discarding held mail cannot be put back, so it waits for a click too.
 // Rotating the address is never chat's (ops_routes.go). No card or summary
 // carries a message's subject or body: those are outside text.

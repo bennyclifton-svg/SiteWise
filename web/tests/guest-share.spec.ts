@@ -2,8 +2,7 @@ import { expect, test } from "@playwright/test";
 
 const origin = { Origin: "http://127.0.0.1:4173" };
 
-// docs/plans/2026-11-17-guest-access.md, Task 8: share an issued RFT from an
-// invited firm's cell, open the link in a fresh browser, drop the quote,
+// Guest access: share an issued RFT from an invited firm's cell, open the link in a fresh browser, drop the quote,
 // see the PM's cell change, revoke, and the link is refused.
 test("an invited firm gets a link, sends its quote to its own cell, and loses the link when revoked", async ({ page, browser }) => {
   await page.setViewportSize({ width: 1600, height: 1000 });
@@ -54,7 +53,7 @@ test("an invited firm gets a link, sends its quote to its own cell, and loses th
   await expect(guest.getByRole("button", { name: "Download" })).toHaveCount(0);
   await expect(guest.getByRole("link", { name: "Download" }).first()).toBeVisible();
   await expect(guest.getByRole("navigation")).toHaveCount(0);
-  // The chip says Opened, the tender period's word (tender plan 6.1).
+  // The chip says Opened, the tender period's word.
   await expect(acmeCell).toContainText(/Opened \d{1,2} \w{3}/, { timeout: 15_000 });
 
   // The quote: the stand-in reader prices each schedule line it finds.

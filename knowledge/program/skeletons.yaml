@@ -20,7 +20,7 @@ skeletons:
       - {from: design_finalisation, to: delivery, type: FS, lag: null}
     status: draft
     sources:
-      - {design: docs/plans/2026-10-18-program.md, anchor: "### 4.1 `skeletons.yaml` — stage patterns"}
+      - {design: docs/decisions.md, anchor: "### 2026-10-18-program"}
   - id: sk.new-traditional-da
     label: "New building, traditional procurement, development consent"
     applies_when:

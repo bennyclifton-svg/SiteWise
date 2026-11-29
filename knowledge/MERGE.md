@@ -74,7 +74,7 @@ the area/volume pair in the compartment table. Local Go compilation also passed.
 
 Cluster reports contain seed coverage and residual domain gaps. Runtime Jev
 evaluation, threshold calibration, org isolation and latency measurements are
-implementation work in [the intake plan](../docs/plans/2026-09-29-instant-intake.md).
+implementation work, not part of this merge.
 
 ## Final merged inventory
 

@@ -15,7 +15,7 @@ import (
 	engine "sitewise/internal/program"
 )
 
-// The ask-first review (plan docs/plans/2026-10-18-program.md section 7.4).
+// The ask-first review.
 // After a program exists, a change made elsewhere never edits it: the review
 // regenerates in memory, diffs the live program by source key and writes one
 // program_changes row per difference. Only Adopt, through the normal program
@@ -270,7 +270,7 @@ func clipSummary(s string) string {
 // ProgramChange is one pending review item as the review panel shows it.
 // DefaultChoice and the summary are computed at read time: a change raised
 // for an untouched row whose row the user has edited since defaults to Keep
-// and says so (plan 13.1).
+// and says so.
 type ProgramChange struct {
 	ID               string          `json:"id"`
 	Kind             string          `json:"kind"`

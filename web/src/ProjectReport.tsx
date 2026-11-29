@@ -7,9 +7,8 @@ import { Reports } from "./Reports";
 // Report (owner, 25 November 2026): the project report as its own view on
 // the left nav, under Correspondence. Opening it finds the project's report,
 // or creates it: the server returns the one there is, so a second open
-// never makes two. Every figure in it is Go's, from the screens' rollups
-// (docs/plans/2026-11-17-monthly-report.md); nothing here calls Jev or the
-// model.
+// never makes two. Every figure in it is Go's, from the screens' rollups;
+// nothing here calls Jev or the model.
 export function ProjectReport({ projectId, reportId, onReport, tick, onSignedOut }: {
   projectId: string;
   /** The report on screen, once known; chat may name it. */

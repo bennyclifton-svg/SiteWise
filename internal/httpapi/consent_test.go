@@ -16,8 +16,7 @@ import (
 	"sitewise/internal/store"
 )
 
-// A consent condition added by hand through POST /delivery
-// (docs/plans/2026-11-17-consent-conditions.md, Task 1): its number and
+// A consent condition added by hand through POST /delivery: its number and
 // words are the instrument's, an edit cannot renumber it, and another org
 // gets 404.
 func TestConditionAddedByHandKeepsItsNumber(t *testing.T) {
@@ -45,7 +44,7 @@ func TestConditionAddedByHandKeepsItsNumber(t *testing.T) {
 	m.call(t, http.MethodPatch, "/api/projects/"+other+"/delivery/"+item.ID, []byte(`{"version":2,"status":"satisfied"}`), http.StatusNotFound, nil)
 }
 
-// Task 7: a condition offers the Program one gate hold point through the
+// A condition offers the Program one gate hold point through the
 // existing review (source consent); after Adopt the gate is linked before
 // the construction certificate (the generic outline has no certificate
 // activity, so before construction), and releasing it with conditions open says
@@ -121,7 +120,7 @@ func TestConsentGateThroughTheProgramReview(t *testing.T) {
 	}
 }
 
-// Task 5: Read conditions. A notice is queued (202); while queued, 409; a
+// Read conditions. A notice is queued (202); while queued, 409; a
 // document with no numbered conditions, 422 in one plain line; another
 // org's or project's document, 404. Nothing here calls Jev.
 func TestReadConditionsRoute(t *testing.T) {
@@ -167,7 +166,7 @@ func TestReadConditionsRoute(t *testing.T) {
 	}
 }
 
-// Task 6: satisfied and accepting evidence wait for the click; Add to RFP
+// Satisfied and accepting evidence wait for the click; Add to RFP
 // puts one line on the package's RFP draft (no Undo: the RFP's settings are
 // not captured), once.
 func TestConditionOperations(t *testing.T) {

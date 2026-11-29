@@ -13,7 +13,7 @@ import (
 	"sitewise/internal/invoices"
 )
 
-// The project report (docs/plans/2026-11-17-monthly-report.md): what a client
+// The project report: what a client
 // reads each period, assembled in Go from the figures the Cost Plan, Program
 // and Procurement screens show. Every sentence is Go's; the PM's comments are
 // protected edits over the comment blocks. Nothing here calls Jev or a model.
@@ -811,7 +811,7 @@ func (m monthly) procurementSentence() string {
 // ---- Registers
 
 // registerKinds are the register's kinds the report lists, in the
-// register's own order (RFIs, notices and plan 6's consent conditions
+// register's own order (RFIs, notices and consent conditions
 // first), with their plural names.
 //
 // The correspondence kinds (EOT claims, delay notices, letters) are quiet:

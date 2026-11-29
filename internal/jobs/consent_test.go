@@ -19,8 +19,7 @@ import (
 	"sitewise/internal/store"
 )
 
-// The consent read (docs/plans/2026-11-17-consent-conditions.md, Task 4),
-// with a counting stand-in for Jev: no live call is made.
+// The consent read, with a counting stand-in for Jev: no live call is made.
 
 type consentAsk struct {
 	mu    sync.Mutex
@@ -363,7 +362,7 @@ func TestConsentReadIsOneUndoableChange(t *testing.T) {
 	}
 }
 
-// Task 8: plan 6's evidence step in the register's one post-filing job.
+// The consent evidence step in the register's one post-filing job.
 type evidenceAsk struct {
 	mu    sync.Mutex
 	calls []jev.Call
@@ -477,7 +476,7 @@ func TestShortlistConditionsCapAndOrder(t *testing.T) {
 	}
 }
 
-// The consent_read row's Go half (Task 10): a 120-condition notice, job
+// The consent_read row's Go half: a 120-condition notice, job
 // lease to last row written, with an instant stand-in for Jev. The live row
 // (Jev's sixteen in flight) is cmd/consent-eval -live's to measure.
 func TestConsentReadGoSideBudget(t *testing.T) {

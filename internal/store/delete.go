@@ -245,7 +245,7 @@ WHERE s.org_id = $1::uuid AND s.id = $2::uuid
 func (s *Store) BlobReferenced(ctx context.Context, sum []byte) (bool, error) {
 	var used bool
 	// A message part keeps its bytes until it is filed or discarded, and a
-	// sent message keeps what it sent (email intake, Task 2).
+	// sent message keeps what it sent.
 	// Issued reports and specification issues keep their frozen PDFs by
 	// hash too; the mail sweep must never take one.
 	err := s.pool.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM files WHERE sha256 = $1) OR EXISTS (SELECT 1 FROM mail_parts WHERE sha256 = $1)

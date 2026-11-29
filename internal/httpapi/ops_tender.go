@@ -51,7 +51,7 @@ func decodeTender(call opCall) (tenderEdit, error) {
 }
 
 // tenderHold: checking a firm's column is the PM vouching for it, so it
-// waits for a click (review change 4).
+// waits for a click.
 func tenderHold(_ context.Context, _ Deps, _ opActor, _ string, raw json.RawMessage) (string, error) {
 	e, err := decodeTender(opCall{Fields: raw})
 	if err != nil {

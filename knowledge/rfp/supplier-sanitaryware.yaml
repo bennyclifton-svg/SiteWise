@@ -1,4 +1,4 @@
-# Sanitaryware and tapware RFT (docs/plans/2026-11-10-trades-catalogue.md, slice T3). Same shape
+# Sanitaryware and tapware RFT. Same shape
 # as trade-structural-steel.yaml, with supply-oriented stages. Research:
 # docs/research/2026-11-10-trades/completion-supplies.md. Draft until the owner reviews it.
 id: supplier-sanitaryware
@@ -17,7 +17,7 @@ scale:
 role:
   - key: contractor
     text: "You are the sanitaryware and tapware supplier. Your job is to supply the toilets, basins, baths, sinks, showers and tapware the fixture schedule shows, carrying the plumbing certification and water ratings the documents require, delivered in time for the plumber's rough-in and fit-off."
-    provenance: [{kind: seed, ref: "data/reference/clerk/data/seed/ncc-reference-guide.md"}, {kind: client_decision, ref: "docs/plans/2026-11-08-trade-rft.md", why: "Owner 2026-11-08: trade RFTs open like the consultant RFPs, with what the firm is engaged to achieve."}]
+    provenance: [{kind: seed, ref: "data/reference/clerk/data/seed/ncc-reference-guide.md"}, {kind: client_decision, ref: "docs/decisions.md, section 2026-11-08-trade-rft", why: "Owner 2026-11-08: trade RFTs open like the consultant RFPs, with what the firm is engaged to achieve."}]
   - key: duties
     text: |-
       To do this you:

@@ -12,8 +12,7 @@ import (
 	"sitewise/internal/store"
 )
 
-// The project report's tables, row by row (project report plan, section
-// 7): add a row of the PM's own, type over a cell, keep their words against
+// The project report's tables, row by row: add a row of the PM's own, type over a cell, keep their words against
 // a moved value, hide, move, remove, give a row back to SiteWise, and set
 // the period. Nothing here calls Jev or the model.
 

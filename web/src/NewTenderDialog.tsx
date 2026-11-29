@@ -1,4 +1,4 @@
-// New tender (docs/plans/2026-11-29-tender-assembly.md, 4.4) starts a
+// New tender starts a
 // tender on a package, a catalogue discipline or a title of the PM's own.
 // Procurement's three dots open it; the Tenders tab it came with is gone
 // (owner, 29 Nov 2026: Procurement is one page, each package's name opens

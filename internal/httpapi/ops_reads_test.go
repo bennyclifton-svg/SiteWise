@@ -16,7 +16,7 @@ import (
 	"sitewise/internal/store"
 )
 
-// Plan 0 Task 6 (owner decision 1, 18 November 2026): chat prepares a Jev
+// Owner decision, 18 November 2026: chat prepares a Jev
 // read as a card and the PM's click queues it. The turn never calls Jev;
 // the click runs the screen's own route, which only queues.
 

@@ -276,7 +276,7 @@ func TestChatProfileAndProgramCommands(t *testing.T) {
 	}
 }
 
-// Review change 2: a figure nobody gave is refused, and the plan is untouched.
+// A figure nobody gave is refused, and the plan is untouched.
 func TestChatRefusesAFigureNobodyGave(t *testing.T) {
 	_, m, project, model := chatApp(t, func(n int, conv llm.Conversation) llm.Turn {
 		if n == 1 {
@@ -298,7 +298,7 @@ func TestChatRefusesAFigureNobodyGave(t *testing.T) {
 	}
 }
 
-// Review change 4: what the PM vouches for is prepared and waits for a click.
+// What the PM vouches for is prepared and waits for a click.
 func TestChatPreparesWhatNeedsAClick(t *testing.T) {
 	a, m, project, _ := chatApp(t, func(n int, conv llm.Conversation) llm.Turn {
 		if n == 1 {

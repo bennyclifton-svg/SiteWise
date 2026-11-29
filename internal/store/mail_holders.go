@@ -10,8 +10,7 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// Who holds which revision (docs/plans/2026-11-17-correspondence-
-// transmittals.md, Task 5). "Holds" is what SiteWise sent, never what a firm
+// Who holds which revision. "Holds" is what SiteWise sent, never what a firm
 // received some other way: the screen says "sent".
 
 // DocumentSend is one transmittal that carried this document or an older

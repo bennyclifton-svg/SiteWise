@@ -23,9 +23,8 @@ import (
 	"sitewise/internal/store"
 )
 
-// The one send path (docs/plans/2026-11-17-correspondence-transmittals.md,
-// Task 3; the wave index, agreement 7: all mail leaves here, and only on the
-// PM's press of Send). Nothing here calls Jev or the LLM. Chat never sends:
+// The one send path: all mail leaves here, and only on the PM's press of
+// Send. Nothing here calls Jev or the LLM. Chat never sends:
 // POST /projects/{id}/transmittals is noOperation, and chat opens the Send
 // dialog filled in (chat_view.go).
 
@@ -242,13 +241,12 @@ type transmittalBody struct {
 	// Retry sends a message that was not sent again; nothing else is read.
 	Retry string `json:"retry"`
 	// Issue attaches an issued version of this project's report, its frozen
-	// PDF as issued (the report plan's Send issue N…).
+	// PDF as issued (Send issue N…).
 	Issue string `json:"issue"`
 	// RFI is the register's RFI this message sends; a reply in its thread
 	// then answers it by rule.
 	RFI string `json:"rfi"`
-	// FirmID with PackageID makes this a clarification (tender plan, slice
-	// 5): To that one firm about its own tender, on its thread, recorded on
+	// FirmID with PackageID makes this a clarification: To that one firm about its own tender, on its thread, recorded on
 	// the Tender sheet. The store checks the firm tendered on the package.
 	FirmID string `json:"firm_id"`
 	// Claim is a progress claim whose issued payment schedule this message
@@ -265,7 +263,7 @@ type sendError struct {
 
 func (e *sendError) Error() string { return e.msg }
 
-// queueOutbound is the one way out for every plan (agreement 7). In order:
+// queueOutbound is the one way out for all mail. In order:
 // sending is set up, the sender's email is confirmed, the project is live,
 // the daily cap, 1 to 20 addresses with no line break, every document a
 // filed document of this project, at most 10 MB; then, under the project
@@ -390,7 +388,7 @@ func (o *outboundSender) prepare(in store.Outbound, sheet bool, note string) (st
 	if err != nil {
 		return in, &sendError{http.StatusBadRequest, err.Error()}
 	}
-	// Decision 2: Cc the PM, Reply-To the PM and the project's address.
+	// Cc the PM, Reply-To the PM and the project's address.
 	pm := o.pm()
 	if !containsAddress(to, pm.Address) && !containsAddress(cc, pm.Address) {
 		cc = append(cc, pm)
@@ -726,7 +724,7 @@ func getMailPart(w http.ResponseWriter, r *http.Request, deps Deps) {
 	for _, p := range m.Parts {
 		if fmt.Sprint(p.N) == r.PathValue("n") && p.SHA256 != nil {
 			// A part filed as a tender sealed until closing is not opened
-			// from its message either (tender plan, D7).
+			// from its message either (owner decision).
 			if p.DocumentID != "" && sealedRefused(r.Context(), w, deps, session.OrgID, p.DocumentID) {
 				return
 			}

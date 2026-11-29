@@ -311,7 +311,7 @@ func uploadAllowed(w http.ResponseWriter, r *http.Request, deps Deps, session st
 
 // orgUploadAllowed is the org's half of uploadAllowed: inside its monthly
 // documents and storage. A guest's quote counts toward the org as a PM drop
-// does (guest access, owner decision 7); full says so to a guest in its own
+// does (owner decision); full says so to a guest in its own
 // words, without the plan's name.
 //
 // reserve is the share of the monthly documents and storage the caller may
@@ -333,8 +333,7 @@ func orgUploadAllowed(w http.ResponseWriter, r *http.Request, deps Deps, org str
 }
 
 // orgUploadAllowance is the org's allowance without an HTTP answer, for the
-// mail webhook, which holds a message rather than refusing it (email intake,
-// Task 6). msg is the plan's words when it is used up.
+// mail webhook, which holds a message rather than refusing it. msg is the plan's words when it is used up.
 func orgUploadAllowance(ctx context.Context, deps Deps, org string, reserve float64) (ok bool, msg string, err error) {
 	if deps.Billing == nil {
 		return true, "", nil

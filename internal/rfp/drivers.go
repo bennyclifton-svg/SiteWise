@@ -149,7 +149,7 @@ func Drivers(s reports.Snapshot, sk knowledge.RFPSkeleton) DriverSet {
 			}
 		}
 	}
-	// The unit mix prints known counts only (docs/plans/2026-11-08-unit-mix.md).
+	// The unit mix prints known counts only.
 	mix := map[string]string{}
 	for _, k := range knowledge.UnitMixKeys {
 		if v, ok := value("hdr.scale." + k); ok {
@@ -370,7 +370,7 @@ var houseClasses = []string{"1a", "1b", "10a", "10b"}
 // deriveHouseCertification defaults a house's certifier package to the
 // principal-certifier appointment: a house cannot be built without one, and
 // a separate BCA adviser is not part of a house's default scope (owner
-// direction F10, docs/plans/2026-11-04-synthetic-findings-fixes.md). A saved
+// direction). A saved
 // answer always wins; other classes keep both choices open.
 func deriveHouseCertification(facts map[string]Fact, classes map[string]bool, missing bool) {
 	if missing || !(classes["1a"] || classes["1b"]) {

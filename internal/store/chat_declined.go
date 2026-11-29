@@ -5,8 +5,7 @@ import (
 	"time"
 )
 
-// The decline measure (docs/plans/2026-11-18-chat-agency.md, Task 7, owner
-// decision 3): turns chat declined, over all turns, week by week. Counts
+// The decline measure (owner decision): turns chat declined, over all turns, week by week. Counts
 // are read for every org; a message's words are read for one org only, the
 // one the caller names.
 

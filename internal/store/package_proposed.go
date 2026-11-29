@@ -103,7 +103,7 @@ func (s *Store) insertSuggestedService(ctx context.Context, tx pgx.Tx, org, proj
 
 // AdoptServiceSuggestions saves every consultant the profile proposes as a
 // package, so Procurement and the cost plan list them from the start (owner
-// decision 3, docs/plans/2026-10-21-source-to-cost-plan-design.md). A
+// decision). A
 // consultant the PM removed or dismissed is no longer proposed, so this never
 // brings one back.
 func (s *Store) AdoptServiceSuggestions(ctx context.Context, org, project, actor string, disciplines []procurement.Discipline) (int, error) {

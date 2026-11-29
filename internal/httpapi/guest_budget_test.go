@@ -15,7 +15,7 @@ import (
 // page on a package link whose transmittal holds 50 documents), team (share
 // create, list and revoke) and procurement_board (the board with link
 // state) to their rows in bench/budgets.json, measured on the local test
-// database (docs/plans/2026-11-17-guest-access.md, Task 10).
+// database.
 func TestGuestOpenBudget(t *testing.T) {
 	f := newGuestFixture(t)
 	var ids []string

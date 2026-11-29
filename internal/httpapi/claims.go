@@ -10,9 +10,7 @@ import (
 	"sitewise/internal/store"
 )
 
-// Progress claims on the Variations and claims tab
-// (docs/plans/2026-11-17-variations-progress-claims.md, Tasks 7 and 9). No
-// route here calls Jev or the model; every figure in a reply is Go's.
+// Progress claims on the Variations and claims tab. No route here calls Jev or the model; every figure in a reply is Go's.
 
 // Budget paths for claims (bench/budgets.json).
 const (

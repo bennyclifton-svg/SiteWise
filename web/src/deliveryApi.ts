@@ -1,6 +1,6 @@
 import { request } from "./api";
 
-// The register (docs/plans/2026-11-17-rfis-review-comments.md). Reads come
+// The register. Reads come
 // from GET /delivery; every write goes through POST /ops in area delivery,
 // so each screen action has one Undo.
 
@@ -31,7 +31,7 @@ export interface DeliveryRecord extends DeliveryContent {
     sources?: { document_id?: string; filename?: string; excerpt?: string; page?: number }[];
     status_history?: { from: string; status: string; at: string; from_kind?: string; kind?: string }[];
     initial_status?: string;
-    // A consent condition's reading and the notices that wrote it (plan 6).
+    // A consent condition's reading and the notices that wrote it.
     reading?: { fields?: Record<string, { value: string; band: string; decided_by: string }> };
     flag?: string; deferred_commencement?: boolean };
 }
@@ -93,7 +93,7 @@ export interface ClaimDetails {
 }
 
 /**
- * A tender query's details (tender plan slice 4). The firm is the project
+ * A tender query's details. The firm is the project
  * team's to see and goes to no other firm. How it came, the addendum that
  * answered it and how its due date was reached are Go's.
  */

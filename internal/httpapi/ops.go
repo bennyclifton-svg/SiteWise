@@ -15,7 +15,7 @@ import (
 
 // operation is one named edit. Run does what the screen's handler does for
 // the same edit and calls the same store write, so each record still has
-// one writer (docs/plans/2026-11-14-change-log-undo-operations.md, task 6).
+// one writer.
 type operation struct {
 	Name  string // "cost_plan.add_line": the area, a dot, the edit
 	About string // one sentence, read by the chat agent
@@ -23,11 +23,11 @@ type operation struct {
 	Fields string
 	// Figures names the fields that hold an amount ("money"), a duration
 	// ("duration"), a date ("date"), a clock time ("time", HH:MM) or a typed value that may hold a number
-	// ("value"). Chat refuses a figure the PM did not give (review change 2).
+	// ("value"). Chat refuses a figure the PM did not give.
 	Figures map[string]string
 	Routes  []string // the write routes this stands for
 	// Click: the PM vouches for something by doing this, so chat prepares
-	// it and the PM clicks (review change 4).
+	// it and the PM clicks.
 	Click bool
 	// NoUndo: the change log cannot put this back (its tables carry no
 	// capture trigger), so it is never recorded as an undoable change.

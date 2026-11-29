@@ -11,8 +11,7 @@ import (
 // Every firm, label and figure in this test is invented.
 
 // An award on a tender-read column seeds the contract's breakdown in the
-// award's own transaction (docs/plans/2026-11-26-payment-schedules.md,
-// section 5.2). A cost line whose rows hold the firm's own base lines and
+// award's own transaction. A cost line whose rows hold the firm's own base lines and
 // provisional sums is split into them, because they add up to its contract
 // value. A cost line that is one base line stays one line.
 func TestAwardSeedsTheBreakdownFromTheTender(t *testing.T) {

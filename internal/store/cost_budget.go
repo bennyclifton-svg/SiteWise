@@ -16,7 +16,7 @@ import (
 )
 
 // budgetKeys are the profile rows the construction budget and its split are
-// read from (docs/plans/2026-10-21-source-to-cost-plan-design.md, Part 2).
+// read from.
 var budgetKeys = []string{"proj.budget_stated", "hdr.building_class", "hdr.subclass", "hdr.work_type", "hdr.scale.storeys", "proj.flag.basement", "proj.contingency_stated", "proj.owner_supply_stated", "proj.exclusions_stated", "proj.preliminary_estimate"}
 
 // readBudgetProfile reads the applied value of each budget key, preferring

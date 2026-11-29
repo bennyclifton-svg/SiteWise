@@ -14,7 +14,7 @@ import (
 	"sitewise/internal/programread"
 )
 
-// Hold-point release evidence (plan docs/plans/2026-10-18-program.md 10.4).
+// Hold-point release evidence.
 // The background passage reading writes proposals here; only a user's
 // release request marks a hold point released, as one undoable program
 // batch. The release lives on the hold point row as
@@ -183,7 +183,7 @@ WHERE r.org_id=$1::uuid AND r.program_id=$2::uuid AND r.id::text=$3 AND r.source
 }
 
 // ProgramHoldPointView is a hold point's release evidence and release as
-// GET /program shows them (plan 10.4). Only hold points with either are
+// GET /program shows them. Only hold points with either are
 // listed. Limit is the known-limit tooltip text.
 type ProgramHoldPointView struct {
 	ActivityID string                `json:"activity_id"`
@@ -353,7 +353,7 @@ LEFT JOIN passage_sources ps ON ps.org_id=d.org_id AND ps.passage_id::text=x.pas
 const CheckHoldPointDismissed = "hold_point_dismissed"
 
 // dismissedHoldPointChecks keeps a check visible for each retired hold point
-// that carries a dismissal reason (plan 13.1 "Deleting a hold point"), until
+// that carries a dismissal reason, until
 // undo restores the row and clears its reason.
 func dismissedHoldPointChecks(ctx context.Context, q programQuerier, org, programID string, ex *ProgramExtras) error {
 	// The row is retired, so the check names it in words, not by id.

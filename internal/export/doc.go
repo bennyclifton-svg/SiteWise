@@ -148,7 +148,7 @@ var (
 	colourLine   = rgb{0xE2, 0xDD, 0xD4} // --sw-border-default
 	colourStrong = rgb{0x88, 0x7E, 0x74} // --sw-border-strong
 	colourTick   = rgb{0x1F, 0x5F, 0x73} // a ticked box
-	// The owner's report colours (project report plan, section 6.6).
+	// The owner's report colours.
 	colourNew      = rgb{0x1F, 0x4E, 0xA8} // new this period
 	colourFillDone = rgb{0xDD, 0xEF, 0xD9} // done
 	colourFillKey  = rgb{0xFF, 0xF1, 0xB8} // the key computed date

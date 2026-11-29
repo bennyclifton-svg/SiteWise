@@ -93,7 +93,7 @@ type Package struct {
 }
 
 // suppliers are the packages an invoice may come from: every package but a
-// combined engagement's members (docs/plans/2026-11-07-combined-engagements-slice1.md).
+// combined engagement's members.
 func (c Context) suppliers() []Package {
 	out := make([]Package, 0, len(c.Packages))
 	for _, p := range c.Packages {

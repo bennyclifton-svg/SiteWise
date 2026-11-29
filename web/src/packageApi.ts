@@ -2,7 +2,7 @@ import { request } from "./api";
 export interface PackageStage { id: string; label: string; novation_phase: string }
 /** no; option: the delivery phase is priced and the client may novate later; yes: the client has elected. */
 export type Novation = "no" | "option" | "yes";
-/** Retired (combined engagements slice 5): a value stored earlier is read, never written; Combine replaces it. */
+/** Retired: a value stored earlier is read, never written; Combine replaces it. */
 export type EngagedBy = "client" | "lead_consultant";
 export interface PackageRecord { id: string; title: string; kind: string; works_scope?: string; lifecycle_status: string; novation: Novation; engaged_by?: EngagedBy; version: number; stages: PackageStage[]; discipline_id?: string; retired_at?: string; /** "group" for a combined engagement. */ role?: "single" | "group"; /** The combined engagement a member belongs to. */ group_id?: string }
 export interface ScopeRecord { id: string; item_kind: string; user_text?: string; clause_id?: string; clause_version?: number; work_item_id?: string; role?: string; stage_id?: string; inclusion: string; deliverable?: string; version: number; provisional: boolean }

@@ -267,8 +267,8 @@ export function Reports({ reportId, tick, onBack, onSignedOut, transmittal, back
     try { await reportApi.issue(reportId, { version, reporting_date: view.rfp ? String(view.rfp.groups.find(g => g.id === "issue")?.controls.find(c => c.key === "field:issued")?.value ?? "") : issueDate, budget_disclosed: discloseBudget(), accept_stale: acceptStale, stale_reason: staleReason }); setIssuing(false); setAcceptStale(false); setStaleReason(""); setReload(n => n + 1); }
     catch (e) { fail(e); } finally { setBusy(false); }
   }
-  // Chat opens this report's issue form filled in; the PM presses Issue
-  // (monthly plan, "From chat"). Opening it changes nothing.
+  // Chat opens this report's issue form filled in; the PM presses Issue.
+  // Opening it changes nothing.
   const openIssue = useRef<() => void>(() => undefined);
   openIssue.current = () => { const d = view?.draft; if (!d || view?.rfp || editor) return; setIssuing(true); setIssueVersion(d.version); setAcceptStale(false); setStaleReason(""); setDiscloseBudget(false); };
   const ready = !!view?.draft && !view?.rfp;
@@ -346,7 +346,7 @@ export function Reports({ reportId, tick, onBack, onSignedOut, transmittal, back
         {/* Program stage sync is for consultant stages; a trade RFT prices parts of the building. */}
         {view.rfp && view.rfp.kind !== "works" && <RfpStages reportId={reportId} tick={tick} onChanged={() => setReload(n => n + 1)} onSignedOut={onSignedOut} />}
         {!!view.issues?.length && <section className="report-notice" aria-label="Issued reports"><h3>Issued reports <button type="button" className="btn btn-small" onClick={() => dialogOf("share")?.open({ kind: "report", report: reportId, title: view.report.title })}>Share…</button></h3><ul>{view.issues.map(item => <li key={item.id}><a href={`/api/reports/${reportId}/versions/${item.id}/file`}>Download issue {item.number} — {item.reporting_date}</a>{" "}
-            {/* Send issue N…: the frozen PDF goes as issued (correspondence plan). */}
+            {/* Send issue N…: the frozen PDF goes as issued. */}
             <button type="button" className="cell-link" onClick={() => dialogOf("send")?.open({ issue: item.id, subject: `${view.report.title} issue ${item.number}` })}>Send issue {item.number}…</button></li>)}</ul><p>Issued PDFs retain their saved sources and wording.</p></section>}
         {!!view.changes_since_issue?.length && <details className="report-notice"><summary>Changes since last issue ({view.changes_since_issue.length})</summary><ul>{view.changes_since_issue.map(change => <li key={change.target_id}><strong>{change.kind}</strong>: {change.after || change.before}</li>)}</ul></details>}
         {draft && <div>

@@ -186,7 +186,7 @@ func (b *chatBox) read(ctx context.Context, input json.RawMessage) agent.Output 
 
 // figureCheck refuses an operation that carries an amount, a date or a
 // duration nobody gave: not in the PM's messages (as Go normalises them)
-// and not in a tool result of this turn (review change 2).
+// and not in a tool result of this turn.
 func figureCheck(op operation, fields json.RawMessage, st *agent.State) *opError {
 	if len(op.Figures) == 0 {
 		return nil

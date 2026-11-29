@@ -1,6 +1,6 @@
 // Package agent is the chat loop: it calls the model with a fixed set of
 // tools, runs the tools the model asks for, and decides in Go what a turn
-// may do (docs/plans/2026-11-15-chat-agent.md). It knows nothing about the
+// may do. It knows nothing about the
 // store or HTTP: the tools are behind Toolbox, the model behind Model.
 //
 // Only the chat route may import this package. No screen read or write
@@ -25,7 +25,7 @@ type Model interface {
 	Converse(ctx context.Context, conv llm.Conversation, onText func(string)) (llm.Turn, error)
 }
 
-// Limits of one turn (plan Task 7, step 5).
+// Limits of one turn.
 const (
 	MaxRounds   = 8
 	TurnTimeout = 60 * time.Second
@@ -55,7 +55,7 @@ type State struct {
 	Asked string
 	// Passages are the passages read this turn, by id, for the quote check.
 	Passages map[string]Passage
-	// Facts are the figures tools returned this turn, by tag (Task 8).
+	// Facts are the figures tools returned this turn, by tag.
 	Facts map[string]Fact
 	// Coverage is Go's line saying what a document search covered.
 	Coverage string
@@ -114,7 +114,7 @@ type Card struct {
 	Prepared string   `json:"prepared_id,omitempty"`
 	Why      string   `json:"why,omitempty"`
 	// Refs are the short row ids the card's operations named, so a later
-	// turn can say "those" (chat agency plan, Task 5).
+	// turn can say "those".
 	Refs []string `json:"refs,omitempty"`
 	// ProgramVersion is the Program's version just after a Program change,
 	// so an undo typed later can tell whether anything has moved since.

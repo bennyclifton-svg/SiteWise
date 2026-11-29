@@ -8,7 +8,7 @@ import (
 )
 
 // postTenderOps applies a batch of named edits to one package's tender
-// tables (contract C6) and answers with the recomputed table. No operation
+// tables and answers with the recomputed table. No operation
 // calls Jev or the model.
 func postTenderOps(w http.ResponseWriter, r *http.Request, deps Deps) {
 	if !pathIDs(w, r, "pkg") {
@@ -53,9 +53,8 @@ func postTenderOps(w http.ResponseWriter, r *http.Request, deps Deps) {
 	writeJSON(w, http.StatusOK, body)
 }
 
-// postChangeUndo puts back one applied change
-// (docs/plans/2026-11-14-change-log-undo-operations.md, task 4). Only the
-// user who made it may undo it.
+// postChangeUndo puts back one applied change. Only the user who made it
+// may undo it.
 func postChangeUndo(w http.ResponseWriter, r *http.Request, deps Deps) {
 	if !pathIDs(w, r, "change") {
 		return

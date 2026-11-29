@@ -8,7 +8,7 @@ import (
 	"sitewise/internal/store"
 )
 
-// WP-13: a planning value is typed, versioned and superseded rather than
+// A planning value is typed, versioned and superseded rather than
 // overwritten; a site value is seen by the project; unknown has no value.
 func TestPlanningValuesAreTypedVersionedAndKept(t *testing.T) {
 	ctx := context.Background()
@@ -88,7 +88,7 @@ WHERE org_id = $1::uuid AND key = 'existing_structure_adequate'`, orgA).Scan(&n)
 	}
 }
 
-// AT-22: a planning value cannot name a part on another site, or a project
+// A planning value cannot name a part on another site, or a project
 // of another org, whatever the service does.
 func TestPlanningOwnershipIsEnforced(t *testing.T) {
 	ctx := context.Background()

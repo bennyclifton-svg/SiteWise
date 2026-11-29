@@ -27,7 +27,7 @@ type ChatTurn struct {
 	FirstMS        int    `json:"-"`
 	LatencyMS      int    `json:"-"`
 	// Declined: the answer carried chat's fixed words for a request it
-	// cannot do yet (agency plan, Task 7).
+	// cannot do yet.
 	Declined bool            `json:"-"`
 	Answer   json.RawMessage `json:"answer"`
 	At       time.Time       `json:"at"`

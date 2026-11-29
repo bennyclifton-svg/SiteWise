@@ -10,7 +10,7 @@ import (
 // {"version","id","reading_id"}: the user marks one hold point released,
 // with a proposed release reading as its evidence or with none
 // (reading_id ""). Only this click releases a hold point; a reading is a
-// proposal (plan 10.4 "Never automatic"). One undoable batch; no Jev.
+// proposal, never automatic. One undoable batch; no Jev.
 func postProgramHoldRelease(w http.ResponseWriter, r *http.Request, d Deps) {
 	s, ok := programSession(w, r, d, true)
 	if !ok {

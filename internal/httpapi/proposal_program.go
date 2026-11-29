@@ -17,8 +17,7 @@ import (
 	"sitewise/internal/store"
 )
 
-// Reading B: the R7 Program returnable in a proposal (plan
-// docs/plans/2026-10-18-program.md section 10.3). When the proposal read
+// Reading B: the R7 Program returnable in a proposal. When the proposal read
 // commits, the proposal_program read starts on the same submission as its
 // own background job: code settles exact R7 table rows, and at most one
 // Jev fan-out at background priority picks a stated duration for each

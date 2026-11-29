@@ -64,7 +64,7 @@ type Invoice struct {
 	NotClaim bool
 	// Held: on a contract with a claim still waiting for its tax invoice,
 	// no rule placed it. It is not counted until the PM places it (owner
-	// decision 2 of the payment schedules plan).
+	// decision).
 	Held bool
 }
 

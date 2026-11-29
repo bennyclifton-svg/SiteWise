@@ -55,6 +55,8 @@ jobs:
         with:
           go-version-file: go.mod
       - run: go vet ./...
-      - run: go test ./... -count=1
+      # Packages share one test database and fixture ids, so they run one at a
+      # time (as tools/check.ps1 does); in parallel they delete each other's rows.
+      - run: go test ./... -count=1 -p 1
       - run: npx --prefix web playwright install --with-deps chromium
       - run: npm --prefix web run test:e2e

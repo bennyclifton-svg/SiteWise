@@ -13,7 +13,7 @@ import (
 )
 
 // Invitation is a firm the PM named on a Procurement row before its quote
-// arrived (docs/plans/2026-11-11-procurement-invited-firms.md). It is not a
+// arrived. It is not a
 // proposal: nothing is priced, compared or awarded from it.
 type Invitation struct {
 	PackageID string `json:"package_id"`
@@ -190,8 +190,8 @@ ORDER BY lower(name)=lower($3) DESC, status='confirmed' DESC, created_at LIMIT 1
 	}
 	if f.ID != oldFirm || renamedAway {
 		// A link made for the old firm is that firm's: it must not upload as,
-		// or list the quotes of, the firm now in the cell (security review
-		// M2). Withdraw it before the invitation moves.
+		// or list the quotes of, the firm now in the cell (security review).
+		// Withdraw it before the invitation moves.
 		if err := revokeGrantsTx(ctx, tx, `g.firm_id=$2::uuid AND g.package_id IN (SELECT p.id FROM packages p WHERE p.org_id=$1::uuid AND p.project_id=$3::uuid AND (p.id=$4::uuid OR p.group_id=$4::uuid))`, org, oldFirm, project, pkg); err != nil {
 			return Invitation{}, err
 		}

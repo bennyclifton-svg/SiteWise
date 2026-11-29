@@ -8,8 +8,7 @@ import (
 	"sitewise/internal/store"
 )
 
-// Mail in the key's fixtures (docs/plans/2026-11-17-correspondence-
-// transmittals.md, "From chat"). Messages are recorded straight into the
+// Mail in the key's fixtures. Messages are recorded straight into the
 // store, as the webhook records them after its checks; nothing here reaches
 // Mailgun. Dummy content only.
 

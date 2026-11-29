@@ -15,7 +15,7 @@ type headerCell struct {
 	Version      int64  `json:"version"`
 }
 
-// WP-12: an edit from a stale version is 409 with the current version; the
+// An edit from a stale version is 409 with the current version; the
 // read model says where a value came from and which version to edit from;
 // provenance is validated at the boundary.
 func TestProfileEditVersionAndProvenance(t *testing.T) {

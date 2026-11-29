@@ -87,22 +87,22 @@ project_rows:
 role:
   - key: geotechnical
     text: "You are the geotechnical engineer. Your job is to tell the design team what the ground is and how it will behave, so foundations, excavation and earthworks are designed safely and economically, and ground risk is known before the client commits."
-    provenance: [{"kind": "evidence", "ref": "geotechnical#1,9,15,24,25,26,27,28,42"}, {"kind": "seed", "ref": "geotechnical#45,50"}, {"kind": "client_decision", "ref": "docs/plans/2026-11-07-rfp-role-purpose.md", "why": "Owner 2026-11-07: section 2 opens with what the consultant is engaged to achieve and how; the same on every project, with one sentence by building type."}]
+    provenance: [{"kind": "evidence", "ref": "geotechnical#1,9,15,24,25,26,27,28,42"}, {"kind": "seed", "ref": "geotechnical#45,50"}, {"kind": "client_decision", "ref": "docs/decisions.md, section 2026-11-07-rfp-role-purpose", "why": "Owner 2026-11-07: section 2 opens with what the consultant is engaged to achieve and how; the same on every project, with one sentence by building type."}]
   - key: duties
     text: |-
       To do this you:
       - Investigate and interpret the ground for the decision this appointment serves.
       - Say which reports are preliminary and which are final, and when any monitoring ends.
       - Give the structural and civil engineers the design parameters they need, with the uncertainty stated.
-    provenance: [{"kind": "client_decision", "ref": "docs/plans/2026-11-07-rfp-role-purpose.md", "why": "Owner 2026-11-07: section 2 opens with what the consultant is engaged to achieve and how; the same on every project, with one sentence by building type."}]
+    provenance: [{"kind": "client_decision", "ref": "docs/decisions.md, section 2026-11-07-rfp-role-purpose", "why": "Owner 2026-11-07: section 2 opens with what the consultant is engaged to achieve and how; the same on every project, with one sentence by building type."}]
   - key: fit_house
     text: "For this house, this means a site classification and footing advice the builder can price."
     when: [{"module": ["house"]}]
-    provenance: [{"kind": "client_decision", "ref": "docs/plans/2026-11-07-rfp-role-purpose.md", "why": "Owner 2026-11-07: what fit for purpose means changes with the building type; the duties do not."}]
+    provenance: [{"kind": "client_decision", "ref": "docs/decisions.md, section 2026-11-07-rfp-role-purpose", "why": "Owner 2026-11-07: what fit for purpose means changes with the building type; the duties do not."}]
   - key: fit_basement
     text: "With a basement or deep excavation, this includes groundwater, retention and the effect on neighbouring structures."
     when: [{"flag": ["basement"]}]
-    provenance: [{"kind": "client_decision", "ref": "docs/plans/2026-11-07-rfp-role-purpose.md", "why": "Owner 2026-11-07: what fit for purpose means changes with the building type; the duties do not."}]
+    provenance: [{"kind": "client_decision", "ref": "docs/decisions.md, section 2026-11-07-rfp-role-purpose", "why": "Owner 2026-11-07: what fit for purpose means changes with the building type; the duties do not."}]
   - key: boundary
     text: "The civil and structural designers own the design; the contractor owns construction methods, temporary works and supervision. Environmental assessment is a separate appointment."
     provenance: [{"kind": "evidence", "ref": "geotechnical#1,9,15,24,25,26,27,28,42"}, {"kind": "seed", "ref": "geotechnical#45,50"}]

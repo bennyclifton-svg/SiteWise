@@ -20,8 +20,7 @@ import (
 	"sitewise/internal/store"
 )
 
-// Tender management, slice 4 (docs/plans/2026-11-26-tender-management.md,
-// sections 3.4, 5.3 and 8; the brief's rules 2 and 3): a firm's question
+// Tender queries: a firm's question
 // lands as TQ-n with its firm, package and the server's time; a firm sees
 // only its own; no notice, email or page names who asked; a query is
 // answered when its addendum is issued, never by the draft; a private

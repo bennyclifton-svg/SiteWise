@@ -8,8 +8,7 @@ import (
 	"sitewise/internal/store"
 )
 
-// A firm's question from its link page (tender plan slice 4, decision D3;
-// 5.3). It is a guest route: it reads only the guest cookie, and the
+// A firm's question from its link page. It is a guest route: it reads only the guest cookie, and the
 // package and the firm come from the grant, never from the request. The
 // question is plain text, kept and shown as text. It lands on the register
 // as a tender query with the server's time. It calls neither Jev nor the

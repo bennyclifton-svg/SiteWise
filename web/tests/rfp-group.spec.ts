@@ -1,6 +1,6 @@
 import { expect, test, type Locator } from "@playwright/test";
 
-// Combined engagements, slice 2: combine two consultant rows, Create RFP on
+// Combined engagements: combine two consultant rows, Create RFP on
 // the group, change a choice in one discipline's part, and reach the one
 // Issue for the whole document.
 const origin = { Origin: "http://127.0.0.1:4173" };

@@ -2,8 +2,7 @@
 # Applies when the works touch `touches` of an interface of `type` with one of
 # `actions` (or `any`), and the other side exists on the site and is not being
 # replaced. Interface direction: `from` acts on `to`. Over-proposal is fixed
-# here, not in code. Plan: docs/plans/2026-10-04-next-wave-architecture-schema.md,
-# "Interface consequences".
+# here, not in code.
 version: 1
 interface_consequences:
   - id: ic.loads-investigate-supported
@@ -13,7 +12,7 @@ interface_consequences:
     propose: {kind: investigation, label: Capacity of the existing structure or ground for the new load}
     status: draft
     sources: &plan
-      - {design: docs/plans/2026-10-04-next-wave-architecture-schema.md, anchor: "### Interface consequences"}
+      - {design: docs/decisions.md, anchor: "### 2026-10-04-next-wave-architecture-schema"}
   - id: ic.supplies-investigate-supply
     type: supplies
     touches: to

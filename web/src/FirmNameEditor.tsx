@@ -6,8 +6,7 @@ import "./table/interaction.css";
 export type NamedFirm = { firm_id: string } | { name: string };
 
 /** FirmNameEditor is a Firm cell being named before the firm's quote
- * arrives, or an invited firm's name being corrected
- * (docs/plans/2026-11-11-procurement-invited-firms.md). The cell is the
+ * arrives, or an invited firm's name being corrected. The cell is the
  * field, as with every inline editor in a table (web/DESIGN.md): Enter or a
  * suggestion saves, Esc cancels, leaving with typed text saves. Firms
  * already in the directory are offered under the cell as plain buttons. */

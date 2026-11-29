@@ -8,13 +8,12 @@ import (
 	"sitewise/internal/procurement"
 )
 
-// Combined engagements, slice 4 (docs/plans/2026-11-07-combined-engagements-slice4.md):
-// a group has one set of stage lines, one per stage any member includes,
+// Combined engagements: a group has one set of stage lines, one per stage any member includes,
 // in program order. They are ordinary package stages on the group row, so
 // the existing stage sync, the group's RFP and its award follow them with
 // no code of their own. Members' stage rows are never rewritten: they are
 // inert while grouped and live again once released. Packages add no
-// program rows (program plan 13.5.1), so nothing here touches the program's
+// program rows, so nothing here touches the program's
 // dates or links. No Jev.
 
 // memberStagesSQL is every live member's live stages that still follow the

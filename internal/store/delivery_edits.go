@@ -170,7 +170,7 @@ func acceptReading(ctx context.Context, tx pgx.Tx, org, project string, item *de
 	if item.Kind == "condition" {
 		// Possible evidence accepted: the document is linked as evidence
 		// after the edit is merged (addEvidence). It is never satisfied here
-		// (owner decision 6).
+		// (owner decision).
 		*evidence = doc
 		return nil
 	}

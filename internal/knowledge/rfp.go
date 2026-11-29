@@ -17,7 +17,7 @@ import (
 // allowances and scope positions it prices, and the project facts that switch
 // each row. Conditions are a closed vocabulary so the loader can reject typos,
 // and an unverified statutory threshold may only raise a decision, never
-// select scope (docs/plans/2026-10-09-consultant-rfp-build.md §2.2).
+// select scope.
 
 // RFPDrivers is the closed condition vocabulary. Numeric keys end in _over.
 // only_class holds when every part's classes are among its values; module
@@ -397,7 +397,7 @@ type rfpData struct {
 }
 
 // Fallback discipline files: a package whose discipline has no file of its
-// own still gets an RFP or RFT in the one format (docs/plans/2026-11-08-trade-rft.md).
+// own still gets an RFP or RFT in the one format.
 const (
 	GeneralConsultantRFP = "consultant-general"
 	GeneralTradeRFP      = "trade-general"

@@ -9,8 +9,7 @@ import (
 
 // With a program, a services package's default stages are the program
 // stages whose catalogue stage DefaultStages would copy (every project
-// stage, never `other`), in program order, with the program's labels
-// (program plan 7.6).
+// stage, never `other`), in program order, with the program's labels.
 func TestProgramDefaultStagesReadThePlan(t *testing.T) {
 	cat, err := knowledge.Load("../../knowledge")
 	if err != nil {

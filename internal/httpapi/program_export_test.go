@@ -222,7 +222,7 @@ func TestProgramExportRelative(t *testing.T) {
 
 // TestProgramExportTiming times the Excel export of a 1,000-activity,
 // 2,000-link program through the real HTTP server (budget program_export,
-// p50 1,000 ms, p90 2,000 ms, plan 11.1). The full bench does the same in
+// p50 1,000 ms, p90 2,000 ms). The full bench does the same in
 // cmd/intake-bench.
 func TestProgramExportTiming(t *testing.T) {
 	ctx := context.Background()

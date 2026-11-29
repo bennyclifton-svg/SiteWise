@@ -1,12 +1,10 @@
 import type { TransmittalSelection } from "./RfpTransmittal";
 import { Pending } from "./Activity";
 // Procurement is one page: a Consultants table and a Trades table, one row
-// per package (docs/plans/2026-10-10-procurement-table.md; one page, no
-// tabs, owner 29 Nov 2026). A package's name opens its Tender page; its RFP
+// per package (one page, no tabs, owner 29 Nov 2026). A package's name opens its Tender page; its RFP
 // or RFT cell opens the document. Choosing a discipline
 // saves a package; Create makes its RFP or RFT in one request; View opens the
-// report full width. Each package shows the firms whose proposals arrived
-// (docs/plans/2026-10-16-procurement-to-award-implementation.md): a proposal
+// report full width. Each package shows the firms whose proposals arrived: a proposal
 // filed anywhere lands here, and one dropped on a row lands in that package.
 import { Fragment, useCallback, useEffect, useState, type DragEvent } from "react";
 import { api, ApiError, type Option } from "./api";
@@ -42,8 +40,7 @@ interface Row {
   pkg?: PackageRecord;
   proposalKey?: string;
   report?: SavedReport;
-  /** A combined engagement's row, or one of its members shown beneath it
-   * (docs/plans/2026-11-07-combined-engagements-slice1.md). */
+  /** A combined engagement's row, or one of its members shown beneath it. */
   group?: boolean;
   member?: boolean;
 }
@@ -72,7 +69,7 @@ export function Procurement({ projectId, tick, onSignedOut, onOpenCostPlan, onOp
   // Which table the new row's choice is in: a table's own "Add a …" row
   // offers its list; New offers every list, in the Consultants table.
   const [draftIn, setDraftIn] = useState<"all" | "consultants" | "trades">("all");
-  // Packages chat chose to show alone (agency plan, Task 2); null shows all.
+  // Packages chat chose to show alone; null shows all.
   const [only, setOnly] = useState<ReadonlySet<string> | null>(null);
   const [onlyShown, setOnlyShown] = useState("");
   // Chat moves the table through the same selection the clicks use: it
@@ -100,7 +97,7 @@ export function Procurement({ projectId, tick, onSignedOut, onOpenCostPlan, onOp
   useEffect(() => registerDialog("tenders", { open: () => setView({ at: "table" }) }), []);
   const [newTender, setNewTender] = useState(false);
   const [combining, setCombining] = useState<{ members: PackageRecord[]; names: string[]; title: string; costLabels: string[]; submissionId?: string } | null>(null);
-  // Members unticked on a combine prompt (slice 5): a prompt starts ticked.
+  // Members unticked on a combine prompt: a prompt starts ticked.
   const [unticked, setUnticked] = useState<Record<string, string[]>>({});
   // The unplaced combined proposal being combined for, and the rows ticked.
   const [forProposal, setForProposal] = useState<{ card: FirmCard; ids: string[] } | null>(null);
@@ -112,8 +109,7 @@ export function Procurement({ projectId, tick, onSignedOut, onOpenCostPlan, onOp
       .then(([overview, reports, board]) => {
         if (stopped) return;
         setData({ overview, reports, board });
-        // Proposed consultants are saved as rows (owner decision 3,
-        // docs/plans/2026-10-21-source-to-cost-plan-design.md); the reads
+        // Proposed consultants are saved as rows (owner decision); the reads
         // above stay one round trip, and only a project with new proposals
         // pays a second.
         if (overview.suggestions.some(s => s.kind === "services")) {
@@ -132,7 +128,7 @@ export function Procurement({ projectId, tick, onSignedOut, onOpenCostPlan, onOp
     let stopped = false;
     api.catalog().then(c => {
       // Consultants come from the filing list; trades from the Procurement
-      // trades list, which is longer (docs/plans/2026-11-10-trades-catalogue.md).
+      // trades list, which is longer.
       const trades = c.trades?.length ? c.trades : c.disciplines.filter(d => !d.id.startsWith("consultant."));
       if (!stopped) setDisciplines([...c.disciplines.filter(d => d.id.startsWith("consultant.")), ...trades]);
     }).catch(() => { /* Rows fall back to package titles. */ });
@@ -587,11 +583,10 @@ const COLUMNS = 7;
 
 
 /** FirmSlots fills Firm 1-3 with the package's firms in the board's order,
- * so every row reads as the place firms are compared (owner decision 5,
- * docs/plans/2026-10-21-source-to-cost-plan-design.md). A fourth firm and
- * later show as "+n more" in Firm 3. An empty cell takes a firm's name
- * before its quote arrives; that invited firm's cell takes its quote
- * (docs/plans/2026-11-11-procurement-invited-firms.md). */
+ * so every row reads as the place firms are compared (owner decision). A
+ * fourth firm and later show as "+n more" in Firm 3. An empty cell takes a
+ * firm's name before its quote arrives; that invited firm's cell takes its
+ * quote. */
 function FirmSlots({ row, cards, droppable, uploading, uploadingFirm, onOpen, onDetach, onInvite, onUninvite, onCorrect, onDropOnFirm, onShare, busy }: {
   row: string; cards: FirmCard[]; droppable: boolean; uploading: boolean; uploadingFirm: string; busy: boolean;
   onOpen: () => void; onDetach: (card: FirmCard) => void; onInvite: (firm: NamedFirm) => Promise<boolean>;
@@ -640,7 +635,7 @@ function FirmSlots({ row, cards, droppable, uploading, uploadingFirm, onOpen, on
       <button type="button" className="firm-name-add" aria-label={`Name firm ${i + 1} for ${row}`} title="Type the firm's name before its quote arrives, or drop its proposal"
         disabled={busy} onClick={() => { setEditing(""); setNaming(i); setNameError(""); }}>Add firm</button>
     </span>;
-    // A tender missing an addendum issued before it came is to check (slice 3).
+    // A tender missing an addendum issued before it came is to check.
     return <td key={i} className="firm-slot" data-over={invited && over === c.firm_id ? "" : undefined} data-band={c?.addenda_to_check?.length ? "red" : undefined}
       onDragOver={invited ? (e => { if (e.dataTransfer.types.includes("Files") || e.dataTransfer.types.includes(FILED_DOCUMENT_TYPE)) { e.preventDefault(); setOver(c.firm_id!); } }) : undefined}
       onDragLeave={invited ? (() => setOver("")) : undefined}
@@ -656,7 +651,7 @@ function FirmSlots({ row, cards, droppable, uploading, uploadingFirm, onOpen, on
  * name in place. */
 function InvitedFirm({ card: c, busy, uploading, onRemove, onEdit, onShare }: { card: FirmCard; busy: boolean; uploading: boolean; onRemove: () => void; onEdit: () => void; onShare: () => void }) {
   const on = c.invited_on ? new Date(`${c.invited_on}T00:00:00`).toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric" }) : "";
-  // A guest link's state on the cell (docs/plans/2026-11-17-guest-access.md).
+  // A guest link's state on the cell.
   const opened = c.link_opened_on ? new Date(`${c.link_opened_on}T00:00:00`).toLocaleDateString("en-AU", { day: "numeric", month: "short" }) : "";
   const link = c.linked ? (opened ? ` · link opened ${opened}` : " · link not opened") : "";
   // The name leads: a long one is cut short in the cell.

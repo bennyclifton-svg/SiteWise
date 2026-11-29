@@ -13,7 +13,7 @@ import (
 	"sitewise/internal/store"
 )
 
-// Combined engagements, slice 3: proposals, price table and award for a group.
+// Combined engagements: proposals, price table and award for a group.
 
 var memberLabels = map[string]string{
 	"consultant.structural": "Structural engineer", "consultant.civil": "Civil engineer",

@@ -19,8 +19,7 @@ import (
 	"sitewise/internal/reports/render"
 )
 
-// Addenda, slice 3 of the tender plan (docs/plans/2026-11-26-tender-
-// management.md, 3.3 items 6 and 9, 4, 5.2 to 5.6): a numbered notice to
+// Addenda: a numbered notice to
 // every tenderer not declined, drafted with up to three parts (answers the
 // PM types, filed documents, a new closing), numbered per package and
 // frozen on issue, and sent to every live firm in one transaction. There is
@@ -46,7 +45,7 @@ var (
 	// ErrAddendumNotOut: an addendum is drafted and issued only while the
 	// tender is out to tender (released, before closing, not awarded). An
 	// extension after closing is refused, so no figure already opened is
-	// held again (tender plan, section 11).
+	// held again.
 	ErrAddendumNotOut = errors.New("the tender is not out to tender")
 	// ErrAddendumIssued: an issued addendum is frozen.
 	ErrAddendumIssued = errors.New("this addendum is issued")
@@ -279,8 +278,7 @@ func (st *tenderState) settleAddenda() {
 	}
 	// Once the package has closed, an addendum issued after a firm's
 	// tender came is to check too: the firm may not have lodged again for
-	// it (D12, the orchestrator's provisional ruling, to confirm with the
-	// owner). Before closing it is only "after_tender": the firm may yet.
+	// it (a provisional ruling, to confirm with the owner). Before closing it is only "after_tender": the firm may yet.
 	closed := st.tender.ReleasedAt != nil && st.tender.ClosesAt != nil && (st.tender.Status == TenderClosed || st.tender.Status == TenderAwarded)
 	due := func(a Addendum, lodged time.Time) bool { return closed || a.IssuedAt.Before(lodged) }
 	// Every lodged tender, on time or late: an addendum due and not

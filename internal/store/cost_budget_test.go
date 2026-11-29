@@ -11,8 +11,7 @@ import (
 )
 
 // The profile's construction budget is spread over the construction lines
-// by the split its building type picks (owner decisions 1 and 2,
-// docs/plans/2026-10-21-source-to-cost-plan-design.md): the shares add to
+// by the split its building type picks (owner decisions): the shares add to
 // the budget, an edited line keeps its figure and moves no other, a new
 // budget refreshes only unedited shares, and a cleared line stays unknown.
 func TestConstructionBudgetSpread(t *testing.T) {

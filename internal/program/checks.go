@@ -6,7 +6,7 @@ import (
 	"time"
 )
 
-// Check codes (plan 6.6).
+// Check codes.
 const (
 	CheckConsentLapse      = "consent_lapse"
 	CheckTargetCompletion  = "target_completion"

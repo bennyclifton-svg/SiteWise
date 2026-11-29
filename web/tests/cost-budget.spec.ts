@@ -3,8 +3,7 @@ import { expect, test } from "@playwright/test";
 const origin = { Origin: "http://127.0.0.1:4173" };
 
 // The construction budget is set on the profile and spread over the
-// construction lines by the profile's split
-// (docs/plans/2026-10-21-source-to-cost-plan-design.md, Part 2). The cost plan
+// construction lines by the profile's split. The cost plan
 // shows it once, as the construction subtotal: it has no separate budget row
 // (owner direction, 7 Nov 2026).
 test("a profile construction budget is spread over the construction lines", async ({ page }) => {

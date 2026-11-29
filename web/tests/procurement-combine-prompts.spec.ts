@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 const origin = { Origin: "http://127.0.0.1:4173" };
 
-// Combined engagements, slice 5: rows made before groups get a prompt to
+// Combined engagements: rows made before groups get a prompt to
 // combine; a combined proposal on a split project waits unplaced with
 // "Combine for this proposal"; "engaged by" is no longer a setting.
 

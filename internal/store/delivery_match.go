@@ -9,8 +9,7 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// The register's post-filing job (docs/plans/2026-11-17-rfis-review-comments.md,
-// Task 4; index agreement 2). A filed document is matched to the project's
+// The register's post-filing job. A filed document is matched to the project's
 // Open RFIs: by Go's rule when it cites the RFI's number or the sender's
 // ref, and for correspondence by one Jev fan-out on the RFIs the rule left.
 // Plan 6 adds its evidence step to this same job kind and queue point.
@@ -21,7 +20,7 @@ const JobKindRegister = "register"
 // queueRegister queues the job beside queueVisual, inside the filing
 // commit, and only when the project has an Open RFI or an open consent
 // condition that may need evidence: a project with neither files exactly
-// as before (index agreement 2).
+// as before.
 func queueRegister(ctx context.Context, tx pgx.Tx, orgID, id string) error {
 	_, err := tx.Exec(ctx, `INSERT INTO jobs(org_id,id,document_id,kind,status)
  SELECT d.org_id,$2::uuid,d.id,'register','queued' FROM documents d
@@ -42,7 +41,7 @@ type RegisterRFI struct {
 	ID, Subject, Question, Ref, OwnerText, Discipline string
 	Number                                            int
 	// Threaded: the document is the body of a message received in the
-	// thread of the message this RFI went out on (correspondence plan).
+	// thread of the message this RFI went out on.
 	Threaded bool
 }
 

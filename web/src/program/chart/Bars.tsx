@@ -1,4 +1,4 @@
-// Bars layer (plan 9.2): one bar per row in the render window. Colour says
+// Bars layer: one bar per row in the render window. Colour says
 // who owns the value and a second cue says it again: rust solid fill for a
 // user duration, green solid fill for one read from documents or the
 // Profile, blue light fill for library inference, amber
@@ -24,13 +24,13 @@ export interface BarsProps {
   conflicts: ReadonlySet<string>;
   relative: boolean;
   version: number;
-  /** Row id → label of the row driving its start, for "held by Slab" (plan 9.5). */
+  /** Row id → label of the row driving its start, for "held by Slab". */
   drivers: ReadonlyMap<string, string>;
-  /** End-zone width: the hit area reaches this far past each end (plan 9.4). */
+  /** End-zone width: the hit area reaches this far past each end. */
   zone: number;
-  /** Row id → [start, finish] working-day indices a document proposes (plan 10.2). */
+  /** Row id → [start, finish] working-day indices a document proposes. */
   marks?: ReadonlyMap<string, readonly [number, number]>;
-  /** Hold points the user has marked released (plan 10.4). */
+  /** Hold points the user has marked released. */
   released?: ReadonlySet<string>;
 }
 
@@ -161,7 +161,7 @@ export const Bars = memo(function Bars({ rows, times, v, first, last, selected, 
         <text className={place.inside ? "pg-label-in" : "pg-label-out"} x={b.milestone ? b.x + MILESTONE : place.x} y={mid + 4}>
           {label}
         </text>
-        {/* Link dots (plan 9.4): shown on hover, or once selected on touch. */}
+        {/* Link dots: shown on hover, or once selected on touch. */}
         <circle className="pg-dot" data-dot="S" cx={hx - dotOff} cy={mid} r={4} />
         <circle className="pg-dot" data-dot="F" cx={hx + hw + dotOff} cy={mid} r={4} />
       </g>,

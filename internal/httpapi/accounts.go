@@ -14,7 +14,7 @@ import (
 )
 
 // Accounts: anyone can sign up; each account is its own org with one owner.
-// None of these routes call Jev. See docs/plans/2026-11-03-accounts.md.
+// None of these routes call Jev.
 var accountRoutes = map[string]func(http.ResponseWriter, *http.Request, Deps){
 	"POST /signup":          signUp,
 	"POST /signin":          signIn,

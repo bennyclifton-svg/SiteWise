@@ -1,7 +1,7 @@
 version: 1
 status: draft
 sources:
-  - {design: docs/plans/2026-10-10-cost-plan-autofill.md, anchor: "## Owner decisions (2026-10-10)"}
+  - {design: docs/decisions.md, anchor: "### 2026-10-10-cost-plan-autofill"}
 lines:
   - {id: design-contingency, label: Design contingency, category: contingency, applies_when: true}
   - {id: construction-contingency, label: Construction contingency, category: contingency, applies_when: true}

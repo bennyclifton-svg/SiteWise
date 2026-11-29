@@ -14,8 +14,7 @@ import (
 	"sitewise/internal/store"
 )
 
-// The record's read and its two edits (correspondence plan, Task 4), and
-// who holds which revision (Task 5).
+// The record's read and its two edits, and who holds which revision.
 
 func (f *mailFixture) pkg(t *testing.T, discipline string) string {
 	t.Helper()
@@ -195,8 +194,7 @@ func TestWhoHoldsWhichRevision(t *testing.T) {
 	}
 }
 
-// A notice on the register may now name its message (the register's wait on
-// plan 1): only a filed message of this project, and its pick is used.
+// A notice on the register may name its message: only a filed message of this project, and its pick is used.
 func TestRegisterNoticeFromAMessage(t *testing.T) {
 	f := newMailFixture(t)
 	foreign := newMailFixture(t)

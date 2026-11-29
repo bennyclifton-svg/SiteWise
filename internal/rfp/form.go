@@ -13,7 +13,7 @@ const FormRef = "Ref"
 
 // R7Columns is the header of the R7 Program table, cell for cell. The
 // program read settles an R7 row by rule only under exactly this header
-// (internal/programread, plan 10.3).
+// (internal/programread).
 var R7Columns = []string{"Stage", "Your weeks", "Authority weeks", "Inputs you need, and by when"}
 
 // FormFirmFields are the labelled cells at the top of the fee sheet, in order.

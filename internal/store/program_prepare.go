@@ -14,8 +14,7 @@ import (
 	engine "sitewise/internal/program"
 )
 
-// Program generation from the database (plan docs/plans/2026-10-18-program.md
-// sections 7.1 to 7.3): reading the generation inputs, prepare, the extras a
+// Program generation from the database: reading the generation inputs, prepare, the extras a
 // read returns beside the state (checks, the one question, the start
 // suggestion, the skeleton and pending counts) and the question answer. All
 // of it is code over stored values; no path here calls Jev.
@@ -35,26 +34,26 @@ type ProgramSkeleton struct {
 	Reason string   `json:"reason"`
 }
 
-// ProgramExtras are the computed parts of a read beyond the stored state
-// (plan 8.2). None of it is stored except the question dismissals.
+// ProgramExtras are the computed parts of a read beyond the stored state.
+// None of it is stored except the question dismissals.
 type ProgramExtras struct {
 	Checks   []engine.Check   `json:"checks"`
 	Question *engine.Question `json:"question"`
 	// StartSuggestion is the consent date, offered as a one-tap start while
-	// the program has no start date; never applied automatically (7.2.9).
+	// the program has no start date; never applied automatically.
 	StartSuggestion NullText        `json:"start_suggestion"`
 	Skeleton        ProgramSkeleton `json:"skeleton"`
 	ReadingsPending int             `json:"readings_pending"`
 	// Readings are the proposed document readings and Imports the program
-	// files read into this program (plan 10.2; program_import.go).
+	// files read into this program (program_import.go).
 	Readings       []ProgramReadingView `json:"readings"`
 	Imports        []ProgramImportView  `json:"imports"`
 	ChangesPending int                  `json:"changes_pending"`
 	// CatalogueStages lists the delivery stage catalogue so a user can say
-	// which one a user-made stage really is (owner answer Q5).
+	// which one a user-made stage really is (owner answer).
 	CatalogueStages []ProgramCatalogueStage `json:"catalogue_stages"`
 	// HoldPoints are hold points with release evidence or a release
-	// (plan 10.4; program_holdpoints.go).
+	// (program_holdpoints.go).
 	HoldPoints []ProgramHoldPointView `json:"hold_points"`
 	// Targets are the owner's targets and a builder's estimate beside the
 	// computed program (program_targets.go).
@@ -118,9 +117,9 @@ FROM packages p LEFT JOIN package_stages s ON s.org_id=p.org_id AND s.project_id
 WHERE p.org_id=$1::uuid AND p.project_id=$2::uuid AND p.retired_at IS NULL AND p.lifecycle_status<>'cancelled'
 ORDER BY p.title,p.id,s.ordinal,s.label,s.id`
 
-// readProgramGenInput reads plan 7.1's inputs in one round trip. The
+// readProgramGenInput reads the generation inputs in one round trip. The
 // construction budget is not read: it only feeds the time_cost basis, which
-// stays unknown without a cost index (owner answer Q7 defers both).
+// stays unknown without a cost index (an owner answer defers both).
 // programOutline is always true in the product. Review mechanics tests
 // switch it off to drive changes through trade rows (SetProgramOutlineForTest),
 // and so does the browser suite's server, whose fixture library is work-item
@@ -134,7 +133,7 @@ func SetProgramOutline(on bool) { programOutline = on }
 func readProgramGenInput(ctx context.Context, q programQuerier, org, project string, cat *knowledge.Catalog) (programInputs, error) {
 	in := programInputs{hashes: map[string]string{}, targets: map[string]string{}, gi: engine.GenInput{Values: map[string]string{}, Conditions: map[string]string{},
 		Planning: map[string]string{}, Present: map[string]bool{}, Existing: map[string]bool{},
-		// Users get the outline (docs/plans/2026-11-12-program-outline.md);
+		// Users get the outline;
 		// generate, review and regeneration all read this one input.
 		Outline: programOutline}}
 	b := &pgx.Batch{}
@@ -326,7 +325,7 @@ func setProgramFact(f *engine.Facts, id, value string) {
 }
 
 // isoDate reads the date layouts Australian documents use, day first
-// (plan 13.1: ambiguous day-month dates assume day/month). Anything else is
+// (ambiguous day-month dates assume day/month). Anything else is
 // unknown.
 func isoDate(s string) string {
 	s = strings.TrimSpace(s)
@@ -338,7 +337,7 @@ func isoDate(s string) string {
 	return ""
 }
 
-// libraryCalendar is the program calendar's starting copy (plan 4.4):
+// libraryCalendar is the program calendar's starting copy:
 // reviewed library calendar days for the project's state, one row per day,
 // and the years they cover. Draft calendars are never used at runtime; with
 // no reviewed calendar the program runs on weekends only and the
@@ -410,7 +409,7 @@ func programCreate(plan engine.Plan, surface string, cal []ProgramCalendarDay) (
 }
 
 // PrepareProgram returns the project's program, creating it first when none
-// exists (plan 7.2): generation over the stored inputs and the insert run in
+// exists: generation over the stored inputs and the insert run in
 // one transaction, and each package stage gets its program_stage_id. It is
 // idempotent: an existing program is returned unchanged with created false.
 // Two concurrent prepares create one program; the loser returns it.
@@ -460,7 +459,7 @@ func (s *Store) PrepareProgram(ctx context.Context, org, project, surface string
 		return ProgramState{}, false, err
 	}
 	// The package stages just linked record the plan they now point at, so
-	// a later stage change is offered to them (plan 7.6).
+	// a later stage change is offered to them.
 	if err := recordPackagePlans(ctx, tx, org, project); err != nil {
 		return ProgramState{}, false, err
 	}
@@ -511,7 +510,7 @@ func genInputFor(in engine.GenInput, p Program, acts []ProgramActivity) engine.G
 	return in
 }
 
-// ProgramView adds the extras to a state (plan 8.2). Generation is pure and
+// ProgramView adds the extras to a state. Generation is pure and
 // a 30-package plan regenerates in well under a millisecond, so the
 // skeleton's reason, the checks and the question are recomputed on every
 // read rather than stored: they then always follow the current Profile.
@@ -605,7 +604,7 @@ func (s *Store) programExtras(ctx context.Context, q programQuerier, org, projec
 		ci.ConstructionStageID = byKey[plan.ConstructionStageKey]
 	}
 	// Edited rows of a package removed in Procurement stay until the user
-	// decides in the review; the check names them meanwhile (plan 6.6).
+	// decides in the review; the check names them meanwhile.
 	// Removals do not depend on the user's own values (userValues), so the
 	// read skips the undo log.
 	ci.RemovedPackageRows = engine.RemovedPackageRows(engine.Diff(liveRows(st.Activities), liveLinks(st.Links), plan, engine.UserRetired{}))
@@ -670,7 +669,7 @@ func (s *Store) DismissProgramQuestion(ctx context.Context, org, project string,
 }
 
 // ApplyProgramAnswer applies, as one undoable batch, what a Profile answer
-// given in the question strip changes (plan 7.3). The caller has already
+// given in the question strip changes. The caller has already
 // written the Profile value through the Profile edit path; this regenerates
 // over the stored inputs and adopts every difference whose default is
 // Adopt. Differences that default to Keep (rows the user created, edited or

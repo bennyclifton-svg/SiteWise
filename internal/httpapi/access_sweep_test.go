@@ -24,7 +24,7 @@ import (
 	"sitewise/internal/works"
 )
 
-// WP-X1: valid requests must fail at the ownership boundary, not merely at
+// Valid requests must fail at the ownership boundary, not merely at
 // parsing. Project and site references must belong to the addressed project.
 func TestNextWaveRouteAccessSweep(t *testing.T) {
 	ctx := context.Background()

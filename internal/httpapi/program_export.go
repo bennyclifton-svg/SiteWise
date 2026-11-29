@@ -13,7 +13,7 @@ import (
 const pathProgramExport = "program_export"
 
 // getProgramExport is GET /program/export?format=xlsx|csv&view=expanded|
-// collapsed (plan 8, WP-P11): the program as a table in the view the
+// collapsed: the program as a table in the view the
 // browser is showing, expanded by default. It reads the stored inputs, the
 // engine computes the dates as on any read, and internal/program formats
 // the rows. No Jev. Another org's project, or one with no program, is a

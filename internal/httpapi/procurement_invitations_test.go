@@ -21,8 +21,7 @@ type boardBody struct {
 }
 
 // The PM names a firm on a row before its quote arrives; the quote dropped
-// on that firm's cell is read as that firm's. Every route is the org's own
-// (docs/plans/2026-11-11-procurement-invited-firms.md).
+// on that firm's cell is read as that firm's. Every route is the org's own.
 func TestInvitedFirmOnARowThenItsQuote(t *testing.T) {
 	a := newApp(t, withProfile(t), greenProposals)
 	m, other := a.member(t, newUUID(t)), a.member(t, newUUID(t))

@@ -3,8 +3,7 @@ import { ApiError } from "./api";
 import { registerDialog } from "./chatView";
 import { reportApi } from "./reportApi";
 
-// The project report's one entry point (docs/plans/2026-11-17-monthly-report.md,
-// Task 7): finds the project's report, or creates it, and asks the host
+// The project report's one entry point: finds the project's report, or creates it, and asks the host
 // panel to show it in the shared reader. The host keeps its own view state,
 // as Procurement does for an RFP. A double click never makes two reports:
 // the server returns the one there is.

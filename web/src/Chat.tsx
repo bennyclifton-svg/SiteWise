@@ -8,7 +8,7 @@ import "./chat.css";
 // instruction is carried out at once and shown as a card with Undo; a
 // change that needs the PM's word waits on a card with Apply. This file is
 // loaded after the workbench has rendered, so opening a project costs
-// nothing for it (docs/plans/2026-11-15-chat-agent.md, Task 9).
+// nothing for it.
 
 interface Mark { start: number; end: number; kind: "fact" | "quote" | "source" | "seen" | "check" | "verdict"; note?: string; document_id?: string; page?: number }
 interface Answer { text: string; marks?: Mark[]; question?: boolean; coverage?: string; unchecked?: number }

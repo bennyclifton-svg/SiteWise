@@ -15,8 +15,7 @@ import (
 	"sitewise/internal/store"
 )
 
-// Tender assembly, slice 1 (docs/plans/2026-11-29-tender-assembly.md,
-// sections 4.1 and 4.2): a tender started on the tender page with the PM's
+// Tender assembly: a tender started on the tender page with the PM's
 // own tender document, its list set on the tender, and the firm's link
 // admitting only what Release froze (plus an issued addendum's documents).
 // Every firm and document is invented.
@@ -370,7 +369,7 @@ func TestTenderQuestionsCloseBounds(t *testing.T) {
 	f.patchTender(t, map[string]any{"closes_on": "2099-12-10"}, http.StatusUnprocessableEntity)
 }
 
-// F62: filing reads the PM's own RFT as commercial (Jev, amber). As the
+// Filing reads the PM's own RFT as commercial (Jev, amber). As the
 // tender's own tender document, a kind Jev or a rule decided does not make
 // it commercial: the PATCH takes it, Release is ready, the link page lists
 // it and it downloads. A kind the PM set, or a submission placed on it,

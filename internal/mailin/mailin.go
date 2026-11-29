@@ -1,11 +1,10 @@
-// Package mailin reads and judges one inbound message as Mailgun posts it
-// (docs/plans/2026-11-14-email-intake.md, Task 3). No database and no HTTP:
-// small functions over values, so untrusted input is handled in one place.
+// Package mailin reads and judges one inbound message as Mailgun posts it.
+// No database and no HTTP: small functions over values, so untrusted input
+// is handled in one place.
 //
-// Task 0 of the plan (the owner's check of a real Mailgun post) has not been
-// run. Everything here follows Mailgun's documentation, and each fact Task 0
-// must confirm is held by one function, named in the plan's "Task 0
-// findings: not yet run" section:
+// Task 0 (the owner's check of a real Mailgun post) has not been run.
+// Everything here follows Mailgun's documentation, and each fact Task 0
+// must confirm is held by one function:
 //
 //   - the signature and its freshness: VerifySignature, Fresh
 //   - the raw message's field, and bytes DKIM can verify: RawField, Verify
@@ -179,7 +178,7 @@ func HeaderList(raw string) [][2]string {
 }
 
 // ThreadHeaders reads In-Reply-To and References from message-headers
-// (correspondence plan, A5: Task 0 confirms Mailgun carries them). Each is
+// (Task 0 confirms Mailgun carries them). Each is
 // kept as message ids only, one line.
 func ThreadHeaders(m Message) (inReplyTo, references string) {
 	return strings.Join(MessageIDs(m.Header("In-Reply-To")), " "), strings.Join(MessageIDs(strings.Join(m.HeaderValues("References"), " ")), " ")

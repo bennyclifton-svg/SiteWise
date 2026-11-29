@@ -12,7 +12,7 @@ import (
 	"sitewise/internal/proposals"
 )
 
-// Tender assembly (docs/plans/2026-11-29-tender-assembly.md, slice 1): the
+// Tender assembly: the
 // tender row holds what the firms download (the transmittal), the tender
 // document when it is the PM's own file, and the questions close; the RFP
 // or RFT is only the document's words and prints the tender's list. Release
@@ -44,7 +44,7 @@ func (st *tenderState) assemble() {
 	case st.requestDoc != "":
 		// The PM's own tender document: the RFP's issue, fields and dates
 		// are not this tender's. Its contact is the releasing user's and
-		// its validity unknown (plan 4.1).
+		// its validity unknown.
 		st.issued = true
 		st.fields, st.fieldSource = map[string]string{}, map[string]string{}
 		st.report.IssueID, st.report.IssueNumber, st.report.IssuedAt = "", 0, nil
@@ -145,7 +145,7 @@ GROUP BY 1`, org, project, pkg)
 }
 
 // documentBlockers is what stops Release in the tender document and the
-// list (plan 4.1), before the firms' own blockers.
+// list, before the firms' own blockers.
 func (st *tenderState) documentBlockers() []string {
 	out := []string{}
 	title := st.report.ReportTitle
@@ -378,7 +378,7 @@ func (s *Store) CreateTender(ctx context.Context, org, project, actor string, in
 }
 
 // tenderTransmittal is the tender's list a report prints as its
-// transmittal (plan 4.3): the RFP or RFT on a package prints its tender's
+// transmittal: the RFP or RFT on a package prints its tender's
 // document ids (what Release froze, once released, less the own tender
 // document), never a setting of its own. ok is false for any other report.
 // A member of a combined engagement prints its group's tender.

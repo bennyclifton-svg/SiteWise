@@ -1,10 +1,8 @@
 import { expect, test } from "@playwright/test";
 import { writeFile } from "node:fs/promises";
 
-// The Cost Plan's Claims / Invoices tab and the payment schedule sheet
-// (docs/plans/2026-11-26-payment-schedules.md, slice 2;
-// docs/plans/2026-11-29-claims-invoices-one-table.md): drop the contractor's
-// claim on the one table, create the schedule from its PAY SCH chip, cut one
+// The Cost Plan's Claims / Invoices tab and the payment schedule sheet:
+// drop the contractor's claim on the one table, create the schedule from its PAY SCH chip, cut one
 // line by percent with its reason, see the totals, issue. Every figure is
 // the server's.
 test("a dropped claim becomes a payment schedule the PM cuts and issues", async ({ page }, testInfo) => {
@@ -79,7 +77,7 @@ test("a dropped claim becomes a payment schedule the PM cuts and issues", async 
   await page.screenshot({ path: testInfo.outputPath("claims-list.png"), fullPage: true });
 });
 
-// Slice 3: the lines a schedule prints are the contract's breakdown. The PM
+// The lines a schedule prints are the contract's breakdown. The PM
 // adds a provisional sum from the sheet, assesses it, and marks it final;
 // the sheet says when the breakdown no longer adds up to its cost line.
 test("the PM adds a provisional sum to a contract's breakdown and marks it final", async ({ page }, testInfo) => {
@@ -137,7 +135,7 @@ test("the PM adds a provisional sum to a contract's breakdown and marks it final
   expect(ledger.contracts[0].adjusted).toBe("147600.00");
 });
 
-// Slice 4: the contract's terms are typed once from the sheet. Retention is a
+// The contract's terms are typed once from the sheet. Retention is a
 // percent of a base; the claim says what it holds as a percent and the
 // server works out the dollars. The parties and the PM's note print on the
 // schedule; nothing is filled in that the PM did not type.
@@ -226,7 +224,7 @@ test("the PM types the contract's terms, holds retention by percent and adds a n
   await page.screenshot({ path: testInfo.outputPath("terms-issued.png") });
 });
 
-// Slice 5: once issued, the one action is Send. It opens the Send dialog
+// Once issued, the one action is Send. It opens the Send dialog
 // filled in with the issued PDF; the PM presses Send there. The day the
 // message went is entered as the day served, for the PM to confirm.
 test("an issued schedule is sent from the sheet and its served date is confirmed", async ({ page }, testInfo) => {
@@ -295,7 +293,7 @@ test("an issued schedule is sent from the sheet and its served date is confirmed
   await expect(sheet.getByRole("button", { name: /^Confirm / })).toHaveCount(0);
 });
 
-// Slice 6: while a claim waits for its tax invoice, an invoice no rule can
+// While a claim waits for its tax invoice, an invoice no rule can
 // place is held out of the totals; the PM places it with one press. One
 // that matches the claim's figures links itself and is never counted.
 test("an invoice the rule cannot place is held until the PM places it", async ({ page }) => {
@@ -343,8 +341,7 @@ test("an invoice the rule cannot place is held until the PM places it", async ({
   await expect(page.getByText("· for claim PC-04")).toBeVisible();
 });
 
-// docs/plans/2026-11-29-claims-invoices-one-table.md: an invoice is very
-// often the claim. Its grey chip makes it its own claim, with its amount on
+// An invoice is very often the claim. Its grey chip makes it its own claim, with its amount on
 // the line it was mapped to, and opens the schedule; the chip turns blue.
 test("an invoice's chip creates its payment schedule from its own mapping", async ({ page }) => {
   await page.setViewportSize({ width: 1600, height: 1000 });

@@ -7,7 +7,7 @@ import (
 	"time"
 )
 
-// A claim's figures (plan Tasks 6 and 7), all worked out here. Per row the
+// A claim's figures, all worked out here. Per row the
 // schedule pays the PM's assessed to date less what SiteWise certified
 // before; the claim counts in Claimed to Date once its schedule is issued,
 // at those scheduled amounts ex GST and before retention (owner decision

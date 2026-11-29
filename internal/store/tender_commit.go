@@ -161,7 +161,7 @@ func (s *Store) CommitTenderRead(ctx context.Context, org, id string, r tender.R
 		return err
 	}
 	// Only the pass on arrival, or a retry of one that never completed,
-	// writes a held tender's figures (owner, D7). A pass over a tender read
+	// writes a held tender's figures (owner decision). A pass over a tender read
 	// before is not let through: the trigger refuses it while held.
 	if !readBefore {
 		if err := markReading(ctx, tx); err != nil {

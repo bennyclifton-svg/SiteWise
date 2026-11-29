@@ -1,5 +1,4 @@
-// The sheet of a tender query (docs/plans/2026-11-26-tender-management.md,
-// slice 4): a tenderer's question on a package out to tender. It is
+// The sheet of a tender query: a tenderer's question on a package out to tender. It is
 // answered once, to every tenderer, in an addendum (the Tender sheet's Add
 // addendum picks it); or, when the answer is commercially sensitive to the
 // firm that asked, to that firm alone, marked private with a reason. The

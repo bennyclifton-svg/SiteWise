@@ -21,8 +21,7 @@ import (
 	"sitewise/internal/store"
 )
 
-// Reading A: a program file dropped on Program (plan
-// docs/plans/2026-10-18-program.md section 10.2). The upload is filed by
+// Reading A: a program file dropped on Program. The upload is filed by
 // the normal intake path, unchanged: same uploader, same filing kinds, same
 // single filing fan-out. Filing's AfterFile hook then starts the
 // program_import read outside the request, at background priority, with at

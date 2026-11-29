@@ -41,7 +41,7 @@ export interface FirmCard { submission_id: string; firm_id?: string; invited_on?
   /** Addenda (by number) issued before this tender came that it does not acknowledge: to check. */ addenda_to_check?: number[];
   /** Set while the package holds its tenders' figures until closing: the card carries no figure. */ held_until?: string;
   /** Whether a held tender could be read: read, reading or unreadable. */ held_read?: string }
-/** tenders: each live package's tender state (tender plan 6.1). */
+/** tenders: each live package's tender state. */
 export interface Board { packages: Record<string, FirmCard[]>; unassigned: FirmCard[]; tenders?: Record<string, PackageTender> }
 export interface FirmFields { name: string; abn: string; address: string; contact: string; email: string; phone: string }
 export interface ResponsePassage { ordinal: number; heading: string; page: number; excerpt: string }
@@ -104,7 +104,7 @@ export function uploadProposal(project: string, pkg: string, file: File, submiss
 export const STATUS_WORDS: Record<SubmissionStatus | TendererStatus, string> = {
   reading: "Reading…", received: "Received", needs_review: "Needs review", awarded: "Awarded", unsuccessful: "Unsuccessful",
   superseded: "Superseded", withdrawn: "Withdrawn", not_proposal: "Not a proposal", invited: "Invited",
-  // An invited firm's place in the tender period (tender plan 6.1).
+  // An invited firm's place in the tender period.
   sent: "Sent", send_failed: "Not sent", opened: "Opened", tendered: "Tendered", late: "Late", declined: "Declined", successful: "Successful", no_tender: "Did not tender",
 };
 

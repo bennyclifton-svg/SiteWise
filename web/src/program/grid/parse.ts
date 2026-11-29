@@ -1,4 +1,4 @@
-// Typed formats for the grid (plan 9.5). Mirror of internal/program/parse.go
+// Typed formats for the grid. Mirror of internal/program/parse.go
 // rule for rule, so a value typed in the grid and the same value read from a
 // program file mean the same thing. Go's \s is ASCII whitespace only, so the
 // patterns spell it out as [\t\n\f\r ] instead of JavaScript's wider \s.
@@ -203,7 +203,7 @@ function cleanDate(s: string): string {
 }
 
 /**
- * Picks one order for a whole column (plan 10.2 step 3): any first part over
+ * Picks one order for a whole column: any first part over
  * 12 means day/month; otherwise any second part over 12 means month/day;
  * otherwise day/month, with assumed true when some value reads either way.
  */

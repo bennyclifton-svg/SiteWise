@@ -185,7 +185,7 @@ func evidenceProposalState(reason ProposalReason) string {
 }
 
 // ApplyProposalDecision never mutates authoritative decisions or creates work.
-// Acceptance remains visible after changes; only dismissal reopens (plan 4.7).
+// Acceptance remains visible after changes; only dismissal reopens.
 func ApplyProposalDecision(p Proposal, decision *ProposalDecision) Proposal {
 	p.State = evidenceProposalState(p.Reason)
 	p.InputsChanged = false

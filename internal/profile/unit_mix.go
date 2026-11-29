@@ -5,7 +5,7 @@ import (
 	"strings"
 )
 
-// Unit mix: one count per apartment type (docs/plans/2026-11-08-unit-mix.md).
+// Unit mix: one count per apartment type.
 // Code offers only a number written against a type phrase, before it
 // ("14 one-bedroom", "6 x 2B", "six two-bedroom") or after it ("2 Bed: 4",
 // "two-bedroom apartments (38)"). Jev picks one or none

@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 
 const origin = { Origin: "http://127.0.0.1:4173" };
 
-// docs/plans/2026-11-11-procurement-invited-firms.md: the PM names the firms
+// Invited firms: the PM names the firms
 // the RFP goes to before any quote arrives, and a quote dropped on an invited
 // firm's cell fills that cell.
 test("firms named before their quotes are invited, and a quote fills its firm's cell", async ({ page }) => {

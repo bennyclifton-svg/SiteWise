@@ -301,7 +301,7 @@ func conversationParams(conv Conversation) anthropic.MessageNewParams {
 		System:   []anthropic.TextBlockParam{{Text: conv.System, CacheControl: anthropic.NewCacheControlEphemeralParam()}},
 		Tools:    tools,
 		Messages: messages,
-		// Thinking off and low effort: the fastest set-up (plan, speed rule 5).
+		// Thinking off and low effort: the fastest set-up.
 		Thinking:     thinking(conv),
 		OutputConfig: anthropic.OutputConfigParam{Effort: anthropic.OutputConfigEffortLow},
 	}

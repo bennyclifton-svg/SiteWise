@@ -13,8 +13,7 @@ import (
 	"sitewise/internal/store"
 )
 
-// Combined engagements, slice 4 (docs/plans/2026-11-07-combined-engagements-slice4.md):
-// a group has one set of stage lines, the union of its members' stages in
+// Combined engagements: a group has one set of stage lines, the union of its members' stages in
 // program order, kept by the existing stage sync. Members' rows are never
 // rewritten and are inert while grouped.
 

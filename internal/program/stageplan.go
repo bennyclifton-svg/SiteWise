@@ -1,6 +1,6 @@
 package program
 
-// The program's stages are the project's stage plan (plan 7.6). Package
+// The program's stages are the project's stage plan. Package
 // stage sets and RFP drafts record the stage_revision they were built from;
 // when the program's revision is newer, the document shows the differences
 // and offers Update or Keep. Differences are keyed by the stable program
@@ -89,7 +89,7 @@ func DiffStages(recorded []RecordedStage, current []ProgramStage) StagePlanDiff 
 	return d
 }
 
-// Downstream documents (plan 7.6 table).
+// Downstream documents.
 const (
 	DocPackageStages   = "package_stages"
 	DocDraftRFP        = "draft_rfp"

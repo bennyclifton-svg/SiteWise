@@ -258,8 +258,7 @@ func (a *apiClient) procurementAward(ctx context.Context, n int) error {
 			return err
 		}
 		// A firm named on another row before its quote, the board read with
-		// it among eight rows of five firms, then the name removed
-		// (docs/plans/2026-11-11-procurement-invited-firms.md).
+		// it among eight rows of five firms, then the name removed.
 		other := "/projects/" + project + "/procurement/packages/" + pkgs[1].id + "/invitations"
 		out, err := a.timed(ctx, "procurement_invite", http.MethodPost, other, []byte(`{"name":"Bench Invited Planning"}`), http.StatusCreated)
 		if err != nil {

@@ -155,7 +155,7 @@ Each project has an address named after it (`st13_house@sitewise.au` for
 and digits, other characters one underscore, `_2`, `_3` ... when another
 project has the name. Mail to it is filed, and SiteWise sends transmittals
 out (`docs/plans/2026-11-14-email-intake.md`,
-`docs/plans/2026-11-17-correspondence-transmittals.md`). It is off until
+`docs/decisions.md` (`2026-11-17-correspondence-transmittals`)). It is off until
 both settings below are set: the webhook answers 404 and no address shows.
 A named address is guessable; mail from anyone but a team member whose
 DKIM signature verifies is held, never filed or read.

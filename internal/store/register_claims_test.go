@@ -13,8 +13,7 @@ import (
 	"sitewise/internal/store"
 )
 
-// Correspondence between parties, first slice
-// (docs/plans/2026-11-23-correspondence-between-parties.md, section 18).
+// Correspondence between parties.
 
 func claimInput(kind, title, details string) store.DeliveryInput {
 	return store.DeliveryInput{Content: delivery.Content{Kind: kind, Title: title, Details: json.RawMessage(details)}}

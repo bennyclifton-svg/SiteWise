@@ -317,7 +317,7 @@ func TestParseStated(t *testing.T) {
 }
 
 // proposalMapSHA256 is the hash of the committed proposal question map
-// for proposalFixture. Reading B never changes that map (plan 13.3 Q3):
+// for proposalFixture. Reading B never changes that map:
 // calibrated field changes require a new proposals.QuestionVersion and
 // calibration. Coverage is separately versioned and never authorises prices.
 // Re-pinned 24 October 2026 for coverage-2's explicit partial-scope options;

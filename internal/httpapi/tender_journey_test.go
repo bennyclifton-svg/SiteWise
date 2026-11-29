@@ -28,15 +28,13 @@ import (
 	"sitewise/internal/store"
 )
 
-// Layer 1 of the tender simulation suite
-// (docs/plans/2026-11-27-tender-simulation-suite.md, sections 1 to 3 and
-// 5): one tender walked through the routes from invitation to the tender
+// Layer 1 of the tender simulation suite: one tender walked through the routes from invitation to the tender
 // record, with the suite's six firms, asserting the probity invariants at
-// every stage. The per-slice tests stay; this one proves the steps compose.
+// every stage. The per-step tests stay; this one proves the steps compose.
 // Every firm, figure and question is invented.
 //
 // The routes read the server's own clock (time.Now) and there is no test
-// hook to move it, so "the clock passes" is done as the per-slice tests do
+// hook to move it, so "the clock passes" is done as the per-step tests do
 // it: the tender row's closing is moved in the database. A sent message is
 // frozen by the database, so the quiet firm's Release cannot be aged three
 // business days and Attention's quiet-firm line is asserted absent only.
@@ -44,7 +42,7 @@ import (
 // which the fixture seeds as every tender test does (the RFP issue route's
 // clause gates are not what this is about).
 
-// The cast (suite plan section 3).
+// The cast.
 const (
 	roleA = iota // the benchmark
 	roleB        // revises
@@ -758,8 +756,7 @@ func TestTenderJourney(t *testing.T) {
 		}
 	})
 
-	// Tender assembly (docs/plans/2026-11-29-tender-assembly.md, slice 1):
-	// a second tender on the same project, started on the tender page with
+	// Tender assembly: a second tender on the same project, started on the tender page with
 	// the PM's own tender document and no RFP at all.
 	stage(t, "21_own_document_tender", func(t *testing.T) {
 		j.newOwnTender(t, "Joinery", "works", 2)
@@ -841,7 +838,7 @@ func TestTenderJourneyRenderChild(t *testing.T) {
 	}
 }
 
-// TestTenderJourneyLateRefused is the second run (suite plan section 2):
+// TestTenderJourneyLateRefused is the second run:
 // the late switch off, D's lodgement after closing is refused and nothing
 // is stored.
 func TestTenderJourneyLateRefused(t *testing.T) {
@@ -875,7 +872,7 @@ func TestTenderJourneyLateRefused(t *testing.T) {
 	}
 }
 
-// ---- The leak sweep (suite plan section 5) ----
+// ---- The leak sweep ----
 
 // sweepSkips are the member GET routes the sweep does not call, each with
 // its reason. Every other GET route the server serves is called.

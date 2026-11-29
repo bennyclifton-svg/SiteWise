@@ -53,7 +53,7 @@ func issuedClaim(t *testing.T, m *member, project, pkg string) string {
 	return created.ID
 }
 
-// Slice 5: Issue freezes the sheet in the owner's layout, under its own
+// Issue freezes the sheet in the owner's layout, under its own
 // template id, and the PDF is the house table style with every section.
 func TestScheduleIssuesInTheOwnersLayout(t *testing.T) {
 	ctx := context.Background()
@@ -244,7 +244,7 @@ func TestChatOpensSendForAnIssuedSchedule(t *testing.T) {
 	}
 }
 
-// Slice 7: a consultant's contract takes a claim the PM drops on it. The
+// A consultant's contract takes a claim the PM drops on it. The
 // claim is its own tax invoice, and its schedules name no Act until the PM
 // switches it on for that contract (owner decisions 7 and 8).
 func TestServicesContractTakesAClaim(t *testing.T) {

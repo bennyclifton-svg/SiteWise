@@ -10,8 +10,7 @@ import (
 	"sitewise/internal/invoices"
 )
 
-// The progress claim key (docs/plans/2026-11-17-variations-progress-claims.md,
-// Task 12; owner decision 7). The owner supplies 20 or more real
+// The progress claim key (owner decision). The owner supplies 20 or more real
 // head-contract claims in data/eval/claim/private/answer-key.json; until a
 // key is reviewed and data/claim/thresholds.json is fitted, every claim-1
 // pick stays blank in the product. This checks the key's shape and counts

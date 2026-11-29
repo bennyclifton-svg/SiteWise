@@ -430,9 +430,9 @@ func (s *Store) assembleDraftTx(ctx context.Context, tx pgx.Tx, org string, r Re
 			return d, err
 		}
 	}
-	// A new RFP draft records the stage plan it is built from (program plan
-	// 7.6); a refresh leaves its rows to Update or Keep. A group's draft
-	// records the group's own stage lines (combined engagements slice 4).
+	// A new RFP draft records the stage plan it is built from; a refresh
+	// leaves its rows to Update or Keep. A group's draft records the group's
+	// own stage lines.
 	if creatingDraft {
 		if err := recordRFPStages(ctx, tx, org, r, d.ID); err != nil {
 			return d, err
@@ -477,8 +477,7 @@ func goldenSections(sections []reports.Section) bool {
 }
 
 // draftPeriod is the draft's period: as saved, or proposed from the day
-// after the prior period ends to today in Sydney (project report plan,
-// section 6.7). A first report runs "to date".
+// after the prior period ends to today in Sydney. A first report runs "to date".
 func (s *Store) draftPeriod(ctx context.Context, tx pgx.Tx, org string, r Report, draft string) reports.Period {
 	var p reports.Period
 	var from, to, label *string

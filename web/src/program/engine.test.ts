@@ -1,4 +1,4 @@
-// The TypeScript engine must reproduce the Go engine exactly (plan 6, 11.4).
+// The TypeScript engine must reproduce the Go engine exactly.
 // Two checks: every shared fixture's hand-worked `expect`, compared with the
 // same semantics as internal/program/engine_test.go (only the keys a fixture
 // states), and the Go engine's whole output for every fixture and for 60

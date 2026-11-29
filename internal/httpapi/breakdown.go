@@ -10,9 +10,8 @@ import (
 	"sitewise/internal/store"
 )
 
-// A contract's breakdown: the lines its payment schedules print
-// (docs/plans/2026-11-26-payment-schedules.md, slice 3). The PM adds a
-// line, renames it, types its note and sum, moves it between works and
+// A contract's breakdown: the lines its payment schedules print. The PM
+// adds a line, renames it, types its note and sum, moves it between works and
 // provisional sums, marks a provisional sum final, retires it, or rebuilds
 // the lot from the awarded firm's tender lines. Each write answers with the
 // ledger, which carries the tab. No route here calls Jev or the model.

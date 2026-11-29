@@ -63,30 +63,30 @@ role:
   - key: advisory
     text: "As BCA consultant to the design team, your job is to give the design a clear, early path to NCC compliance: identify the compliance risks and evidence gaps, set the code strategy, coordinate the specialists and report at each stage. You hold no statutory appointment under this package and do no specialist design."
     when: [{"flag": ["bca_advisory"]}]
-    provenance: [{"kind": "evidence", "ref": "bca-certification#1-4,22"}, {"kind": "client_decision", "ref": "docs/plans/2026-11-07-rfp-role-purpose.md", "why": "Owner 2026-11-07: section 2 opens with what the consultant is engaged to achieve and how; the same on every project, with one sentence by building type."}]
+    provenance: [{"kind": "evidence", "ref": "bca-certification#1-4,22"}, {"kind": "client_decision", "ref": "docs/decisions.md, section 2026-11-07-rfp-role-purpose", "why": "Owner 2026-11-07: section 2 opens with what the consultant is engaged to achieve and how; the same on every project, with one sentence by building type."}]
   - key: statutory
     text: "As the independent certifier for the functions we expressly appoint you to, your job is to assess the work and decide compliance impartially. Your fee pays for the assessment and your statutory duties; a certificate issues only if the assessment is satisfactory."
     when: [{"flag": ["bca_certification"]}]
-    provenance: [{"kind": "evidence", "ref": "bca-certification#6,13-24,38"}, {"kind": "client_decision", "ref": "docs/plans/2026-11-07-rfp-role-purpose.md", "why": "Owner 2026-11-07: section 2 opens with what the consultant is engaged to achieve and how; the same on every project, with one sentence by building type."}]
+    provenance: [{"kind": "evidence", "ref": "bca-certification#6,13-24,38"}, {"kind": "client_decision", "ref": "docs/decisions.md, section 2026-11-07-rfp-role-purpose", "why": "Owner 2026-11-07: section 2 opens with what the consultant is engaged to achieve and how; the same on every project, with one sentence by building type."}]
   - key: duties
     text: |-
       To do this you:
       - Assess the design against the NCC at each appointed stage and say what evidence is missing.
       - Give clear, timely answers so compliance issues are settled before they cause late redesign.
       - Keep a register of compliance matters, Performance Solutions and evidence through to occupation.
-    provenance: [{"kind": "client_decision", "ref": "docs/plans/2026-11-07-rfp-role-purpose.md", "why": "Owner 2026-11-07: section 2 opens with what the consultant is engaged to achieve and how; the same on every project, with one sentence by building type."}]
+    provenance: [{"kind": "client_decision", "ref": "docs/decisions.md, section 2026-11-07-rfp-role-purpose", "why": "Owner 2026-11-07: section 2 opens with what the consultant is engaged to achieve and how; the same on every project, with one sentence by building type."}]
   - key: fit_apartments_nsw
     text: "For the apartments, this includes the NSW design and building practitioner requirements that apply to Class 2 work."
     when: [{"class": ["2"], "state": ["NSW"]}]
-    provenance: [{"kind": "client_decision", "ref": "docs/plans/2026-11-07-rfp-role-purpose.md", "why": "Owner 2026-11-07: what fit for purpose means changes with the building type; the duties do not."}, {"kind": "practice", "ref": "Design and Building Practitioners Act 2020 (NSW); named from practice, not verified against the instrument"}]
+    provenance: [{"kind": "client_decision", "ref": "docs/decisions.md, section 2026-11-07-rfp-role-purpose", "why": "Owner 2026-11-07: what fit for purpose means changes with the building type; the duties do not."}, {"kind": "practice", "ref": "Design and Building Practitioners Act 2020 (NSW); named from practice, not verified against the instrument"}]
   - key: fit_care
     text: "For the health or care building, this includes the fire safety and egress needs of people who need help to evacuate."
     when: [{"class": ["9a", "9c"]}]
-    provenance: [{"kind": "client_decision", "ref": "docs/plans/2026-11-07-rfp-role-purpose.md", "why": "Owner 2026-11-07: what fit for purpose means changes with the building type; the duties do not."}]
+    provenance: [{"kind": "client_decision", "ref": "docs/decisions.md, section 2026-11-07-rfp-role-purpose", "why": "Owner 2026-11-07: what fit for purpose means changes with the building type; the duties do not."}]
   - key: fit_existing
     text: "Because this is work to an existing building, this includes how far the existing building must be upgraded."
     when: [{"module": ["existing_building"]}]
-    provenance: [{"kind": "client_decision", "ref": "docs/plans/2026-11-07-rfp-role-purpose.md", "why": "Owner 2026-11-07: what fit for purpose means changes with the building type; the duties do not."}]
+    provenance: [{"kind": "client_decision", "ref": "docs/decisions.md, section 2026-11-07-rfp-role-purpose", "why": "Owner 2026-11-07: what fit for purpose means changes with the building type; the duties do not."}]
   - key: independence
     text: "Tell us about any involvement or conflict that affects your independence; separate appointments where needed. The certifier role is not novated under an ordinary design and construct contract, and moving the advisory role to a contractor needs an independence review. Your inspections do not replace the builder's supervision or specialist work."
     provenance: [{"kind": "evidence", "ref": "bca-certification#24,38"}, {"kind": "client_decision", "ref": "bca-certification#53", "why": "Independently priced and appointed packages; neither role implies the other."}]
@@ -146,7 +146,7 @@ stages:
     provenance:
       - {kind: evidence, ref: "bca-certification#3"}
       - {kind: evidence, ref: "bca-certification#5,24,38"}
-      - {kind: client_decision, ref: "testing/synthetic/FINDINGS.md F9; docs/plans/2026-11-04-synthetic-findings-fixes.md",
+      - {kind: client_decision, ref: "testing/synthetic/FINDINGS.md F9; docs/decisions.md, section 2026-11-04-synthetic-findings-fixes",
         why: "A CDC house needs a principal certifier; the CDC determination replaces the CC stage, and PC services, inspections
           and the OC stay."}
     delivery_stage: planning
@@ -275,7 +275,7 @@ positions:
   - {group: "Statutory assessment and occupation", key: basix_occupation, stage: [delivery], module: house, label: "BASIX
       commitments checked as fulfilled before the occupation certificate issues", kind: technical, when: [flag: [
                 bca_certification]], value: {value: I, when: [{stage_included: [delivery], flag: [bca_certification],
-            pathway: [da, ssd, cdc]}], else: O}, if_unknown: ask, provenance: [{kind: client_decision, ref: "docs/plans/2026-11-04-synthetic-findings-fixes.md
+            pathway: [da, ssd, cdc]}], else: O}, if_unknown: ask, provenance: [{kind: client_decision, ref: "docs/decisions.md, section 2026-11-04-synthetic-findings-fixes
             F10", why: "Owner direction: the certifier RFP checks BASIX at the occupation certificate."}]}
   - {group: "Statutory assessment and occupation", key: performance_assessment, stage: [design_finalisation, 
           design_development, planning], label: "Performance-solution assessment; specialist author and assessor are different

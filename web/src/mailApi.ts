@@ -1,7 +1,6 @@
 import { request } from "./api";
 
-// The project's correspondence record (docs/plans/2026-11-14-email-intake.md
-// and docs/plans/2026-11-17-correspondence-transmittals.md). Every word of a
+// The project's correspondence record. Every word of a
 // message is shown as text: a body is never rendered as HTML.
 
 export interface MailPart {
@@ -59,7 +58,7 @@ export const readDocumentSends = (projectId: string, documentId: string) => requ
 
 export const transmittalNumber = (n?: number) => (n ? `TR-${String(n).padStart(3, "0")}` : "");
 
-/** Held reasons in plain words (email intake, Task 9). */
+/** Held reasons in plain words. */
 export const HELD_WORDS: Record<string, string> = {
   unknown_sender: "Not from your team",
   unverified_sender: "Could not confirm the sender",

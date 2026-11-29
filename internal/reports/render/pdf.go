@@ -35,8 +35,8 @@ func PageLimit(s reports.IssueSnapshot) (int, float64) {
 		return 100, 20
 	}
 	if s.SourceRevisions.TemplateID == reports.MonthlyTemplateID {
-		// Four pages allowed, three the target, like an RFP (monthly plan,
-		// owner decision 3's default).
+		// Four pages allowed, three the target, like an RFP (the default of
+		// an owner decision).
 		return 4, 3
 	}
 	if rfpEngine(s.SourceRevisions.TemplateID) {
@@ -49,7 +49,7 @@ func PageLimit(s reports.IssueSnapshot) (int, float64) {
 }
 
 // rfpEngine is a consultant RFP or a trade RFT: the one format, with the
-// same page allowance and print style (docs/plans/2026-11-08-trade-rft.md).
+// same page allowance and print style.
 func rfpEngine(templateID string) bool {
 	return templateID == "tpl.rfp-consultant" || templateID == "tpl.rft-trade"
 }

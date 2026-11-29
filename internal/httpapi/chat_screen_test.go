@@ -11,8 +11,7 @@ import (
 	"sitewise/internal/llm"
 )
 
-// The chat agency plan (docs/plans/2026-11-18-chat-agency.md), Task 1: chat
-// sees the selection on screen, and only this project's rows reach it.
+// Chat sees the selection on screen, and only this project's rows reach it.
 
 // lastUser is the turn's own message as the model was sent it, as text.
 func lastUser(conv llm.Conversation) string {

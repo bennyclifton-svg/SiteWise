@@ -10,8 +10,8 @@ import (
 	intakevocab "sitewise/data/intake"
 )
 
-// Trade is one trade or supply a project can let (knowledge/works/trades.yaml,
-// docs/plans/2026-11-10-trades-catalogue.md). This is the Procurement list,
+// Trade is one trade or supply a project can let (knowledge/works/trades.yaml).
+// This is the Procurement list,
 // not the filing vocabulary: Jev never chooses from it, so it can grow
 // without touching filing.
 type Trade struct {

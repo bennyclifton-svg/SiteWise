@@ -1,8 +1,7 @@
 import { resolve } from "node:path";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
-// Tender assembly, slice 2 (docs/plans/2026-11-29-tender-assembly.md, 4.4
-// and 4.5): a project with a name and little else is tendered from the
+// Tender assembly: a project with a name and little else is tendered from the
 // Tenders tab without building an RFT. Every firm and address is invented.
 //
 // UPDATE_EVIDENCE=1 saves the screenshots for

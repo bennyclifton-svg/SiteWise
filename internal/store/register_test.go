@@ -13,8 +13,6 @@ import (
 	"sitewise/internal/works"
 )
 
-// The register (docs/plans/2026-11-17-rfis-review-comments.md, Task 2).
-
 func rfiInput(title, raised string) store.DeliveryInput {
 	details := `{}`
 	if raised != "" {
@@ -119,7 +117,7 @@ func TestRegisterDueDatesAndIsolation(t *testing.T) {
 		t.Fatalf("system from work item %q %v", plant.SystemID, err)
 	}
 	// A notice cannot name a message that is not a filed message of this
-	// project (plan 1 built messages; mail_record_test has the good case).
+	// project (mail_record_test has the good case).
 	notice := store.DeliveryInput{Content: delivery.Content{Kind: "notice", Title: "Notice of delay", Details: json.RawMessage(`{"message_id":"0b5f1c1e-1111-4111-8111-111111111111"}`)}}
 	if _, err := s.CreateDelivery(ctx, orgA, projectA, userA, notice); !errors.Is(err, store.ErrInvalidDelivery) {
 		t.Fatalf("notice message %v", err)

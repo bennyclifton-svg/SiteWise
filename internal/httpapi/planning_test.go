@@ -34,7 +34,7 @@ func putPlanning(t *testing.T, m *member, project, key string, body map[string]a
 	m.call(t, http.MethodPut, "/api/projects/"+project+"/planning/"+key, raw, want, out)
 }
 
-// WP-13, AT-07, AT-09: record an assumption with a range and limitations,
+// Record an assumption with a range and limitations,
 // an explicit unknown listed as unresolved, a stale edit refused, and a
 // withdrawal kept as history. Favourable defaults and money keys are refused.
 func TestPlanningValuesAPI(t *testing.T) {
@@ -126,7 +126,7 @@ func TestPlanningKeyStatedOnTheProfile(t *testing.T) {
 	put(t, m, project, "plan.existing_structure_adequate", map[string]any{"value": "true", "origin": "user", "version": 1}, http.StatusOK, nil)
 }
 
-// AT-22: another org cannot read or write a project's planning values.
+// Another org cannot read or write a project's planning values.
 func TestPlanningIsOrgScoped(t *testing.T) {
 	a := newApp(t, withProfile(t))
 	owner := a.member(t, newUUID(t))

@@ -2,7 +2,7 @@ package reports
 
 import "testing"
 
-// Plan 6's rules: consent conditions open before a gate the Program dates
+// The consent conditions rules: open before a gate the Program dates
 // within the window, and ones still open at a gate already reached.
 func TestAttentionConditionRules(t *testing.T) {
 	for _, tc := range []struct {

@@ -15,7 +15,7 @@ import (
 	"sitewise/internal/store"
 )
 
-// Stage-sync routes (program plan 7.6, 8; WP-P10): procurement or the cost
+// Stage-sync routes: procurement or the cost
 // plan creates the program when it comes first; the RFP draft and the
 // package offer Update or Keep after a stage changes in Program.
 

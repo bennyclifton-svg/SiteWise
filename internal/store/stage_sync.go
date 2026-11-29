@@ -15,8 +15,7 @@ import (
 	engine "sitewise/internal/program"
 )
 
-// One stage plan shared with Procurement and the Cost Plan (plan
-// docs/plans/2026-10-18-program.md section 7.6, WP-P10). The program's
+// One stage plan shared with Procurement and the Cost Plan. The program's
 // stages are the project's stage plan; package stage sets and RFP versions
 // record the plan as it was when they were built (038_stage_sync.sql). When
 // the program's stage revision has moved on, the document shows the
@@ -104,7 +103,7 @@ WHERE org_id=$1::uuid AND program_id=$2::uuid AND kind='stage' AND retired_at IS
 }
 
 // EnsureProgram creates the program from a downstream surface when the
-// project has none (plan 7.6: whichever surface comes first creates it).
+// project has none (whichever surface comes first creates it).
 // An existing program costs one indexed lookup; the full prepare runs only
 // the first time.
 func (s *Store) EnsureProgram(ctx context.Context, org, project, surface string, cat *knowledge.Catalog) error {
@@ -329,7 +328,7 @@ func computePackageSync(ctx context.Context, tx pgx.Tx, org, project, pkg string
 		return out, rec, err
 	}
 	if rec.pkg.GroupID != "" {
-		// A grouped member's lines are its group's (slice 4): no picker and
+		// A grouped member's lines are its group's: no picker and
 		// no offer here until it is released.
 		out.GroupID = rec.pkg.GroupID
 		return out, rec, nil
@@ -442,8 +441,8 @@ func (s *Store) ReadPackageStageSync(ctx context.Context, org, project, pkg stri
 	return out, tx.Commit(ctx)
 }
 
-// SyncPackageStages applies Update or Keep to a package's stages (plan 7.6
-// table). revision pins the program stage revision the user saw: a newer
+// SyncPackageStages applies Update or Keep to a package's stages.
+// revision pins the program stage revision the user saw: a newer
 // one is ErrVersionConflict. Update copies renames, leaves added stages as
 // unticked boxes (or, on an awarded package, adds an unpriced cost line
 // under the award), retires a removed stage unless something holds it, in
@@ -708,7 +707,7 @@ func computeReportSync(ctx context.Context, tx pgx.Tx, org string, r Report, pla
 		return out, pkg, nil
 	}
 	// A grouped member's RFP holds its choices only; the group's RFP carries
-	// the engagement's stage lines (slice 4).
+	// the engagement's stage lines.
 	group, err := groupedMember(ctx, tx, org, r.ProjectID, r.PackageID)
 	if err != nil || group != "" {
 		out.GroupID = group
@@ -823,7 +822,7 @@ func (s *Store) ReadReportStageSync(ctx context.Context, org, id string) (StageS
 	return out, tx.Commit(ctx)
 }
 
-// SyncReportStages applies Update or Keep to an RFP (plan 7.6 table). On a
+// SyncReportStages applies Update or Keep to an RFP. On a
 // draft, Update rewrites its stage rows from the package's stages as the
 // program now names them; a stage something holds stays, marked "removed
 // from program". When the latest version is issued, Update starts a new

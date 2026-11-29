@@ -1,4 +1,4 @@
-/* The chat strip (docs/plans/2026-11-15-chat-agent.md, Task 9). It sits at
+/* The chat strip. It sits at
    the foot of the middle panel on the same sheet: a hairline, one input, and
    the last result above it. Expanded, its log covers the panel; the working
    view stays mounted underneath and keeps its scroll position. Colours are

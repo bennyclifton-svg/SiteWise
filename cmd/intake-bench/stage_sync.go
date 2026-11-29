@@ -7,11 +7,11 @@ import (
 	"net/http"
 )
 
-// stageSync measures stage_sync_write (program plan 11.1): Update on one
+// stageSync measures stage_sync_write: Update on one
 // RFP draft or one package's stages after a stage rename in Program, the
 // recomputed document returned. Samples alternate between the two
 // documents. The RFP is created through Procurement, which also creates
-// the program (7.6); renames and setup are untimed.
+// the program; renames and setup are untimed.
 func (a *apiClient) stageSync(ctx context.Context, n int) error {
 	project, err := a.createProject(ctx, "Stage sync benchmark")
 	if err != nil {
@@ -91,8 +91,7 @@ func (a *apiClient) stageSync(ctx context.Context, n int) error {
 	return nil
 }
 
-// groupStageSync measures stage_sync_write_group (combined engagements
-// slice 4): Update on a five-consultant group's stage lines after a stage
+// groupStageSync measures stage_sync_write_group: Update on a five-consultant group's stage lines after a stage
 // rename in Program. The program is prepared first so the members' default
 // stages follow it, then the five rows are combined, which writes the
 // group's lines; setup and renames are untimed.

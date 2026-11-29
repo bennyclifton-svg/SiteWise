@@ -20,7 +20,7 @@ import (
 // reader never takes the org or project from the model.
 //
 // A figure the model may quote carries a tag ("[f12]"); the model writes
-// "{f12}" and Go prints the value with its row label (review change 3).
+// "{f12}" and Go prints the value with its row label.
 // The plain form has no ids and no tags: the command key compares it
 // before and after a turn.
 
@@ -505,7 +505,7 @@ func readProcurement(ctx context.Context, d Deps, who opActor, project string, r
 					parts = append(parts, words)
 				}
 			case c.HeldUntil != nil:
-				// Held until closing (owner, D7): chat reads no figure either.
+				// Held until closing (owner decision): chat reads no figure either.
 				words := "tendered"
 				if c.TenderWords != "" {
 					words = strings.ToLower(c.TenderWords[:1]) + c.TenderWords[1:]

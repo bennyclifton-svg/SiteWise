@@ -14,7 +14,7 @@ import (
 const maxSheets = 200
 
 // Sheet expansion outcomes. A drawing set that stops keeps its reason, so a
-// failure is counted rather than silently dropped (D-36, AT-35).
+// failure is counted rather than silently dropped.
 const (
 	SheetsPublished  = "published"
 	SheetsTooMany    = "too_many_sheets"

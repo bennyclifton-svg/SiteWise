@@ -13,8 +13,7 @@ import (
 	"sitewise/internal/profile"
 )
 
-// The Accommodation schedule's edits
-// (docs/plans/2026-11-11-accommodation-schedule-lines.md). A line is named
+// The Accommodation schedule's edits. A line is named
 // by its generated key ("offices#3") or, for a line the user added, its row
 // id. Every write locks the project and is scoped to the org; no Jev.
 

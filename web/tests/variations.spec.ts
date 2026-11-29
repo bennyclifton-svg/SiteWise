@@ -1,7 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-// The Cost Plan's Variations tab
-// (docs/plans/2026-11-17-variations-progress-claims.md, Task 10): add and
+// The Cost Plan's Variations tab: add and
 // approve a variation; every figure is the server's. Progress claims have
 // their own tab and test (progress-claims.spec.ts).
 test("a variation moves the contract", async ({ page }) => {

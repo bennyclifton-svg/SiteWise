@@ -227,7 +227,7 @@
 .cockpit-scroll .procurement-table .firm-chip[data-status="awarded"] { background: color-mix(in oklab, var(--sw-success-text) 12%, transparent); color: var(--sw-success-text); }
 .cockpit-scroll .procurement-table .firm-chip[data-status="awarded"] .firm-chip-name { padding: 0; background: none; font-weight: 400; }
 .cockpit-scroll .procurement-table .firm-chip[data-status="awarded"] .firm-chip-figure { color: var(--sw-success-text); }
-/* A tender whose figures are held until closing shows when it came, not a figure (tender plan 6.1). */
+/* A tender whose figures are held until closing shows when it came, not a figure. */
 .cockpit-scroll .procurement-table .firm-chip-figure .firm-chip-held { color: var(--sw-text-secondary); font-size: var(--fs-sm); }
 .firm-awarded { display: inline-flex; flex: none; color: var(--sw-success-text); }
 /* A detach X the size of the panel headings' letters, set in from the edge. */
@@ -241,8 +241,7 @@
 .cockpit-scroll .procurement-table .proposal-drop-icon svg { width: 20px; height: 20px; }
 .cockpit-scroll .procurement-table tr:hover .proposal-drop-icon { opacity: .8; }
 
-/* Naming a firm before its quote arrives (owner, 11 Nov 2026;
-   docs/plans/2026-11-11-procurement-invited-firms.md). The empty cell is the
+/* Naming a firm before its quote arrives (owner, 11 Nov 2026). The empty cell is the
    button: "Add firm" shows beside the ghosted drop icon on row hover or
    focus. Then the cell is the field, at the row's height. */
 .cockpit-scroll .procurement-table td.firm-slot { position: relative; }

@@ -19,8 +19,7 @@ import (
 	"sitewise/internal/store"
 )
 
-// The tender period, slice 1 (docs/plans/2026-11-26-tender-management.md,
-// section 8): Release is all or nothing, each firm is sent only its own
+// The tender period: Release is all or nothing, each firm is sent only its own
 // address and link, a declined firm gets nothing, and the statuses follow.
 
 type tenderFixture struct {

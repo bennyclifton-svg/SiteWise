@@ -9,10 +9,10 @@ import (
 	"sitewise/internal/jev"
 )
 
-// QuestionVersion is the program_row question map this process asks
-// (plan 10.2). Thresholds calibrated for another version do not apply, and
-// any change to the wording or the option shape is a new version that
-// needs a new calibration run (plan section 2, Jev rule 11).
+// QuestionVersion is the program_row question map this process asks.
+// Thresholds calibrated for another version do not apply, and any change
+// to the wording or the option shape is a new version that needs a new
+// calibration run.
 const QuestionVersion = "program-row-1"
 
 // Family is the threshold family of the one question this reading asks.
@@ -20,7 +20,7 @@ const Family = "program_row"
 
 // familyVersions is the question map each family's cut-offs belong to. A
 // family not listed is part of QuestionVersion's map. Reading B asks its
-// own map (plan 13.3 Q3), so its cut-offs are versioned on their own.
+// own map, so its cut-offs are versioned on their own.
 var familyVersions = map[string]string{Family: QuestionVersion, StageWeeksFamily: StageWeeksQuestionVersion,
 	HoldPointFamily: HoldPointReleaseVersion}
 

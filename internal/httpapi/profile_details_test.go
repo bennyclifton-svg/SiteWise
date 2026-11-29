@@ -26,7 +26,7 @@ func detailValue(p detailsBody, key string) (string, bool) {
 	return "", false
 }
 
-// Project details and RFP flags have one home, Profile (owner decision D1).
+// Project details and RFP flags have one home, Profile (owner decision).
 func TestProfileHoldsProjectDetailsAndFlags(t *testing.T) {
 	a := newApp(t, withProfile(t))
 	m := a.member(t, newUUID(t))

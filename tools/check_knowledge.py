@@ -1471,8 +1471,7 @@ def check_catalogues(report: Report, seed_dir: Path, cache: dict, determinants: 
 
 
 def check_trades(report: Report, known: dict) -> None:
-    """knowledge/works/trades.yaml, the Procurement trades list
-    (docs/plans/2026-11-10-trades-catalogue.md). The Go loader enforces the
+    """knowledge/works/trades.yaml, the Procurement trades list. The Go loader enforces the
     same rules; this keeps the gate an agent runs in step with it."""
     path = KNOWLEDGE / WORKS_DIR / "trades.yaml"
     if not path.is_file():

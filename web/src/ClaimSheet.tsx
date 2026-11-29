@@ -1,5 +1,4 @@
-// The sheet of an EOT claim, a notice of delay or a letter
-// (docs/plans/2026-11-23-correspondence-between-parties.md, section 18).
+// The sheet of an EOT claim, a notice of delay or a letter.
 // Each is received from another party, or raised by the host and lodged
 // with one (owner, 25 November 2026: a builder hosting the project lodges
 // its EOT claims with the principal). The PM records the item and, on an

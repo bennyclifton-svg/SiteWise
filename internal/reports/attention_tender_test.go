@@ -5,7 +5,7 @@ import (
 	"testing"
 )
 
-// The tender period's rules (tender plan 5.6, rules 1, 2 and 6), and the
+// The tender period's rules, and the
 // invited-no-quote rule kept quiet while a package is out to tender.
 func TestTenderAttention(t *testing.T) {
 	today := "2026-12-09" // a Wednesday; two business days on is Friday the 11th
@@ -41,7 +41,7 @@ func TestTenderAttention(t *testing.T) {
 	}
 }
 
-// Slice 2's rules (5.6, rules 4 and 7): a late tender is a line, not a
+// A late tender is a line, not a
 // block, until award; a closed tender with fewer than two tenders is a line.
 func TestTenderAttentionLateAndThin(t *testing.T) {
 	pkgs := []AttentionPackage{
@@ -63,7 +63,7 @@ func TestTenderAttentionLateAndThin(t *testing.T) {
 	}
 }
 
-// Slice 3's rule (5.6, rule 5): a tender missing an addendum issued before
+// A tender missing an addendum issued before
 // it came is a line to check until award, never a block.
 func TestTenderAttentionAddenda(t *testing.T) {
 	pkgs := []AttentionPackage{
@@ -83,7 +83,7 @@ func TestTenderAttentionAddenda(t *testing.T) {
 	}
 }
 
-// Slice 5: close-out letters not sent five business days after the award
+// Close-out letters not sent five business days after the award
 // warn; before then, or once every letter is sent, nothing.
 func TestTenderLettersUnsentAttention(t *testing.T) {
 	today := "2026-12-09" // a Wednesday; five business days back is Wednesday the 2nd

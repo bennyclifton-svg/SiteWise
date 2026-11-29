@@ -441,7 +441,7 @@ def _program_fixture():
 
 
 class ProgramLibraryTests(unittest.TestCase):
-    """Checker rules 4.7 of docs/plans/2026-10-18-program.md."""
+    """Checker rules for the Program activity library."""
 
     def run_check(self, mutate=None):
         rows = _program_fixture()
@@ -565,12 +565,16 @@ acts:
                 report = self.run_check(self.ROW.replace(old, new, 1))
                 self.assertTrue(any(needle in e for e in report.errors), report.errors)
 
-    def test_the_real_file_passes_and_is_unverified(self):
+    def test_the_real_file_passes_and_only_nsw_is_verified(self):
         report = checker.Report()
         checker.check_contracts(report)
         self.assertEqual(report.errors, [])
         doc = yaml.safe_load((checker.KNOWLEDGE / 'contracts' / 'security_of_payment.yaml').read_text(encoding='utf-8'))
-        self.assertTrue(all(a['verified'] is False for a in doc['acts']))
+        # The owner read the NSW Act and verified that row on 20 November
+        # 2026. A second verified row must be the owner's doing, so it has to
+        # be added here by hand.
+        verified = [a['id'] for a in doc['acts'] if a['verified'] is not False]
+        self.assertEqual(verified, ['sop.nsw'])
 
 
 if __name__ == '__main__':

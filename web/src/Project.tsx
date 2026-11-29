@@ -294,7 +294,7 @@ export function Project({ projectId, catalog, projects, navigate, onSignedOut, o
   // "Raise RFI from this document" on the document register: the request
   // the Register screen turns into a draft RFI.
   const [raiseRFI, setRaiseRFI] = useState<{ documentId: string; title: string; n: number } | null>(null);
-  // Newest program version announced on the stream (plan 8.3), with the
+  // Newest program version announced on the stream, with the
   // program it belongs to: a recreated program starts its versions again.
   const [programVersion, setProgramVersion] = useState<RemoteProgram>({ programId: "", version: 0 });
   // Bumped when the program's review or readings change (no new version).

@@ -13,7 +13,7 @@ import (
 	"sitewise/internal/store"
 )
 
-// Program workload sizes (plan docs/plans/2026-10-18-program.md 11.1).
+// Program workload sizes.
 const (
 	programBenchPackages  = 30
 	programBenchSystems   = 40

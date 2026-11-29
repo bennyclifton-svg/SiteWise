@@ -10,7 +10,7 @@ import (
 )
 
 // Answer is the model's final text after Go has checked it
-// (docs/design/2026-11-13-pencil.md 5.3; plan review change 3 and Task 8).
+// (docs/design/2026-11-13-pencil.md 5.3).
 type Answer struct {
 	Text     string `json:"text"`
 	Marks    []Mark `json:"marks,omitempty"`

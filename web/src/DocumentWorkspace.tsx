@@ -258,8 +258,7 @@ function MarkdownPage({ doc }: { doc: Doc }) {
 }
 
 /**
- * Who was sent this document, and who holds an older revision
- * (correspondence plan, Task 5). "Sent", never "has": it is what SiteWise
+ * Who was sent this document, and who holds an older revision. "Sent", never "has": it is what SiteWise
  * sent. Nothing shows for a document never sent.
  */
 function SentLine({ projectId, documentId }: { projectId: string; documentId: string }) {

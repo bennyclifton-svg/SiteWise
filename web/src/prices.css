@@ -1,4 +1,4 @@
-/* Price table, award and comparison report (docs/plans/2026-10-16-procurement-to-award-implementation.md). */
+/* Price table, award and comparison report. */
 .prices { position: relative; min-width: 0; padding: 20px 28px 64px; }
 .prices-head .panel-head-title span { font-size: var(--fs-lg); font-weight: 500; letter-spacing: 0; color: var(--ink-muted); }
 .prices-empty { max-width: 70ch; color: var(--ink-body); }

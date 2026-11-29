@@ -78,7 +78,7 @@ type Skeleton struct {
 	// FragmentStages moves fragments from their library stage to another
 	// stage on this skeleton. Construction documentation is design
 	// finalisation after a contractor-led tender, but design development
-	// before a traditional one (plan 2026-11-07-common-project-stages 4.1).
+	// before a traditional one.
 	FragmentStages map[string]string   `yaml:"fragment_stages" json:"fragment_stages,omitempty"`
 	Links          []ProgramLink       `yaml:"links" json:"links"`
 	Status         string              `yaml:"status" json:"status"`
@@ -248,7 +248,7 @@ func (c *Catalog) Calendars() []Calendar { return append([]Calendar(nil), c.prog
 func (c *Catalog) LibraryVersion() string { return c.program.version }
 
 // ReviewedDuration returns a duration row only when the owner has reviewed
-// it. A draft row is loaded and validated but never applied (plan 4.3).
+// it. A draft row is loaded and validated but never applied.
 func (c *Catalog) ReviewedDuration(id string) (Duration, bool) {
 	d, ok := c.program.durations[id]
 	if !ok || d.Status != statusReviewed {

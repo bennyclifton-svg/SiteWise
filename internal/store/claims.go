@@ -14,8 +14,7 @@ import (
 	"sitewise/internal/reports"
 )
 
-// Progress claims on the ledger (docs/plans/2026-11-17-variations-progress-claims.md,
-// Tasks 6 to 9). A claim is an invoice of kind progress_claim; its rows are
+// Progress claims on the ledger. A claim is an invoice of kind progress_claim; its rows are
 // progress_claim_lines; its payment schedule is a report of its own kind.
 // Figures and dates are worked out at read, in invoices.ClaimLedger and
 // invoices.ScheduleDue, from what is stored here.
@@ -264,7 +263,7 @@ func (s *Store) claimLedger(ctx context.Context, tx pgx.Tx, org, project, today 
 		cv.Schedule, cv.Payment = invoices.ScheduleDue(in), invoices.PaymentDue(in)
 		cv.Alert = invoices.ScheduleAlert(in, cv.Schedule, cv.ScheduleServed != "", today)
 		// Issued in time but its service not yet recorded: a date to enter,
-		// not a schedule missed. Before plan 1's Send the PM types it.
+		// not a schedule missed. Before Send, the PM types it.
 		if len(cv.Issued) > 0 && cv.Alert != "" && (cv.Schedule.Date == "" || cv.Issued[0].IssuedOn <= cv.Schedule.Date) {
 			cv.Alert = invoices.AlertCheck
 		}
@@ -338,7 +337,7 @@ FROM mail_messages WHERE org_id=$1::uuid AND project_id=$2::uuid AND id::text = 
 	return nil
 }
 
-// linkTaxInvoices is the link rule, worked out at read (slice 6): an
+// linkTaxInvoices is the link rule, worked out at read: an
 // invoice from a claim's package stands for the one claim, still without
 // an invoice, whose figures it matches: the schedule's payable, the
 // schedule's net (GST rounded the other way), or the claim's own printed
@@ -835,7 +834,7 @@ VALUES ($1::uuid,$2::uuid,$3::uuid,$4::uuid,$5,$6,$7,$8,NULLIF($9,'')::uuid,NULL
 
 // claimContexts are the live contracts a claim may be read against. A
 // services contract takes a claim only when the PM drops it there; the
-// words rule never makes a consultant's invoice a claim (decision 7).
+// words rule never makes a consultant's invoice a claim.
 func claimContexts(ctx context.Context, q querier, org, project string) (map[string]invoices.ClaimContract, error) {
 	contracts, err := readContracts(ctx, q, org, project)
 	if err != nil {
@@ -1027,7 +1026,7 @@ func AttentionClaims(v LedgerView) []reports.AttentionClaim {
 }
 
 // claimKindEdited keeps a claim's rows in step with the PM's edit of the
-// document kind (docs/plans/2026-11-29-claims-invoices-one-table.md). An
+// document kind. An
 // invoice made a progress claim on a live contract gets its rows from its
 // own cost-line mapping: one per allocation, this claim at the allocation's
 // ex GST. Made an invoice again, its rows go; a claim

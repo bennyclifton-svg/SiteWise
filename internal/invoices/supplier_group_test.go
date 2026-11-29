@@ -7,7 +7,7 @@ import (
 
 // A combined engagement is one supplier: while grouped, a member is left
 // out of supplier matching, so the firm's ABN settles on the group even when
-// the member still carries the same firm (combined engagements, slice 1).
+// the member still carries the same firm.
 func TestGroupMemberLeftOutOfSupplierMatching(t *testing.T) {
 	firm := []Firm{{NameKey: "karrakengineers", ABN: "77650369205"}}
 	ctx := Context{Packages: []Package{

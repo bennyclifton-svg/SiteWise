@@ -13,11 +13,10 @@ import (
 	engine "sitewise/internal/program"
 )
 
-// The program store (plan docs/plans/2026-10-18-program.md sections 5 and
-// 8). Tables hold inputs only; every read and write recomputes dates with
+// The program store. Tables hold inputs only; every read and write recomputes dates with
 // the engine. No path here calls Jev.
 
-// Program limits (plan section 5, "Limits").
+// Program limits.
 const (
 	MaxProgramRows  = 5000
 	MaxProgramLinks = 20000
@@ -48,7 +47,7 @@ func (t *NullText) UnmarshalJSON(b []byte) error {
 	return err
 }
 
-// Program is the programs row (plan 8.2 "program").
+// Program is the programs row.
 type Program struct {
 	ID               string   `json:"id"`
 	ProjectID        string   `json:"project_id"`
@@ -122,7 +121,7 @@ type ProgramCalendar struct {
 
 // ProgramState is the stored inputs plus the engine's output: the program,
 // activities (live, outline order: each stage then its activities), live
-// links, the calendar and `computed` (plan 8.2). The browser gets the raw
+// links, the calendar and `computed`. The browser gets the raw
 // inputs so its engine can preview a drag without a round trip.
 type ProgramState struct {
 	Program    Program           `json:"program"`
@@ -322,7 +321,7 @@ func (s *Store) LoadProgram(ctx context.Context, org, project string) (ProgramSt
 }
 
 // ProgramCreate is everything a new program starts with. The generator
-// (WP-P5) decides the rows; the store only checks and writes them.
+// decides the rows; the store only checks and writes them.
 type ProgramCreate struct {
 	Surface        string // program, procurement or cost_plan
 	SkeletonID     string

@@ -206,7 +206,7 @@ func TestCostAutofillLatency(t *testing.T) {
 	}
 }
 
-// F20: profile rows store value_state 'set', so a field-gated starter must
+// Profile rows store value_state 'set', so a field-gated starter must
 // read them; the DA fees line goes on a CDC job and comes back on a DA.
 func TestCostStarterReadsSetProfileValue(t *testing.T) {
 	ctx := context.Background()

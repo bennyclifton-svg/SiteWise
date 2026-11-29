@@ -7,8 +7,7 @@ import (
 	"sitewise/internal/store"
 )
 
-// A payment schedule as a sheet, riding on the ledger read
-// (docs/plans/2026-11-26-payment-schedules.md, slice 1):
+// A payment schedule as a sheet, riding on the ledger read:
 // GET /projects/{id}/invoices?sheet={claim} adds that claim's sheet to the
 // reply. Every figure is Go's; nothing here calls Jev or the model.
 

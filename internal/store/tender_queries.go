@@ -14,8 +14,7 @@ import (
 	"sitewise/internal/reports"
 )
 
-// Tender queries, slice 4 of the tender plan (docs/plans/2026-11-26-tender-
-// management.md, 3.3 item 6, 3.4, 4, 5.2, 5.3 and 5.6): a tenderer's
+// Tender queries: a tenderer's
 // question is a register row of kind tender_query on its package, numbered
 // TQ-n. A firm asks on its own link page or the PM types it in; it is
 // answered once, to every tenderer, when an issued addendum carries its

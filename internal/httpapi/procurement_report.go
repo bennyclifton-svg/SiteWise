@@ -30,7 +30,7 @@ func writeProcurementReport(w http.ResponseWriter, r *http.Request, deps Deps, s
 		procurementError(w, deps, err)
 		return
 	}
-	// A comparison of figures nobody may see yet is not drafted (D7).
+	// A comparison of figures nobody may see yet is not drafted (owner decision).
 	if t.HeldUntil != nil {
 		heldRefused(w, store.FiguresHeldError{ClosesAt: *t.HeldUntil})
 		return

@@ -7,7 +7,7 @@ clauses:
     text: Draft for scope review only. Not for issue or appointment.
     status: draft
     sources:
-      - {design: docs/plans/2026-10-04-next-wave-architecture-schema.md, anchor: "## Reports and eventual profile tabs"}
+      - {design: docs/decisions.md, anchor: "### 2026-10-04-next-wave-architecture-schema"}
   - id: cl.rfp-services-response
     version: 1
     outputs: [rfp]
@@ -15,7 +15,7 @@ clauses:
     text: Identify the services and deliverables included at each stage, with the exclusions and assumptions used in your proposal.
     status: draft
     sources:
-      - {design: docs/plans/2026-10-04-next-wave-architecture-schema.md, anchor: "## Reports and eventual profile tabs"}
+      - {design: docs/decisions.md, anchor: "### 2026-10-04-next-wave-architecture-schema"}
   - id: cl.rfp-investigation-response
     version: 1
     outputs: [rfp]
@@ -23,7 +23,7 @@ clauses:
     text: Identify the investigations needed to confirm the proposed scope and the deliverable for each investigation.
     status: draft
     sources:
-      - {design: docs/plans/2026-10-04-next-wave-architecture-schema.md, anchor: "## Reports and eventual profile tabs"}
+      - {design: docs/decisions.md, anchor: "### 2026-10-04-next-wave-architecture-schema"}
   - id: cl.rfp-interface-response
     version: 1
     outputs: [rfp]
@@ -31,7 +31,7 @@ clauses:
     text: Identify information and coordination required from other packages to deliver the proposed services.
     status: draft
     sources:
-      - {design: docs/plans/2026-10-04-next-wave-architecture-schema.md, anchor: "## Reports and eventual profile tabs"}
+      - {design: docs/decisions.md, anchor: "### 2026-10-04-next-wave-architecture-schema"}
   - id: cl.rfp-dates-response
     version: 1
     outputs: [rfp]
@@ -39,7 +39,7 @@ clauses:
     text: State the proposed timing for each stage and the client inputs needed to achieve it.
     status: draft
     sources:
-      - {design: docs/plans/2026-10-04-next-wave-architecture-schema.md, anchor: "## Reports and eventual profile tabs"}
+      - {design: docs/decisions.md, anchor: "### 2026-10-04-next-wave-architecture-schema"}
   - id: cl.rfp-fee-return
     version: 1
     outputs: [rfp]
@@ -55,4 +55,4 @@ clauses:
     text: Clearly identify qualifications, exclusions and assumptions in the returned proposal.
     status: draft
     sources:
-      - {design: docs/plans/2026-10-04-next-wave-architecture-schema.md, anchor: "## Reports and eventual profile tabs"}
+      - {design: docs/decisions.md, anchor: "### 2026-10-04-next-wave-architecture-schema"}

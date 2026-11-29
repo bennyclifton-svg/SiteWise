@@ -47,8 +47,8 @@ type Stage struct {
 	RetiredAt     *time.Time `json:"retired_at,omitempty"`
 	Version       int64      `json:"version"`
 	// ProgramStageID is the program stage this stage points to and
-	// StageRevision the program stage revision it was built from (program
-	// plan 7.6). RemovedFromProgram marks a stage kept downstream after its
+	// StageRevision the program stage revision it was built from.
+	// RemovedFromProgram marks a stage kept downstream after its
 	// program stage was deleted, because money is attached to it.
 	ProgramStageID     string     `json:"program_stage_id,omitempty"`
 	StageRevision      int64      `json:"stage_revision,omitempty"`
@@ -56,7 +56,7 @@ type Stage struct {
 }
 
 // ProgramStage is a live program stage, in program order: the project's
-// stage plan that package stages point to (program plan 7.6).
+// stage plan that package stages point to.
 type ProgramStage struct {
 	ID               string `json:"id"`
 	Label            string `json:"label"`
@@ -190,8 +190,7 @@ func DefaultStages(p Package, cat *knowledge.Catalog) []Stage {
 	return out
 }
 
-// ProgramDefaultStages is DefaultStages once the project has a program
-// (program plan 7.6): a services package gets the program stages whose
+// ProgramDefaultStages is DefaultStages once the project has a program: a services package gets the program stages whose
 // catalogue stage is one DefaultStages copies, in program order, labelled as the program labels them and pointing to
 // them. Nothing is copied from the catalogue but the novation side.
 func ProgramDefaultStages(p Package, cat *knowledge.Catalog, plan []ProgramStage, revision int64) []Stage {

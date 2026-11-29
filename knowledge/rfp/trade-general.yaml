@@ -1,4 +1,4 @@
-# General trade RFT (docs/plans/2026-11-08-trade-rft.md): used by every
+# General trade RFT: used by every
 # trade or supply package whose discipline has no file of its own. A supply
 # package is still an RFT (owner, 8 November 2026); the project manager
 # excludes the installation lines. Draft until the owner reviews it.
@@ -18,10 +18,10 @@ scale:
 role:
   - key: package
     text: "Trade package: {package}."
-    provenance: [{kind: client_decision, ref: "docs/plans/2026-11-08-trade-rft.md", why: "Owner 2026-11-08: every trade, including a supply, gets an RFT in the one format."}]
+    provenance: [{kind: client_decision, ref: "docs/decisions.md, section 2026-11-08-trade-rft", why: "Owner 2026-11-08: every trade, including a supply, gets an RFT in the one format."}]
   - key: purpose
     text: "Your job is to build or supply the works of this package that the documents show, to the contract, safely and on program, and to hand them over tested, certified and complete."
-    provenance: [{kind: client_decision, ref: "docs/plans/2026-11-08-trade-rft.md", why: "Owner 2026-11-08: trade RFTs open like the consultant RFPs, with what the firm is engaged to achieve."}]
+    provenance: [{kind: client_decision, ref: "docs/decisions.md, section 2026-11-08-trade-rft", why: "Owner 2026-11-08: trade RFTs open like the consultant RFPs, with what the firm is engaged to achieve."}]
   - key: duties
     text: |-
       To do this you:
@@ -56,7 +56,7 @@ stages:
     fee_basis: fixed
     delivery_stage: delivery
     shown_when: Always
-    provenance: [{kind: client_decision, ref: "docs/plans/2026-11-08-trade-rft.md", why: "Owner 2026-11-08: a supply is an RFT; the project manager excludes the installation line."}]
+    provenance: [{kind: client_decision, ref: "docs/decisions.md, section 2026-11-08-trade-rft", why: "Owner 2026-11-08: a supply is an RFT; the project manager excludes the installation line."}]
   - key: handover
     name: Testing and handover
     lines:

@@ -1,6 +1,6 @@
 package programread
 
-// Reading B of the Program plan (docs/plans/2026-10-18-program.md 10.3):
+// Reading B of the Program:
 // the R7 Program returnable in a firm's proposal. SiteWise's own response
 // form asks for Stage, Your weeks, Authority weeks and Inputs per package
 // stage (internal/rfp/form.go, table r7). Code settles every row of an
@@ -12,7 +12,7 @@ package programread
 // to working days; Jev never converts, counts or compares.
 //
 // This is its own question map (StageWeeksQuestionVersion), never part of
-// the proposal read's "proposal-1" map (plan 13.3 Q3).
+// the proposal read's "proposal-1" map (owner answer).
 
 import (
 	"context"
@@ -40,7 +40,7 @@ const StageWeeksFamily = "program_stage_weeks"
 
 const (
 	// nearChars is how far from a stage label a duration may sit to be a
-	// candidate for that stage (plan 10.3 "Harvest for the rest").
+	// candidate for that stage.
 	nearChars = 200
 	// maxStageCandidates is the most candidates one stage offers.
 	maxStageCandidates = 20
@@ -60,7 +60,7 @@ type Stage struct {
 	// stage; "" when the program has none.
 	TargetActivityID string
 	// CatalogueStageID is the program stage the package stage sits in, so
-	// renaming or reordering never loses the evidence (plan 7.7).
+	// renaming or reordering never loses the evidence.
 	CatalogueStageID string
 }
 
@@ -117,8 +117,8 @@ func NewStageDraft(in StageWeeksInput) *StageDraft {
 
 // rule settles each row of an exact R7 table whose Stage cell is one of
 // our stage labels and whose Your weeks cell is a plain number: code fast
-// path, decided_by rule, no Jev (plan 10.3 "Rules first";
-// https://docs.typesafe.ai/patterns/intent-routing). Only a DOCX or XLSX
+// path, decided_by rule, no Jev
+// (https://docs.typesafe.ai/patterns/intent-routing). Only a DOCX or XLSX
 // returnable carries the table as cells. A stage the table lists twice is
 // left to the harvest.
 func (d *StageDraft) rule() {
@@ -253,7 +253,7 @@ var durationToken = regexp.MustCompile(`(?i)\b[0-9]+(?:\.[0-9]+)?(?:\s*(?:â€“|â€
 
 // harvest collects, for each open stage, the duration-like text within 200
 // characters of each place the proposal names the stage, verbatim, at most
-// 20 per stage (plan 10.3).
+// 20 per stage.
 func (d *StageDraft) harvest() {
 	tokens := durationToken.FindAllStringIndex(d.text, -1)
 	for _, s := range d.in.Stages {

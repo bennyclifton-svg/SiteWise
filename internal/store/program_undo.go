@@ -10,7 +10,7 @@ import (
 )
 
 // UndoProgram applies the inverse of the caller's most recent batch that is
-// not undone (plan 8.1 "Undo"). Each row the batch touched must still be
+// not undone. Each row the batch touched must still be
 // exactly as the batch left it; otherwise nothing changes and the refusal
 // says "Can't undo: changed since". Undo restores retired rows and their
 // links. History is per user.

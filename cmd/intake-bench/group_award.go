@@ -12,8 +12,7 @@ import (
 	"sitewise/internal/procurement"
 )
 
-// groupAward times a combined engagement's price table and award
-// (docs/plans/2026-11-07-combined-engagements-slice3.md): a five-member
+// groupAward times a combined engagement's price table and award: a five-member
 // group with five bidders, each pricing every discipline's stages. The
 // table counts towards price_table_group (the price_table budget); award
 // and undo towards award_write_group (the award_write budget).

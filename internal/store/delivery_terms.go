@@ -11,15 +11,14 @@ import (
 	"sitewise/internal/delivery"
 )
 
-// DeliveryTerms are the project's optional terms (correspondence plan,
-// section 18): each is nil until the PM sets it. Nothing needs one to raise
+// DeliveryTerms are the project's optional terms: each is nil until the PM sets it. Nothing needs one to raise
 // an item.
 type DeliveryTerms struct {
 	RFIDays          *int
 	EOTDays          *int
 	AgreedCompletion *string
-	// The parties a payment schedule names, typed once per project
-	// (docs/plans/2026-11-26-payment-schedules.md, 5.5): the principal, and
+	// The parties a payment schedule names, typed once per project: the
+	// principal, and
 	// the principal's representative who assesses and approves.
 	PrincipalName, PrincipalABN, PrincipalEmail  *string
 	AssessorOrg, AssessorCompanyNo, AssessorName *string

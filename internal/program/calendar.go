@@ -7,7 +7,7 @@ import (
 	"time"
 )
 
-// Cal maps working-day indices to calendar days (plan 6.1). Index 0 is the
+// Cal maps working-day indices to calendar days. Index 0 is the
 // first working day on or after the start date. Days are integers (days since
 // 1970-01-01 internally, offsets from the start date in method arguments);
 // time.Time is used only to parse and format, always in UTC, so no time zone
@@ -35,7 +35,7 @@ type Cal struct {
 }
 
 // RelativeEpoch is the Monday a relative program (no start date) anchors its
-// working-day indices to (plan 6.1, 13.1). Index 0 is the first working day on
+// working-day indices to. Index 0 is the first working day on
 // or after it, holidays never apply, and the dates are never shown: they exist
 // only so start-no-earlier and mandatory-start constraints, which are stored
 // as dates, mean "working day N" on a relative program. Setting a start date
@@ -245,7 +245,7 @@ func (c *Cal) dayOf(i int) int {
 	return hi
 }
 
-// Boundary helpers for links in calendar days (plan 6.2). An activity starts
+// Boundary helpers for links in calendar days. An activity starts
 // at the beginning of its first day and finishes at the end of its last day,
 // which is the beginning of the next calendar day. Using that instant, a
 // Friday finish plus 3 calendar days is Tuesday (Saturday, Sunday and Monday
@@ -364,8 +364,8 @@ func (c *Cal) ShiftCalendar(i, days int) int {
 	return c.startOnOrAfter(c.dayOf(i) + days)
 }
 
-// Display is the one conversion from a half-open interval to shown dates
-// (plan 6.1): start = date(start); finish = date(start+duration−1) when the
+// Display is the one conversion from a half-open interval to shown dates:
+// start = date(start); finish = date(start+duration−1) when the
 // duration is above zero, and "" for a milestone, which shows its start only.
 // Both are "" for a relative program.
 func (c *Cal) Display(start, duration int) (string, string) {
@@ -421,8 +421,8 @@ func BusinessDayAfter(c Calendar, from string, n int) (string, bool) {
 // BusinessDayBefore is the date n working days before from, the mirror of
 // BusinessDayAfter: index 0 is the first working day on or after from, so
 // index -n is the nth working day before it whether or not from is itself a
-// working day. A tender's questions close 7 working days before closing
-// (tender plan 3.3 item 6). ok is false for a malformed date or n < 0.
+// working day. A tender's questions close 7 working days before closing.
+// ok is false for a malformed date or n < 0.
 func BusinessDayBefore(c Calendar, from string, n int) (string, bool) {
 	if _, ok := dayNumber(from); !ok || n < 0 {
 		return "", false

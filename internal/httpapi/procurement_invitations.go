@@ -5,8 +5,7 @@ import (
 )
 
 // postInvitation names a firm on a package row before its quote arrives:
-// a directory firm by id, or a typed name
-// (docs/plans/2026-11-11-procurement-invited-firms.md). No Jev.
+// a directory firm by id, or a typed name. No Jev.
 func postInvitation(w http.ResponseWriter, r *http.Request, deps Deps) {
 	if !pathIDs(w, r, "pkg") {
 		return

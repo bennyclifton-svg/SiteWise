@@ -12,8 +12,7 @@ import (
 	"sitewise/internal/store"
 )
 
-// The consent read (docs/plans/2026-11-17-consent-conditions.md, Task 4),
-// in the pattern of the specification import: Go splits the notice, then
+// The consent read, in the pattern of the specification import: Go splits the notice, then
 // one background Jev fan-out per condition, sixteen in flight, cached by
 // source. Every pick is a proposal on a row "to check".
 

@@ -13,8 +13,7 @@ import (
 	"sitewise/internal/reports"
 )
 
-// Images in the project report's cells (project report plan, slice 5;
-// Lane C). A PNG or JPEG the PM drops is stored by content hash and listed
+// Images in the project report's cells (Lane C). A PNG or JPEG the PM drops is stored by content hash and listed
 // against the report, so only that report serves it. It is not filed as a
 // document and Jev never reads it.
 

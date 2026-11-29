@@ -1,8 +1,8 @@
 import { useEffect, useRef } from "react";
 import type { WorkbenchView } from "./LeftNav";
 
-// One registry between the chat strip and the tables and dialogs it can move
-// (docs/plans/2026-11-18-chat-agency.md, Task 2). A mounted table offers its
+// One registry between the chat strip and the tables and dialogs it can move.
+// A mounted table offers its
 // setters here; the strip looks a table up by name when a `view` event
 // arrives, and reads the selection from here when it sends a turn. Wiring
 // each table into Chat.tsx by hand would grow with every plan.

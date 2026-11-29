@@ -7,8 +7,7 @@ import (
 	"sitewise/internal/store"
 )
 
-// Stage-sync routes (program plan docs/plans/2026-10-18-program.md 7.6 and
-// 8): GET shows a package's or an RFP's differences from the program's
+// Stage-sync routes: GET shows a package's or an RFP's differences from the program's
 // current stage plan, by stable stage id; POST {choice, revision} applies
 // Update or Keep. Every route is scoped to the session's org; another org's
 // or another project's records are a bare 404. revision pins the program
@@ -141,7 +140,7 @@ func postReportStageSync(w http.ResponseWriter, r *http.Request, d Deps) {
 }
 
 // ensureProgram creates the program from a downstream surface that needs
-// stages first (plan 7.6). It runs after the request's own write has
+// stages first. It runs after the request's own write has
 // succeeded, so ownership is already proven. A failure is logged and never
 // fails that write, which has committed; the next surface tries again.
 func ensureProgram(r *http.Request, d Deps, org, project, surface string) {

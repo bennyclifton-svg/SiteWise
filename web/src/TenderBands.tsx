@@ -1,5 +1,4 @@
-// The Tender page's assembly (docs/plans/2026-11-29-tender-assembly.md,
-// 4.5): before Release the PM fills in the project's name, address and
+// The Tender page's assembly: before Release the PM fills in the project's name, address and
 // client (the Profile's own fields, written through the Profile's routes),
 // chooses the tender document, sets the dates and the late switch, lists
 // the documents firms download and names the firms. Each field writes on
@@ -34,7 +33,7 @@ export interface ListedDocument { id: string; title: string; number?: string; re
  */
 export type AssemblyWrite = (parts: TenderAssembly | ((s: TenderSheet) => TenderAssembly), done: string) => Promise<boolean>;
 
-/** The guest page's cap on a tender file, kept for what the PM adds here (plan 4.5). */
+/** The guest page's cap on a tender file, kept for what the PM adds here. */
 const MAX_FILE = 200 << 20;
 
 function Row({ label, children, htmlFor }: { label: string; children: ReactNode; htmlFor?: string }) {
@@ -303,7 +302,7 @@ export function ReleaseCheck({ sheet, report, onAction }: { sheet: TenderSheet; 
   </Band>;
 }
 
-/** SummaryStrip: the released tender at a glance, under the head (plan 4.5). */
+/** SummaryStrip: the released tender at a glance, under the head. */
 export function SummaryStrip({ sheet }: { sheet: TenderSheet }) {
   return <dl className="tender-strip" aria-label="Tender summary">{summaryItems(sheet).map(i => <div key={i.label} className="tender-strip-item"><dt>{i.label}</dt><dd>{i.value}</dd></div>)}</dl>;
 }

@@ -10,15 +10,14 @@ import { ALERT, cents, claimStatus, day, nilDash } from "./claimWords";
 import { Band } from "./RegisterSheet";
 import "./payment-schedule.css";
 
-// A claim's payment schedule as one sheet in the middle panel
-// (docs/plans/2026-11-26-payment-schedules.md, section 6.3), laid out in the
+// A claim's payment schedule as one sheet in the middle panel, laid out in the
 // order the owner's own schedule prints: details, works, provisional sums,
 // variations, the total and retention, the payment list. The PM types only
 // what is complete to date, as a percent or as dollars, and a reason where
 // that is less than claimed; every other figure is the server's. Each edit
 // goes through POST /ops and has one Undo. Issue is the PM's press only.
 //
-// The lines themselves are the contract's breakdown (slice 3). "Edit
+// The lines themselves are the contract's breakdown. "Edit
 // breakdown" in the three dots turns each line's words and sum into fields:
 // rename, note, sum, works or provisional sum, remove, and a grey row to add
 // one. A provisional sum carries a Final tick whenever the sheet is open.

@@ -1,6 +1,6 @@
 package main
 
-// With -family hold_point_release it calibrates Reading C (plan 10.4): each
+// With -family hold_point_release it calibrates Reading C: each
 // labelled passage is asked the interface's release noul on the passage
 // state plus `hold_point`, as the evidence fan-out asks it, and -fit
 // replaces that family's cut-off only, versioned "hold-point-release-1".
@@ -24,7 +24,7 @@ package main
 //	  }]
 //	}
 //
-// No gold set exists yet, and no release question is authored (WP-P15):
+// No gold set exists yet, and no release question is authored:
 // until both exist the family has no cut-off and nothing is proposed
 // ("hold_point_release: not calibrated").
 

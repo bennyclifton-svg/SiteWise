@@ -41,7 +41,7 @@ type cellJSON struct {
 	Sources      []profile.Source      `json:"sources"`
 	Alternatives []profile.Alternative `json:"alternatives"`
 	Derived      *profile.Derived      `json:"derived,omitempty"`
-	// Provenance (plan §4.1): the screen shows one mark (the band); these
+	// Provenance: the screen shows one mark (the band); these
 	// say where the value came from. Version is the user value's version
 	// to send back on an edit (0 when the user has not set one).
 	Scope        string `json:"scope,omitempty"`
@@ -90,8 +90,7 @@ type systemRowJSON struct {
 	ScopeNote   string `json:"scope_note,omitempty"`
 }
 
-// spaceRowJSON is one row of the Accommodation table
-// (docs/plans/2026-11-11-accommodation-and-full-capture.md). Every catalogue
+// spaceRowJSON is one row of the Accommodation table. Every catalogue
 // space is listed so the page can offer the ones not shown; Shown says
 // whether the row is in the table.
 type presetJSON struct {
@@ -501,8 +500,7 @@ func detOptions(d knowledge.Determinant) []optionJSON {
 // listedScale is the building type's scale fields, then any other field a
 // document or the user filled: a type's defaults must not hide evidence in
 // another measurement basis (a warehouse brief states GLA, defaults ask GFA).
-// Two exceptions keep house and apartment readings apart
-// (docs/plans/2026-11-08-unit-mix.md): a type known to have no unit mix does
+// Two exceptions keep house and apartment readings apart: a type known to have no unit mix does
 // not list one from documents, and where the mix is listed a house's
 // Bedrooms is not listed from documents. A value the user typed always shows.
 func listedScale(typeFields []knowledge.ScaleField, typeKnown bool, all []knowledge.ScaleField, filled func(key string) (evidence, user bool)) []knowledge.ScaleField {

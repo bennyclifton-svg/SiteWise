@@ -1,5 +1,4 @@
-// Client for the Program routes (plan docs/plans/2026-10-18-program.md
-// section 8). Every route answers with the full view (8.2), so the client
+// Client for the Program routes. Every route answers with the full view, so the client
 // replaces its state and never merges. No route calls Jev.
 
 import { ApiError, request } from "./api";
@@ -67,12 +66,12 @@ export interface ProgramQuestion {
   narrows_by_days: number;
 }
 
-/** A proposed document reading (plan 10.2, 10.3): a proposal until accepted. */
+/** A proposed document reading: a proposal until accepted. */
 export interface ProgramReading {
   id: string;
   /** "" for an awarded proposal's R7 reading. */
   import_id: string;
-  /** null when the stage it belongs to is gone (plan 7.7). */
+  /** null when the stage it belongs to is gone. */
   target_activity_id: string | null;
   catalogue_stage_id: string | null;
   field: "start" | "finish" | "duration" | string;
@@ -106,7 +105,7 @@ export interface ProgramImport {
   grey: string[] | null;
   unmatched_rows: { row: string; label: string; start?: string; finish?: string; duration?: string }[] | null;
   unmatched: number;
-  /** Links the file's predecessor column makes between two matched rows, not yet in the program (plan 10.2). */
+  /** Links the file's predecessor column makes between two matched rows, not yet in the program. */
   links?: ProgramProposedLink[] | null;
 }
 
@@ -136,7 +135,7 @@ export interface ProgramHoldPoint {
   activity_id: string;
   released: { by: string; document_id?: string; document_title?: string; page?: number; document_date?: string; date_label?: string } | null;
   evidence: ProgramHoldEvidence[] | null;
-  /** The known-limit tooltip (plan 10.4). */
+  /** The known-limit tooltip. */
   limit: string;
 }
 
@@ -168,7 +167,7 @@ export interface ProgramView {
   targets?: ProgramTarget[] | null;
   /** The delivery stage catalogue, for remapping a user-made stage (owner answer Q5). */
   catalogue_stages?: { id: string; label: string }[];
-  /** Present on write responses only (plan 8.1 feedback). */
+  /** Present on write responses only. */
   toasts?: string[];
   temp_ids?: Record<string, string>;
   healed_links?: ProgramLink[];
@@ -178,7 +177,7 @@ export interface ProgramView {
   linked?: ProgramLink[];
 }
 
-/** One edit of an ops batch (plan 8.1). Any id may name an earlier temp_id. */
+/** One edit of an ops batch. Any id may name an earlier temp_id. */
 export interface ProgramOp {
   op: string;
   working_week?: number;
@@ -303,7 +302,7 @@ export const programApi = {
   exportHref: (p: string, view: "collapsed" | "expanded") => `/api${base(p)}/export?format=xlsx&view=${view}`,
 };
 
-/** The newest `program.changed` announcement (plan 8.3): its program and version. */
+/** The newest `program.changed` announcement: its program and version. */
 export interface RemoteProgram {
   programId: string;
   version: number;
@@ -332,7 +331,7 @@ export function needsRefetch(remote: RemoteProgram, shown: { id: string; version
   return remote.version > shown.version;
 }
 
-/** The raw engine input of a view, for the TypeScript drag preview (plan 3, 8.2). */
+/** The raw engine input of a view, for the TypeScript drag preview. */
 export function toInput(v: ProgramView): Input {
   return {
     calendar: {

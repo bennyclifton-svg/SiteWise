@@ -65,8 +65,7 @@ export interface SystemRow {
 }
 
 /**
- * One value of an Accommodation schedule line
- * (docs/plans/2026-11-11-accommodation-schedule-lines.md). keys are the
+ * One value of an Accommodation schedule line. keys are the
  * readings behind it, for the update's marks.
  */
 export interface LineCell extends Cell {

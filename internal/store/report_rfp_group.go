@@ -12,7 +12,7 @@ import (
 	"sitewise/internal/rfp"
 )
 
-// Combined engagements, slice 2 (docs/plans/2026-11-07-combined-engagements-slice2.md).
+// Combined engagements.
 // A group's RFP is one report on the group package. Each member keeps its
 // own RFP report and settings as the store of its choices: the group's
 // build assembles every member's draft in its own transaction, then

@@ -20,8 +20,7 @@ import (
 	"sitewise/internal/store"
 )
 
-// The register's reply match (docs/plans/2026-11-17-rfis-review-comments.md,
-// Task 4), with a stand-in for Jev: no live call is made.
+// The register's reply match, with a stand-in for Jev: no live call is made.
 
 type registerAsk struct {
 	mu    sync.Mutex
@@ -275,8 +274,7 @@ func TestRegisterMatchBudget(t *testing.T) {
 	}
 }
 
-// A tender sealed until closing is not read by the register job (tender
-// plan, D7): its job goes back to the queue for the closing, reading
+// A tender sealed until closing is not read by the register job: its job goes back to the queue for the closing, reading
 // nothing; once the package has closed it reads the tender as any other.
 func TestRegisterWaitsForASealedTender(t *testing.T) {
 	r := registerProject(t, 8)

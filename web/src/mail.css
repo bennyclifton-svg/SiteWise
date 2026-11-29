@@ -1,5 +1,4 @@
-/* The repository's head and Messages list (email intake Task 9,
-   correspondence Task 6). The table is the register's: these rules only add
+/* The repository's head and Messages list. The table is the register's: these rules only add
    the head line, the toggle, the reply indent and the opened message. */
 .mail-head { display: grid; gap: 4px; padding: 6px 12px 4px; }
 .mail-address { margin: 0; font-size: 12px; color: var(--muted, #667); overflow-wrap: anywhere; }

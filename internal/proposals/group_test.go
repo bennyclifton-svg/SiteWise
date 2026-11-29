@@ -7,7 +7,7 @@ import (
 	"sitewise/internal/rfp"
 )
 
-// Combined engagements, slice 3: a proposal for a group is read onto the
+// Combined engagements: a proposal for a group is read onto the
 // group's schedule. Code places each amount Jev matched to a stage: under a
 // discipline only when the bid names it, as a combined cell when the bid
 // gives one amount for the stage, otherwise unplaced. Nothing is split.

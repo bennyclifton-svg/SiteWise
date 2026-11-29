@@ -14,8 +14,7 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// Guest links in the key's fixtures (docs/plans/2026-11-17-guest-access.md,
-// "From chat"). A case that needs "shares" gets the fixture's issued RFPs,
+// Guest links in the key's fixtures. A case that needs "shares" gets the fixture's issued RFPs,
 // the links its invited firms hold (opened or not) and its documents links.
 
 // linkFix is an invited firm's link to its package's issued RFP or RFT.

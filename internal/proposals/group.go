@@ -8,8 +8,7 @@ import (
 	"sitewise/internal/rfp"
 )
 
-// Combined engagements, slice 3 (docs/plans/2026-11-07-combined-engagements-slice3.md):
-// a proposal for a group of disciplines is read onto one schedule. Each
+// Combined engagements: a proposal for a group of disciplines is read onto one schedule. Each
 // member's priced items keep their own keys behind the member's key (the
 // response form's keys), and a stage two or more members share has a
 // combined cell for a bid that prices that stage once. Jev answers the

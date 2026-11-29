@@ -97,7 +97,7 @@ type Package struct {
 	Discipline string
 	// Disciplines are the member disciplines of a combined engagement, and
 	// a combined filing that covers them: a proposal filed as any of them
-	// goes to the group (slice 3).
+	// goes to the group.
 	Disciplines []string
 }
 

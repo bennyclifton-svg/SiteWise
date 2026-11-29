@@ -9,8 +9,7 @@ import (
 	"sitewise/internal/store"
 )
 
-// Prepared reads (owner decision 1, 18 November 2026,
-// docs/plans/2026-11-18-chat-agency.md Task 6). Chat may prepare a Jev read
+// Prepared reads (owner decision, 18 November 2026). Chat may prepare a Jev read
 // as a card; the PM's click starts it. The turn never calls Jev, and the
 // click runs the screen's own handler, which only queues the background read
 // (rows a worker picks up, or the reader's goroutine) and returns. A read
@@ -193,7 +192,7 @@ var readForwards = []forward{
 			if state == store.TenderPending || state == store.TenderReading {
 				return sent{}, "", "", refuse("firm", "%s's quote on %s is already being read; nothing more is queued.", shown, p.Title)
 			}
-			// Held until closing (owner, D7): a tender already read is not read
+			// Held until closing (owner decision): a tender already read is not read
 			// again; one whose read failed may be tried again.
 			if state == store.TenderRead {
 				if until, err := d.Store.FiguresHeldUntil(ctx, who.OrgID, p.ID, time.Now()); err != nil {

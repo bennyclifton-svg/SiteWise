@@ -10,8 +10,7 @@ import (
 	"sitewise/internal/invoices"
 )
 
-// A contract's breakdown (docs/plans/2026-11-26-payment-schedules.md,
-// slice 3): the lines a payment schedule prints for a live award, each
+// A contract's breakdown: the lines a payment schedule prints for a live award, each
 // rolling up to one of the award's cost lines. Go seeds it when the
 // contract is let: one line per cost line, or the awarded firm's own
 // tender lines where they add up to the cost line to the cent. The PM

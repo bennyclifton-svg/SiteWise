@@ -231,7 +231,7 @@
 .firm-chip[data-status="awarded"] { border-color: var(--ok); }
 .firm-chip[data-status="awarded"] .firm-chip-status { color: var(--ok); font-weight: 600; }
 .firm-chip[data-status="unsuccessful"] { opacity: .7; }
-/* Combined engagements slice 5: a prompt's members, and the rows ticked for
+/* Combined engagements: a prompt's members, and the rows ticked for
    a combined proposal, read as one line of choices. */
 .procurement-prompt label, .procurement-combine-for label { display: inline-flex; align-items: center; gap: 6px; }
 .procurement-combine-for { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin: 0; padding: 6px 10px; border: 1px solid var(--line); border-radius: 6px; }

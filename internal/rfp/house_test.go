@@ -186,7 +186,7 @@ func TestQualityLabelsMatchTaxonomy(t *testing.T) {
 }
 
 // An apartment brief prints its unit mix in the project grid, known counts
-// only, in type order (docs/plans/2026-11-08-unit-mix.md).
+// only, in type order.
 func TestGridPrintsTheUnitMix(t *testing.T) {
 	s := houseSnapshot()
 	s.Brief = append(s.Brief,

@@ -12,8 +12,7 @@ import (
 	"sitewise/internal/store"
 )
 
-// Program routes (plan docs/plans/2026-10-18-program.md section 8), all
-// under /projects/{id}/program and scoped to the session's org like the
+// Program routes, all under /projects/{id}/program and scoped to the session's org like the
 // cost plan. None calls Jev: generation, the question and every edit are
 // code over stored values. Every response is the full view (8.2), so the
 // client never merges.
@@ -271,7 +270,7 @@ func postProgramUndo(w http.ResponseWriter, r *http.Request, d Deps) {
 
 // postProgramAccept is POST /program/accept {"version", "ids"} or
 // {"version", "all": true}. ids may name proposed rows or document
-// readings (plan 10.2). {"version", "add_rows": [{"import_id", "row",
+// readings. {"version", "add_rows": [{"import_id", "row",
 // "parent_id"}]} adds file rows no target matched as new activities.
 func postProgramAccept(w http.ResponseWriter, r *http.Request, d Deps) {
 	s, ok := programSession(w, r, d, true)
@@ -326,7 +325,7 @@ func postProgramAccept(w http.ResponseWriter, r *http.Request, d Deps) {
 }
 
 // postProgramQuestion is POST /program/question {"version","key","value"}
-// (plan 7.3). "not_sure" dismisses the question until its Profile value
+// "not_sure" dismisses the question until its Profile value
 // changes. Any other value is written to the Profile through the Profile
 // edit path (the same check and SetUserValue as PUT /profile/{key}, with
 // origin user), then the program changes it causes apply at once as one

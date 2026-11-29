@@ -11,9 +11,9 @@ import (
 	"sitewise/internal/store"
 )
 
-// Slice 6 of docs/plans/2026-11-26-payment-schedules.md: the claim counts,
-// its tax invoice is linked and never counted, and an invoice no rule can
-// place is held out of the totals until the PM places it (owner decision 2).
+// The claim counts, its tax invoice is linked and never counted, and an
+// invoice no rule can place is held out of the totals until the PM places
+// it (owner decision).
 
 func invoiceIn(t *testing.T, s *store.Store, pkg, line, name string, total, gst int64) string {
 	t.Helper()
@@ -189,7 +189,7 @@ func TestTaxInvoiceLinkRuleCases(t *testing.T) {
 	_ = strings.TrimSpace
 }
 
-// docs/plans/2026-11-29-claims-invoices-one-table.md: an invoice made its
+// An invoice made its
 // own claim gets its rows from its cost-line mapping, is accepted at what
 // was certified before plus its amount, and loses its rows when it is made
 // an invoice again. An issued schedule keeps its kind.

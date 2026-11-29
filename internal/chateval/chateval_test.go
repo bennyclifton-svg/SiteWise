@@ -172,7 +172,7 @@ func TestReplayAgentAndTheCommittedKey(t *testing.T) {
 	}
 }
 
-// The screen group's expectations (chat agency plan, Task 7).
+// The screen group's expectations.
 func TestScreenExpectations(t *testing.T) {
 	c := Case{ID: "s", Fixture: "house", Group: "screen", Message: "Select the landscaping and escalation lines",
 		Expect: []Expectation{{Kind: "selects", Table: "cost_lines", Rows: []string{"Landscaping", "Escalation"}}, {Kind: "no_change"}}}

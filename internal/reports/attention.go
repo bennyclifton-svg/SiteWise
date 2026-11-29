@@ -13,9 +13,7 @@ import (
 	"sitewise/internal/program"
 )
 
-// Attention is the one Go answer to "what needs attention"
-// (docs/plans/2026-11-17-monthly-report.md, Task 5; wave rule 2 in
-// docs/plans/2026-11-17-next-wave-index.md). Chat's attention read, the
+// Attention is the one Go answer to "what needs attention". Chat's attention read, the
 // named filters, the monthly report and the left nav's marks all read it, so
 // they cannot disagree. Every rule is an explicit state in a record, never a
 // judgement of risk, and a figure that is unknown is never "over".
@@ -35,22 +33,21 @@ const (
 	RuleCostNoBudget          = "cost.no_budget"
 	RulePackageInvitedNoQuote = "procurement.invited_no_quote"
 	RulePackageQuotesToCheck  = "procurement.quotes_to_check"
-	// The tender period (docs/plans/2026-11-26-tender-management.md, 5.6):
-	// a tender closing within two business days, a firm sent the RFT three
+	// The tender period: a tender closing within two business days, a firm sent the RFT three
 	// business days ago that has not opened its link, and tenders whose
 	// validity ends within two business days with no award.
 	RuleTenderClosesSoon   = "procurement.tender_closes_soon"
 	RuleTenderLinkUnopened = "procurement.tender_link_unopened"
 	RuleTenderValidityEnds = "procurement.tender_validity_ends"
-	// Slice 2 (5.6 rules 4 and 7): a late tender received, a line and not
+	// A late tender received, a line and not
 	// a block (it is already compared), and a tender closed with fewer
 	// than two tenders.
 	RuleTenderLate         = "procurement.tender_late"
 	RuleTenderFewerThanTwo = "procurement.tender_fewer_than_two"
-	// Slice 3 (5.6 rule 5): a tender that does not acknowledge an addendum
+	// A tender that does not acknowledge an addendum
 	// issued before it came. A line to check, never a hold on comparison.
 	RuleTenderAddendaToCheck = "procurement.tender_addenda_to_check"
-	// Slice 5: close-out letters not sent five business days after the
+	// Close-out letters not sent five business days after the
 	// award. A warning only; the PM presses Send in the close-out dialog.
 	RuleTenderLettersUnsent = "procurement.tender_letters_unsent"
 	RuleInvoiceNeedsReview  = "invoices.needs_review"
@@ -67,14 +64,14 @@ const (
 	RuleEOTOverdue    = "register.eot_overdue"
 	RuleEOTDue        = "register.eot_due"
 	RuleLetterOverdue = "register.letter_overdue"
-	// Tender plan 5.6 rule 3: an open tender query past its due date (the
+	// An open tender query past its due date (the
 	// RFI period, or the package's questions-close date if earlier).
 	RuleTenderQueryOverdue = "register.tender_query_overdue"
-	// Plan 6: consent conditions still open when their Program gate is
+	// Consent conditions still open when their Program gate is
 	// within the window, or already reached.
 	RuleConditionsDue    = "register.conditions_due"
 	RuleConditionsAtGate = "register.conditions_open_at_gate"
-	// Plan 3: a payment schedule past its due date and not served (the
+	// A payment schedule past its due date and not served (the
 	// claimed amount counts), one due within two business days or with a
 	// date to check, and variations waiting for a decision.
 	RuleScheduleOverdue     = "claims.schedule_overdue"
@@ -89,13 +86,13 @@ const ConditionWindowDays = 28
 // MaxAttentionShown is how many items a list shows before "and N more".
 const MaxAttentionShown = 10
 
-// AttentionInput is what Attention reads, already loaded. Later plans add a
-// field and a rule each, and nothing else:
-//   - plan 1 (correspondence): messages awaiting a reply;
-//   - plan 3 (variations and claims): payment schedules due or past due;
-//   - plan 4 (register): open RFIs past their due date;
-//   - plan 5 (monthly report): completion later than the last issued report;
-//   - plan 6 (consent conditions): conditions due in the window, and
+// AttentionInput is what Attention reads, already loaded. A new surface adds
+// a field and a rule, and nothing else:
+//   - correspondence: messages awaiting a reply;
+//   - variations and claims: payment schedules due or past due;
+//   - register: open RFIs past their due date;
+//   - monthly report: completion later than the last issued report;
+//   - consent conditions: conditions due in the window, and
 //     conditions still open at a gate already reached.
 type AttentionInput struct {
 	// Today is the Sydney date, YYYY-MM-DD, for rules with a due date.
@@ -780,7 +777,7 @@ func approvalItem(records []AttentionRecord, today string) AttentionItem {
 		Words: plural(len(ids), "approval is", "approvals are") + " submitted, not determined and past the target date"}
 }
 
-// rfiOverdueItem is the RFIs past their due date (plan 4).
+// rfiOverdueItem is the RFIs past their due date.
 func rfiOverdueItem(records []AttentionRecord) AttentionItem {
 	var ids []string
 	for _, r := range records {

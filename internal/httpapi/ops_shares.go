@@ -8,8 +8,7 @@ import (
 	"sitewise/internal/store"
 )
 
-// Guest links from chat (docs/plans/2026-11-17-guest-access.md, "From
-// chat"). Revoking is the one change chat may prepare: a revoked link
+// Guest links from chat. Revoking is the one change chat may prepare: a revoked link
 // cannot be put back, so it always waits for the PM's click. Making a link
 // is not an operation: chat opens Share filled in and the PM presses Create
 // link. The token is never in a read, a card or a summary.

@@ -13,7 +13,7 @@ import (
 	"sitewise/internal/store"
 )
 
-// Planning values (plan §4.3, WP-13): assumptions and calculated values with
+// Planning values: assumptions and calculated values with
 // a range and limitations, kept apart from document readings. Unknown is a
 // value state of its own and is listed under unresolved decisions.
 
@@ -228,8 +228,8 @@ func planningPart(w http.ResponseWriter, r *http.Request, deps Deps, orgID, proj
 	return whole.ID, 0
 }
 
-// finishPlanning answers a planning write: errors per plan §3.4, otherwise
-// the code-only profile rebuild and the updated planning view.
+// finishPlanning answers a planning write: its error, otherwise the
+// code-only profile rebuild and the updated planning view.
 func finishPlanning(w http.ResponseWriter, r *http.Request, deps Deps, orgID, projectID string, current int64, err error) {
 	switch {
 	case errors.Is(err, store.ErrNotFound):

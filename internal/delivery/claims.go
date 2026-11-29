@@ -7,9 +7,7 @@ import (
 	"time"
 )
 
-// Correspondence between parties, first slice
-// (docs/plans/2026-11-23-correspondence-between-parties.md, section 18):
-// a notice of delay, an extension of time claim and a letter are register
+// Correspondence between parties: a notice of delay, an extension of time claim and a letter are register
 // kinds, each numbered in its own run. The host records them as they
 // arrive and records the result; every date and total is Go's.
 
@@ -38,7 +36,7 @@ func Prefix(kind string) string {
 }
 
 // Label is a number as the screen shows it: RFI-007, EOT-4. Only an RFI is
-// padded, as it has been since plan 4.
+// padded, as it always has been.
 func Label(kind string, n int) string {
 	p := Prefix(kind)
 	if p == "" || n < 1 {

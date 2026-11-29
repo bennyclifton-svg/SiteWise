@@ -14,9 +14,8 @@ import (
 	"sitewise/internal/proposals"
 )
 
-// Receive and close (docs/plans/2026-11-26-tender-management.md, slice 2):
-// the closing in force when a tender was lodged, late judged against it,
-// figures held until closing (owner, D7) and the receipt record at closing.
+// Receive and close: the closing in force when a tender was lodged, late
+// judged against it, figures held until closing (owner decision) and the receipt record at closing.
 // Nothing here calls Jev or the model.
 
 // FiguresHeldError refuses a write to a held tender's figures, and is what
@@ -179,8 +178,7 @@ func recordLodgementTx(ctx context.Context, tx pgx.Tx, g GuestGrant, sub string,
 	return err
 }
 
-// TenderReceipt is one line of the receipt record at closing (plan 3.3
-// item 10): a firm's tender on one side of the closing, with its files.
+// TenderReceipt is one line of the receipt record at closing: a firm's tender on one side of the closing, with its files.
 type TenderReceipt struct {
 	FirmID   string `json:"firm_id,omitempty"`
 	FirmName string `json:"firm_name"`

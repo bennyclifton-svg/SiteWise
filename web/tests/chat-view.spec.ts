@@ -1,8 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { dropTender, freshOwner, headers, modelSwitch, tenderPackage } from "./tender-helpers";
 
-// Chat that moves the screen (docs/plans/2026-11-18-chat-agency.md, Task 2),
-// against the stand-in model in web/tests/e2eserver/chat.go: "screen DO
+// Chat that moves the screen, against the stand-in model in web/tests/e2eserver/chat.go: "screen DO
 // TABLE NAME, NAME" is one view call on the rows the outline names.
 
 async function say(page: Page, text: string): Promise<void> {

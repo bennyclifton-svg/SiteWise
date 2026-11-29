@@ -52,7 +52,7 @@ func largeProgram() store.ProgramCreate {
 // TestProgramWriteTiming measures one move on a 1,000-activity program
 // through the store: lock and load, validate, apply, recompute, write the
 // diff and the undo log, commit (the program_write budget is p50 100 ms,
-// p90 250 ms including HTTP, plan 11.1).
+// p90 250 ms including HTTP).
 func TestProgramWriteTiming(t *testing.T) {
 	ctx := context.Background()
 	s := profileStore(t)

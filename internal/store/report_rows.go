@@ -13,8 +13,7 @@ import (
 	"sitewise/internal/reports"
 )
 
-// The PM's rows in the project report's tables (project report plan,
-// sections 6 and 7). A row write lays the rows over the draft's saved
+// The PM's rows in the project report's tables. A row write lays the rows over the draft's saved
 // generated sections in place; it does not run the loader. Every query is
 // scoped to the org and the report.
 

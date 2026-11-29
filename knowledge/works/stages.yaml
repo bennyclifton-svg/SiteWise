@@ -7,7 +7,7 @@
 version: 1
 status: draft
 sources:
-  - {design: docs/plans/2026-11-07-common-project-stages.md, anchor: "## 1. Owner decisions (7 November 2026)"}
+  - {design: docs/decisions.md, anchor: "### 2026-11-07-common-project-stages"}
 stages:
   - {id: brief_concept, label: Brief and concept, novation: pre}
   - {id: schematic_design, label: Schematic design, novation: pre}
@@ -19,7 +19,7 @@ stages:
   # defects period (owner: "Delivery" is broader and better known).
   - {id: delivery, label: Delivery, novation: post}
   # A stage a user makes in Program maps to `other` until the user picks the
-  # catalogue stage it really is (program plan 4.6, owner answer Q5). It is
+  # catalogue stage it really is (owner answer). It is
   # never a default: procurement and fee defaults offer only real stages.
   # Draft for owner review.
   - {id: other, label: Other stage, status: draft}

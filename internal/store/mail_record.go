@@ -12,8 +12,7 @@ import (
 	"sitewise/internal/mailin"
 )
 
-// Record fields worked out when a message is recorded
-// (docs/plans/2026-11-17-correspondence-transmittals.md, Task 1): its
+// Record fields worked out when a message is recorded: its
 // thread, and the firm and package it belongs to. Go only; no Jev.
 
 // exactOnly are free-mail and shared sending domains (data/mail/
@@ -197,12 +196,12 @@ ORDER BY 1 LIMIT 3`, org, project, firm)
 }
 
 // MailOutsideAdmitted reports whether mail from someone outside the org is
-// filed rather than held (correspondence plan, A1 and owner decision 1): the
+// filed rather than held (owner decision): the
 // sender's address is exactly a firm's on this project (invited, quoted or
 // awarded), or the message replies (In-Reply-To or References) to one
 // SiteWise sent for this project AND that send went to this sender: its
 // exact address, or failing that its registrable domain when that is not a
-// free-mail domain (security review M1). A firm's domain alone never admits.
+// free-mail domain (security review). A firm's domain alone never admits.
 // The caller has already checked the sender is authenticated.
 func (s *Store) MailOutsideAdmitted(ctx context.Context, org, project, sender, inReplyTo, references string) (bool, error) {
 	if !validUUID(org) || !validUUID(project) {

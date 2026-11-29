@@ -1,9 +1,9 @@
 // Mirror of internal/program/engine.go, the authority. The browser uses this
-// only to preview a drag; the server recomputes on release (plan section 3).
+// only to preview a drag; the server recomputes on release.
 // Both engines pass the same JSON fixtures (internal/program/testdata/engine)
 // and the Go golden outputs, so keep every rule here line for line with Go.
 //
-// The node graph, built once per compute (plan 6.3, 6.5):
+// The node graph, built once per compute:
 //   - node i is activity i;
 //   - a stage with children ("summary") reuses its own node as the hidden
 //     Start(S), with zero duration, and adds one hidden Finish(S) node;
@@ -307,7 +307,7 @@ interface Pass {
   pfLast: boolean; // some row with duration > 0 ends at pf
 }
 
-// Forward rule of plan 6.2 for edge e.
+// Forward rule for edge e.
 function fwd(g: Graph, e: number, p: Pass): number {
   const u = g.eFrom[e];
   const db = p.dur[g.eTo[e]];
@@ -338,7 +338,7 @@ function fwd(g: Graph, e: number, p: Pass): number {
   }
 }
 
-// Backward rule of plan 6.4: the latest finish edge e allows its predecessor.
+// Backward rule: the latest finish edge e allows its predecessor.
 function bwd(g: Graph, e: number, p: Pass): number {
   const u = g.eFrom[e];
   const w = g.eTo[e];
@@ -446,7 +446,7 @@ const unknownTimes = (): Times => ({
 });
 
 /**
- * Schedules the program (plan 6.3–6.5): pure, O(V+E) per run. The forward
+ * Schedules the program: pure, O(V+E) per run. The forward
  * pass runs three times (typical, low, high) and the backward pass once, on
  * the typical durations the bars draw.
  */

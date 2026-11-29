@@ -63,7 +63,7 @@ func (a *apiClient) packages(ctx context.Context, n int) error {
 			return err
 		}
 		// Work-type, class, scope and complexity suggestions for the seeded
-		// industrial new build (docs/plans/2026-10-11-procurement-default-disciplines.md).
+		// industrial new build.
 		if len(overview.Suggestions) != 17 {
 			return fmt.Errorf("package benchmark expected seventeen suggestions, got %d", len(overview.Suggestions))
 		}

@@ -2665,7 +2665,7 @@ fragments:
   fallback_for: [fr.concept-design-1a, fr.concept-design-2, fr.concept-design-fitout, fr.concept-design-7b, fr.concept-design-9b]
   status: draft
   sources:
-    - {design: docs/plans/2026-11-12-program-outline.md, anchor: "### fr.concept-design-generic"}
+    - {design: docs/decisions.md, anchor: "### 2026-11-12-program-outline"}
 - id: fr.design-development-1a
   label: "Schematic design (1a)"
   scope: project
@@ -2754,7 +2754,7 @@ fragments:
   fallback_for: [fr.design-development-1a, fr.design-development-2, fr.design-development-fitout, fr.design-development-7b, fr.design-development-9b]
   status: draft
   sources:
-    - {design: docs/plans/2026-11-12-program-outline.md, anchor: "### fr.design-development-generic"}
+    - {design: docs/decisions.md, anchor: "### 2026-11-12-program-outline"}
 - id: fr.approval-docs-1a
   label: "Approval documentation (1a)"
   scope: project
@@ -2847,7 +2847,7 @@ fragments:
   fallback_for: [fr.approval-docs-1a, fr.approval-docs-2, fr.approval-docs-7b, fr.approval-docs-9b]
   status: draft
   sources:
-    - {design: docs/plans/2026-11-12-program-outline.md, anchor: "### fr.approval-docs-generic"}
+    - {design: docs/decisions.md, anchor: "### 2026-11-12-program-outline"}
 - id: fr.design-development-dc-1a
   label: "Design development (1a)"
   scope: project
@@ -2864,7 +2864,7 @@ fragments:
     - {key: develop, label: "Develop the design for the contractor's tender", systems: [site], duration: null}
   status: draft
   sources:
-    - {design: docs/plans/2026-11-07-common-project-stages.md, anchor: "### 4.1 Fragments (activities) move stage"}
+    - {design: docs/decisions.md, anchor: "### 2026-11-07-common-project-stages"}
 - id: fr.design-development-dc-2
   label: "Design development (2)"
   scope: project
@@ -2881,7 +2881,7 @@ fragments:
     - {key: develop, label: "Develop the design for the contractor's tender", systems: [site], duration: null}
   status: draft
   sources:
-    - {design: docs/plans/2026-11-07-common-project-stages.md, anchor: "### 4.1 Fragments (activities) move stage"}
+    - {design: docs/decisions.md, anchor: "### 2026-11-07-common-project-stages"}
 - id: fr.design-development-dc-7b
   label: "Design development (7b)"
   scope: project
@@ -2898,7 +2898,7 @@ fragments:
     - {key: develop, label: "Develop the design for the contractor's tender", systems: [site], duration: null}
   status: draft
   sources:
-    - {design: docs/plans/2026-11-07-common-project-stages.md, anchor: "### 4.1 Fragments (activities) move stage"}
+    - {design: docs/decisions.md, anchor: "### 2026-11-07-common-project-stages"}
 - id: fr.design-development-dc-9b
   label: "Design development (9b)"
   scope: project
@@ -2915,7 +2915,7 @@ fragments:
     - {key: develop, label: "Develop the design for the contractor's tender", systems: [site], duration: null}
   status: draft
   sources:
-    - {design: docs/plans/2026-11-07-common-project-stages.md, anchor: "### 4.1 Fragments (activities) move stage"}
+    - {design: docs/decisions.md, anchor: "### 2026-11-07-common-project-stages"}
 - id: fr.design-development-dc-fitout
   label: "Design development (fitout)"
   scope: project
@@ -2932,7 +2932,7 @@ fragments:
     - {key: develop, label: "Develop the design for the contractor's tender", systems: [site], duration: null}
   status: draft
   sources:
-    - {design: docs/plans/2026-11-07-common-project-stages.md, anchor: "### 4.1 Fragments (activities) move stage"}
+    - {design: docs/decisions.md, anchor: "### 2026-11-07-common-project-stages"}
 - id: fr.design-development-dc-generic
   label: "Design development (contractor-led, any class)"
   scope: project
@@ -2945,7 +2945,7 @@ fragments:
   fallback_for: [fr.design-development-dc-1a, fr.design-development-dc-2, fr.design-development-dc-fitout, fr.design-development-dc-7b, fr.design-development-dc-9b]
   status: draft
   sources:
-    - {design: docs/plans/2026-11-12-program-outline.md, anchor: "### fr.design-development-dc-generic"}
+    - {design: docs/decisions.md, anchor: "### 2026-11-12-program-outline"}
 - id: fr.fitout-documentation
   label: "Fit-out documentation"
   scope: project
@@ -3061,7 +3061,7 @@ fragments:
   fallback_for: [fr.construction-docs-1a, fr.construction-docs-2, fr.construction-docs-7b, fr.construction-docs-9b, fr.fitout-documentation]
   status: draft
   sources:
-    - {design: docs/plans/2026-11-12-program-outline.md, anchor: "### fr.construction-docs-generic"}
+    - {design: docs/decisions.md, anchor: "### 2026-11-12-program-outline"}
 - id: fr.for-construction-issue
   label: "Issue for construction"
   scope: project
@@ -3074,7 +3074,7 @@ fragments:
   stage_fixed: true
   status: draft
   sources:
-    - {design: docs/plans/2026-11-12-program-outline.md, anchor: "### fr.for-construction-issue"}
+    - {design: docs/decisions.md, anchor: "### 2026-11-12-program-outline"}
 - id: fr.existing-conditions
   label: "Existing-conditions investigation"
   scope: project
@@ -3284,7 +3284,7 @@ fragments:
   fallback_for: [fr.tender-docs-1a, fr.tender-docs-2, fr.tender-docs-fitout, fr.tender-docs-7b, fr.tender-docs-9b]
   status: draft
   sources:
-    - {design: docs/plans/2026-11-12-program-outline.md, anchor: "### fr.tender-docs-generic"}
+    - {design: docs/decisions.md, anchor: "### 2026-11-12-program-outline"}
 - id: fr.tender-period-1a
   label: "Tender period (1a)"
   scope: project
@@ -3373,7 +3373,7 @@ fragments:
   fallback_for: [fr.tender-period-1a, fr.tender-period-2, fr.tender-period-fitout, fr.tender-period-7b, fr.tender-period-9b]
   status: draft
   sources:
-    - {design: docs/plans/2026-11-12-program-outline.md, anchor: "### fr.tender-period-generic"}
+    - {design: docs/decisions.md, anchor: "### 2026-11-12-program-outline"}
 - id: fr.tender-evaluation-1a
   label: "Tender evaluation (1a)"
   scope: project
@@ -3462,7 +3462,7 @@ fragments:
   fallback_for: [fr.tender-evaluation-1a, fr.tender-evaluation-2, fr.tender-evaluation-fitout, fr.tender-evaluation-7b, fr.tender-evaluation-9b]
   status: draft
   sources:
-    - {design: docs/plans/2026-11-12-program-outline.md, anchor: "### fr.tender-evaluation-generic"}
+    - {design: docs/decisions.md, anchor: "### 2026-11-12-program-outline"}
 - id: fr.contract-award
   label: "Contract award"
   scope: project
@@ -3572,7 +3572,7 @@ fragments:
   outline_only: true
   status: draft
   sources:
-    - {design: docs/plans/2026-11-12-program-outline.md, anchor: "### fr.construction"}
+    - {design: docs/decisions.md, anchor: "### 2026-11-12-program-outline"}
 - id: fr.practical-completion
   label: "Practical completion inspection"
   scope: project

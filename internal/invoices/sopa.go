@@ -8,8 +8,7 @@ import (
 	"sitewise/internal/program"
 )
 
-// Security of Payment dates (docs/plans/2026-11-17-variations-progress-claims.md,
-// Task 8). Go works out when a claim's payment schedule is due and when
+// Security of Payment dates. Go works out when a claim's payment schedule is due and when
 // payment is due: the earlier of the contract's own period and the Act's,
 // counted after the day the claim was served. Business days skip weekends
 // and the state's reviewed public holidays only, never a project's rostered

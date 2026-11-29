@@ -4,8 +4,7 @@ import { sydneyInputs } from "./tenderTime";
 
 export { clockWords, closingWords, dayWords, receiptWords, shortDate, sydneyInputs, zoneWords } from "./tenderTime";
 
-// The tender period, slice 1 (docs/plans/2026-11-26-tender-management.md,
-// section 6): the Tender sheet's read, the closing and late switch before
+// The tender period: the Tender sheet's read, the closing and late switch before
 // Release, Release itself, a firm's decline and its contact email. Every
 // status and its words are Go's; nothing here works one out.
 
@@ -18,13 +17,13 @@ export interface PackageTender {
   version: number; firms: number; tenders: number; valid_until?: string;
   /** Where the closing stands (Go's): set, cleared by the PM, proposed from the RFT, or none. */
   closes_state: "set" | "cleared" | "proposed" | "none";
-  /** Out to tender with a closing to come: every tender's figures are held until then (owner, D7). */
+  /** Out to tender with a closing to come: every tender's figures are held until then (owner decision). */
   held: boolean;
   /** Firms with a late tender standing. */
   late: number;
   /** Firms whose tender misses an addendum issued before it came (to check). */
   addenda_to_check: number;
-  /** The live award's time, and the close-out letters still to send under it (slice 5). */
+  /** The live award's time, and the close-out letters still to send under it. */
   awarded_at?: string;
   letters_unsent?: number;
   /** The tender document (tender assembly 4.1): the PM's own file, the RFP or RFT, or neither yet. */
@@ -63,7 +62,7 @@ export interface TendererAddendum {
 export interface AddendumAnswer { question: string; answer: string; query_id?: string }
 
 /**
- * One tender query on the sheet (slice 4). The firm is the project team's
+ * One tender query on the sheet. The firm is the project team's
  * to see. The due date, days late and the status words are Go's.
  */
 export interface TenderQuery {
@@ -104,7 +103,7 @@ export interface TenderReceipt {
 
 export interface TenderParticulars {
   report_id?: string; report_title?: string;
-  /** The issued request's kind: an RFP takes proposals, an RFT tenders (F61). */
+  /** The issued request's kind: an RFP takes proposals, an RFT tenders. */
   request?: "rfp" | "rft";
   request_kind: "document" | "report" | "";
   /** The PM's own tender document, when that is the tender document. */
@@ -126,7 +125,7 @@ export interface TenderSheet {
   release: { ready: boolean; blockers: string[]; no_email: string[] };
   /** The receipt record, from the closing on; empty before. */
   receipt: TenderReceipt[];
-  /** Close-out letters (slice 5): once awarded, or when letters went under an award since undone. */
+  /** Close-out letters: once awarded, or when letters went under an award since undone. */
   close_out?: TenderCloseOut;
   /** Clarifications sent, oldest first. */
   clarifications: TenderLetter[];
@@ -183,7 +182,7 @@ const base = (project: string, pkg: string) => `/projects/${project}/packages/${
 export const tenderApi = {
   sheet: (project: string, pkg: string) => request<TenderSheet>("GET", base(project, pkg)),
   set: (project: string, pkg: string, c: Closing, version: number) => request<PackageTender>("PATCH", base(project, pkg), { ...c, version }),
-  /** The tender's assembly before Release (plan 4.1): only the parts named are written. */
+  /** The tender's assembly before Release: only the parts named are written. */
   assemble: (project: string, pkg: string, a: TenderAssembly, version: number) => request<PackageTender & { change_id?: string }>("PATCH", base(project, pkg), { ...a, version }),
   /** Puts back one assembly write through the change log (its change_id). */
   undo: (project: string, change: string) => request<{ undone: boolean }>("POST", `/projects/${project}/changes/${change}/undo`, {}),

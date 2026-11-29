@@ -1,5 +1,5 @@
 # Default consultant packages. Clerk's rosters were the seed (data, never code);
-# v2 (2026-10-11, docs/plans/2026-10-11-procurement-default-disciplines.md)
+# v2 (2026-10-11)
 # splits Services Engineer into each service, lets work type alone suggest, and
 # adds scope additions. A baseline with no building_classes applies to any
 # class; one with systems also needs a listed system in scope; one with

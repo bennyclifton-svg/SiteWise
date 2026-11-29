@@ -17,8 +17,7 @@ import (
 	tsample "sitewise/internal/tender/sample"
 )
 
-// Tender management, slice 2 (docs/plans/2026-11-26-tender-management.md):
-// receipt judged at the closing in force then, supersede before closing
+// Tender receipt: judged at the closing in force then, supersede before closing
 // only, figures held until closing. Every firm and figure is invented.
 
 const heldWords = "Figures are held until closing at "

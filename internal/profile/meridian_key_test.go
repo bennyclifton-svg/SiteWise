@@ -31,8 +31,7 @@ type profileKey struct {
 	Details      map[string]keyEntry `yaml:"details"`
 	Determinants map[string]keyEntry `yaml:"determinants"`
 	Signals      map[string]keyEntry `yaml:"signals"`
-	// Spaces are Accommodation values, space.<id>.<attribute>
-	// (docs/plans/2026-11-11-accommodation-and-full-capture.md).
+	// Spaces are Accommodation values, space.<id>.<attribute>.
 	Spaces  map[string]keyEntry  `yaml:"spaces"`
 	Systems map[string]keySystem `yaml:"systems"`
 }

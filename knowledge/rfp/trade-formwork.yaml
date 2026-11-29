@@ -1,4 +1,4 @@
-# Formwork RFT (docs/plans/2026-11-10-trades-catalogue.md, slice T3). Same shape as
+# Formwork RFT. Same shape as
 # trade-structural-steel.yaml; edit it as knowledge. Research and open questions:
 # docs/research/2026-11-10-trades/site-substructure.md. Draft until the owner reviews it.
 id: trade-formwork
@@ -17,7 +17,7 @@ scale:
 role:
   - key: contractor
     text: "You are the formwork contractor. Your job is to design where required, build, prop and strip the formwork the concrete needs, true to the set-out, levels and surface finish the documents show, strong enough for the pour, safely and on program."
-    provenance: [{kind: seed, ref: "data/reference/clerk/data/seed/as-standards-reference.md (AS 3610 Series — Formwork for Concrete)"}, {kind: client_decision, ref: "docs/plans/2026-11-08-trade-rft.md", why: "Owner 2026-11-08: trade RFTs open like the consultant RFPs, with what the firm is engaged to achieve."}]
+    provenance: [{kind: seed, ref: "data/reference/clerk/data/seed/as-standards-reference.md (AS 3610 Series — Formwork for Concrete)"}, {kind: client_decision, ref: "docs/decisions.md, section 2026-11-08-trade-rft", why: "Owner 2026-11-08: trade RFTs open like the consultant RFPs, with what the firm is engaged to achieve."}]
   - key: duties
     text: |-
       To do this you:

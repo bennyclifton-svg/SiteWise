@@ -24,8 +24,8 @@ speed, Jev only, the building as the model, and the intake budget.
    background read. No embeddings and no other providers. (Owner decisions,
    14 and 15 November 2026:
    `docs/design/2026-11-14-chat-control-and-email-intake.md`,
-   `docs/plans/2026-11-15-chat-agent.md` Task 0; 18 November 2026:
-   `docs/plans/2026-11-18-chat-agency.md` decision 1.)
+   `docs/decisions.md` (`2026-11-15-chat-agent`) Task 0; 18 November 2026:
+   `docs/decisions.md` (`2026-11-18-chat-agency`) decision 1.)
 2. **Follow TypeSafe's docs** for every Jev use and cite the page:
    [patterns](https://docs.typesafe.ai/patterns),
    [how to build](https://docs.typesafe.ai/concepts/how-to-build-with-system-one),
@@ -71,7 +71,7 @@ profile's run reads (progress, finds, next), Accommodation schedule edits,
 and guest links: share create, list and revoke, the guest page open and
 guest downloads. A guest's quote is filing plus the existing proposal
 fan-out, exactly as a PM drop on that firm's cell
-(`docs/plans/2026-11-17-guest-access.md`). Only the `/guest` routes read
+(`docs/decisions.md` (`2026-11-17-guest-access`)). Only the `/guest` routes read
 the guest cookie, and they read nothing else.
 Specification import is a background job in the existing worker: one fan-out
 per candidate, cached by source. A reading is a proposal. Navigation and
@@ -83,12 +83,12 @@ model on, one tender pass; the price table, line moves and splits, adds and
 subs, checking, award, undo, ratings and the comparison report call neither. Naming an
 invited firm on a row, and removing it, do not call Jev; a quote dropped on
 an invited firm's cell is that firm's
-(`docs/plans/2026-11-11-procurement-invited-firms.md`). Award writes
+(`docs/decisions.md` (`2026-11-11-procurement-invited-firms`)). Award writes
 contract values only from the firm's priced cells. When the package's budget
 is blank or unknown, award adopts that contract sum as the budget (undo
 restores it); a budget the PM set is never changed.
-Tenders (`docs/plans/2026-11-26-tender-management.md`,
-`docs/plans/2026-11-29-tender-assembly.md`): Procurement is one page, a
+Tenders (`docs/decisions.md` (`2026-11-26-tender-management`),
+`docs/decisions.md` (`2026-11-29-tender-assembly`)): Procurement is one page, a
 Consultants table and a Trades table (Name, RFP or RFT, Firm 1 to 3,
 Evaluation); a package's name opens its Tender page, and the line under
 its RFP or RFT says only where the tender stands (owner, 29 Nov 2026).
@@ -119,7 +119,7 @@ Go's. Its one reading is the background `register` job queued in the
 filing commit when the project has an Open RFI: Go's cited-number rule for
 any document, and for correspondence one Jev fan-out (one noul per RFI, at
 most 12) whose picks stay hidden until the owner approves a cut-off
-(`docs/plans/2026-11-17-rfis-review-comments.md`). A reading is a proposal;
+(`docs/decisions.md` (`2026-11-17-rfis-review-comments`)). A reading is a proposal;
 only the PM's edit makes an RFI answered.
 
 EOT claims, notices of delay and letters are register kinds, each numbered
@@ -142,9 +142,9 @@ mail are not built.
 
 Variations sit on the Cost Plan's Variations tab. Progress claims and
 invoices share its Claims / Invoices tab, one table (29 November 2026,
-`docs/plans/2026-11-29-claims-invoices-one-table.md`; earlier plans
-`docs/plans/2026-11-17-variations-progress-claims.md`,
-`docs/plans/2026-11-26-payment-schedules.md`). A row on a live contract
+`docs/decisions.md` (`2026-11-29-claims-invoices-one-table`); earlier plans
+`docs/decisions.md` (`2026-11-17-variations-progress-claims`),
+`docs/decisions.md` (`2026-11-26-payment-schedules`)). A row on a live contract
 carries one chip, PAY SCH: grey with no schedule, blue once created, green
 once issued. The grey chip on an invoice makes it its own claim
 (`store.EditInvoice` with the kind: rows from the invoice's own cost-line
@@ -187,7 +187,7 @@ opens the claim's sheet and the PM presses Issue; chat opens Send filled in
 for an issued schedule and never sends.
 
 Consent conditions are a kind in the same table
-(`docs/plans/2026-11-17-consent-conditions.md`). A notice of determination
+(`docs/decisions.md` (`2026-11-17-consent-conditions`)). A notice of determination
 is read into rows by a background `consent` job: Go splits it by its
 printed numbers and stage headings (the number and words are the notice's,
 never renumbered or reworded), then one Jev fan-out per condition (who acts,
@@ -204,7 +204,7 @@ does. Program gates (one hold point per gate) come through the existing
 review; their dates are Go's.
 
 The project report (Report on the left nav, one per project) is in the
-owner's format (`docs/plans/2026-11-26-project-report-golden-format.md`,
+owner's format (`docs/decisions.md` (`2026-11-26-project-report-golden-format`),
 template `tpl.monthly-report` version 2): the owner's sections in order,
 then the earlier sections as review lists that are never issued. It calls
 neither Jev nor the LLM: Update, every row write, the period, images, issue
@@ -221,10 +221,10 @@ report. Issue prints through `internal/export` with no page limit. Chat may
 update it, write or clear its comments, type over cells and add, hide, move
 or restore rows with Undo; the period waits for a click; it opens the issue
 form filled in, but never presses Issue
-(`docs/plans/2026-11-17-monthly-report.md`).
+(`docs/decisions.md` (`2026-11-17-monthly-report`)).
 
 Mail (`docs/plans/2026-11-14-email-intake.md`,
-`docs/plans/2026-11-17-correspondence-transmittals.md`; built 19 November
+`docs/decisions.md` (`2026-11-17-correspondence-transmittals`); built 19 November
 2026 on branch `wave/mail` against stand-ins, Mailgun's Task 0 not run).
 The mail webhook, the held-mail list, accept, discard, rotating the address,
 the record's read and its two edits (package, the pick), Send and the sheet
@@ -269,79 +269,78 @@ specification value and a frozen cost baseline as they were. Removing a
 procurement package may delete linked draft cost lines only through the
 existing confirmation, and leaves frozen baselines and issued history intact.
 
-Before changing one of these surfaces, read its current note:
+Before changing one of these surfaces, read its sections in
+`docs/decisions.md`. That file records what each built plan decided, what it
+left open and where the code departs from it; the built plans themselves
+were deleted on 29 November 2026 and are in git at `371894c`. A section is
+named after its plan. Plans that are not finished stay in `docs/plans/`.
 
 - Profile: `docs/design/2026-10-03-project-profile.md`; run-time feedback
   (update strip, marks, receipt): `docs/design/2026-11-10-run-time-feedback.md`,
   `docs/evidence/2026-11-10-run-time-feedback.md`; update speed (gzip
   requests, sixteen passages in flight):
-  `docs/evidence/2026-11-11-profile-update-speed.md`
-  Accommodation schedule: `docs/plans/2026-11-11-accommodation-schedule-lines.md`
-- Cost plan: `docs/plans/2026-10-10-cost-plan-grid.md`,
-  `docs/plans/2026-10-10-cost-plan-default-inclusion.md`,
-  `docs/plans/2026-10-11-cost-plan-direct-editing.md`,
-  `docs/plans/2026-11-11-cost-plan-bulk-actions.md`
-- Procurement: `docs/plans/2026-10-10-procurement-table.md`,
-  `docs/plans/2026-10-11-procurement-cost-removal.md`,
-  `docs/plans/2026-10-11-procurement-default-disciplines.md`.
-  That plan's header still says nothing is built; the knowledge file, the
-  loader and the browser test are in the tree. Trust the code.
+  `docs/evidence/2026-11-11-profile-update-speed.md`. Accommodation
+  schedule: section `2026-11-11-accommodation-schedule-lines`.
+- Cost plan: sections `2026-10-10-cost-plan-grid`,
+  `2026-10-10-cost-plan-default-inclusion`,
+  `2026-10-11-cost-plan-direct-editing` and
+  `2026-11-11-cost-plan-bulk-actions`.
+- Procurement: sections `2026-10-10-procurement-table`,
+  `2026-10-11-procurement-cost-removal` and
+  `2026-10-11-procurement-default-disciplines`.
 - Specifications: `docs/design/2026-10-14-specification-workspace.md`,
-  `docs/plans/2026-10-14-coordinated-specification-workspace.md`,
-  `docs/evidence/2026-10-14-specification-implementation.md`
-- Procurement to award: `docs/plans/2026-10-16-procurement-process-to-award`,
-  `docs/plans/2026-10-16-procurement-to-award-implementation.md`,
-  `docs/evidence/2026-10-16-procurement-to-award.md`
-- Tender comparison (built 14 November 2026 on branch `tender/comparison`):
-  `docs/design/2026-11-14-tender-comparison.md`,
-  `docs/plans/2026-11-14-tender-comparison-plan.md`, evidence in
+  section `2026-10-14-coordinated-specification-workspace`,
+  `docs/evidence/2026-10-14-specification-implementation.md`. Only the first
+  slice is built: `docs/plans/2026-10-14-project-specification-schema.md`.
+- Procurement to award: sections `2026-10-16-procurement-process-to-award`
+  and `2026-10-16-procurement-to-award-implementation`,
+  `docs/evidence/2026-10-16-procurement-to-award.md`.
+- Tender comparison (built 14 November 2026):
+  `docs/design/2026-11-14-tender-comparison.md`, section
+  `2026-11-14-tender-comparison-plan`, evidence in
   `docs/evidence/2026-11-14-tender-comparison-*.md` (read the gate note
   first: the measured gate was not a clean pass and the answer key is not
-  owner-reviewed). It replaces
-  `docs/plans/2026-10-19-comparison-alignment.md` and the 13 November
-  levelled-comparison specification. It is rule 1's background job for
-  quotes: the LLM client (`internal/llm`), the org switch, and the change
-  log with undo (`internal/store/change.go`).
-- Program: `docs/plans/2026-10-18-program.md` (owner answers in 13.3)
-- Chat (built 15 November 2026 on branch `chat/agent`, not merged):
-  `docs/plans/2026-11-15-chat-agent.md` (read "Amendments", "Progress" and
-  "Deviations"), evidence in `docs/evidence/2026-11-15-chat-agent.md`. The
-  command key is `data/eval/chat/`; it is draft and not owner-reviewed.
-  Chat that sees and moves the screen: `docs/plans/2026-11-18-chat-agency.md`,
-  evidence in `docs/evidence/2026-11-18-chat-agency.md`.
-- Invoices (Cost Plan panel): `docs/plans/2026-10-15-invoice-intake.md`,
-  `docs/plans/2026-10-16-invoice-intake-implementation.md`,
-  `docs/evidence/2026-10-16-invoice-intake.md`
+  owner-reviewed). It is rule 1's background job for quotes: the LLM client
+  (`internal/llm`), the org switch, and the change log with undo
+  (`internal/store/change.go`).
+- Program: sections `2026-10-18-program` and `2026-11-12-program-outline`
+  (the second amends the first; read them together).
+- Chat (built 15 November 2026): section `2026-11-15-chat-agent`, evidence
+  in `docs/evidence/2026-11-15-chat-agent.md`. The command key is
+  `data/eval/chat/`; it is draft and not owner-reviewed. Chat that sees and
+  moves the screen: section `2026-11-18-chat-agency`, evidence in
+  `docs/evidence/2026-11-18-chat-agency.md`.
+- Invoices (Cost Plan panel): sections `2026-10-15-invoice-intake` and
+  `2026-10-16-invoice-intake-implementation`,
+  `docs/evidence/2026-10-16-invoice-intake.md`.
 - Mail (repository Messages, Send): `docs/plans/2026-11-14-email-intake.md`
-  (read "Task 0 findings: not yet run" first),
-  `docs/plans/2026-11-17-correspondence-transmittals.md`, evidence in
+  (read "Task 0 findings: not yet run" first), section
+  `2026-11-17-correspondence-transmittals`, evidence in
   `docs/evidence/2026-11-19-mail.md`. Nothing has run against real
   Mailgun; the notice key (`data/eval/notice/`) is empty until the owner
   supplies about 50 messages.
-- Claims and invoices in one table (29 November 2026, not committed):
-  `docs/plans/2026-11-29-claims-invoices-one-table.md` (read "Progress" and
-  "Open question").
-- Variations and claims (Cost Plan; built 19 November 2026 on branch
-  `wave/claims`): `docs/plans/2026-11-17-variations-progress-claims.md`,
-  evidence in `docs/evidence/2026-11-19-variations-progress-claims.md`. The
-  Act rows are draft, and only NSW is verified; the claim key
+- Claims and invoices in one table (29 November 2026): section
+  `2026-11-29-claims-invoices-one-table`.
+- Variations and claims (Cost Plan; built 19 November 2026): section
+  `2026-11-17-variations-progress-claims`, evidence in
+  `docs/evidence/2026-11-19-variations-progress-claims.md`. The Act rows are
+  draft, and only NSW is verified; the claim key
   (`data/eval/claim/private/`) is empty. Payment schedules in the owner's
-  format: `docs/plans/2026-11-26-payment-schedules.md` (read "Progress" and
-  "Deviations": all eight slices are built, 26 to 28 November 2026, not
-  committed), evidence in `docs/evidence/2026-11-27-payment-schedules.md`.
-- Project report in the owner's format:
-  `docs/plans/2026-11-26-project-report-golden-format.md` (read "Progress"
-  and "Deviations"; slices 0 to 6 built 28 November 2026, not committed).
-- Tenders and the Tender page: `docs/plans/2026-11-26-tender-management.md`,
-  `docs/plans/2026-11-29-tender-assembly.md` (read "Progress" and
-  "Deviations"; built 29 November 2026 on branch `tender/assembly`, not
-  merged), evidence in `docs/evidence/2026-11-28-tender-journey.md` and
+  format: section `2026-11-26-payment-schedules`, evidence in
+  `docs/evidence/2026-11-27-payment-schedules.md`.
+- Project report in the owner's format: section
+  `2026-11-26-project-report-golden-format`.
+- Tenders and the Tender page (built 29 November 2026): sections
+  `2026-11-26-tender-management` and `2026-11-29-tender-assembly`, evidence
+  in `docs/evidence/2026-11-28-tender-journey.md` and
   `docs/evidence/2026-11-29-tender-assembly.md`.
-- Consent conditions (Register; built 18 November 2026 on branch
-  `wave/conditions`): `docs/plans/2026-11-17-consent-conditions.md`,
-  evidence in `docs/evidence/2026-11-18-consent-conditions.md`. The answer
-  key is the owner's (`data/eval/consent/private/`, not in git); accuracy on
-  real notices is not measured.
+- Correspondence between parties: slices 1 and 2 are built; the plan stays
+  at `docs/plans/2026-11-23-correspondence-between-parties.md`.
+- Consent conditions (Register; built 18 November 2026): section
+  `2026-11-17-consent-conditions`, evidence in
+  `docs/evidence/2026-11-18-consent-conditions.md`. The answer key is the
+  owner's (`data/eval/consent/private/`, not in git); accuracy on real
+  notices is not measured.
 
 ## Deploying
 

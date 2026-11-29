@@ -28,8 +28,7 @@ func storedByKey(t *testing.T, s *store.Store) map[string]profile.StoredLine {
 }
 
 // The schedule keeps only the user's word: a field set on a generated line,
-// a removal, a split, a line added and its place
-// (docs/plans/2026-11-11-accommodation-schedule-lines.md).
+// a removal, a split, a line added and its place.
 func TestAccommodationEdits(t *testing.T) {
 	ctx := context.Background()
 	s := profileStore(t)

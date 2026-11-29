@@ -1,6 +1,6 @@
 // Package correspondence holds the record's Go rules that are not storage:
 // Jev's one notice question on an email body, the outbound MIME message, and
-// the send path's sender (docs/plans/2026-11-17-correspondence-transmittals.md).
+// the send path's sender.
 package correspondence
 
 import (

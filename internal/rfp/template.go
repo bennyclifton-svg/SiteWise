@@ -15,7 +15,7 @@ import (
 func proposalDateField(key string) bool { return key == "issued" }
 
 // issueControlField is a field edited with the release date: the date and
-// the one contact (tender plan 5.1).
+// the one contact.
 func issueControlField(key string) bool {
 	return proposalDateField(key) || key == "contact"
 }

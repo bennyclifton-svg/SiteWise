@@ -1017,7 +1017,7 @@ determinants:
   # On the Project card since 2026-11-11: a brief or planning advice states
   # the occupancy the works are designed for ("from 98 persons (existing) to
   # 142 persons proposed"), and exits, sanitary facilities and air rates
-  # follow from it (docs/plans/2026-11-11-accommodation-and-full-capture.md).
+  # follow from it.
   profile_group: classification
   value: integer
   unit: persons

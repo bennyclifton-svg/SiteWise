@@ -18,7 +18,7 @@ import (
 const rfpTemplateID = "tpl.rfp-consultant"
 
 // rftTemplateID is a trade RFT built from a works discipline file in the
-// same format (docs/plans/2026-11-08-trade-rft.md).
+// same format.
 const rftTemplateID = "tpl.rft-trade"
 
 // isRFPTemplate reports whether a draft is built by the RFP engine: a
@@ -254,7 +254,7 @@ func (s *Store) SetReportSettingsInGroup(ctx context.Context, org, id, actor str
 		return d, "", err
 	}
 	// Only a package's RFP or RFT has a tender to hold these; any other
-	// report (an RFI's transmittal) keeps its own (review M7).
+	// report (an RFI's transmittal) keeps its own.
 	onTender := r.PackageID != "" && (r.Kind == "rfp" || r.Kind == "rft")
 	for _, c := range changes {
 		if onTender && rfp.MovedToTender(c.Key) {
@@ -441,7 +441,7 @@ func transmittalSelection(ctx context.Context, tx pgx.Tx, org, project string, v
 
 // SetReportFact writes a project fact edited in an RFP to its one home in
 // Profile, then refreshes the draft from the saved project, so derived facts
-// follow and the draft stays current (owner decision D1). A nil value
+// follow and the draft stays current (owner decision). A nil value
 // clears the user's word so the documents show again; "unknown" records
 // that it is not known. Other drafts that read the old value go stale.
 func (s *Store) SetReportFact(ctx context.Context, org, id, actor, appBuild, name string, value *string, version int64) (ReportDraft, error) {

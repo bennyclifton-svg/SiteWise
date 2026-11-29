@@ -11,7 +11,7 @@
 	{"name":"invoices_read","p50_us":150000,"p90_us":300000,"note":"Invoices tab load with 1,000 invoices (proposed)"},
 	{"name":"invoice_write","p50_us":50000,"p90_us":100000,"note":"re-map or edit, recomputed summary returned (proposed: p90 100 ms)"},
 	{"name":"invoice_export","p50_us":1000000,"p90_us":2000000,"note":"Excel export of 1,000 invoices (proposed: p90 2,000 ms)"},
-	{"name":"claim_intake","p50_us":1000000,"p90_us":2000000,"note":"a 40-row progress claim dropped on its contract, upload to its ledger row event: one claim-1 fan-out (the invoice_intake budget; variations plan Task 12)"},
+	{"name":"claim_intake","p50_us":1000000,"p90_us":2000000,"note":"a 40-row progress claim dropped on its contract, upload to its ledger row event: one claim-1 fan-out (the invoice_intake budget)"},
 	{"name":"variations_read","p50_us":100000,"p90_us":250000,"note":"the Variations and claims tab riding on GET /invoices with 200 variations, 24 claims and 300 invoices (the costs_read budget); held by TestVariationsBudget"},
 	{"name":"schedule_read","p50_us":100000,"p90_us":250000,"note":"one claim's payment schedule as a sheet, riding on GET /invoices?sheet= with 200 variations, 24 claims of 40 rows and 300 invoices (the costs_read budget); no Jev, no model; held by TestVariationsBudget"},
 	{"name":"breakdown_write","p50_us":100000,"p90_us":250000,"note":"add or edit one line of a contract's breakdown, recomputed ledger returned (the costs_write budget); no Jev, no model; held by TestVariationsBudget"},
@@ -23,9 +23,9 @@
 	{"name":"tender_edit","p50_us":100000,"p90_us":250000,"note":"one move, split or correction, or its undo, on a package of five firms with 330 lines each, recomputed table returned; no model"},
 	{"name":"change_undo","p50_us":100000,"p90_us":250000,"note":"undo one applied change: rows restored and the area's derived figures refreshed in one transaction; no Jev and no model. Sampled by the tender bench (a line move undone)"},
 	{"name":"ops_apply","p50_us":100000,"p90_us":250000,"note":"the Go work of one operations call: five cost lines added, each the existing cost write, under one undoable change; no Jev and no model"},
-	{"name":"chat_first_response","p50_us":1500000,"p90_us":3000000,"note":"chat: Enter to the first word or card, one model round on a warm cache (plan 2026-11-15, measured by cmd/chat-eval and the chat bench)"},
+	{"name":"chat_first_response","p50_us":1500000,"p90_us":3000000,"note":"chat: Enter to the first word or card, one model round on a warm cache (measured by cmd/chat-eval and the chat bench)"},
 	{"name":"chat_simple_command","p50_us":1500000,"p90_us":3000000,"note":"chat: a simple command applied in one model round with final true, Enter to the change card; the bench fails when the median takes more than one round"},
-	{"name":"chat_screen_command","p50_us":1500000,"p90_us":3000000,"note":"chat: a command that only moves the screen (a named filter, a select by about, an open, a show) in one model round with final true, Enter to the view event; the chat_simple_command numbers. The bench and TestChatScreenCommandBudget fail when the median takes more than one round (agency plan, Task 8)"},
+	{"name":"chat_screen_command","p50_us":1500000,"p90_us":3000000,"note":"chat: a command that only moves the screen (a named filter, a select by about, an open, a show) in one model round with final true, Enter to the view event; the chat_simple_command numbers. The bench and TestChatScreenCommandBudget fail when the median takes more than one round"},
 	{"name":"chat_document_answer","p50_us":8000000,"p90_us":20000000,"note":"chat: find a document, read passages, answer with checked quotations"},
 	{"name":"chat_tool_read","p50_us":100000,"p90_us":250000,"note":"the Go work inside one chat read tool (read, find, documents, passages, messages, calc); no model and no Jev"},
 	{"name":"tender_reconcile","p50_us":100000,"p90_us":250000,"note":"Go work on one tender pass of 330 lines: checks, reconciling and cells; no model. Held by TestReconcileBudget in internal/tender and sampled by the bench"},
@@ -36,7 +36,7 @@
 	{"name":"procurement_invite","p50_us":100000,"p90_us":250000,"note":"name a firm on a row before its quote, correct its name, or remove it; no Jev (the submission_write budget)"},
 	{"name":"procurement_board","p50_us":150000,"p90_us":300000,"note":"Procurement board, eight rows of five firms and one invited firm (the price_table budget)"},
 	{"name":"packages_combine","p50_us":100000,"p90_us":250000,"note":"combine or uncombine two consultant rows, fee lines re-parented in the same transaction (the packages_write budget)"},
-	{"name":"report_assemble_monthly","p50_us":300000,"p90_us":1000000,"note":"Update on the project report with 1,000 Program rows and 2,000 links, 1,000 invoices, 30 packages, 200 register items and a previous issue (monthly plan, Task 8); held by TestProjectReportBudget and sampled by the bench"},
+	{"name":"report_assemble_monthly","p50_us":300000,"p90_us":1000000,"note":"Update on the project report with 1,000 Program rows and 2,000 links, 1,000 invoices, 30 packages, 200 register items and a previous issue; held by TestProjectReportBudget and sampled by the bench"},
 	{"name":"report_assemble_group","p50_us":300000,"p90_us":1000000,"note":"a five-consultant combined engagement's RFP build, member drafts assembled in the same transaction (the report_assemble budget)"},
 	{"name":"price_table_group","p50_us":150000,"p90_us":300000,"note":"a five-consultant combined engagement's price table with five firms (the price_table budget)"},
 	{"name":"stage_sync_write_group","p50_us":100000,"p90_us":250000,"note":"Update on a five-consultant combined engagement's stage lines after a stage rename in Program (the stage_sync_write budget)"},
@@ -117,7 +117,7 @@
       "name": "team",
       "p50_us": 100000,
       "p90_us": 250000,
-      "note": "team list, invite, revoke, remove; also guest link create, list and revoke (docs/plans/2026-11-17-guest-access.md)"
+      "note": "team list, invite, revoke, remove; also guest link create, list and revoke"
     },
     {
       "name": "guest_open",
@@ -129,13 +129,13 @@
       "name": "guest_question",
       "p50_us": 100000,
       "p90_us": 250000,
-      "note": "a firm's question from its link page, press to the 201: grant check, the tender's state, the due date and the register row (TQ-n) in one transaction; no Jev, no model (docs/plans/2026-11-26-tender-management.md slice 4). Held by TestGuestQuestionBudget"
+      "note": "a firm's question from its link page, press to the 201: grant check, the tender's state, the due date and the register row (TQ-n) in one transaction; no Jev, no model. Held by TestGuestQuestionBudget"
     },
     {
       "name": "mail_inbound_accept",
       "p50_us": 300000,
       "p90_us": 1000000,
-      "note": "signed Mailgun post of a 5 MB message with two PDFs, to the 200 response; filing of each document runs after and keeps its own budget; no Jev here (docs/plans/2026-11-14-email-intake.md)"
+      "note": "signed Mailgun post of a 5 MB message with two PDFs, to the 200 response; filing of each document runs after and keeps its own budget; no Jev here"
     },
     {
       "name": "mail_read",
@@ -153,43 +153,43 @@
       "name": "transmittal_send",
       "p50_us": 100000,
       "p90_us": 250000,
-      "note": "the PM's press of Send to the 202: checks, the sheet rendered, stored and queued; the send runs after (docs/plans/2026-11-17-correspondence-transmittals.md); no Jev, no model"
+      "note": "the PM's press of Send to the 202: checks, the sheet rendered, stored and queued; the send runs after; no Jev, no model"
     },
     {
       "name": "tender_sheet",
       "p50_us": 100000,
       "p90_us": 250000,
-      "note": "the Tender sheet read with 8 firms: particulars, tenderers and statuses, history, and with 40 documents listed (tender assembly 4.7); no Jev, no model (docs/plans/2026-11-26-tender-management.md 5.7). Held by TestTenderPeriodBudgets and TestTenderAssemblyBudgets"
+      "note": "the Tender sheet read with 8 firms: particulars, tenderers and statuses, history, and with 40 documents listed; no Jev, no model. Held by TestTenderPeriodBudgets and TestTenderAssemblyBudgets"
     },
     {
       "name": "tender_edit_record",
       "p50_us": 100000,
       "p90_us": 250000,
-      "note": "the closing and late switch before Release (PATCH tender), a firm's decline, a draft addendum's edit and the PM's tick of an acknowledgement, to the 200; and the tender page's assembly (docs/plans/2026-11-29-tender-assembly.md 4.7): PATCH tender listing 40 documents, the own tender document, and POST /tenders; no Jev, no model (plan 5.7). Held by TestTenderPeriodBudgets and TestTenderAssemblyBudgets"
+      "note": "the closing and late switch before Release (PATCH tender), a firm's decline, a draft addendum's edit and the PM's tick of an acknowledgement, to the 200; and the tender page's assembly: PATCH tender listing 40 documents, the own tender document, and POST /tenders; no Jev, no model. Held by TestTenderPeriodBudgets and TestTenderAssemblyBudgets"
     },
     {
       "name": "tender_release",
       "p50_us": 200000,
       "p90_us": 500000,
-      "note": "Release to 8 firms, press to the 202: 8 links, 8 sheets rendered and 8 messages queued in one transaction; twice transmittal_send (plan 5.7); the sends run after; no Jev, no model. Held by TestTenderPeriodBudgets"
+      "note": "Release to 8 firms, press to the 202: 8 links, 8 sheets rendered and 8 messages queued in one transaction; twice transmittal_send; the sends run after; no Jev, no model. Held by TestTenderPeriodBudgets"
     },
     {
       "name": "tender_addendum",
       "p50_us": 200000,
       "p90_us": 500000,
-      "note": "an addendum issued to 8 firms, press to the 202: the notice frozen and rendered, 8 sheets rendered and 8 messages queued in one transaction; twice transmittal_send, as tender_release (plan 5.7); the sends run after; no Jev, no model. Held by TestTenderPeriodBudgets"
+      "note": "an addendum issued to 8 firms, press to the 202: the notice frozen and rendered, 8 sheets rendered and 8 messages queued in one transaction; twice transmittal_send, as tender_release; the sends run after; no Jev, no model. Held by TestTenderPeriodBudgets"
     },
     {
       "name": "tender_close_out",
       "p50_us": 200000,
       "p90_us": 500000,
-      "note": "close-out letters to 8 firms, press to the 202: the award letter first, then 7 unsuccessful notices, each checked and queued in one transaction with its tender letter row; twice transmittal_send, as tender_release (plan 5.7, slice 5); the sends run after; no Jev, no model. Held by TestCloseOutBudgets"
+      "note": "close-out letters to 8 firms, press to the 202: the award letter first, then 7 unsuccessful notices, each checked and queued in one transaction with its tender letter row; twice transmittal_send, as tender_release; the sends run after; no Jev, no model. Held by TestCloseOutBudgets"
     },
     {
       "name": "tender_record",
       "p50_us": 100000,
       "p90_us": 250000,
-      "note": "the tender record PDF with 8 firms, 6 addenda and 40 queries, request to the last byte: the sheet's read, the links, lodgements and award, rendered in Go (slice 5); no Jev, no model. The plan's 300/800 ms, tightened: measured p50 31 ms, p90 33 ms on the local test database. Held by TestCloseOutBudgets"
+      "note": "the tender record PDF with 8 firms, 6 addenda and 40 queries, request to the last byte: the sheet's read, the links, lodgements and award, rendered in Go; no Jev, no model. First set at 300/800 ms, tightened: measured p50 31 ms, p90 33 ms on the local test database. Held by TestCloseOutBudgets"
     },
     {
       "name": "mail_send",
@@ -296,25 +296,25 @@
       "name": "delivery_system_read",
       "p50_us": 150000,
       "p90_us": 300000,
-      "note": "the register read with a System filter and its also-open line (specification unknowns and tender exclusions on that system), 1,000 rows; no Jev and no model (plan 4)"
+      "note": "the register read with a System filter and its also-open line (specification unknowns and tender exclusions on that system), 1,000 rows; no Jev and no model"
     },
     {
       "name": "register_match",
       "p50_us": 2000000,
       "p90_us": 4000000,
-      "note": "background: a filed document's register job, claim to possible answer written (Go's cited-number rule; with correspondence, one Jev fan-out). Shared with plan 6's evidence step (plan 4, index agreement 2)"
+      "note": "background: a filed document's register job, claim to possible answer written (Go's cited-number rule; with correspondence, one Jev fan-out). Shared with the consent conditions' evidence step"
     },
     {
       "name": "delivery_import",
       "p50_us": 300000,
       "p90_us": 1000000,
-      "note": "Read conditions: POST /projects/{id}/delivery/imports checks the document is a notice (Go's split of its stored text) and queues the background read; no Jev while the PM waits (consent plan, Task 5; the report_assemble numbers)"
+      "note": "Read conditions: POST /projects/{id}/delivery/imports checks the document is a notice (Go's split of its stored text) and queues the background read; no Jev while the PM waits (the report_assemble numbers)"
     },
     {
       "name": "consent_read",
       "p50_us": 5000000,
       "p90_us": 10000000,
-      "note": "background: a 120-condition notice, job lease to last row written: Go's split and one Jev fan-out per condition, sixteen in flight; excludes queue wait, as visual_identity does (consent plan, Task 10). Measured by cmd/consent-eval -live, not yet run"
+      "note": "background: a 120-condition notice, job lease to last row written: Go's split and one Jev fan-out per condition, sixteen in flight; excludes queue wait, as visual_identity does. Measured by cmd/consent-eval -live, not yet run"
     },
     {
       "name": "package_scope_write",

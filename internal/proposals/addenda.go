@@ -8,7 +8,7 @@ import (
 )
 
 // CitedAddenda is Go's cited-number rule for a tender's acknowledgement of
-// addenda (tender plan 5.4): every addendum number the text names, as
+// addenda: every addendum number the text names, as
 // "Addendum 2", "Addendum No.2", "Add. No. 3", "Addenda 1 and 2", "Addenda
 // 1-3" or "Addenda Nos 1 to 3". Only the plural ("Addenda", "Addendums")
 // or "Nos" takes a list or a range; "Addendum 1 and 2 storey" names 1. A

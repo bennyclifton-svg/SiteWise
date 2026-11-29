@@ -16,8 +16,7 @@ import (
 	"sitewise/internal/program"
 )
 
-// The register (docs/plans/2026-11-17-rfis-review-comments.md, Task 2):
-// RFIs, notices and the older delivery kinds in one table. Numbers, due
+// The register: RFIs, notices and the older delivery kinds in one table. Numbers, due
 // dates, days late, who holds a row and the also-open line are Go's,
 // computed here; nothing on these paths calls Jev or the model.
 
@@ -394,7 +393,7 @@ func responseDays(ctx context.Context, tx pgx.Tx, org, project string) (int, boo
 
 // proposedReadings are the possible answers the screen shows: rule matches
 // and amber Jev picks, by row. Blank and grey readings are stored for
-// calibration and never shown (owner decision 4).
+// calibration and never shown (owner decision).
 func proposedReadings(ctx context.Context, tx pgx.Tx, org, project string) (map[string][]delivery.Reading, error) {
 	rows, err := tx.Query(ctx, `SELECT r.item_id::text, r.id::text, r.document_id::text,
  COALESCE((SELECT t.value FROM decisions t WHERE t.org_id=d.org_id AND t.document_id=d.id AND t.field='title' LIMIT 1), d.filename),
@@ -510,8 +509,7 @@ func (s *Store) registerFill(ctx context.Context, tx pgx.Tx, org, project string
 		var d delivery.NoticeDetails
 		_ = json.Unmarshal(c.Details, &d)
 		if d.MessageID != "" {
-			// A notice from a message (correspondence plan, the chip's Add to
-			// register): the message must be a filed message of this project.
+			// A notice from a message (the chip's Add to register): the message must be a filed message of this project.
 			// Its pick is then used, in this transaction, so the chip goes.
 			if err := useMessagePick(ctx, tx, org, project, d.MessageID); err != nil {
 				return err

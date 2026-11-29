@@ -16,8 +16,7 @@ import (
 	"sitewise/internal/store"
 )
 
-// Images in the project report's cells (project report plan, slice 5;
-// Lane C). The upload is decoded, not trusted by its name or type; PNG and
+// Images in the project report's cells (Lane C). The upload is decoded, not trusted by its name or type; PNG and
 // JPEG only, at most 8 MB; served only through the report that holds it,
 // to the report's own org. Nothing here calls Jev or the model.
 

@@ -302,7 +302,7 @@ and many projects, and every project belongs to one org. A PM can share one thin
 one person outside the org by a link with no account (Share…: documents, an issued
 report, or an issued RFP or RFT for an invited firm, who may drop its quote on its own
 cell); the guest sees only that thing at `/g`, and the PM sees opens and revokes in one
-click (`docs/plans/2026-11-17-guest-access.md`). Documents are
+click (`docs/decisions.md` (`2026-11-17-guest-access`)). Documents are
 the working material: consultant drawings with title blocks, reports, specs,
 spreadsheets. Scanned PDFs without a text layer are stored but not filed.
 

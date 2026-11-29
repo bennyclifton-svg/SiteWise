@@ -80,7 +80,7 @@ type Worker struct {
 	// Reading decides which documents' facts the profile uses. The zero
 	// policy uses every document.
 	Reading profile.ReadPolicy
-	// ProgramThresholds band hold-point release answers (plan 10.4). No
+	// ProgramThresholds band hold-point release answers. No
 	// cut-off proposes nothing.
 	ProgramThresholds programread.Thresholds
 	// RegisterThresholds band the register's reply picks. Zero shows none.
@@ -207,7 +207,7 @@ func (w *Worker) fullText(ctx context.Context, job store.ClaimedJob) error {
 			return err
 		}
 		// A notice of determination filed as a Statutory Instrument is read
-		// into its conditions after filing (consent plan, owner decision 2).
+		// into its conditions after filing (owner decision).
 		return w.queueConsentRead(ctx, job, src)
 	}
 	if w.Text == nil {

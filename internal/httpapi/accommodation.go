@@ -14,8 +14,7 @@ import (
 	"sitewise/internal/store"
 )
 
-// The Accommodation schedule (docs/plans/2026-11-11-accommodation-schedule-lines.md):
-// lines built in code on each read; the user's edits through one route. No
+// The Accommodation schedule: lines built in code on each read; the user's edits through one route. No
 // Jev on read or edit.
 
 type lineCellJSON struct {

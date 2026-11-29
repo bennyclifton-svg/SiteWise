@@ -2,7 +2,7 @@ package reports
 
 import "testing"
 
-// Plan 4's rules: open RFIs past their response date, and register rows
+// The register's rules: open RFIs past their response date, and register rows
 // with a possible answer to check.
 func TestAttentionRegisterRules(t *testing.T) {
 	in := AttentionInput{Today: "2026-12-01", Delivery: []AttentionRecord{
@@ -27,7 +27,7 @@ func TestAttentionRegisterRules(t *testing.T) {
 	}
 }
 
-// Tender plan 5.6 rule 3: an open tender query past its due date; answered
+// An open tender query past its due date; answered
 // or withdrawn, or not yet late, it is silent.
 func TestAttentionTenderQueryOverdue(t *testing.T) {
 	items := Attention(AttentionInput{Today: "2026-12-01", Delivery: []AttentionRecord{

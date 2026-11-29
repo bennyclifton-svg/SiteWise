@@ -34,7 +34,7 @@ var draftDependencies = map[string][]string{
 	"rft": {"profile_inputs", "works", "packages", "delivery", "costs"},
 	"pmp": {"profile_inputs", "works", "packages", "delivery", "costs"},
 	// The project report reads no works or scope; it reads the Program and
-	// the invoice ledger (monthly plan, Task 1).
+	// the invoice ledger.
 	KindMonthly: {"profile_inputs", "packages", "delivery", "costs", "program", "invoices"},
 }
 

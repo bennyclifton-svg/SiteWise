@@ -9,7 +9,7 @@ import (
 	"sitewise/internal/store"
 )
 
-// Combined engagements, slice 1 (docs/plans/2026-11-07-combined-engagements-slice1.md).
+// Combined engagements.
 // Combine, uncombine and remove from group are package writes: code only,
 // no Jev call, one store transaction each. Rename is the package title patch.
 
@@ -28,7 +28,7 @@ func postPackageCombine(w http.ResponseWriter, r *http.Request, deps Deps) {
 		return
 	}
 	// SubmissionID, when given, is an unplaced proposal the group is made
-	// for (slice 5): it is placed on the group in the same transaction.
+	// for: it is placed on the group in the same transaction.
 	var body struct {
 		PackageIDs   []string `json:"package_ids"`
 		Title        string   `json:"title"`

@@ -197,8 +197,7 @@ details:
   # The budget a brief or report states, kept as its verbatim span. It is
   # the one construction budget: the cost plan reads its amount in Go,
   # shows it in its totals, writes edits back here and spreads it over the
-  # construction lines (owner decisions 1 and 2, 2026-10-21,
-  # docs/plans/2026-10-21-source-to-cost-plan-design.md).
+  # construction lines (owner decisions, 2026-10-21).
   - key: budget_stated
     label: Construction budget (as stated)
     value: text
@@ -214,8 +213,8 @@ details:
       Using `excerpt` and `candidates`, which candidate does the passage state as the construction budget
       or target construction cost for this project? Select none when absent, or when the candidate is a fee,
       a contingency, an allowance for one item, a land or total development cost, or a cost of a different project.
-  # Brief figures the cost plan takes up beside the budget (2026-10-21,
-  # docs/plans/2026-10-21-source-to-cost-plan-design.md): each is kept as
+  # Brief figures the cost plan takes up beside the budget (2026-10-21):
+  # each is kept as
   # its verbatim span and read into money by Go.
   - key: contingency_stated
     label: Contingency (as stated)

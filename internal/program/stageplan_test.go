@@ -28,7 +28,7 @@ func TestNeedsOffer(t *testing.T) {
 	}
 }
 
-// Every row of the plan 7.6 Update table.
+// Every row of the stage Update table.
 func TestUpdateActions(t *testing.T) {
 	ren := StageChange{Kind: StageRenamed}
 	add := StageChange{Kind: StageAdded}

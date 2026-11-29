@@ -120,7 +120,7 @@ func TestMonthlyReportCreatesOnceAndIsScoped(t *testing.T) {
 	}
 	view, err := s.ReadReport(ctx, orgA, a.ID, "test")
 	// The owner's format has no page limit, and no page count is worked
-	// out on open (project report plan, question 6).
+	// out on open.
 	if err != nil || view.PageFit != nil {
 		t.Fatalf("page fit %+v %v", view.PageFit, err)
 	}

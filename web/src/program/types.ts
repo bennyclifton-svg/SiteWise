@@ -1,6 +1,6 @@
 // Shapes shared with the Go engine (internal/program/model.go). Input uses
-// the shared fixture names; Output is the `computed` object of GET /program
-// (plan 8.2), field for field, so the drag preview and the server answer can
+// the shared fixture names; Output is the `computed` object of GET /program,
+// field for field, so the drag preview and the server answer can
 // be compared as plain JSON.
 
 export const KindStage = "stage";

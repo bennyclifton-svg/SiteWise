@@ -10,12 +10,12 @@ import (
 	"sitewise/internal/xlsx"
 )
 
-// Export (plan docs/plans/2026-10-18-program.md section 8, WP-P11): the
+// Export: the
 // program as a table in the grid's current view. Pure formatting over the
 // engine's input and output, so the same rows feed Excel and CSV and the
 // tests need no database. No Jev.
 
-// The two grid views (plan 7.5). Collapsed shows the stages only.
+// The two grid views. Collapsed shows the stages only.
 const (
 	ViewExpanded  = "expanded"
 	ViewCollapsed = "collapsed"

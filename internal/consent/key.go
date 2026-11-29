@@ -15,8 +15,7 @@ import (
 	"sitewise/internal/delivery"
 )
 
-// The answer key (docs/plans/2026-11-17-consent-conditions.md, "Answer
-// key"). It lives in data/eval/consent/private/, outside the public tree's
+// The answer key. It lives in data/eval/consent/private/, outside the public tree's
 // history: one file per notice, per condition its number, page, gate,
 // party, system and whether evidence is needed, and never the condition's
 // words. An agent may draft it; only the owner marks it reviewed, and no
@@ -33,8 +32,7 @@ type Key struct {
 	// a marker.
 	Modification bool           `yaml:"modification"`
 	Conditions   []KeyCondition `yaml:"conditions"`
-	// Evidence maps later documents to the conditions they evidence
-	// (Task 8): about 20 Petersham consultant documents.
+	// Evidence maps later documents to the conditions they evidence: about 20 Petersham consultant documents.
 	Evidence []KeyEvidence `yaml:"evidence"`
 	file     string
 }

@@ -8,8 +8,7 @@ import (
 	"sitewise/internal/knowledge"
 )
 
-// Reading C: hold-point release evidence (plan
-// docs/plans/2026-10-18-program.md 10.4). The release noul is authored per
+// Reading C: hold-point release evidence. The release noul is authored per
 // interface in knowledge (hold_point.release) and joins a passage's
 // existing evidence fan-out in internal/jobs; this file holds what that
 // reading needs from here: its version, its family and its banding.
@@ -58,7 +57,7 @@ func ReleaseQuestion(q knowledge.Question) jev.Question {
 // is on the probability of true, from entries with no option shape. No
 // cut-off for this version, or an invalid one, authorises nothing: the
 // answer stays blank. Only green or amber writes a proposal; a proposal
-// never marks the hold point released (plan 10.4 "Never automatic").
+// never marks the hold point released.
 func (t Thresholds) BandRelease(probability float64) (band string, apply bool) {
 	if !t.versionOK(HoldPointFamily) {
 		return BandBlank, false

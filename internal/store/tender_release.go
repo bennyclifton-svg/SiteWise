@@ -16,8 +16,7 @@ import (
 	"sitewise/internal/reports"
 )
 
-// The tender period on one package (docs/plans/2026-11-26-tender-
-// management.md, slice 1): Release to every invited firm at once, the
+// The tender period on one package: Release to every invited firm at once, the
 // closing and the late switch, declined firms, and the statuses the sheet,
 // the board, chat and Attention read. Every status is worked out here at
 // read from records; none is stored or typed. Nothing here calls Jev or the
@@ -50,8 +49,8 @@ const (
 	TendererNoTender = "no_tender"
 )
 
-// GuestAwardGraceDays is how long a package link lives after its award
-// (decision D5), which liveGrantSQL applies to every package link. A link
+// GuestAwardGraceDays is how long a package link lives after its award,
+// which liveGrantSQL applies to every package link. A link
 // Release makes also carries the longest life any link has, GuestMaxDays,
 // so a tender never awarded does not leave its links open for good.
 const GuestAwardGraceDays = 30
@@ -105,15 +104,15 @@ type PackageTender struct {
 	ClosesState string `json:"closes_state"`
 	closesSet   bool
 	// Held: out to tender with a closing still to come, so its figures are
-	// held until then (owner, D7). The same rule as tender_figures_held.
+	// held until then (owner decision). The same rule as tender_figures_held.
 	Held bool `json:"held"`
 	// Late is how many firms have a tender lodged late standing.
 	Late int `json:"late"`
 	// AddendaToCheck is how many firms' standing tenders miss an addendum
-	// issued before they came (slice 3): to check, never a block.
+	// issued before they came: to check, never a block.
 	AddendaToCheck int `json:"addenda_to_check"`
 	// AwardedAt is the live award's time; LettersUnsent how many close-out
-	// letters are still to send under it (slice 5).
+	// letters are still to send under it.
 	AwardedAt     *time.Time `json:"awarded_at,omitempty"`
 	LettersUnsent int        `json:"letters_unsent,omitempty"`
 	// The tender document (tender assembly 4.1): RequestKind "document" (the
@@ -247,14 +246,14 @@ type TenderSheet struct {
 	Addenda        []Addendum      `json:"addenda"`
 	AddendumDraft  *Addendum       `json:"addendum_draft,omitempty"`
 	AddendumWindow *AddendumWindow `json:"addendum_window,omitempty"`
-	// Queries are the package's tender queries (slice 4), in number order.
+	// Queries are the package's tender queries, in number order.
 	Queries []TenderQueryRow   `json:"queries"`
 	History []TenderEvent      `json:"history"`
 	Release TenderReleaseCheck `json:"release"`
 	// Receipt is the receipt record at closing: every tender the package
 	// holds, by firm and side of the closing. Empty until it closes.
 	Receipt []TenderReceipt `json:"receipt"`
-	// CloseOut is the close-out letters (slice 5): set once awarded, or
+	// CloseOut is the close-out letters: set once awarded, or
 	// when letters were sent under an award since undone.
 	CloseOut *TenderCloseOut `json:"close_out,omitempty"`
 	// Clarifications are the clarifications sent, oldest first.
@@ -271,7 +270,7 @@ type tenderState struct {
 	issued    bool
 	awarded   bool
 	awardFirm string
-	// awardID is the live award (slice 5: the close-out letters go under it).
+	// awardID is the live award (the close-out letters go under it).
 	awardID string
 	// letters are the clarifications and close-out letters sent on the
 	// package (tender_letters), oldest first.
@@ -315,10 +314,10 @@ type lodgement struct {
 	firm, status string
 }
 
-// DefaultClosingTime is the closing time Release fills in (owner, D2).
+// DefaultClosingTime is the closing time Release fills in (owner decision).
 const DefaultClosingTime = "17:00"
 
-// SydneyLocation is every tender time's zone (decision D9), the one
+// SydneyLocation is every tender time's zone, the one
 // SydneyDate uses.
 func SydneyLocation() *time.Location { return sydney }
 
@@ -771,7 +770,7 @@ func (st *tenderState) particulars() TenderParticulars {
 // closing and never before the day of Release (a firm is never invited
 // with questions already closed). The closing is the one nominated at
 // Release, or the current one after an extension; never the request's
-// proposed closing (F61). No closing, no default.
+// proposed closing. No closing, no default.
 func (st *tenderState) questionsClose(closes, released *time.Time) (string, bool) {
 	if st.questionsDate != "" {
 		return st.questionsDate, false
@@ -944,7 +943,7 @@ func (s *Store) ReadTenderSheet(ctx context.Context, org, project, pkg string, n
 		return TenderSheet{}, err
 	}
 	sheet.History = withQueryHistory(sheet.History, sheet.Queries)
-	// Close out (slice 5): the dialog's letters once awarded, and the
+	// Close out: the dialog's letters once awarded, and the
 	// letters sent, which stay sent after an Undo of the award.
 	if st.awarded || len(st.letters) > 0 {
 		sheet.CloseOut = st.closeOut(projectName)
@@ -995,7 +994,7 @@ type TenderSettings struct {
 }
 
 // SetTender writes the closing and the late switch before Release. After
-// Release the closing moves only through an addendum (slice 3), so a
+// Release the closing moves only through an addendum, so a
 // released tender refuses.
 func (s *Store) SetTender(ctx context.Context, org, project, pkg string, in TenderSettings, now time.Time) (PackageTender, error) {
 	if !validUUID(org) || !validUUID(project) || !validUUID(pkg) {
@@ -1092,7 +1091,7 @@ ON CONFLICT (org_id,package_id) DO UPDATE SET closes_at=EXCLUDED.closes_at, acce
 	}
 	// Checked with the row written (the transaction is dropped on a
 	// refusal): the commercial rule reads the tender's own tender document
-	// from it (F62).
+	// from it.
 	if in.SetDocuments {
 		if err := checkTenderDocuments(ctx, tx, org, project, docs, now); err != nil {
 			return PackageTender{}, err
@@ -1411,13 +1410,13 @@ FROM package_tenders t WHERE t.org_id=$1::uuid AND t.package_id=`+linkTenderSQL,
 const linkTenderSQL = `COALESCE((SELECT k.group_id FROM packages k WHERE k.org_id=$1::uuid AND k.id=$2::uuid), $2::uuid)`
 
 // TendersClosedError refuses a tender after closing on a package that does not
-// take late tenders (decision D1). Words is what the firm is told.
+// take late tenders. Words is what the firm is told.
 type TendersClosedError struct{ Words string }
 
 func (e TendersClosedError) Error() string { return e.Words }
 
 // TendersClosedWords is "Tenders closed at 5:00 pm on 12 December.", or
-// "Proposals closed at …" on an RFP (F61).
+// "Proposals closed at …" on an RFP.
 func TendersClosedWords(request string, closes time.Time) string {
 	return reports.WordsFor(request).Many + " closed at " + closes.In(sydney).Format("3:04 pm on 2 January") + "."
 }
@@ -1549,7 +1548,7 @@ func TenderAttention(t PackageTender, firms []Tenderer, cards []FirmCard) (*repo
 
 // SetTendererEmail writes the contact email of a firm invited on the
 // package: the firm record itself, as the Tender sheet's email cell edits
-// it (plan 6.2). The firm must be invited on this package of this project.
+// it. The firm must be invited on this package of this project.
 // version, when not 0, is the firm's version the PM saw. "" clears it.
 func (s *Store) SetTendererEmail(ctx context.Context, org, project, pkg, firm, email string, version int64, now time.Time) (Tenderer, error) {
 	email = strings.TrimSpace(email)

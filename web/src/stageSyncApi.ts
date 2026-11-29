@@ -1,6 +1,6 @@
 import { request } from "./api";
 
-// Stage plan shared with Procurement and the Cost Plan (program plan 7.6):
+// Stage plan shared with Procurement and the Cost Plan:
 // a package's or an RFP's differences from the program's stages, and
 // Update or Keep. Program is where stages are edited; these only follow.
 

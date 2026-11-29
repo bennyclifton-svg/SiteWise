@@ -1,4 +1,4 @@
-# Carpentry (fix-out) RFT (docs/plans/2026-11-10-trades-catalogue.md, slice T3). Researched from the
+# Carpentry (fix-out) RFT. Researched from the
 # seed guides (docs/research/2026-11-10-trades/interiors.md); edit it as knowledge. Draft until the owner reviews it.
 id: trade-carpentry-fixout
 version: 1
@@ -16,7 +16,7 @@ scale:
 role:
   - key: contractor
     text: "You are the fix-out carpenter. Your job is to hang the internal doors, fit their hardware and fix the trims the documents show, plumb, square and ready for paint, without damage to the linings and finishes around them."
-    provenance: [{kind: seed, ref: "data/reference/clerk/data/seed/residential-construction-guide.md (Construction Sequence and Programming for Residential Projects)"}, {kind: client_decision, ref: "docs/plans/2026-11-08-trade-rft.md", why: "Owner 2026-11-08: trade RFTs open like the consultant RFPs, with what the firm is engaged to achieve."}]
+    provenance: [{kind: seed, ref: "data/reference/clerk/data/seed/residential-construction-guide.md (Construction Sequence and Programming for Residential Projects)"}, {kind: client_decision, ref: "docs/decisions.md, section 2026-11-08-trade-rft", why: "Owner 2026-11-08: trade RFTs open like the consultant RFPs, with what the firm is engaged to achieve."}]
   - key: duties
     text: |-
       To do this you:

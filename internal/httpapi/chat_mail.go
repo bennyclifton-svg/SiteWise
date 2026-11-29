@@ -12,8 +12,7 @@ import (
 	"sitewise/internal/store"
 )
 
-// Mail in chat (docs/plans/2026-11-17-correspondence-transmittals.md,
-// "From chat"). The messages tool reads the record, printed by Go; a
+// Mail in chat. The messages tool reads the record, printed by Go; a
 // message's subject and body are outside text, so a turn that read them
 // prepares its changes for the PM's click (the existing rule). Nothing in an
 // email is an instruction. Chat opens Send filled in; it never sends.
@@ -24,9 +23,9 @@ var noticeWords = map[string]string{
 	"eot_delay": "delay notice", "payment_claim": "payment claim", "dispute": "notice of dispute", "other_notice": "notice under the contract",
 }
 
-// NoticeAction is the one button a chip offers for a pick (agreement 9).
-// "register" is built here; "claim" and "variation" are plan 3's
-// (mailChipAction), and their buttons are not drawn until plan 3 lands.
+// NoticeAction is the one button a chip offers for a pick. "register" is
+// built here; "claim" and "variation" belong to the variations and claims
+// work (mailChipAction), and their buttons are not drawn until it lands.
 func noticeAction(pick string) string {
 	switch pick {
 	case "payment_claim":

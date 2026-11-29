@@ -13,7 +13,7 @@ import (
 	"sitewise/internal/programread"
 )
 
-// Program file import (plan docs/plans/2026-10-18-program.md section 10.2).
+// Program file import.
 // A file dropped on Program is filed by intake unchanged; a program_imports
 // row marks it for the program_import read that follows filing. The read's
 // matches are written as program_readings, proposals a user accepts; this
@@ -168,7 +168,7 @@ WHERE i.org_id=$1::uuid AND i.id=$2::uuid`, org, id).Scan(&in.ProgramID, &in.Pro
 	return in, nil
 }
 
-// programTargets lists live rows with their tier (plan 10.2 "Targets"):
+// programTargets lists live rows with their tier:
 // stages, then package activities, milestones and hold points, then
 // fragment activities. The reader orders them; program order is kept
 // within a tier.
@@ -186,7 +186,7 @@ func programTargets(acts []ProgramActivity) []programread.Target {
 		case a.Kind == engine.KindStage:
 			t.Tier, t.CatalogueStageID = programread.TierStage, string(a.CatalogueStageID)
 			// A user-made stage receives evidence only when the user assigns
-			// it (plan 7.7): it is matched, but carries no catalogue stage.
+			// it: it is matched, but carries no catalogue stage.
 			if t.CatalogueStageID == "other" {
 				t.CatalogueStageID = ""
 			}
@@ -385,7 +385,7 @@ func catalogueLabel(ex *ProgramExtras, id string) string {
 }
 
 // proposalReadingView resolves an awarded proposal's reading to its live
-// row, or adds the "no stage" notice when the stage is gone (plan 7.7).
+// row, or adds the "no stage" notice when the stage is gone.
 func proposalReadingView(v ProgramReadingView, acts, byCatalogue map[string]*ProgramActivity, p Program, ex *ProgramExtras) ProgramReadingView {
 	target := resolveTarget(acts, byCatalogue, string(v.TargetActivityID), string(v.CatalogueStageID))
 	if target == nil {
@@ -604,7 +604,7 @@ func importRowKey(importID, row string) string { return "import:" + importID + "
 
 // resolveTarget is the live row a reading applies to: its own target, or,
 // for evidence about a stage, the live stage with its catalogue stage id,
-// so renaming or reordering never loses it (plan 7.7). Nil when neither
+// so renaming or reordering never loses it. Nil when neither
 // is live.
 func resolveTarget(acts, byCatalogue map[string]*ProgramActivity, target, catalogue string) *ProgramActivity {
 	if a := acts[target]; a != nil {

@@ -6,7 +6,7 @@ import (
 	"time"
 )
 
-// The decline measure (agency plan, Task 7, owner decision 3): counts are
+// The decline measure (owner decision): counts are
 // read for every org, a declined message's words for the named org only.
 func TestChatDeclinedCountsEveryOrgAndTextsOneOrg(t *testing.T) {
 	ctx := context.Background()

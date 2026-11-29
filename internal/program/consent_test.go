@@ -6,7 +6,7 @@ import (
 	"testing"
 )
 
-// Consent gates (docs/plans/2026-11-17-consent-conditions.md, Task 7).
+// Consent gates.
 func TestConsentGatesPlacedAndLinked(t *testing.T) {
 	cat := testCatalog(t, nil, "")
 	in := outlineHouse("")

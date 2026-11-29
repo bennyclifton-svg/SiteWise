@@ -7,7 +7,7 @@ import (
 )
 
 // The owner brief's contingency, owner-supplied items and budget exclusions
-// become candidates Jev picks from (docs/plans/2026-10-21-source-to-cost-plan-design.md).
+// become candidates Jev picks from.
 func TestBriefFigureCandidates(t *testing.T) {
 	cat := repoCatalog(t)
 	cases := []struct {

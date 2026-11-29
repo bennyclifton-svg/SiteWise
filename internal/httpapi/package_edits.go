@@ -84,7 +84,7 @@ func postPackageStage(w http.ResponseWriter, r *http.Request, deps Deps) {
 		return
 	}
 	// Adding a package stage creates the stage plan when the project has
-	// none; prepare links this stage with the others (plan 7.6).
+	// none; prepare links this stage with the others.
 	if stage.ProgramStageID == "" {
 		ensureProgram(r, deps, session.OrgID, r.PathValue("id"), "procurement")
 	}

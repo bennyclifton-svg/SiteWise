@@ -91,7 +91,7 @@ type Options struct {
 	ProgramThresholds programread.Thresholds
 	ProgramJev        programread.Asker
 	// ProgramReviewDelay is the program review's debounce; zero is the
-	// plan's 2 seconds (7.4). Tests shorten it.
+	// default 2 seconds. Tests shorten it.
 	ProgramReviewDelay time.Duration
 	// TenderLLM is the model that lists a tender's prices; nil switches the
 	// tender pass off for every org. TenderModel is its pinned id and
@@ -137,7 +137,7 @@ type Server struct {
 	invoices  *invoiceReader
 	proposals *proposalReader
 	imports   *programImporter
-	// proposalPrograms reads each read proposal's R7 programme (plan 10.3).
+	// proposalPrograms reads each read proposal's R7 programme.
 	proposalPrograms *proposalProgramReader
 	// tenders runs the tender pass; nil when the server has no model key.
 	tenders   *tenderReader

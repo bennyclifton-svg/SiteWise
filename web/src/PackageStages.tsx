@@ -1,4 +1,4 @@
-// The stage picker on a Procurement package (program plan 7.6): one
+// The stage picker on a Procurement package: one
 // checkbox per program stage. Ticking creates the package stage, unticking
 // retires it through the existing path; labels come from the program, and
 // Procurement never adds or renames a stage. When the program's stages have

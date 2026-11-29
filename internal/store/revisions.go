@@ -242,7 +242,7 @@ LEFT JOIN project_revisions r ON r.org_id=$1::uuid AND r.project_id=$2::uuid`, o
 }
 
 // StaleFor names explicit dependencies only. Report kinds add their own
-// dependency lists when their assemblers exist (WP-41).
+// dependency lists when their assemblers exist.
 func (v ProfileView) StaleFor(b ProfileBuild) []string {
 	stale := []string{}
 	if !slices.Equal(v.ReadKinds, b.ReadKinds) {

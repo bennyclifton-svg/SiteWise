@@ -14,7 +14,7 @@ import (
 	"sitewise/internal/store"
 )
 
-// The tender period in chat (tender plan 5.5): the sheet as a read, a
+// The tender period in chat: the sheet as a read, a
 // decline and the closing and late switch before Release as operations with
 // Undo, and Release opened filled in for the PM's press. A closing date in
 // an operation must be in the PM's own words (the date figure check).

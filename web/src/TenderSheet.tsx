@@ -1,22 +1,22 @@
-// The Tender sheet (docs/plans/2026-11-26-tender-management.md, 6.2): one
+// The Tender sheet: one
 // package's tender period, opened from its Procurement row. It is laid out
 // as the register's sheet: the breadcrumb, one header row with the status
 // chips, one primary action and the three dots, then bands. Every status,
 // its words and every date are Go's; nothing here calls Jev or the model.
 // Release is the PM's press in its dialog; chat only opens that dialog.
-// So is an addendum's Issue (slice 3): chat drafts it and opens Add
+// So is an addendum's Issue: chat drafts it and opens Add
 // addendum filled in; the PM presses Issue, which goes to every firm not
 // declined. There is no way to send an addendum to one firm.
-// Queries (slice 4) are register rows: a firm asks on its link page or the
+// Queries are register rows: a firm asks on its link page or the
 // PM types one in here; Add addendum picks the open ones to answer once, to
 // all; a row opens its register sheet. Who asked is shown to the project
 // team only and is never printed to another firm.
-// Assembly (docs/plans/2026-11-29-tender-assembly.md, 4.5): before Release
+// Assembly: before Release
 // the page itself puts the tender together, band by band (Project, Tender,
 // Documents, Tenderers, Release check), each field writing on change; the
 // RFP or RFT is only the document's words. After Release a summary strip
 // sits under the head and Issued documents lists what Release froze.
-// Close out (slice 5): after closing, Send a clarification opens Send to one
+// Close out: after closing, Send a clarification opens Send to one
 // firm that tendered, about its own tender. Once awarded, Close-out letters
 // lists the award letter first and an unsuccessful notice to every other
 // firm that tendered, in Go's wording the PM may edit; one press sends them
@@ -168,7 +168,7 @@ export function TenderSheet({ projectId, pkg, label, tick, documents, onBack, on
     catch (e) { fail(e, fallback); return false; } finally { setBusy(false); }
   };
 
-  // An assembly write (plan 4.5): the parts named, at the tender's version.
+  // An assembly write: the parts named, at the tender's version.
   // The answer carries the new version, so the next write needs no read.
   const sheetRef = useRef(sheet);
   sheetRef.current = sheet;
@@ -203,7 +203,7 @@ export function TenderSheet({ projectId, pkg, label, tick, documents, onBack, on
       return true;
     } catch (e) { fail(e, "Could not save. Try again."); return false; } finally { setBusy(false); }
   };
-  // Undo is the change log's (tender assembly slice 3): it puts back the
+  // Undo is the change log's: it puts back the
   // tender row as the write left it, or says what changed since.
   const undoLast = (change: string) => run(() => tenderApi.undo(projectId, change), "Undone.", "Could not undo: the tender changed since. Read it again.");
   // A file dropped on the page is filed as a drop on Documents is, then listed.
@@ -258,7 +258,7 @@ export function TenderSheet({ projectId, pkg, label, tick, documents, onBack, on
   const going = sheet.tenderers.filter(live);
   const items: MenuItem[] = [
     ...(p.report_id ? [{ label: `Open ${p.report_title || "the request"}`, icon: null, onSelect: () => onOpenReport(p.report_id!) }] : []),
-    // Held until closing (owner, D7): nothing to open until then.
+    // Held until closing (owner decision): nothing to open until then.
     ...(t.held ? [] : [{ label: "Open prices", icon: null, onSelect: onOpenPrices }]),
     ...(canAddendum ? [{ label: "Extend closing", icon: null, onSelect: () => setAddending("extend") }] : []),
     ...(canClarify ? [{ label: "Send a clarification…", icon: null, onSelect: () => setClarifying(true) }] : []),
@@ -532,9 +532,9 @@ function QueryDialog({ firms, busy, onCancel, onConfirm }: { firms: Tenderer[]; 
   </ConfirmDialog>;
 }
 
-// ReleaseDialog is Release's one confirmation (plan 6.3): the closing and
-// the late switch as the page set them (tender assembly 4.5: they are set
-// on the page, not here), each firm with the address it goes to, and the
+// ReleaseDialog is Release's one confirmation: the closing and
+// the late switch as the page set them (they are set on the page, not
+// here), each firm with the address it goes to, and the
 // documents, listed and not attached. A firm with no email blocks it.
 function ReleaseDialog({ sheet, documents, projectId, onCancel, onReleased, onConflict, onSignedOut }: {
   sheet: Sheet; documents: TenderDocument[]; projectId: string;
@@ -588,7 +588,7 @@ function ReleaseDialog({ sheet, documents, projectId, onCancel, onReleased, onCo
   </ConfirmDialog>;
 }
 
-// AddendumDialog is Add addendum and Extend closing (plan 6.3): up to three
+// AddendumDialog is Add addendum and Extend closing: up to three
 // parts (answers typed once, the asker never printed; filed documents,
 // superseded revisions marked; a new closing), then Issue to every firm not
 // declined. Inside five working days of closing it offers Go's extension,
@@ -743,7 +743,7 @@ function ClarifyPicker({ firms, onCancel, onPick }: { firms: Tenderer[]; onCance
   </ConfirmDialog>;
 }
 
-// CloseOutDialog is Close-out letters (plan 3.3 item 7, D10): the award
+// CloseOutDialog is Close-out letters: the award
 // letter first, then one unsuccessful notice per other firm that tendered,
 // each in Go's wording and editable here. One press sends every letter not
 // yet sent, the award letter queued first; a letter sent is shown as sent

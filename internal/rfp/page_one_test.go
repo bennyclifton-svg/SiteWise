@@ -9,7 +9,7 @@ import (
 )
 
 // Page one is the project, shared by every RFP; the appointment starts in
-// section 2 (docs/plans/2026-10-10-rfp-page-one-design.md).
+// section 2.
 
 func gridCell(r Resolved, column, label string) (GridCell, bool) {
 	for _, c := range r.Grid {

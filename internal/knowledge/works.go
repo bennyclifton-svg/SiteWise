@@ -12,8 +12,7 @@ import (
 // The works layer (SCHEMA.md "Works layer"): what a kind of work does to a
 // system and what that raises. Code evaluates it during the profile rebuild;
 // nothing here calls Jev. Signals are loaded as data only: asking them is a
-// separate decision (D-12 in docs/plans/2026-10-04-next-wave-implementation-plan.md),
-// so they are not added to the evidence questions.
+// separate decision, so they are not added to the evidence questions.
 
 // Action is one of the eight things works do to a system.
 type Action struct {
@@ -102,8 +101,8 @@ type Signal struct {
 	Status       string   `yaml:"status"`
 }
 
-// Question is the signal as a Jev question (id "sig:<id>"). Its consumer is
-// WP-27, once D-12 decides how signals are asked.
+// Question is the signal as a Jev question (id "sig:<id>"). Nothing asks it
+// yet: how signals are asked is still to be decided.
 func (s Signal) Question() Question {
 	return Question{ID: "sig:" + s.ID, Type: s.Type, Instructions: s.Instructions, Criteria: s.Criteria, RunsOn: s.RunsOn}
 }

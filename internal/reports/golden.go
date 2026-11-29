@@ -11,8 +11,7 @@ import (
 	"sitewise/internal/invoices"
 )
 
-// The project report in the owner's format
-// (docs/plans/2026-11-26-project-report-golden-format.md): the owner's own
+// The project report in the owner's format: the owner's own
 // sections in the owner's order, each table holding rows from records,
 // rows the PM owns, and the template's placeholder rows. Every generated
 // figure is a screen's own (ContractSummary, the register, the variation
@@ -191,7 +190,7 @@ func (m monthly) coverTable(g *GoldenInput) Block {
 	r.add("cover:period", RowRecord, "Period", tbd(g.Period.Label))
 	r.add("cover:for", RowRecord, "Prepared for", tbd(g.Client))
 	r.add("cover:by", RowRecord, "Prepared by", tbd(g.OrgName))
-	// The cover's image: drop one on this row (slice 5).
+	// The cover's image: drop one on this row.
 	r.placeholders("cover", 2, [][]string{{"Image", ""}}, 0)
 	return m.table("cover", "Cover", []string{"Item", "Detail"}, r.rows, r.facts)
 }

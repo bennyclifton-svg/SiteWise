@@ -2,8 +2,7 @@ package procurement
 
 import "sort"
 
-// Combined engagements, slice 5 (docs/plans/2026-11-07-combined-engagements-slice5.md):
-// rows made before groups existed get a prompt to combine. The app never
+// Combined engagements: rows made before groups existed get a prompt to combine. The app never
 // combines on its own; the PM confirms with the ordinary Combine.
 
 // ServicesFiling is the combined "Services Engineer" discipline, and

@@ -48,7 +48,7 @@ func (benchChatModel) Converse(_ context.Context, conv llm.Conversation, onText 
 			"fields": map[string]any{"label": "Joinery", "section": "construction", "system": "interiors", "amount": "45000"}}}})
 	case strings.Contains(last, "trees"):
 		return call("passages", map[string]any{"words": "tree, arborist"})
-	// The screen commands (agency plan, Task 8): each ends in one round.
+	// The screen commands: each ends in one round.
 	case strings.Contains(last, "Show the cost lines with no budget"):
 		return call("view", map[string]any{"do": "only", "table": "cost_lines", "filter": "no_budget", "final": true})
 	case strings.Contains(last, "Select the basement documents"):

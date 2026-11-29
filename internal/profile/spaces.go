@@ -9,8 +9,7 @@ import (
 	"sitewise/internal/knowledge"
 )
 
-// Accommodation: the spaces a building provides after the works
-// (docs/plans/2026-11-11-accommodation-and-full-capture.md). Code finds each
+// Accommodation: the spaces a building provides after the works. Code finds each
 // space's name on a line, then every count, area, capacity and level on that
 // line, and gives each number to the nearest space name in its clause. Jev
 // says whether the passage states the project provides the space and picks

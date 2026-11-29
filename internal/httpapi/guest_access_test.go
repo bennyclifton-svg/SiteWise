@@ -45,7 +45,7 @@ func (s *syncBuffer) String() string {
 	return s.b.String()
 }
 
-// guestFixture is the plan's Task 7 fixture: a project with a package that
+// guestFixture is a project with a package that
 // has firms A (invited) and B (a priced quote), an issued RFT whose
 // transmittal holds d1, a private d2, a sibling project and a foreign org.
 type guestFixture struct {
@@ -358,7 +358,7 @@ func (f *guestFixture) fill(pattern string) string {
 	}
 }
 
-// TestGuestReachesOnlyItsGrant is the plan's Task 7 sweep.
+// TestGuestReachesOnlyItsGrant is the guest access sweep.
 func TestGuestReachesOnlyItsGrant(t *testing.T) {
 	f := newGuestFixture(t)
 	pkgLink, tokenA := f.share(t, map[string]any{"kind": "package", "package_id": f.pkg, "firm_id": f.firmA, "shared_with": "acme@example.test"})
@@ -482,7 +482,7 @@ func TestGuestReachesOnlyItsGrant(t *testing.T) {
 			}
 		}
 	}
-	// A question (tender plan slice 4): this link's package is not out to
+	// A question: this link's package is not out to
 	// tender, so none is taken and nothing is written; the answer says
 	// nothing of the project. TestGuestQuestionRefusals covers a released one.
 	covered["POST /guest/question"] = true
@@ -1135,8 +1135,7 @@ func zipNames(t *testing.T, body string) []string {
 
 // TestGuestTenderUploadLimits: on a package out to tender a firm's link
 // takes files above 50 MB (up to 200) and more of them an hour, and so does
-// a late tender the package accepts; before Release the plain limits hold
-// (tender plan 3.3 item 5a).
+// a late tender the package accepts; before Release the plain limits hold.
 func TestGuestTenderUploadLimits(t *testing.T) {
 	f := newGuestFixture(t)
 	_, token := f.share(t, map[string]any{"kind": "package", "package_id": f.pkg, "firm_id": f.firmA, "shared_with": "acme@example.test"})

@@ -21,7 +21,7 @@ import (
 	"sitewise/internal/store"
 )
 
-// The one send path (correspondence plan, Task 3), against a sink: nothing
+// The one send path, against a sink: nothing
 // here reaches a mail service.
 
 const mailTestFrom = "sitewise@example.test"
@@ -156,7 +156,7 @@ func TestTransmittalSendsOneMIMEMessage(t *testing.T) {
 	if got := f.m.status(t, http.MethodPost, "/api/projects/"+f.project+"/mail/"+m.ID+"/discard", nil); got != http.StatusConflict {
 		t.Fatalf("discard sent = %d", got)
 	}
-	// A reply from the engineer joins its thread (A1 files it) and the
+	// A reply from the engineer joins its thread (it is filed) and the
 	// transmittal says Replied.
 	reply := f.memberPost("Re: TR-001")
 	reply.from, reply.envelope = "eng@consult.example", "eng@consult.example"
@@ -349,7 +349,7 @@ func TestTransmittalOffWithoutASender(t *testing.T) {
 	}
 }
 
-// Send for an RFI (the register's wait on plan 1): the RFI keeps the message
+// Send for an RFI: the RFI keeps the message
 // it went out on, and a reply in that thread is a candidate the rule step
 // matches without the RFI's number in its text.
 func TestRFISendThreadsItsReply(t *testing.T) {

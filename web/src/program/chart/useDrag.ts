@@ -1,4 +1,4 @@
-// Chart pointer handling (plan 9.4 "Pointer handling"): Pointer Events only,
+// Chart pointer handling: Pointer Events only,
 // captured on down; a press becomes a drag after 4 px (or, on touch, after a
 // 350 ms long press, so one-finger scrolling still scrolls). Moves are
 // batched into one requestAnimationFrame: the frame snaps the pointer, runs
@@ -48,7 +48,7 @@ export interface DragCtx {
   select: (id: string, mods: { ctrl: boolean; shift: boolean }) => void;
   addToSelection: (ids: string[]) => void;
   clearSelection: () => void;
-  /** Sends a batch; `optimistic` is shown at once (plan 9.4 step 4). */
+  /** Sends a batch; `optimistic` is shown at once. */
   commit: (ops: ProgramOp[], o?: { optimistic?: ProgramView; added?: { temp: string; parent: string | null } }) => void;
   openLink: (id: string, x: number, y: number) => void;
   setDragging: (on: boolean) => void;
@@ -125,7 +125,7 @@ const reducedMotion = () => {
   }
 };
 
-/** Frame times of the last drag, for the browser budget (plan 11.2). */
+/** Frame times of the last drag, for the browser budget. */
 function frameLog(): number[] {
   const w = window as unknown as { __pgDragFrames?: number[] };
   return (w.__pgDragFrames ??= []);
@@ -251,7 +251,7 @@ export function useDrag(ctx: DragCtx) {
     return () => window.removeEventListener("keydown", onKey, true);
   }, [cancel]);
 
-  // After a long press arms a touch drag, stop the browser panning (plan 9.4).
+  // After a long press arms a touch drag, stop the browser panning.
   useEffect(() => {
     const el = ctx.scroller;
     if (!el) return;
@@ -476,7 +476,7 @@ export function useDrag(ctx: DragCtx) {
       const target = g.over?.closest(".pg-bar") as SVGGElement | null;
       if (!g.over || !target) return;
       const to = g.over.getAttribute("data-dot") as "S" | "F" | null;
-      // A drop on a bar's middle is finish-to-start with no lag (plan 9.4).
+      // A drop on a bar's middle is finish-to-start with no lag.
       const type = to ? linkType(g.end, to) : "FS";
       c.commit([{ op: "link_add", pred_id: g.id, succ_id: target.dataset.id!, type, lag_days: 0, lag_unit: "working" }]);
       return;
@@ -490,7 +490,7 @@ export function useDrag(ctx: DragCtx) {
       if (!row) ops.push({ op: "add", temp_id: temp, label: "New stage", duration_days: b - a });
       else {
         parent = row.stage ? row.id : (row.parentId as string);
-        // A stage's first activity takes the stage's own days (plan 6.5), so
+        // A stage's first activity takes the stage's own days, so
         // the drawn length only applies once the stage has activities.
         const first = row.stage && !row.hasChildren && row.act.duration_days !== null;
         ops.push({ op: "add", temp_id: temp, parent_id: parent, after_id: row.stage ? undefined : row.id, label: "New activity", ...(first ? {} : { duration_days: b - a }) });
@@ -606,7 +606,7 @@ export function useDrag(ctx: DragCtx) {
     cancel();
   }, [cancel]);
 
-  // Cursor by what the pointer is over (plan 9.4).
+  // Cursor by what the pointer is over.
   const hover = (e: ReactPointerEvent<SVGSVGElement>) => {
     const el = svg.current;
     if (!el) return;
@@ -644,7 +644,7 @@ function drawSpan(p: Press, v: Viewport, unit: number): [number, number] {
   return [a, b];
 }
 
-// The optimistic view: rows edited, times from the preview (plan 9.4 step 4).
+// The optimistic view: rows edited, times from the preview.
 function withActs(view: ProgramView, out: Output, edit: (a: ProgramActivity) => ProgramActivity): ProgramView {
   return { ...view, activities: view.activities.map(edit), computed: { ...view.computed, ...out, status: view.computed.status } };
 }

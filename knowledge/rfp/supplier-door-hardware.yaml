@@ -1,4 +1,4 @@
-# Door hardware RFT (docs/plans/2026-11-10-trades-catalogue.md, slice T3). Same shape as
+# Door hardware RFT. Same shape as
 # trade-structural-steel.yaml, with supply-oriented stages. Research:
 # docs/research/2026-11-10-trades/completion-supplies.md. Draft until the owner reviews it.
 id: supplier-door-hardware
@@ -17,7 +17,7 @@ scale:
 role:
   - key: contractor
     text: "You are the door hardware supplier. Your job is to schedule and supply the door hardware the documents show, keyed, packed and labelled door by door, so the fix-out carpenter can fit it and the fire and exit doors keep their compliance."
-    provenance: [{kind: seed, ref: "data/reference/clerk/data/seed/as-standards-reference.md"}, {kind: client_decision, ref: "docs/plans/2026-11-08-trade-rft.md", why: "Owner 2026-11-08: trade RFTs open like the consultant RFPs, with what the firm is engaged to achieve."}]
+    provenance: [{kind: seed, ref: "data/reference/clerk/data/seed/as-standards-reference.md"}, {kind: client_decision, ref: "docs/decisions.md, section 2026-11-08-trade-rft", why: "Owner 2026-11-08: trade RFTs open like the consultant RFPs, with what the firm is engaged to achieve."}]
   - key: duties
     text: |-
       To do this you:

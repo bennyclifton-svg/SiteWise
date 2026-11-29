@@ -55,9 +55,9 @@ type PriceTable struct {
 	// Earlier is superseded, withdrawn and not-a-proposal submissions,
 	// kept and shown below the table.
 	Earlier []Submission `json:"earlier"`
-	// Tender is the two tender tables (contract C5).
+	// Tender is the two tender tables.
 	Tender *TenderTable `json:"-"`
-	// HeldUntil is set while the package's figures are held (owner, D7):
+	// HeldUntil is set while the package's figures are held (owner decision):
 	// the table then carries no figure (holdTable).
 	HeldUntil *time.Time `json:"held_until,omitempty"`
 	// HeldRead says of each held tender, by submission, only whether it
@@ -451,8 +451,7 @@ type FirmCard struct {
 	// plus the applied adds and subs.
 	LikeForLike bool `json:"like_for_like,omitempty"`
 	// Linked: the firm holds a live guest link to this row's RFP or RFT;
-	// LinkOpenedOn is the Sydney date it was last opened, "" if never
-	// (docs/plans/2026-11-17-guest-access.md, Task 6).
+	// LinkOpenedOn is the Sydney date it was last opened, "" if never.
 	Linked       bool   `json:"linked,omitempty"`
 	LinkOpenedOn string `json:"link_opened_on,omitempty"`
 	// TenderIssued: the row's RFP or RFT has an issue, so the firm can be
@@ -460,12 +459,11 @@ type FirmCard struct {
 	TenderIssued bool `json:"tender_issued,omitempty"`
 	// TenderStatus is the firm's status in its package's tender (invited,
 	// sent, opened, tendered, late, declined, withdrawn, successful,
-	// unsuccessful) and TenderWords the same in words, worked out at read
-	// (docs/plans/2026-11-26-tender-management.md, section 4).
+	// unsuccessful) and TenderWords the same in words, worked out at read.
 	TenderStatus string `json:"tender_status,omitempty"`
 	TenderWords  string `json:"tender_words,omitempty"`
 	// HeldUntil is set on a tender whose package holds its figures until
-	// closing (owner, D7): the card then carries no figure (holdCards).
+	// closing (owner decision): the card then carries no figure (holdCards).
 	HeldUntil *time.Time `json:"held_until,omitempty"`
 	// AddendaToCheck are the addenda (by number) issued before this tender
 	// came that it does not acknowledge: amber "to check" on its cell.
@@ -610,7 +608,7 @@ func (s *Store) procurementBoardTx(ctx context.Context, tx pgx.Tx, org, project 
 	}
 	loose := []FirmCard{}
 	// A proposal filed as the combined services discipline is marked, so
-	// Procurement offers Combine for this proposal (slice 5).
+	// Procurement offers Combine for this proposal.
 	rows, err = tx.Query(ctx, `SELECT s.id::text, COALESCE(d.value,'')=$3 FROM submissions s
 LEFT JOIN decisions d ON d.org_id=s.org_id AND d.document_id=s.document_id AND d.field='discipline'
 WHERE s.org_id=$1::uuid AND s.project_id=$2::uuid AND s.package_id IS NULL AND s.status IN ('reading','received','needs_review') ORDER BY s.created_at`, org, project, procurement.ServicesFiling)

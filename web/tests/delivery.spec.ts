@@ -1,7 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
-// The register (docs/plans/2026-11-17-rfis-review-comments.md, Task 5),
-// in Correspondence since 25 November 2026: one list in the middle panel
+// The register, in Correspondence since 25 November 2026: one list in the middle panel
 // with sortable, movable columns, the grey new row, Go's numbers and due
 // dates, a row drilled in to as a sheet with a breadcrumb back, a possible
 // answer accepted with Undo, keyboard selection, a 409 retry, and a Kind
@@ -231,8 +230,7 @@ function daysIn(n: number): string {
   return d.toISOString().slice(0, 10);
 }
 
-// Correspondence between parties, first slice
-// (docs/plans/2026-11-23-correspondence-between-parties.md, section 18).
+// Correspondence between parties: EOT claims, notices of delay and letters.
 test("an EOT claim is numbered in its own run, due by the default, assessed in part with reasons, and moves the agreed date", async ({ page }) => {
   const project = await openRegister(page, "Synthetic EOT");
   await page.getByLabel("Add as").selectOption("eot_claim");

@@ -1,9 +1,8 @@
-// Program view, read-only chart (plan docs/plans/2026-10-18-program.md
-// WP-P7; Playwright steps 1–4, 11 and 15 of section 11.5, and the browser
-// budgets of 11.2 for first paint and scroll). The committed library is
-// empty-but-valid (WP-P1), so a built program has stages and package
-// activities with every duration unknown; tests that need bars give rows
-// durations through POST /program/ops, the same path WP-P8's edits use.
+// Program view, read-only chart, and the browser budgets for first paint
+// and scroll. The committed library is empty-but-valid, so a built program
+// has stages and package activities with every duration unknown; tests that
+// need bars give rows durations through POST /program/ops, the same path
+// the editor uses.
 
 import { expect, test, type Page, type Route } from "@playwright/test";
 import { compute } from "../src/program/engine";
@@ -28,7 +27,7 @@ async function newProject(page: Page, name: string): Promise<string> {
 
 const origin = (page: Page) => ({ Origin: new URL(page.url()).origin });
 
-/** A project with Profile facts and three packages (plan 11.5). */
+/** A project with Profile facts and three packages. */
 async function seededProject(page: Page, name: string): Promise<string> {
   await signIn(page);
   const project = await newProject(page, name);
@@ -85,7 +84,7 @@ test("build, collapse and expand, the question strip and Accept all (steps 1–4
   await expect(page.getByTestId("program-finish")).toHaveText("Not known yet");
 
   // With durations the header shows a finish date (a range needs reviewed
-  // library rows with low and high, WP-P15).
+  // library rows with low and high).
   await giveDurations(page, project);
   await page.reload();
   await openProgram(page);
@@ -258,7 +257,7 @@ test.describe("touch", () => {
   });
 });
 
-// --- synthetic programs for the browser budgets (plan 11.2) ---------------
+// --- synthetic programs for the browser budgets ---------------------------
 
 /** A program of `stages` stages × `per` activities, chained, with a computed view from the TS engine. */
 function syntheticView(project: string, stages: number, per: number, start: string | null = "2027-03-01") {

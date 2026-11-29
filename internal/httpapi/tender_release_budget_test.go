@@ -83,7 +83,7 @@ func TestTenderPeriodBudgets(t *testing.T) {
 			}
 		})
 	}
-	// Addenda on the released package (slice 3): each draft written is a
+	// Addenda on the released package: each draft written is a
 	// record edit; each issue to the 8 firms is timed to the 202, the day's
 	// messages cleared before it as Release's reset does.
 	clearMail := func() {
@@ -117,7 +117,7 @@ func TestTenderPeriodBudgets(t *testing.T) {
 			f.m.call(t, http.MethodPost, f.base()+"/addenda/"+d.ReportID+"/issue", []byte(`{}`), http.StatusAccepted, nil)
 		})
 	}
-	// The sheet again, now with every addendum on it (plan 5.7: 6 or more).
+	// The sheet again, now with every addendum on it (6 or more).
 	for i := 0; i < n; i++ {
 		timed("tender_sheet", func() {
 			if s := f.sheet(t); len(s.Addenda) != n {

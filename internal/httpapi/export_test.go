@@ -3,7 +3,7 @@ package httpapi
 import "sort"
 
 // RoutePatterns is every pattern the server serves, so the guest sweep can
-// walk the same table (docs/plans/2026-11-17-guest-access.md, Task 7).
+// walk the same table.
 func RoutePatterns() []string {
 	var out []string
 	for pattern := range apiRoutes() {

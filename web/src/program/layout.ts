@@ -1,5 +1,5 @@
-// Chart geometry as pure functions (plan 9.2). The x axis is the working-day
-// index (plan 6.1): non-working days take no width. Nothing here touches the
+// Chart geometry as pure functions. The x axis is the working-day
+// index: non-working days take no width. Nothing here touches the
 // DOM, so every rule is unit-tested.
 
 import { Cal, dayString } from "./calendar";
@@ -25,7 +25,7 @@ export interface Row {
 
 /**
  * The rows the view shows, in outline order: every stage, and the
- * activities of expanded stages (plan 7.5). Activities arrive in outline
+ * activities of expanded stages. Activities arrive in outline
  * order from the server (each stage, then its children).
  */
 export function outlineRows(acts: readonly ProgramActivity[], expanded: ReadonlySet<string>): Row[] {
@@ -71,7 +71,7 @@ export function indexAt(x: number, v: Viewport): number {
   return x / v.pxPerDay + v.viewStart;
 }
 
-/** Half-pixel offset so a 1 px line lands on one device pixel (plan 9.2). */
+/** Half-pixel offset so a 1 px line lands on one device pixel. */
 export function crisp(x: number): number {
   return Math.round(x) + 0.5;
 }
@@ -96,7 +96,7 @@ export function barOf(t: Times | undefined, v: Viewport): BarGeom | null {
 
 /**
  * Rows to render for a scroll position: from floor(top / rowH) − 10 to
- * ceil((top + height) / rowH) + 10, clamped; last is exclusive (plan 9.2).
+ * ceil((top + height) / rowH) + 10, clamped; last is exclusive.
  */
 export function rowWindow(scrollTop: number, viewportH: number, rowH: number, count: number, pad = WINDOW_PAD): [number, number] {
   const first = Math.max(0, Math.floor(scrollTop / rowH) - pad);
@@ -115,7 +115,7 @@ export interface DrawnLink {
   link: ProgramLink;
   pred: number;
   succ: number;
-  /** An end was folded onto its collapsed stage: drawn faint (plan 7.5). */
+  /** An end was folded onto its collapsed stage: drawn faint. */
   faint: boolean;
 }
 
@@ -123,7 +123,7 @@ export interface DrawnLink {
  * Links to draw for the visible rows and window. An end inside a collapsed
  * stage is drawn on that stage's bar; links folded onto the same pair of
  * rows draw once, and a link folded onto one row is not drawn. A link is
- * drawn only when either end is inside [first, last) (plan 9.2).
+ * drawn only when either end is inside [first, last).
  */
 export function drawnLinks(
   links: readonly ProgramLink[],
@@ -188,7 +188,7 @@ export function fmtDate(ymd: string | null | undefined): string {
 
 /**
  * Shown start and finish of a row: the server's dates on a dated program,
- * "Week N, day M" on a relative one (plan 6.1: the finish is the last
+ * "Week N, day M" on a relative one (the finish is the last
  * working day, start + duration − 1; a milestone shows its start only).
  */
 export function shownDates(cal: Cal, t: Times | undefined, compact = false): { start: string; finish: string } {

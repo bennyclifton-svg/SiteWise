@@ -5,10 +5,8 @@ import { clickRow, emptySelection, prune, selectAll } from "./table/selection";
 import { revealQuietly, showingLine, useChatTable } from "./chatView";
 import { invoiceApi, type Contract, type Ledger, type OpCall, type Variation, type VariationStatus } from "./invoiceApi";
 
-// The Cost Plan's Variations tab
-// (docs/plans/2026-11-17-variations-progress-claims.md, Task 10; progress
-// claims moved to their own tab, docs/plans/2026-11-26-payment-schedules.md). Every
-// figure is the server's: the browser never sums money. Every write goes
+// The Cost Plan's Variations tab (progress claims moved to their own tab).
+// Every figure is the server's: the browser never sums money. Every write goes
 // through POST /ops, so each has one Undo; approving waits for nothing here
 // because pressing Approve is the PM's own click.
 

@@ -4,8 +4,7 @@ import { dialogOf, registerDialog } from "./chatView";
 import { ConfirmDialog } from "./ConfirmDialog";
 
 // Share: a link for one person outside the org to one thing — documents, an
-// issued report, or an issued RFP or RFT for one invited firm
-// (docs/plans/2026-11-17-guest-access.md, Task 8). The PM presses Create
+// issued report, or an issued RFP or RFT for one invited firm. The PM presses Create
 // link; chat only opens this dialog filled in. The link is shown once and
 // copied into the PM's own email: SiteWise sends nothing.
 

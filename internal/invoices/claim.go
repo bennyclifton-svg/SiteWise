@@ -8,8 +8,7 @@ import (
 	"sitewise/internal/identity"
 )
 
-// Progress claims (docs/plans/2026-11-17-variations-progress-claims.md,
-// Tasks 5 to 7). A claim is an invoice of kind progress_claim: it arrives,
+// Progress claims. A claim is an invoice of kind progress_claim: it arrives,
 // is stored and is read the same way, and adds its table's rows. Go reads
 // the table, maps rows by rule, checks the arithmetic and works out every
 // figure; Jev is asked only which contract line an unplaced row charges

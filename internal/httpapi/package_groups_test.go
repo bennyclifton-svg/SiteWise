@@ -93,7 +93,7 @@ func groupBody(t *testing.T, v any) []byte {
 	return raw
 }
 
-// Combined engagements slice 5: prompts on the Procurement read, dismissed
+// Combined engagements: prompts on the Procurement read, dismissed
 // through the procurement dismiss route; "engaged by" writes refused; the
 // combine route's submission_id for an unplaced proposal.
 func TestCombinePromptRoutesAndRetiredEngagedBy(t *testing.T) {

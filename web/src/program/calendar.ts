@@ -3,7 +3,7 @@
 // start date. Days are integers (days since 1970-01-01, or offsets from the
 // start date in method arguments). No JavaScript Date is used: dates are
 // parsed and formatted with integer civil-calendar arithmetic, so no time
-// zone can move a date (plan section 2, product rule 9).
+// zone can move a date.
 //
 // The calendar reduces to count(d): the number of working days in [0, d) for
 // d ≥ 0, and minus the number in [d, 0) for d < 0. Every lookup is weekly
@@ -94,7 +94,7 @@ export function weekdayBit(d: number): number {
 
 /**
  * The Monday a relative program (no start date) anchors its working-day
- * indices to (plan 6.1, 13.1), as in Go. Its dates are never shown; they let
+ * indices to, as in Go. Its dates are never shown; they let
  * stored snet/mso constraint dates mean "working day N" on a relative program.
  */
 export const RelativeEpoch = "2001-01-01";
@@ -191,7 +191,7 @@ export class Cal {
     return hi;
   }
 
-  // Boundary helpers for calendar-day lag (plan 6.2). An activity starts at
+  // Boundary helpers for calendar-day lag. An activity starts at
   // the beginning of its first day and finishes at the beginning of the day
   // after its last; a zero-length row finishes when it starts. Each "on or
   // before" helper is the exact inverse of its "on or after" pair.
@@ -297,7 +297,7 @@ export class Cal {
   }
 
   /**
-   * The one conversion from a half-open interval to shown dates (plan 6.1):
+   * The one conversion from a half-open interval to shown dates:
    * start = date(start); finish = date(start+duration−1) when duration > 0,
    * "" for a milestone. Both "" for a relative program.
    */

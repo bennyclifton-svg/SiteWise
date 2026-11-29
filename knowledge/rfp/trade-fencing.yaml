@@ -1,4 +1,4 @@
-# Fencing and gates RFT (docs/plans/2026-11-10-trades-catalogue.md, slice T3). Same shape as
+# Fencing and gates RFT. Same shape as
 # trade-structural-steel.yaml; edit it as knowledge. Research and open questions:
 # docs/research/2026-11-10-trades/site-substructure.md. Draft until the owner reviews it.
 id: trade-fencing
@@ -17,7 +17,7 @@ scale:
 role:
   - key: contractor
     text: "You are the fencing contractor. Your job is to build the fences, gates and pool safety barriers the documents show, on the surveyed line, with gates that close and latch as they must, safely and on program."
-    provenance: [{kind: seed, ref: "data/reference/clerk/data/seed/residential-construction-guide.md (Swimming Pools and Pool Safety)"}, {kind: seed, ref: "data/reference/clerk/data/seed/landscape-architecture-guide.md"}, {kind: client_decision, ref: "docs/plans/2026-11-08-trade-rft.md", why: "Owner 2026-11-08: trade RFTs open like the consultant RFPs, with what the firm is engaged to achieve."}]
+    provenance: [{kind: seed, ref: "data/reference/clerk/data/seed/residential-construction-guide.md (Swimming Pools and Pool Safety)"}, {kind: seed, ref: "data/reference/clerk/data/seed/landscape-architecture-guide.md"}, {kind: client_decision, ref: "docs/decisions.md, section 2026-11-08-trade-rft", why: "Owner 2026-11-08: trade RFTs open like the consultant RFPs, with what the firm is engaged to achieve."}]
   - key: duties
     text: |-
       To do this you:

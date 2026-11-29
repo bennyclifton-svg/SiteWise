@@ -12,7 +12,7 @@ import (
 	"sitewise/internal/programread"
 )
 
-// Reading B (plan docs/plans/2026-10-18-program.md section 10.3): the R7
+// Reading B: the R7
 // Program returnable in a firm's proposal. After the proposal read commits,
 // a proposal_program read runs on the same submission; its stage durations
 // are stored as program_readings with source 'proposal_r7'. Before award
@@ -40,7 +40,7 @@ const proposalProgramMaxAttempts = 3
 
 // readingVisible is the condition under which a stored reading shows in
 // Program and can be accepted: a proposal_r7 reading only while its
-// submission holds a live award (plan 10.3 "User sees"). alias names the
+// submission holds a live award. alias names the
 // program_readings row.
 func readingVisible(alias string) string {
 	return "(" + alias + ".source<>'proposal_r7' OR EXISTS (SELECT 1 FROM awards aw WHERE aw.org_id=" + alias + ".org_id AND aw.submission_id::text=" + alias + ".parsed->>'submission_id' AND aw.undone_at IS NULL))"
@@ -141,7 +141,7 @@ type packageStageRef struct{ ID, Label, ProgramStage, Catalogue string }
 
 // programStagesFor pairs each package stage with the program's package
 // activity for it and the catalogue stage of the program stage it sits in,
-// so the evidence survives a rename or reorder (plan 7.7). A user-made
+// so the evidence survives a rename or reorder. A user-made
 // stage ("other") receives evidence only when the user assigns it.
 //
 // Packages no longer add rows (owner direction 25 October 2026), so most

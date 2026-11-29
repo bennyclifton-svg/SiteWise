@@ -11,7 +11,7 @@ import (
 	"sitewise/internal/store"
 )
 
-// Combined engagements, slice 5: prompts for rows made before groups, and a
+// Combined engagements: prompts for rows made before groups, and a
 // combined proposal on a split project waiting for the PM.
 
 func servicesRows(t *testing.T, s *store.Store, project string, disciplines ...string) []procurement.Package {

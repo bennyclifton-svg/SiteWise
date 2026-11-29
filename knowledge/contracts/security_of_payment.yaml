@@ -1,6 +1,5 @@
 # Security of Payment periods, one row per state
-# (docs/plans/2026-11-17-variations-progress-claims.md, Task 1; SCHEMA.md
-# "Contracts"). Go computes a progress claim's payment schedule date and
+# (SCHEMA.md "Contracts"). Go computes a progress claim's payment schedule date and
 # payment date from these rows and the contract's own periods: the earlier of
 # the two. A row with verified: false is still used, and every date worked
 # out from it shows "to check" with its section; its excluded spans are not

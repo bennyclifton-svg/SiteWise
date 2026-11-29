@@ -6,7 +6,7 @@ import (
 	"strings"
 )
 
-// Consent gates (docs/plans/2026-11-17-consent-conditions.md, Task 7). One
+// Consent gates. One
 // hold point per gate that has a live, applicable consent condition, linked
 // finish-to-start before the activity the gate stands for. The label carries
 // no count, so a condition added or satisfied never churns the review; the

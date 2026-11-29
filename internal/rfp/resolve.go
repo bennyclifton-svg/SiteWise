@@ -1898,7 +1898,7 @@ func (r *resolver) checkRequiredFacts() {
 // engagement names the consultants this firm engages as subconsultants,
 // whose fees are in its price; the design team table lists everyone else.
 // A package with no answer is engaged by the client: Procurement no longer
-// asks (owner decision 4, docs/plans/2026-10-21-source-to-cost-plan-design.md).
+// asks (owner decision).
 // Empty when there are none, so the role prints no line for it.
 func (r *resolver) engagement() string {
 	subs := []string{}

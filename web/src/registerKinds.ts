@@ -22,7 +22,7 @@ export const STATUSES: Record<string, string[]> = {
 };
 export const CLOSED = new Set(["closed", "withdrawn", "complete", "cancelled", "resolved", "decided", "superseded", "approved", "rejected", "achieved", "satisfied", "not_applicable"]);
 export const words = (s: string) => s.replaceAll("_", " ");
-/** The kinds the PM records as they arrive, and their sheet (correspondence plan, section 18). */
+/** The kinds the PM records as they arrive, and their sheet. */
 export const RECEIVED = new Set(["eot_claim", "delay_notice", "letter"]);
 /** Kinds that take Close, Withdraw and Reopen from the menu. */
 export const OWED = new Set(["rfi", "notice", "eot_claim", "delay_notice", "letter"]);

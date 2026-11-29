@@ -1,9 +1,7 @@
-// Program editing and bulk selection (plan docs/plans/2026-10-18-program.md
-// WP-P8): Playwright steps 5–10 and 14 of section 11.5, the edge cases of
-// 13.1 that a browser shows (held drags, bulk moves with a held row, cycles,
-// two tiers, deleting a stage, a milestone given days, 409), the touch long
-// press, and the drag-frame budget of 11.2 at 2,000 activities with 20 bars
-// selected.
+// Program editing and bulk selection: the edge cases a browser shows (held
+// drags, bulk moves with a held row, cycles, two tiers, deleting a stage, a
+// milestone given days, 409), the touch long press, and the drag-frame
+// budget at 2,000 activities with 20 bars selected.
 
 import { expect, test, type Page, type Route } from "@playwright/test";
 import { compute } from "../src/program/engine";
@@ -771,7 +769,7 @@ test("removing a hold point needs a reason (13.1)", async ({ page }) => {
   await expect(row(page, hold)).toHaveCount(0);
 });
 
-// --- browser budget and touch (plan 11.2, 9.4) ---------------------------------
+// --- browser budget and touch --------------------------------------------------
 
 function syntheticView(project: string, stages: number, per: number) {
   const activities: Record<string, unknown>[] = [];

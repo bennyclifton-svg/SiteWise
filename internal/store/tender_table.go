@@ -9,7 +9,7 @@ import (
 	"sitewise/internal/tender"
 )
 
-// TenderTable is the tender member of the price table (contract C5), with
+// TenderTable is the tender member of the price table, with
 // cents where the JSON has decimal strings.
 type TenderTable struct {
 	On          bool // the org has switched the model on
@@ -66,7 +66,7 @@ type TenderColumn struct {
 	Gaps int
 }
 
-// TenderAdjustment is one row of the second table (filled from slice 5).
+// TenderAdjustment is one row of the second table.
 type TenderAdjustment struct {
 	ID, Label, Note, Origin, Reason, Row string
 	Amounts                              map[string]TenderAmount

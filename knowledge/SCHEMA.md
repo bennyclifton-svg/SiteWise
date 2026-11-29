@@ -181,8 +181,7 @@ Direction: `from` acts on `to` (services penetrate construction; fire water
 supplies sprinklers; detection controls fans; sprinkler concession: FRLs
 depend_on sprinklers).
 
-`hold_point.release` (optional, program plan
-`docs/plans/2026-10-18-program.md` §10.4) is a noul in the Questions format
+`hold_point.release` (optional) is a noul in the Questions format
 with its own `status` (`draft` until the owner reviews it), authored per
 interface by the knowledge owner. It asks whether a passage states that the
 inspection in `hold_point` was carried out and the work released; `runs_on`
@@ -362,8 +361,6 @@ rules as above):
 | `sys.<leaf>.presence` | `included`, `not_included`, `not_stated` | Whether the completed project will have the system. "Not applicable" is `not_included`; silence is `not_stated`. |
 | `sys.<leaf>.provider` | `contractor`, `owner`, `others`, `not_stated` | Who provides it. |
 
-The exact wording is in `docs/plans/2026-10-03-project-profile.md` §2.2.
-
 **Profile files** in `knowledge/profile/`, each with `version: 1`:
 
 - `taxonomy.yaml`: `status`, `sources`, `building_classes` (with
@@ -400,8 +397,7 @@ or too little here, in the schema, not in code.
 
 ## Works layer (2026-10-04)
 
-See `docs/plans/2026-10-04-next-wave-architecture-schema.md` ("Works model",
-"Building logic for works"). The building layers say what exists and what
+The building layers say what exists and what
 rules apply; the works layer says what a kind of work does to a system and
 what that raises. Evaluated by code during the profile rebuild; the only Jev
 parts are the signal questions. Everything here is `status: draft` until the
@@ -445,7 +441,7 @@ it does not establish professional qualification or statutory approval.
 ```yaml
 version: 1
 status: draft
-sources: [{design: docs/plans/2026-10-04-next-wave-architecture-schema.md, anchor: "### Actions"}]
+sources: [{design: docs/decisions.md, anchor: "### 2026-10-04-next-wave-architecture-schema"}]
 actions:
   - id: upgrade
     needs_design: true
@@ -603,7 +599,7 @@ A record cites a row with a new source form, which the checker resolves:
 ```yaml
 sources:
   - {dataset: batch1, row: B1-0042}
-  - {design: docs/plans/2026-10-04-next-wave-architecture-schema.md, anchor: "### Actions"}
+  - {design: docs/decisions.md, anchor: "### 2026-10-04-next-wave-architecture-schema"}
 ```
 
 `design` cites a document in this repo by a heading line. Plans can be
@@ -632,7 +628,7 @@ summary.
 
 ## Delivery and commercial catalogues (2026-10-05)
 
-Shapes for the next wave's packages, costs and reports (`docs/plans/2026-10-04-next-wave-implementation-plan.md` §4 and package WP-K0). Each shape is documented here before any data is written in it. Everything is `status: draft` until the owner reviews it. Only `reviewed` content may set a standard obligation, clause or benchmark; draft content stays visibly provisional.
+Shapes for the next wave's packages, costs and reports. Each shape is documented here before any data is written in it. Everything is `status: draft` until the owner reviews it. Only `reviewed` content may set a standard obligation, clause or benchmark; draft content stays visibly provisional.
 
 ```text
 knowledge/works/stages.yaml            the seven project stages
@@ -865,8 +861,7 @@ benchmarks:
 ## Contracts: Security of Payment (2026-11-19)
 
 `knowledge/contracts/security_of_payment.yaml` holds one row per state for
-the Security of Payment Act's periods
-(`docs/plans/2026-11-17-variations-progress-claims.md`, Task 1). Go reads it
+the Security of Payment Act's periods. Go reads it
 (`internal/knowledge/contracts.go`) to work out a progress claim's payment
 schedule date and payment date; `tools/check_knowledge.py` checks the same
 rules.
@@ -928,7 +923,7 @@ table; other disciplines retain their existing presentation.
 
 ## Program library (2026-10-18)
 
-See `docs/plans/2026-10-18-program.md` §4. Four files hold everything Program
+Four files hold everything Program
 generation needs; a program never contains a number that is not in one of
 them, in the Profile, in a document or typed by the user.
 
@@ -947,7 +942,7 @@ the owner marks a row `reviewed`. Rows use the predicate operators above,
 including the program-only `cond` and `work_action`. Keys are checked
 strictly: an unknown or misspelt key is an error, because a misspelt
 `applies_when` would load as a row that always applies. Content is authored
-separately (WP-P15). Owner decision, 21 October 2026: library rows may be
+separately. Owner decision, 21 October 2026: library rows may be
 drafted from general industry knowledge, provided each row cites a heading in
 a research note under `docs/research/` that states its basis, every row stays
 `status: draft` until the owner reviews it, and statutory periods stay

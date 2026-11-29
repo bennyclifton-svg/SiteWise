@@ -14,8 +14,7 @@ import (
 	"sitewise/internal/procurement"
 )
 
-// Combined engagements, slice 1 (docs/plans/2026-11-07-combined-engagements-slice1.md):
-// several consultant rows bought under one appointment. The members keep
+// Combined engagements: several consultant rows bought under one appointment. The members keep
 // their rows, disciplines and RFP choices; the group holds the proposals and
 // one parent fee line with each member's line beneath it. Every action is
 // one transaction under the project lock, which award also takes, so the
@@ -101,7 +100,7 @@ func (s *Store) combine(ctx context.Context, org, project, actor string, ids []s
 		return group, err
 	}
 	// The group now says who is engaged: a retired "engaged by" value on a
-	// member is cleared with it (slice 5), so no RFP says it twice.
+	// member is cleared with it, so no RFP says it twice.
 	if _, err := tx.Exec(ctx, `UPDATE packages SET group_id=$3::uuid,engaged_by=NULL,version=version+1 WHERE org_id=$1::uuid AND project_id=$2::uuid AND id=ANY($4::uuid[])`, org, project, group.ID, ids); err != nil {
 		return group, err
 	}

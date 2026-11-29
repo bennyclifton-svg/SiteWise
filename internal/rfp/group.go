@@ -10,8 +10,7 @@ import (
 	"sitewise/internal/reports"
 )
 
-// Combined engagements, slice 2 (docs/plans/2026-11-07-combined-engagements-slice2.md):
-// one RFP for several disciplines bought under one appointment. Each member
+// Combined engagements: one RFP for several disciplines bought under one appointment. Each member
 // is resolved and rendered exactly as its own RFP would be; this file only
 // composes those parts: the shared parts once, one part per discipline,
 // items one discipline gives another shown once, one fee schedule and every
@@ -434,7 +433,7 @@ var genericWords = map[string]bool{"fire": true, "land": true, "bca": true, "tow
 
 // MemberWords are the words a responsible party uses for a member: its
 // discipline file's aliases, its id, and the id's first word when specific.
-// A fee proposal names a discipline in the same words (slice 3 placement).
+// A fee proposal names a discipline in the same words, as proposal placement does.
 func MemberWords(p GroupPart) []string {
 	if !p.Templated {
 		if p.PackageTitle == "" {

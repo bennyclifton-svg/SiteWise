@@ -4,9 +4,7 @@ import { registerDialog } from "./chatView";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { transmittalNumber, type MailMessage } from "./mailApi";
 
-// Send… and Reply: the one way mail leaves SiteWise
-// (docs/plans/2026-11-17-correspondence-transmittals.md, Task 6; the wave
-// index, agreement 7). The PM presses Send; chat only opens this filled in.
+// Send… and Reply: the one way mail leaves SiteWise. The PM presses Send; chat only opens this filled in.
 // A numbered transmittal sheet goes with the documents.
 
 /** What Send was opened with. Every id was checked by Go when chat sent it. */
@@ -23,7 +21,7 @@ export interface SendFields {
   issue?: string;
   /** The register's RFI this message sends. */
   rfi?: string;
-  /** A clarification (tender plan, slice 5): the package and the one firm it
+  /** A clarification: the package and the one firm it
    * goes to, about its own tender. Go checks both; To is that firm alone. */
   package?: string;
   firm?: string;

@@ -1,4 +1,4 @@
-// Link line routing (plan 9.3). A path leaves the predecessor's anchor
+// Link line routing. A path leaves the predecessor's anchor
 // (finish x for F, start x for S) by an 8 px stub, then either goes straight
 // down to the successor row and in, or, when the successor anchor is behind
 // the stub, routes round through the gap between rows. The arrowhead points

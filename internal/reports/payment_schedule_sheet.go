@@ -9,8 +9,7 @@ import (
 	"sitewise/internal/invoices"
 )
 
-// The payment schedule in the owner's format
-// (docs/plans/2026-11-26-payment-schedules.md, slice 5): the sheet the
+// The payment schedule in the owner's format: the sheet the
 // screen shows, frozen as sections. Every figure is the sheet's own
 // (invoices.BuildSheet), printed here and nowhere worked out again. The
 // first layout (PaymentScheduleSections) stays for the schedules issued

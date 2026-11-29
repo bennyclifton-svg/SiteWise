@@ -1,4 +1,4 @@
-/* Program view (plan 9). Colours are DESIGN.md tokens only, so light and
+/* Program view. Colours are DESIGN.md tokens only, so light and
    dark both work. Origin rule (trace.css): rust = yours, green = read from
    documents or the Profile, blue = library inference,
    amber (warn) = proposal awaiting review, alert = critical and conflicts.
@@ -65,7 +65,7 @@
 .pg-toast.is-alert { color: var(--alert); font-weight: 500; }
 .pg-toast-undo { border: 0; background: none; padding: 0; color: var(--ember-hot); font: inherit; font-weight: 600; text-decoration: underline; cursor: pointer; }
 
-/* Review, readings and hold points (plan 7.4, 7.7, 10.2 to 10.4): warm
+/* Review, readings and hold points: warm
    notice regions above the chart; amber = a proposal awaiting a choice. */
 .pg-banner { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
 .pg-link-button { border: 0; background: none; padding: 0; color: var(--ember-hot); font: inherit; font-weight: 600; text-decoration: underline; cursor: pointer; }
@@ -227,7 +227,7 @@
 .pg-tip rect { fill: var(--ink); }
 .pg-tip text { fill: var(--paper); font-size: var(--fs-xs); }
 
-/* Editing (WP-P8) */
+/* Editing */
 .pg-row.is-editing { position: relative; z-index: 3; }
 .pg-cell:focus-visible { outline: 1px solid var(--state-edit-ring); outline-offset: -1px; }
 /* Editing looks as the Cost Plan's (states.css): the whole cell takes the

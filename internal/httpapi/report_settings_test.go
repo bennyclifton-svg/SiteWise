@@ -102,7 +102,7 @@ func jsonNumber(n int64) string {
 	return string(raw)
 }
 
-// A project fact edited in an RFP saves to Profile (owner decision D1).
+// A project fact edited in an RFP saves to Profile (owner decision).
 func TestRFPFactAPI(t *testing.T) {
 	a := newApp(t, withProfile(t))
 	m := a.member(t, newUUID(t))

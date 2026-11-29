@@ -208,8 +208,7 @@ func Suggest(in SuggestInput) []Suggestion {
 		add(s)
 	}
 	// A combined engagement's line is a parent holding its members' lines,
-	// so the members follow it and its own line posts nothing
-	// (docs/plans/2026-11-07-combined-engagements-slice1.md).
+	// so the members follow it and its own line posts nothing.
 	for _, p := range packages {
 		if p.Retired || p.Kind != "services" || p.GroupID != "" {
 			continue

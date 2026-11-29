@@ -13,8 +13,7 @@ import (
 	"sitewise/internal/jev"
 )
 
-// The Jev read of one condition (docs/plans/2026-11-17-consent-conditions.md,
-// "Jev questions"): one fan-out per condition, every question on one state
+// The Jev read of one condition: one fan-out per condition, every question on one state
 // in one request (https://docs.typesafe.ai/patterns/fan-out). Code split the
 // notice and settled what its headings say; Jev picks only what the words
 // leave open ("Keep deterministic work in code",

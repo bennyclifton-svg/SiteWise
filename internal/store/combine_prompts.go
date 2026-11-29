@@ -11,8 +11,7 @@ import (
 	"sitewise/internal/procurement"
 )
 
-// Combined engagements, slice 5 (docs/plans/2026-11-07-combined-engagements-slice5.md):
-// prompts to combine rows made before groups, and Combine for this proposal.
+// Combined engagements: prompts to combine rows made before groups, and Combine for this proposal.
 // No Jev call here.
 
 // DismissCombinePrompt hides a combine prompt on this project for good. It

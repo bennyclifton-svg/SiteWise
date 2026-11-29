@@ -307,7 +307,7 @@ func TestGuestDownloadsOnlyTheTransmittal(t *testing.T) {
 
 var _ = fmt.Sprint
 
-// Agreement 6 of the wave index, with the project report (kind monthly, no
+// With the project report (kind monthly, no
 // package): a report link shows every issued version newest first and
 // nothing of the draft or its comments, through the ordinary report link.
 func TestGuestSeesTheProjectReportsIssuesOnly(t *testing.T) {

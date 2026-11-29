@@ -12,7 +12,7 @@ import (
 )
 
 // A turn whose answer carries the fixed words is stored as declined, and
-// only such a turn (agency plan, Task 7).
+// only such a turn.
 func TestChatTurnDeclinedIsStored(t *testing.T) {
 	_, m, project, _ := chatApp(t, func(_ int, conv llm.Conversation) llm.Turn {
 		if strings.Contains(lastUser(conv), "messages") {

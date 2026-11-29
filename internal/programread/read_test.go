@@ -88,7 +88,7 @@ func TestRuleFastPathSkipsJev(t *testing.T) {
 	if site[FieldStart].DecidedBy != ByRule || site[FieldStart].Band != BandGreen || site[FieldStart].Value != "1/03/2027" || site[FieldStart].Parsed["date"] != "2027-03-01" {
 		t.Fatalf("start %+v", site[FieldStart])
 	}
-	// Evidence for a stage carries its catalogue stage (plan 7.7).
+	// Evidence for a stage carries its catalogue stage.
 	if site[FieldStart].CatalogueStageID != "site" || readingsFor(out, "t-slab")[FieldStart].CatalogueStageID != "" {
 		t.Fatalf("catalogue stage %+v", out.Readings)
 	}

@@ -5,7 +5,7 @@ import (
 	"testing"
 )
 
-// Owner direction 12 November 2026 (docs/plans/2026-11-12-program-outline.md):
+// Owner direction 12 November 2026:
 // a first program is 20 to 30 rows, an unknown NCC class gives one generic
 // set of activities rather than an "If …" copy per class, every stage has
 // work in it and the stages follow one another.

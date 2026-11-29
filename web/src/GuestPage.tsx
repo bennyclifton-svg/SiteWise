@@ -4,7 +4,7 @@ import { Wordmark } from "./Wordmark";
 import { requestWords, type RequestWords } from "./requestWords";
 import { closedWords, clockWords, dayWords, daysUntil, receiptWords, zoneWords } from "./tenderTime";
 
-// The one page a guest sees (docs/plans/2026-11-17-guest-access.md, Task 9):
+// The one page a guest sees:
 // what was shared, nothing else. No navigation, no account, no chat, no
 // sign-up. The token rides in the link's fragment, which the browser never
 // sends to a server; it is posted once for the guest cookie and cleared
@@ -202,7 +202,7 @@ export default function GuestPage() {
 
   const state = page?.quote ? linkState(page.quote) : "quote";
   const tender = !!page?.quote?.released;
-  // An RFP's link reads proposals; an RFT's tenders (F61).
+  // An RFP's link reads proposals; an RFT's tenders.
   const words = requestWords(page?.quote?.request);
   const max = (page?.quote?.takes_tender ?? (state === "out_to_tender" || state === "late")) ? MAX_TENDER : MAX_QUOTE;
   const maxWords = `${max >> 20} MB`;

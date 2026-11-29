@@ -11,7 +11,7 @@ import (
 	"sitewise/internal/store"
 )
 
-// The house fixture's consent conditions (consent plan, "From chat"). The
+// The house fixture's consent conditions. The
 // notice is read by the real route and the real background job; Jev is a
 // stand-in that answers from this table, so no live call is made. These
 // are synthetic picks for a synthetic notice, not an answer key.

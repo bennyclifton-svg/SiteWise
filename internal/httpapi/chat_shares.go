@@ -10,7 +10,7 @@ import (
 	"sitewise/internal/store"
 )
 
-// Guest links in chat (docs/plans/2026-11-17-guest-access.md, "From chat").
+// Guest links in chat.
 // read(shares) is printed by Go from the same list the Share dialog shows;
 // a token is never in it. The Share dialog is opened filled in; the PM
 // presses Create link. Revoking is shares.revoke (ops_shares.go).
@@ -79,7 +79,7 @@ func packageLinkNotOpened(ctx context.Context, d Deps, who opActor, project stri
 	return inTableOrder(ctx, d, who, project, "procurement", set)
 }
 
-// msgShareKinds is chat's refusal for anything else (the plan's key case).
+// msgShareKinds is chat's refusal for anything else.
 const msgShareKinds = "Only documents, an issued report or an issued RFP or RFT can be shared."
 
 // checkShareDialog fills the Share dialog from ids Go has checked against

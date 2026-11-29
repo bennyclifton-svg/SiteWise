@@ -8,7 +8,7 @@ import (
 	"testing"
 )
 
-// The slice 3 review's rules: a closing set by addendum on a package
+// The addenda review's rules: a closing set by addendum on a package
 // released with none, and an addendum issued after a firm's tender.
 
 // lodge puts a standing tender from firm on the package, lodged now.
@@ -55,7 +55,7 @@ func TestAddendumClosingOnAnOpenTender(t *testing.T) {
 
 // An addendum issued after a firm's tender came reads "after_tender"
 // before closing, and "to check" once the package closes: it counts in
-// Attention rule 5 and the PM can tick it (D12, provisional).
+// Attention rule 5 and the PM can tick it (provisional, for the owner to confirm).
 func TestAddendumAfterTenderAtClosing(t *testing.T) {
 	ctx := context.Background()
 	f := releasedTender(t, 2)

@@ -7,7 +7,7 @@ import (
 	"sync"
 )
 
-// The engine works on a node graph built once per Compute (plan 6.3, 6.5):
+// The engine works on a node graph built once per Compute:
 //
 //   - node i is activity i;
 //   - a stage with children ("summary") reuses its own node as the hidden
@@ -325,7 +325,7 @@ type pass struct {
 	pfLast              bool // some row with duration > 0 ends at pf
 }
 
-// fwd is the forward rule of plan 6.2 for one edge.
+// fwd is the forward rule for one edge.
 func (g *graph) fwd(e edge, p *pass) int {
 	u, db, lag := e.from, p.dur[e.to], int(e.lag)
 	if !e.cal {
@@ -353,7 +353,7 @@ func (g *graph) fwd(e edge, p *pass) int {
 	}
 }
 
-// bwd is the backward rule of plan 6.4: the latest finish the edge allows its
+// bwd is the backward rule: the latest finish the edge allows its
 // predecessor.
 func (g *graph) bwd(e edge, p *pass) int {
 	u, w, lag := e.from, e.to, int(e.lag)
@@ -440,7 +440,7 @@ func (g *graph) backward(p *pass, free []int) {
 	}
 }
 
-// Compute schedules the program (plan 6.3–6.5). It is pure and O(V+E) per
+// Compute schedules the program. It is pure and O(V+E) per
 // run; it runs the forward pass three times (typical, low, high) and the
 // backward pass once, on the typical durations the bars draw.
 func Compute(in Input) Output {

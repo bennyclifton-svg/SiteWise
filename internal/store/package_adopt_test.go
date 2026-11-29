@@ -9,7 +9,7 @@ import (
 	"sitewise/internal/store"
 )
 
-// Every proposed consultant is saved as a package (owner decision 3,
+// Every proposed consultant is saved as a package (owner decision,
 // 2026-10-21): a repeat adds none, a removed consultant is not brought
 // back, and another org can do nothing.
 func TestAdoptServiceSuggestions(t *testing.T) {

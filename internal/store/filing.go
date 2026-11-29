@@ -60,8 +60,7 @@ type CommitFiling struct {
 	// the ids differ, and the existing chain does not already reach this one.
 	PriorID  string
 	RetryJev bool
-	// Notice is Jev's notice pick on an email body (correspondence plan,
-	// Task 2). It lands on the message whose part 0 is this document, in the
+	// Notice is Jev's notice pick on an email body. It lands on the message whose part 0 is this document, in the
 	// filing transaction; a dropped .md has no message and writes nothing.
 	Notice *NoticeWrite
 }
@@ -381,7 +380,7 @@ func commitFilingTx(ctx context.Context, tx pgx.Tx, orgID, documentID string, in
 
 // freeIdentity is the number and revision a filing may take, so that no
 // filing stops on documents_identity_uq and leaves its document pending,
-// never read (F57). A proposal or tender (a submission's document) never
+// never read. A proposal or tender (a submission's document) never
 // takes a number a repository document that is not a submission holds: a
 // tender that cites "Site plan A-101 Rev B" is not that drawing, and must
 // neither collide with it nor supersede it. When another document already

@@ -67,7 +67,7 @@ function compareMoney(a: string | null | undefined, b: string | null | undefined
   return neg(a) ? -c : c;
 }
 
-// The PAY SCH chip (docs/plans/2026-11-29-claims-invoices-one-table.md): a
+// The PAY SCH chip: a
 // row on an awarded contract opens its payment schedule. Grey is none yet,
 // blue is created and not issued, green is issued. A tax invoice that
 // followed a claim carries that claim's chip.

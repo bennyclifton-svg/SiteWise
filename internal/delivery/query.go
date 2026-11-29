@@ -6,8 +6,7 @@ import (
 	"strings"
 )
 
-// Tender queries, slice 4 of the tender plan (docs/plans/2026-11-26-tender-
-// management.md, 3.4, 4 and 5.2): a tenderer's question on a package out to
+// Tender queries: a tenderer's question on a package out to
 // tender, numbered TQ-n in its own run. It is answered once, to every
 // tenderer, in an addendum; or, when the answer is commercially sensitive to
 // the asker, privately with a reason (the brief's rule 3). Who asked is the

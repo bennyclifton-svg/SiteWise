@@ -9,8 +9,7 @@ package httpapi
 //
 // The nine routes that start a Jev read (or the tender pass) left this map
 // on 18 November 2026: chat prepares each as a card and the PM's click
-// queues the read (ops_reads.go; docs/plans/2026-11-18-chat-agency.md
-// Task 6). Each handler only queues; none reads while the PM waits.
+// queues the read (ops_reads.go). Each handler only queues; none reads while the PM waits.
 var noOperation = map[string]string{
 	"POST /projects/{id}/chat":                                      "the chat route itself",
 	"POST /projects/{id}/chat/warm":                                 "warms the model's cache; changes nothing",

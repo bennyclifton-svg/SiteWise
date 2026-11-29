@@ -23,7 +23,7 @@ import (
 func rfpProject(t *testing.T, s *store.Store, b store.ProfileBuild, part string) (store.Report, store.ReportDraft) {
 	t.Helper()
 	ctx := context.Background()
-	// Project facts live in Profile (D1), including those an RFP requires.
+	// Project facts live in Profile (owner decision), including those an RFP requires.
 	for key, value := range map[string]string{"hdr.work_type": "extend", "hdr.cond.planning": "da", "hdr.cond.procurement_route": "traditional", "det.state": "NSW", "det.ncc_class": "7b",
 		"proj.client": "Client", "proj.regulated_design": "no", "proj.flag.staged": "no", "proj.flag.multi_building": "no",
 		// The architect RFP prints a budget (owner decision, 13 October 2026).

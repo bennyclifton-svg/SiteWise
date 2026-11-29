@@ -15,7 +15,7 @@ import (
 	"sitewise/internal/invoices"
 )
 
-// The invoice ledger (docs/plans/2026-10-16-invoice-intake-implementation.md).
+// The invoice ledger.
 // Every row is scoped to org and project; every write takes the project's
 // invoice lock, recomputes the invoice from its decisions in the same
 // transaction and appends an "invoices" event for live views.

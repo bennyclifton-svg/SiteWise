@@ -46,7 +46,7 @@ type Interface struct {
 	AppliesWhen  any        `yaml:"applies_when,omitempty"`
 	ResolvedWhen []Question `yaml:"resolved_when"`
 	// HoldPoint is set on some `sequences` interfaces: work on Before waits
-	// until After is inspected. Program generation reads it (plan 4.5) and
+	// until After is inspected. Program generation reads it and
 	// inserts one only when Before and After are system ids it can match.
 	HoldPoint *HoldPoint `yaml:"hold_point,omitempty"`
 }
@@ -58,7 +58,7 @@ type HoldPoint struct {
 	After    string `yaml:"after"`
 	Evidence string `yaml:"evidence"`
 	// Release is the optional noul that asks whether a passage states the
-	// inspection was carried out and the work released (plan 10.4). Nil
+	// inspection was carried out and the work released. Nil
 	// when none is authored: nothing reads release evidence then.
 	Release *HoldPointRelease `yaml:"release,omitempty"`
 }

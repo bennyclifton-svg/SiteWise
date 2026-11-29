@@ -5,8 +5,7 @@ import (
 	"strings"
 )
 
-// UnitMixKeys are the scale field keys of the unit mix, smallest type first
-// (docs/plans/2026-11-08-unit-mix.md).
+// UnitMixKeys are the scale field keys of the unit mix, smallest type first.
 var UnitMixKeys = []string{"units_studio", "units_1_bed", "units_2_bed", "units_3_bed", "units_4_bed"}
 
 var unitMixNames = map[string]string{"units_studio": "studio", "units_1_bed": "1-bed", "units_2_bed": "2-bed",

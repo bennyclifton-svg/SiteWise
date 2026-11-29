@@ -148,8 +148,7 @@ func deliveryError(w http.ResponseWriter, err error) {
 }
 
 // postDeliveryImport is Read conditions: POST /projects/{id}/delivery/imports
-// {document_id} (docs/plans/2026-11-17-consent-conditions.md, Task 5; index
-// agreement 4, the one read route into the register). Go checks the
+// {document_id}, the one read route into the register. Go checks the
 // document's stored text is a notice of determination and queues the
 // background read; nothing here calls Jev while the PM waits. It is the
 // operation delivery.read_notice, which chat prepares for the PM's click.

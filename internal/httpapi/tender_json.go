@@ -7,8 +7,7 @@ import (
 	"sitewise/internal/tender"
 )
 
-// The tender member of the price table (contract C5 of
-// docs/plans/2026-11-14-tender-comparison-plan.md). Money is an exact
+// The tender member of the price table. Money is an exact
 // decimal string or null; the browser never adds.
 
 type tenderJSON struct {

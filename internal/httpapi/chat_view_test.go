@@ -17,8 +17,6 @@ import (
 	psample "sitewise/internal/proposals/sample"
 )
 
-// The chat agency plan, Task 2: the view tool moves the screen.
-
 // changeCounts is how many changes and prepared cards the org holds: a
 // screen move must add neither.
 func changeCounts(t *testing.T, org string) (int, int) {
@@ -36,7 +34,7 @@ func changeCounts(t *testing.T, org string) (int, int) {
 	return changes, prepared
 }
 
-// Task 2: the view tool checks every id, ends the turn in one round, is
+// The view tool checks every id, ends the turn in one round, is
 // stored with the turn, and after a document read prepares nothing.
 func TestChatViewMovesTheScreen(t *testing.T) {
 	ta := newToolApp(t)

@@ -53,8 +53,7 @@ func editSchedule(t *testing.T, m *member, project string, body map[string]any, 
 	return out
 }
 
-// The Accommodation schedule (docs/plans/2026-11-11-accommodation-schedule-lines.md):
-// placeholders from the building type, then the user's edits, additions,
+// The Accommodation schedule: placeholders from the building type, then the user's edits, additions,
 // copies and deletions, each kept across reads.
 func TestProfileAccommodation(t *testing.T) {
 	a := newApp(t, withProfile(t))

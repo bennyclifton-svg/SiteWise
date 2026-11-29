@@ -30,7 +30,7 @@ func pngBytes(t *testing.T, w, h int) []byte {
 	return buf.Bytes()
 }
 
-// Slice 5 of the project report plan (Lane C): images are decoded, capped,
+// Report images (Lane C): images are decoded, capped,
 // and served only through their own report to its own org; an image whose
 // bytes are gone holds issue, naming its cell.
 func TestReportImages(t *testing.T) {

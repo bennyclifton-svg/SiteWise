@@ -15,7 +15,7 @@ import (
 	"sitewise/internal/reports"
 )
 
-// Guest access by link (docs/plans/2026-11-17-guest-access.md). A grant lets
+// Guest access by link. A grant lets
 // one person outside the org see one shared thing: a set of documents, the
 // issued versions of a report, or a package's issued RFP or RFT, where an
 // invited firm may also send its quote. A grant is not a user, a membership
@@ -29,7 +29,7 @@ const (
 	GuestPackage   = "package"
 )
 
-// Link life in days (owner decision 2, the plan's default).
+// Link life in days (owner decision).
 const (
 	GuestDefaultDays        = 30
 	GuestDefaultPackageDays = 21
@@ -317,7 +317,7 @@ func ownTenderTitle(t linkTender) string {
 
 // liveGrantSQL is what makes a grant work at time $2: not revoked, not
 // expired, its project not archived, a package link's package not retired
-// and not awarded more than GuestAwardGraceDays ago (decision D5: a
+// and not awarded more than GuestAwardGraceDays ago (a
 // package link lives from Release until award plus 30 days, read only
 // after the award as quotes are refused then).
 var liveGrantSQL = `g.revoked_at IS NULL AND g.expires_at > $2
@@ -357,7 +357,7 @@ func (s *Store) GuestGrantByToken(ctx context.Context, hash []byte, now time.Tim
 // the link); every page read moves last opened. The exchange leaves last
 // opened alone: the page read that follows it moves it, after reading the
 // page, so an addendum issued since the last visit still shows New on this
-// one (tender plan slice 3). announce appends the procurement event that
+// one. announce appends the procurement event that
 // moves the PM's cell; the page read sends it, at most once a link an
 // hour, once last opened is written, so the board reads Opened.
 func (s *Store) TouchGuestGrant(ctx context.Context, g GuestGrant, opened, announce bool, now time.Time) error {
@@ -484,7 +484,7 @@ func (s *Store) RevokeGuestGrant(ctx context.Context, org, project, id string, n
 type GuestPageView struct {
 	// Share is the link's id. The page sends it back on every download and
 	// upload, so a tab opened on one link never acts on another link whose
-	// cookie replaced it (security review M1). It is not a secret.
+	// cookie replaced it (security review). It is not a secret.
 	Share      string `json:"share"`
 	Kind       string `json:"kind"`
 	Title      string `json:"title"`
@@ -493,7 +493,7 @@ type GuestPageView struct {
 	To         string `json:"to"`
 	WorksUntil string `json:"works_until"`
 	// UntilDecided: a package link of a released tender not yet awarded
-	// works until the tender is decided (D5), whatever WorksUntil's
+	// works until the tender is decided, whatever WorksUntil's
 	// backstop date; the page says so instead of the date.
 	UntilDecided bool            `json:"until_decided,omitempty"`
 	Documents    []GuestDocument `json:"documents"`
@@ -502,8 +502,7 @@ type GuestPageView struct {
 	Addenda []GuestAddendum `json:"addenda"`
 	// Quote is a firm's place to send its quote; nil on other links.
 	Quote *GuestQuoteBox `json:"quote,omitempty"`
-	// Questions is a package link's Questions section (tender plan slice
-	// 4): the firm's own questions, and whether one is taken now. Nil when
+	// Questions is a package link's Questions section: the firm's own questions, and whether one is taken now. Nil when
 	// the page shows none.
 	Questions *GuestQuestions `json:"questions,omitempty"`
 }
@@ -685,7 +684,7 @@ func tenderDocumentFirst(docs []GuestDocument, request string) []GuestDocument {
 	return out
 }
 
-// guestLinkLife says how long a package link works (D5): until award plus
+// guestLinkLife says how long a package link works: until award plus
 // GuestAwardGraceDays once awarded (or its own expiry, if sooner), and
 // until the tender is decided while a released tender is open.
 func guestLinkLife(ctx context.Context, tx pgx.Tx, g GuestGrant, out *GuestPageView) error {
@@ -783,7 +782,7 @@ func guestQuoteBox(ctx context.Context, tx pgx.Tx, g GuestGrant, request string)
 	}
 	if awarded {
 		// Decided, and nothing more: no firm's name and no figure. Each
-		// firm's own letter goes by email only (slice 5).
+		// firm's own letter goes by email only.
 		box.Closed = reports.WordsFor(request).Decided
 	}
 	var released *time.Time
@@ -931,7 +930,8 @@ func (s *Store) GuestDocumentFile(ctx context.Context, g GuestGrant, doc string)
 	if !allowed {
 		return GuestFile{}, ErrNotFound
 	}
-	// A commercial document is never a firm's to download (F56's backstop).
+	// A commercial document is never a firm's to download: the backstop to
+	// the probity rule that no firm sees another firm's prices.
 	if g.Kind == GuestPackage {
 		if found, err := commercialDocuments(ctx, tx, g.OrgID, g.ProjectID, []string{doc}); err != nil {
 			return GuestFile{}, err
@@ -991,7 +991,7 @@ const awardedExistsSQL = `EXISTS(SELECT 1 FROM awards a JOIN packages k ON k.org
 const awardedSQL = `SELECT ` + awardedExistsSQL
 
 // GuestQuoteLifetime is how many quotes one link may place, ever (security
-// review M3): each starts filing and the proposal read, and counts toward
+// review): each starts filing and the proposal read, and counts toward
 // the org's allowance. The firm asks the sender for a new link after that.
 const GuestQuoteLifetime = 10
 

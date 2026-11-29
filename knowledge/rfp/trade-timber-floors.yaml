@@ -1,4 +1,4 @@
-# Timber floors and sanding RFT (docs/plans/2026-11-10-trades-catalogue.md, slice T3). Researched from the
+# Timber floors and sanding RFT. Researched from the
 # seed guides (docs/research/2026-11-10-trades/interiors.md); edit it as knowledge. Draft until the owner reviews it.
 id: trade-timber-floors
 version: 1
@@ -16,7 +16,7 @@ scale:
 role:
   - key: contractor
     text: "You are the timber flooring contractor. Your job is to lay, sand and coat the timber floors the documents show over a dry, sound substrate, so they stay flat and quiet without gapping or cupping."
-    provenance: [{kind: seed, ref: "data/reference/clerk/data/seed/finishes-residential.md (Timber flooring (solid and engineered))"}, {kind: client_decision, ref: "docs/plans/2026-11-08-trade-rft.md", why: "Owner 2026-11-08: trade RFTs open like the consultant RFPs, with what the firm is engaged to achieve."}]
+    provenance: [{kind: seed, ref: "data/reference/clerk/data/seed/finishes-residential.md (Timber flooring (solid and engineered))"}, {kind: client_decision, ref: "docs/decisions.md, section 2026-11-08-trade-rft", why: "Owner 2026-11-08: trade RFTs open like the consultant RFPs, with what the firm is engaged to achieve."}]
   - key: duties
     text: |-
       To do this you:

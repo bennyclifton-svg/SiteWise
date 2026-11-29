@@ -1,4 +1,4 @@
-// Links layer (plan 9.3): driving links solid, non-driving dashed, critical
+// Links layer: driving links solid, non-driving dashed, critical
 // 2 px in the critical colour, a diamond at the midpoint of a link into or
 // out of a hold point, the lag on hover. Under each path a transparent
 // 10 px stroke is the hit target that opens the link popover (data-id).

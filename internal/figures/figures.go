@@ -2,8 +2,7 @@
 // project manager types them, and keeps the book of figures a chat turn may
 // use. It is pure Go and calls no model: an amount, a date or a duration in
 // a chat operation must be in the book (the PM typed it, or SiteWise
-// returned it this turn) or the operation is refused
-// (docs/plans/2026-11-15-chat-agent.md, review change 2).
+// returned it this turn) or the operation is refused.
 package figures
 
 import (

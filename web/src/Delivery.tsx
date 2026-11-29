@@ -1,7 +1,6 @@
 // The register: what is owed on the project, as one list in the middle
 // panel's Correspondence view (owner, 25 November 2026; before that a narrow
-// card in the right-hand panel, and first a middle view in
-// docs/plans/2026-11-17-rfis-review-comments.md, Task 5). Its columns can be
+// card in the right-hand panel, and first a middle view). Its columns can be
 // sorted with a click and moved with a drag; the order is kept for this
 // viewer only. A row drills in to its sheet (RegisterSheet.tsx). Numbers,
 // due dates, days late and With are Go's. Every write goes through POST /ops

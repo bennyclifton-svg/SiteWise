@@ -17,8 +17,7 @@ import (
 // seedClaims gives the house a live Main Works contract (Greyhaven Builders)
 // with two lines, variation V01 submitted at $12,400 claimed, and progress
 // claim 4 read with two contract rows and a retention row, none assessed
-// (claims group; docs/plans/2026-11-17-variations-progress-claims.md,
-// "From chat"). Everything is invented. The award row is written directly:
+// (claims group). Everything is invented. The award row is written directly:
 // the cases are about what sits on a contract, not how it was awarded.
 func (s *session) seedClaims(ctx context.Context) error {
 	st := s.l.st

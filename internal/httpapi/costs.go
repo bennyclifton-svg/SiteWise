@@ -77,8 +77,8 @@ func postCostItem(w http.ResponseWriter, r *http.Request, d Deps) {
 		return
 	}
 	p, e := d.Store.CreateCostItem(r.Context(), s.OrgID, r.PathValue("id"), s.UserID, in)
-	// A fee line by stage creates the stage plan when the project has none
-	// (plan 7.6); the line itself is already saved.
+	// A fee line by stage creates the stage plan when the project has none;
+	// the line itself is already saved.
 	if e == nil && in.LineKind == "fee" && in.PackageStageID != "" {
 		ensureProgram(r, d, s.OrgID, r.PathValue("id"), "cost_plan")
 	}
@@ -265,7 +265,7 @@ func prepareCostPlan(w http.ResponseWriter, r *http.Request, d Deps) {
 		return
 	}
 	// Proposed consultants become packages first, so their fee lines are
-	// prepared in the same request (owner decision 3, 2026-10-21).
+	// prepared in the same request (owner decision, 2026-10-21).
 	// A failed adoption leaves the consultants as proposals; it must never
 	// stop the cost plan opening.
 	adopted, e := d.Store.AdoptServiceSuggestions(r.Context(), session.OrgID, r.PathValue("id"), session.UserID, disciplines(d))

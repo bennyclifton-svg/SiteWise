@@ -72,7 +72,7 @@ func (w *importWatch) seen(doc string) {
 	}
 }
 
-// programImport measures program_import (plan 11.1): a program file dropped
+// programImport measures program_import: a program file dropped
 // on Program, from the upload to its readings written, which is filing
 // plus one background program_row fan-out, the same shape as proposal_read.
 func (a *apiClient) programImport(ctx context.Context, n int) error {

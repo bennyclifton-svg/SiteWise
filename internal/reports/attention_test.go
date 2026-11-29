@@ -253,7 +253,7 @@ func TestAttentionSentence(t *testing.T) {
 	}
 }
 
-// Plan 3's rules: payment schedules past due, due or to check, and
+// The claims rules: payment schedules past due, due or to check, and
 // variations waiting for a decision. A served schedule says nothing.
 func TestAttentionClaimRules(t *testing.T) {
 	l := &AttentionLedger{

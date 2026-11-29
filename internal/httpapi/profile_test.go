@@ -174,7 +174,7 @@ func TestProfileShowsKnownScaleBeforeBuildingType(t *testing.T) {
 }
 
 // Multi-unit types list the unit mix, one count per type; a house does not,
-// but a count the user typed is never hidden (docs/plans/2026-11-08-unit-mix.md).
+// but a count the user typed is never hidden.
 func TestProfileUnitMixFollowsBuildingType(t *testing.T) {
 	a := newApp(t, withProfile(t))
 	m := a.member(t, newUUID(t))

@@ -12,8 +12,7 @@ import (
 	"sitewise/internal/store"
 )
 
-// The project report's operations (docs/plans/2026-11-17-monthly-report.md,
-// "From chat" and Task 10). Each runs the screen's own route with the
+// The project report's operations. Each runs the screen's own route with the
 // caller's session. A report route is keyed by the report, not the
 // project, so each first finds the report among this project's own
 // reports: an id from another project or org is refused before any route

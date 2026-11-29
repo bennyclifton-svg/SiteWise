@@ -73,8 +73,7 @@ func lineFigures(item Item) Figures {
 // Forecast keeps estimate in its order so a baseline frozen before estimate was
 // retired keeps the forecast it was frozen with. Drafts no longer hold one.
 //
-// A contract line's forecast adds its variations (owner decision 5 in
-// docs/plans/2026-11-17-variations-progress-claims.md): approved, then open
+// A contract line's forecast adds its variations (owner decision): approved, then open
 // ones at the PM's estimate or the claimed amount. Only a draft carries the
 // two variation values (the store attaches them at read), so a frozen
 // baseline keeps the forecast it was frozen with. An open variation with no

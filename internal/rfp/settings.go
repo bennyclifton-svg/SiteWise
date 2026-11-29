@@ -183,8 +183,8 @@ var (
 // documents, chosen from the repository as the transmittal's are.
 const AgreementDocs = "agreement_docs"
 
-// TransmittalSetting is the RFP's transmittal. Since tender assembly
-// (docs/plans/2026-11-29-tender-assembly.md, 4.3) it is the tender's list,
+// TransmittalSetting is the RFP's transmittal. Since tender assembly it is
+// the tender's list,
 // put in by the store when a draft resolves; the user never writes it.
 const TransmittalSetting = "transmittal"
 

@@ -246,7 +246,7 @@ func TestProgramFixtureLoads(t *testing.T) {
 	}
 }
 
-// Each case breaks one checker rule (plan 4.7) and the loader must refuse it.
+// Each case breaks one checker rule and the loader must refuse it.
 func TestProgramLoaderRejectsEachBadCase(t *testing.T) {
 	cases := []struct{ name, file, old, replacement string }{
 		// Rule 1: ids well-formed and unique; references resolve.

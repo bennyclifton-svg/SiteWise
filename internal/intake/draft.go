@@ -35,7 +35,7 @@ type Draft struct {
 	priors    []store.NumberedDocument
 	questions []builtQuestion
 	// notice: this is an email body, so the one notice question joins the
-	// filing call (correspondence plan, Task 2). It is never a decision.
+	// filing call. It is never a decision.
 	notice bool
 }
 

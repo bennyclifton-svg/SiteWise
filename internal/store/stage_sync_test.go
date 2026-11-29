@@ -15,8 +15,7 @@ import (
 	"sitewise/internal/store"
 )
 
-// Stage plan tests (program plan docs/plans/2026-10-18-program.md 11.3
-// "Stage plan", 7.6): the surface that comes first creates the program,
+// Stage plan tests: the surface that comes first creates the program,
 // default stages read it, and each row of the Update table.
 
 func programStageID(t *testing.T, st store.ProgramState, catalogue string) string {

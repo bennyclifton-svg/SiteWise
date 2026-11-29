@@ -163,8 +163,7 @@ func TestGuestDocumentGetsNoAutomaticReads(t *testing.T) {
 
 // Finding 3: a valid link's exchanges are limited per link, and the PM's
 // cell hears "link opened" once an hour however often the link is opened.
-// The event goes with the page read that writes last opened (slice 3
-// review), so the board it wakes reads Opened.
+// The event goes with the page read that writes last opened, so the board it wakes reads Opened.
 func TestGuestExchangeLimitedPerLink(t *testing.T) {
 	f := newGuestFixture(t)
 	link, token := f.share(t, map[string]any{"kind": "package", "package_id": f.pkg, "firm_id": f.firmA, "shared_with": "acme@example.test"})

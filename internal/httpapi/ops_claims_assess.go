@@ -11,7 +11,7 @@ import (
 	"sitewise/internal/store"
 )
 
-// Claim operations (variations plan, "From chat"). Typing an assessed
+// Claim operations. Typing an assessed
 // amount applies at once with Undo; Accept claimed and a contract's periods
 // wait for the PM's click from chat. Served dates go through the existing
 // invoices.edit (fields served_on, schedule_served_on, reference_date).

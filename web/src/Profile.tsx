@@ -163,7 +163,7 @@ function excerptOf(text: string): string {
 // of building, the work, then that kind of building's subclass, size and
 // conditions. Approvals and delivery follow. A key not placed here falls to
 // delivery so a new field is never hidden.
-// Unit mix, one count per type, smallest first (docs/plans/2026-11-08-unit-mix.md).
+// Unit mix, one count per type, smallest first.
 const UNIT_MIX = ["hdr.scale.units_studio", "hdr.scale.units_1_bed", "hdr.scale.units_2_bed", "hdr.scale.units_3_bed", "hdr.scale.units_4_bed"];
 const UNIT_MIX_WORDS: Record<string, string> = {
   "hdr.scale.units_studio": "studio", "hdr.scale.units_1_bed": "one-bed", "hdr.scale.units_2_bed": "two-bed",
@@ -686,7 +686,7 @@ export function Profile({ projectId, tick, workTick = 0, onJump, onSignedOut, on
       <ConsultantTeam appointed={data.appointed ?? []} />
 
       {/* The spaces the building provides, below the consultant team (owner,
-          11 Nov 2026; docs/plans/2026-11-11-accommodation-schedule-lines.md). */}
+          11 Nov 2026). */}
       {data.accommodation && (
         <Accommodation projectId={projectId} table={data.accommodation} onJump={onJump} onError={fail}
           markOf={(keys) => keys.map((k) => fieldMarks.get(`${k}|${wholePart}`)).find(Boolean)}

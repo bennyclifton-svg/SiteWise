@@ -137,7 +137,7 @@ building_classes:
       - apartment mix
     # Unit mix (owner, 8 Nov 2026): one count per type. Code offers only a
     # number written against the type ("14 one-bedroom", "6 x 2B", "2 Bed: 4");
-    # Jev picks one or none. See docs/plans/2026-11-08-unit-mix.md.
+    # Jev picks one or none.
     - &mix_studio
       key: units_studio
       label: Studio units

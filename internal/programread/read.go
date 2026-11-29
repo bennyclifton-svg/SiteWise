@@ -21,14 +21,14 @@ const (
 	ByJev  = "jev"
 )
 
-// Reading fields written for a matched row (plan 10.2 "Apply").
+// Reading fields written for a matched row.
 const (
 	FieldStart    = "start"
 	FieldFinish   = "finish"
 	FieldDuration = "duration"
 )
 
-// Target tiers, in the order plan 10.2 asks them and drops them when a
+// Target tiers, in the order the read asks them and drops them when a
 // request is too large: stages, then package activities, milestones and
 // hold points, then fragment activities.
 const (
@@ -39,8 +39,7 @@ const (
 
 const (
 	choiceNone = "none"
-	// shortlistSize is the most rows offered for one target (plan 10.2
-	// "Shortlist"); the request shrinks it to 20 then 10 when too large.
+	// shortlistSize is the most rows offered for one target; the request shrinks it to 20 then 10 when too large.
 	shortlistSize = 40
 	// maxRequestBytes keeps one program call well inside the provider's
 	// limit, as proposals.maxRequestBytes does; labels are words, so the
@@ -56,7 +55,7 @@ type Target struct {
 	Kind       string // stage, activity, milestone or hold_point
 	StageLabel string // the parent stage's label; "" for a stage
 	// CatalogueStageID is set on a stage: evidence for a stage is stored
-	// with it so renaming or reordering never loses it (plan 7.7).
+	// with it so renaming or reordering never loses it.
 	CatalogueStageID string
 	Tier             int
 }
@@ -134,7 +133,7 @@ func NewDraft(h Harvest, targets []Target) *Draft {
 
 // rule settles a target whose normalised label equals exactly one file
 // row's, when that row equals no other target: code fast path, no Jev
-// (plan 10.2 "Rules first"; https://docs.typesafe.ai/patterns/intent-routing).
+// (https://docs.typesafe.ai/patterns/intent-routing).
 // Each file row settles at most one target.
 func (d *Draft) rule() {
 	rowsByNorm := map[string][]string{}
@@ -162,8 +161,8 @@ func (d *Draft) rule() {
 }
 
 // shortlistAll ranks unsettled rows for each unsettled target by trigram
-// similarity of normalised labels, keeping the top 40 above zero (plan 10.2
-// "Shortlist"). A target with an empty shortlist gets no question.
+// similarity of normalised labels, keeping the top 40 above zero.
+// A target with an empty shortlist gets no question.
 func (d *Draft) shortlistAll() {
 	grams := map[string]map[string]bool{}
 	for _, r := range d.h.Rows {
@@ -196,7 +195,7 @@ func (d *Draft) shortlistAll() {
 	}
 }
 
-// boundary is the guidance every program_row question carries (plan 10.2).
+// boundary is the guidance every program_row question carries.
 const boundary = "A heading or summary row that only groups other rows is not the same work. A row for a different trade or a different stage of the same trade is not the same work."
 
 // instructions is the program_row question for one target. The target and
@@ -253,7 +252,7 @@ func (d *Draft) question(t Target, k int) (jev.Question, []string) {
 // open. It shrinks until jev.CheckRequestSize passes: 40 → 20 → 10 options
 // per target, then fragment activity targets are dropped, then package
 // activity targets. `none` is never dropped. Targets left out are recorded
-// and show "Not matched" (plan 10.2 "Call").
+// and show "Not matched".
 //
 //	https://docs.typesafe.ai/patterns/fan-out
 //	https://docs.typesafe.ai/cookbooks/pre_parsed_value_extraction_cookbook
@@ -498,7 +497,7 @@ var (
 // knowledge owner authors one.
 var Synonyms = map[string]string{}
 
-// Normalise is a label reduced for matching (plan 10.2 "Rules first"):
+// Normalise is a label reduced for matching:
 // lower case, stage numbers and leading outline numbers stripped,
 // punctuation removed, spaces collapsed, synonyms applied.
 func Normalise(label string) string {

@@ -6,7 +6,7 @@ import (
 	"sitewise/internal/knowledge"
 )
 
-// Provenance vocabularies (plan §4.1). Origin, review status and meaning are
+// Provenance vocabularies. Origin, review status and meaning are
 // independent: accepting a value never makes it verified, and an assumption
 // stays an assumption.
 const (

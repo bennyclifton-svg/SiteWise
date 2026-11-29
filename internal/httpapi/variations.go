@@ -10,7 +10,7 @@ import (
 )
 
 // Variations and progress claims on the Cost Plan's "Variations and claims"
-// tab (docs/plans/2026-11-17-variations-progress-claims.md). Every write
+// tab. Every write
 // answers with the ledger, which carries the tab, so the screen shows Go's
 // figures without a second read. No route here calls Jev or the model.
 

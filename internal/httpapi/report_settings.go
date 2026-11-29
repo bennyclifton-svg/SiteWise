@@ -133,7 +133,7 @@ func answerReportSetting(w http.ResponseWriter, r *http.Request, deps Deps, org 
 var factNamePattern = regexp.MustCompile(`^[a-z_]{1,40}(\.[a-z0-9_]{1,60})?$`)
 
 // putReportFact saves a project fact edited in a consultant RFP to its one
-// home in Profile and returns the refreshed view (owner decision D1). A
+// home in Profile and returns the refreshed view (owner decision). A
 // null value clears the user's word so the documents show again.
 func putReportFact(w http.ResponseWriter, r *http.Request, deps Deps) {
 	session, ok := reportSession(w, r, deps, true)

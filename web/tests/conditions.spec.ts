@@ -2,8 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
-// Consent conditions in the register (docs/plans/2026-11-17-consent-conditions.md,
-// Task 9) on the public Seven Hills fixture: Read conditions, the Kind
+// Consent conditions in the register on the public Seven Hills fixture: Read conditions, the Kind
 // filter, rows grouped by gate and "to check", an edit that accepts a row,
 // evidence linked, and Add to RFP. Jev is the e2e server's stand-in; no
 // live call, no model.

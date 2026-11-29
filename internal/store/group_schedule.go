@@ -11,8 +11,7 @@ import (
 	"sitewise/internal/rfp"
 )
 
-// Combined engagements, slice 3 (docs/plans/2026-11-07-combined-engagements-slice3.md):
-// a group's proposals, price table and award. This file gives the group its
+// Combined engagements: a group's proposals, price table and award. This file gives the group its
 // schedule (each member's fee rows, then combined stages) and routes a
 // proposal to the group by code. No Jev call here.
 

@@ -61,7 +61,7 @@ export function Costs({ projectId, tick, invoiceTick = 0, onSignedOut }: { proje
   const [incoming, setIncoming] = useState<File[] | null>(null);
   const uploadInput = useRef<HTMLInputElement>(null);
   // The claim whose payment schedule is open as a sheet. Chat opens it filled
-  // in; the PM presses Issue there (variations plan, decision 9).
+  // in; the PM presses Issue there.
   const [openClaim, setOpenClaim] = useState("");
   const sheetClaim = openClaim;
   // One ledger feeds every tab, so a change in one shows in the others. With

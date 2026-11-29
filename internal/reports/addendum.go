@@ -5,12 +5,11 @@ import (
 	"strconv"
 )
 
-// KindAddendum is a numbered notice to every tenderer on a package
-// (docs/plans/2026-11-26-tender-management.md, slice 3): one report per
+// KindAddendum is a numbered notice to every tenderer on a package: one report per
 // addendum, issued once and frozen, never a package's RFP or RFT.
 const KindAddendum = "addendum"
 
-// KindTenderRecord is the tender record (slice 5): one PDF of a package's
+// KindTenderRecord is the tender record: one PDF of a package's
 // whole tender, printed from the records on request and never issued or
 // stored as a report.
 const KindTenderRecord = "tender_record"

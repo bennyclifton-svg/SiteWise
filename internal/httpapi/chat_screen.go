@@ -9,8 +9,7 @@ import (
 	"sitewise/internal/store"
 )
 
-// Chat that can see and move the screen (docs/plans/2026-11-18-chat-agency.md,
-// Task 1). The strip says what is on screen with each turn, and the view
+// Chat that can see and move the screen. The strip says what is on screen with each turn, and the view
 // tool (chat_view.go) moves it. Neither changes a record, so neither has
 // Undo or a click. Every id is checked against this org and project before
 // the model sees it or the strip acts on it.

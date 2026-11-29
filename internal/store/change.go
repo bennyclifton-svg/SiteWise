@@ -9,8 +9,7 @@ import (
 )
 
 // Change marks every transaction begun with its context, so the capture
-// triggers record the rows it writes under one undoable change
-// (docs/plans/2026-11-14-change-log-undo-operations.md, tasks 1 to 4).
+// triggers record the rows it writes under one undoable change.
 type Change struct {
 	ID, OrgID, ProjectID, Actor string
 	Via                         string // "chat" or "screen"

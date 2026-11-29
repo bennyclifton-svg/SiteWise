@@ -1,5 +1,4 @@
-// Readings and review as the Program view shows them (plan
-// docs/plans/2026-10-18-program.md 7.4, 7.7, 10.2 to 10.4). Pure functions
+// Readings and review as the Program view shows them. Pure functions
 // over the GET /program view: grouping a target's readings, the words the
 // banner and toolbar use, and the evidence that lost its stage. Accepting,
 // dismissing and deciding are server routes; nothing here changes a value.
@@ -78,7 +77,7 @@ export function proposedText(g: ReadingGroup, fmt: (iso: string) => string): str
   return g.duration ?? "";
 }
 
-/** Readings that belong to a stage no longer in the program (plan 7.7). */
+/** Readings that belong to a stage no longer in the program. */
 export function orphanEvidence(groups: readonly ReadingGroup[]): ReadingGroup[] {
   return groups.filter((g) => !g.targetId && !!g.catalogueStageId);
 }
@@ -100,7 +99,7 @@ export function notReadWords(reason: string | null | undefined): string {
   return "It could not be read.";
 }
 
-/** Program files the Program view takes: PDF, DOCX and XLSX (plan 10.2). */
+/** Program files the Program view takes: PDF, DOCX and XLSX. */
 export function importable(name: string): boolean {
   return /\.(pdf|docx|xlsx)$/i.test(name.trim());
 }

@@ -11,9 +11,8 @@ import (
 	"sitewise/internal/store"
 )
 
-// Close out, slice 5 of the tender plan (docs/plans/2026-11-26-tender-
-// management.md): the close-out letters after award, the award letter
-// queued first (D10), and the tender record PDF. A clarification goes
+// Close out: the close-out letters after award, the award letter
+// queued first, and the tender record PDF. A clarification goes
 // through Send (postTransmittal with package_id and firm_id). None calls
 // Jev or the model. Sending is the PM's press: chat opens the close-out
 // dialog and Send filled in, and never presses either (ops_routes.go).

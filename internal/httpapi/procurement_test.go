@@ -35,7 +35,7 @@ func TestProcurementRowsAndCreate(t *testing.T) {
 	m.call(t, http.MethodPost, rows, []byte(`{"discipline_id":"consultant.nope"}`), http.StatusUnprocessableEntity, nil)
 	m.call(t, http.MethodPost, rows, []byte(`{}`), http.StatusBadRequest, nil)
 	// A trade only the trades list holds (not the filing vocabulary) makes a
-	// trade row with its label (docs/plans/2026-11-10-trades-catalogue.md).
+	// trade row with its label.
 	var concrete procurement.Package
 	m.call(t, http.MethodPost, rows, []byte(`{"discipline_id":"trade.concreting"}`), http.StatusCreated, &concrete)
 	if concrete.Kind != "works" || concrete.WorksScope != "trade" || concrete.Title != "Concreting" {

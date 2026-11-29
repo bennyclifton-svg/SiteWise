@@ -10,8 +10,7 @@ import (
 	"sitewise/internal/procurement"
 )
 
-// The operations beyond the first slice (plan Task 3, the rest). Each runs
-// the screen's own handler (ops_forward.go). One with Undo applies at once;
+// The forwarded operations. Each runs the screen's own handler (ops_forward.go). One with Undo applies at once;
 // one without waits for the PM's click; a vouching one always waits.
 
 type sender = func(ctx context.Context, d Deps, who opActor, project string, f map[string]any) (sent, error)
@@ -293,7 +292,7 @@ var forwards = []forward{
 	{Name: "program.decide_changes", Click: true, About: "accept or decline changes the Program proposes after its inputs changed.",
 		Fields: `the fields the Program screen sends`, Route: "POST /projects/{id}/program/changes/decide"},
 
-	// ---- Cost Plan: the writes the first slice left out. All are covered by Undo.
+	// ---- Cost Plan: the further writes. All are covered by Undo.
 	{Name: "cost_plan.reorder", Undo: true, About: "Put cost lines in a new order.",
 		Fields: `ids (every line of one section, in the new order)`, Route: "PUT /projects/{id}/cost-plan/order", Send: withPlan(nil)},
 	{Name: "cost_plan.subdivide", Undo: true, About: "Split one line into a group of lines.",

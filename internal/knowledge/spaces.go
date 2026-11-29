@@ -13,7 +13,7 @@ import (
 
 // Spaces are the Accommodation schedule's lines: the rooms and areas a
 // building provides after the works, one catalogue for every building type
-// (knowledge/profile/spaces.yaml, docs/plans/2026-11-11-accommodation-schedule-lines.md).
+// (knowledge/profile/spaces.yaml).
 
 // SpacePrefix starts every accommodation key: space.<id>.<attribute>.
 const SpacePrefix = "space."

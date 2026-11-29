@@ -21,7 +21,7 @@ func TestExistingPresenceRoutingByWorkTypeAndPart(t *testing.T) {
 					}
 					if action != "" {
 						a := jevFact("sys.hydraulic.gas.action", action, "spec", .9)
-						a.PartLabel, a.DecidedBy = "Building B", "rule" // action-question calibration belongs to WP-22
+						a.PartLabel, a.DecidedBy = "Building B", "rule" // action-question calibration is not tested here
 						in.Facts = append(in.Facts, a)
 					}
 					rows := profile.Build(in, cat)

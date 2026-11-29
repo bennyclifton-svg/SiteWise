@@ -10,8 +10,7 @@ import (
 	"sitewise/internal/knowledge"
 )
 
-// The Accommodation schedule as lines
-// (docs/plans/2026-11-11-accommodation-schedule-lines.md): one line per room,
+// The Accommodation schedule as lines: one line per room,
 // built in code on every profile read from the building type's typical
 // spaces, the documents' readings (space.* rows), the card's counts and the
 // user's stored edits. Nothing here calls Jev. Unknown stays unknown: no

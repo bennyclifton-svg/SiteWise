@@ -1,7 +1,7 @@
 import { createHmac, randomUUID } from "node:crypto";
 import { expect, test, type APIRequestContext } from "@playwright/test";
 
-// Email intake Task 9 and correspondence Task 6, on the e2e server's test
+// Email intake and correspondence, on the e2e server's test
 // signing key and mail sink: nothing reaches Mailgun. Posts are hand-written
 // in Mailgun's documented forward() shape with dummy content only.
 

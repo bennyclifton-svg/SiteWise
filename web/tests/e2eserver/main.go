@@ -61,7 +61,7 @@ var orgs = map[string]string{
 	"a": "e2e00000-0000-4000-8000-00000000000a",
 	"b": "e2e00000-0000-4000-8000-00000000000b",
 	// One org per tender test: a free org sends ten messages a day, and the
-	// tender specs each send several (tender plan, slices 1 to 5).
+	// tender specs each send several.
 	"c": "e2e00000-0000-4000-8000-00000000000c",
 	"d": "e2e00000-0000-4000-8000-00000000000d",
 	"e": "e2e00000-0000-4000-8000-00000000000e",
@@ -151,7 +151,7 @@ func run(addr, data string, programFixture bool) error {
 	// The program library is the committed one, or with programFixture a
 	// temp copy holding one test fragment and one reviewed test duration, so
 	// the browser suite has a question to answer and work-item changes to
-	// review (plan 11.5 steps 3 and 13). The repo's knowledge/ is never edited.
+	// review. The repo's knowledge/ is never edited.
 	root := "knowledge"
 	if programFixture {
 		if root, err = programLibrary(dir); err != nil {
@@ -177,7 +177,7 @@ func run(addr, data string, programFixture bool) error {
 	if err != nil {
 		return err
 	}
-	// Mail in and out (correspondence plan): a test signing key and a sink;
+	// Mail in and out: a test signing key and a sink;
 	// nothing leaves this process.
 	mailSink := &correspondence.Sink{}
 	// DKIM keys in a stub DNS: the spec asks for a signed raw message and
@@ -370,7 +370,7 @@ func run(addr, data string, programFixture bool) error {
 		}
 		w.WriteHeader(http.StatusNoContent)
 	})
-	// The tender plan's slice 5: move a released tender's closing into the
+	// Close-out: move a released tender's closing into the
 	// past, as the clock would, and award it to a firm's standing tender
 	// as the award tests store one (the cost plan prepared by the spec).
 	mux.HandleFunc("POST /__e2e/close-tender", func(w http.ResponseWriter, r *http.Request) {
@@ -506,7 +506,7 @@ SELECT sub.org_id, gen_random_uuid(), sub.project_id, sub.package_id, sub.id, it
 		}
 		w.WriteHeader(http.StatusNoContent)
 	})
-	// Consent conditions (plan 6): file a notice's text as a Statutory
+	// Consent conditions: file a notice's text as a Statutory
 	// Instrument, and run the queued consent reads with a stand-in for Jev.
 	mux.HandleFunc("POST /__e2e/file-document", func(w http.ResponseWriter, r *http.Request) {
 		body, _ := io.ReadAll(io.LimitReader(r.Body, 1<<20))

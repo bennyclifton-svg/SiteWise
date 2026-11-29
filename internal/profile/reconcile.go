@@ -28,7 +28,7 @@ type Fact struct {
 	ReadSetting string
 	Superseded  bool
 	// Where the reading came from, kept as a snapshot because passage ids are
-	// replaced when a document is reprocessed (plan §4.1, SourceRef).
+	// replaced when a document is reprocessed.
 	FileSHA256     string
 	Filename       string
 	DocumentNumber string
@@ -52,13 +52,13 @@ type UserValue struct {
 	// State is set, cleared or unknown; empty reads as set or cleared from Value.
 	State string
 	// Origin is user or assumption; Meaning is stated, requirement, allowance
-	// or forecast (plan §4.1). Empty means user and stated.
+	// or forecast. Empty means user and stated.
 	Origin, Meaning string
 	Version         int64
 }
 
 // PlanningValue is an assumption or a calculated value on a registered
-// planning key (plan §4.3), shown as row "plan.<key>". It is never evidence
+// planning key, shown as row "plan.<key>". It is never evidence
 // and never feeds a derivation (D-06).
 type PlanningValue struct {
 	Scope       string
@@ -77,7 +77,7 @@ type PlanningValue struct {
 }
 
 // Source is where a row's evidence came from.
-// It is a snapshot (SourceRef, plan §4.1): the document's hash, revision and
+// It is a snapshot: the document's hash, revision and
 // location survive reprocessing, which replaces passage ids.
 type Source struct {
 	DocumentID     string   `json:"document_id"`
@@ -131,7 +131,7 @@ type Row struct {
 	Alternatives       []Alternative
 	Tenders            string // "", consistent, differ
 	Derived            *Derived
-	// Provenance (plan §4.1), set by Annotate: the key's owner (site or
+	// Provenance, set by Annotate: the key's owner (site or
 	// project), origin, review status, meaning and value state. UserVersion
 	// is the user value's version, for optimistic edits.
 	Scope        string

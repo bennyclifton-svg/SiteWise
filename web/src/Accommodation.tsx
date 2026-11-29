@@ -1,6 +1,5 @@
 // The Accommodation schedule: the spaces the building provides after the
-// works, one line per room, for any building type
-// (docs/plans/2026-11-11-accommodation-schedule-lines.md). The server builds
+// works, one line per room, for any building type. The server builds
 // the lines from the building type's typical spaces (blue), the documents'
 // readings (green, amber to check, red where they disagree), the card's
 // counts and the user's edits (rust, final). Selection, editing and the row

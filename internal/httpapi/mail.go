@@ -14,9 +14,7 @@ import (
 	"sitewise/internal/store"
 )
 
-// Email intake (docs/plans/2026-11-14-email-intake.md, Tasks 6 and 7, as
-// amended by docs/plans/2026-11-17-correspondence-transmittals.md A1 to A7).
-// Mailgun receives mail for the project addresses and posts each message,
+// Email intake. Mailgun receives mail for the project addresses and posts each message,
 // parsed, to one signed webhook. Nothing here calls Jev or the LLM: each
 // filed document takes the ordinary filing, one fan-out per document, as a
 // drop does. Nothing in an email is an instruction to anything.
@@ -69,7 +67,7 @@ func init() {
 
 // fileMail files every kept part of a message that has no document yet, as
 // a drop would, and marks the message filed. Each part's document id is
-// written before its filing starts (A3). The body document is never read by
+// written before its filing starts. The body document is never read by
 // the profile. by is the member who accepted held mail, or "".
 func fileMail(ctx context.Context, deps Deps, org, project, id, by string) error {
 	m, err := deps.Store.MailMessageByID(ctx, org, project, id)
@@ -289,7 +287,7 @@ func acceptMail(w http.ResponseWriter, r *http.Request, deps Deps) {
 }
 
 // discardMail deletes a held message and the bytes nothing else uses. A
-// filed message is a record and is never discarded (A7).
+// filed message is a record and is never discarded.
 func discardMail(w http.ResponseWriter, r *http.Request, deps Deps) {
 	session, ok := deliverySession(w, r, deps, true)
 	if !ok {
@@ -317,7 +315,7 @@ func discardMail(w http.ResponseWriter, r *http.Request, deps Deps) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// msgRotateWarning is A6's warning, shown before the PM rotates.
+// msgRotateWarning is shown before the PM rotates the address.
 const msgRotateWarning = "Replies to messages sent from the old address will not arrive."
 
 // rotateMailAddress gives the project a new address. It is the PM's act on
@@ -341,7 +339,7 @@ func rotateMailAddress(w http.ResponseWriter, r *http.Request, deps Deps) {
 	writeJSON(w, http.StatusOK, map[string]string{"address": local + "@" + deps.Mail.Domain, "warning": msgRotateWarning})
 }
 
-// mailReasonWords are the held reasons in plain words (Task 9).
+// mailReasonWords are the held reasons in plain words.
 var mailReasonWords = map[string]string{
 	store.MailUnknownSender:    "Not from your team",
 	store.MailUnverifiedSender: "Could not confirm the sender",
@@ -360,7 +358,7 @@ func mailReason(r string) string {
 
 // getDocumentTransmittals is ?document=: each transmittal that carried the
 // document or a revision it supersedes, and for the newest revision who was
-// sent an older one and never this one (Task 5).
+// sent an older one and never this one.
 func getDocumentTransmittals(w http.ResponseWriter, r *http.Request, deps Deps, org, project, doc string) {
 	if !uuidPattern.MatchString(doc) {
 		http.NotFound(w, r)

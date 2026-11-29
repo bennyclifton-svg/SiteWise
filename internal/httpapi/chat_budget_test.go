@@ -74,7 +74,7 @@ func TestChatGoWorkBudgets(t *testing.T) {
 		rounds = append(rounds, model.calls()-before)
 		cardOf(t, events, "change")
 		// "Undo that" is answered by Go with no model call; it is held to
-		// the undo route's own budget (agency plan, Task 5).
+		// the undo route's own budget.
 		before = model.calls()
 		start = time.Now()
 		undone := m.chat(t, project, events[len(events)-1].ConversationID, "Undo that")

@@ -119,7 +119,7 @@ func (s *Store) UndoChange(ctx context.Context, org, project, actor, id string) 
 		return nil, err
 	}
 	// Undo is a figure write too: a change to a tender whose figures are
-	// held until closing is not put back until then (owner, D7).
+	// held until closing is not put back until then (owner decision).
 	if err := refuseHeldSubmissions(ctx, tx, org, rowField(log, map[string]string{"tender_lines": "submission_id", "tender_adjustment_amounts": "submission_id"})); err != nil {
 		return nil, err
 	}

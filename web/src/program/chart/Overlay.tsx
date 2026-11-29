@@ -1,4 +1,4 @@
-// Overlay layer (plan 9.2): the only layer that changes during a drag.
+// Overlay layer: the only layer that changes during a drag.
 // useDrag writes these nodes directly from a requestAnimationFrame callback
 // (no React state per frame) through the refs this component hands back:
 // the ghost (a resized or drawn bar), the rubber-band line, the snap guide,

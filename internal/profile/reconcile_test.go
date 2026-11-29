@@ -306,7 +306,7 @@ func TestAnnotateProvenance(t *testing.T) {
 	}
 }
 
-// WP-13, AT-07, AT-09 (assumption half): a planning value shows as itself,
+// A planning value shows as itself,
 // an accepted assumption stays an assumption, unknown is explicit, the
 // user's stated word on the same key wins, and nothing it holds feeds a
 // derivation.

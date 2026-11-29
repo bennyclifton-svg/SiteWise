@@ -11,8 +11,7 @@ import (
 	"sitewise/internal/store"
 )
 
-// Tender assembly, slice 3 (docs/plans/2026-11-29-tender-assembly.md, 4.6):
-// the screen's PATCH is one change the change log puts back, chat starts
+// Tender assembly from chat: the screen's PATCH is one change the change log puts back, chat starts
 // and assembles a tender through operations with Undo, a date it sets must
 // be the PM's, and the view tool shows the Tenders tab. Every firm and
 // document is invented.

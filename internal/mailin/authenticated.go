@@ -12,8 +12,7 @@ import (
 	"golang.org/x/net/publicsuffix"
 )
 
-// The sender check (email intake plan, Task 3; security review C1, 19
-// November 2026). Headers in the post are written by the sender, so none
+// The sender check (security review C1, 19 November 2026). Headers in the post are written by the sender, so none
 // is trusted: not X-Mailgun-Spf, not X-Mailgun-Dkim-Check-Result, not a
 // DKIM-Signature's d= on its own. A sender is authenticated only when a
 // DKIM signature over the raw message (Mailgun's raw-MIME post, RawField)

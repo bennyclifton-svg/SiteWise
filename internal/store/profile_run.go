@@ -47,7 +47,7 @@ func (s *Store) ProfileProgress(ctx context.Context, org, project string) (Profi
 	}
 	defer tx.Rollback(ctx)
 	// Document ids first, as ReadProfile does, so stale statistics cannot turn
-	// the job lookups into project-wide scans (F31).
+	// the job lookups into project-wide scans.
 	var exists bool
 	if err := tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM projects WHERE org_id=$1::uuid AND id=$2::uuid),
  COALESCE((SELECT revision FROM profile_builds WHERE org_id=$1::uuid AND project_id=$2::uuid),0),

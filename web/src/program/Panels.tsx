@@ -1,5 +1,4 @@
-// The Program view's update button and readings panels (plan
-// docs/plans/2026-10-18-program.md 7.4, 7.7, 10.2 to 10.4). Each panel only
+// The Program view's update button and readings panels. Each panel only
 // shows what the server sent and hands a choice back to Program.tsx, which
 // sends it as one write through `apply`: no panel changes a value itself and
 // none calls Jev.
@@ -45,8 +44,8 @@ export interface StageChoice {
 /**
  * Proposed readings by target with Accept and Dismiss, each file's state,
  * its rows that matched nothing, each added in one click, and the links its
- * predecessor column makes between matched rows (plan 10.2); an awarded
- * proposal's readings show their own line (10.3).
+ * predecessor column makes between matched rows; an awarded
+ * proposal's readings show their own line.
  */
 export function ReadingsPanel({
   imports,
@@ -221,7 +220,7 @@ function ReadingList({
   );
 }
 
-/** "Evidence for Approval documentation has no stage. Add the stage back or dismiss." (plan 7.7) */
+/** "Evidence for Approval documentation has no stage. Add the stage back or dismiss." */
 export function EvidenceNotice({ label, busy, onDismiss }: { label: string; busy: boolean; onDismiss: () => void }) {
   return (
     <div className="pg-note pg-banner" role="status">
@@ -234,7 +233,7 @@ export function EvidenceNotice({ label, busy, onDismiss }: { label: string; busy
 }
 
 /**
- * Hold points with their release evidence (plan 10.4): "Evidence found:
+ * Hold points with their release evidence: "Evidence found:
  * <title>, page <n>" linking to that page, the document's filed date, and
  * the known limit. Only the user's click releases one, with the evidence
  * or without it.

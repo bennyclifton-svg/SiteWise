@@ -9,8 +9,7 @@ import (
 	"sitewise/internal/store"
 )
 
-// Reading C, hold-point release evidence (plan
-// docs/plans/2026-10-18-program.md 10.4). The release noul joins a
+// Reading C, hold-point release evidence. The release noul joins a
 // passage's existing evidence fan-out (https://docs.typesafe.ai/patterns/fan-out),
 // never a call of its own, and only where all of these hold: the document
 // is a certificate, report or correspondence; the project's program holds

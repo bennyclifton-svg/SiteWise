@@ -13,8 +13,7 @@ import (
 	"sitewise/internal/reports/render"
 )
 
-// The tender record (tender plan 3.3 item 10, 3.5 "Record kept", slice 5):
-// one PDF of the whole tender, read from the records and nothing else. It
+// The tender record: one PDF of the whole tender, read from the records and nothing else. It
 // is an internal record, so it names who asked each query. It lists every
 // lodgement, so it is refused while figures are held. No Jev, no model.
 

@@ -4,7 +4,7 @@ const origin = { Origin: "http://127.0.0.1:4173" };
 
 interface Item { key: string; label: string; base: boolean }
 
-// Combined engagements, slice 3: a proposal on a group is compared on the
+// Combined engagements: a proposal on a group is compared on the
 // group's fee schedule (each discipline's stages, then combined stages),
 // awarded under each discipline's fee line and the group's line, and the
 // cost plan shows one contract sum expanding to the members.

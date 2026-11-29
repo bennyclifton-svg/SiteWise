@@ -19,7 +19,7 @@ import (
 	"sitewise/internal/store"
 )
 
-// Guest routes (docs/plans/2026-11-17-guest-access.md, Task 5). A person
+// Guest routes. A person
 // outside the org holds a link to one shared thing. These are the only
 // routes that read the guest cookie, and they read nothing else: no member
 // route reads it, and no guest route reads the session cookie. None calls
@@ -47,7 +47,7 @@ const (
 	guestQuoteHour = 5
 	guestMaxQuote  = 50 << 20
 	// On a package out to tender a firm drops a whole tender, often several
-	// large files (tender plan 3.3 item 5a, D11): 200 MB a file and more
+	// large files: 200 MB a file and more
 	// files an hour. The lifetime cap stays store.GuestQuoteLifetime.
 	guestTenderQuoteHour = 20
 	guestMaxTender       = 200 << 20
@@ -308,7 +308,7 @@ var msgQuoteLimit = fmt.Sprintf("This link has taken its %d quotes. Ask the pers
 // never takes.
 const guestReserve = 0.10
 
-// guestQuoteTypes are what a firm may send (owner decision 7's default).
+// guestQuoteTypes are what a firm may send (the owner's default).
 var guestQuoteTypes = map[string]bool{".pdf": true, ".docx": true, ".xlsx": true}
 
 // postGuestQuote takes a firm's quote on its own invited cell. The route
@@ -349,7 +349,7 @@ func postGuestQuote(w http.ResponseWriter, r *http.Request, deps Deps) {
 		return
 	}
 	// A package that takes no late tender refuses one after closing, with
-	// the closing in words, before a byte is read (decision D1).
+	// the closing in words, before a byte is read.
 	var closed store.TendersClosedError
 	var decided store.GuestAwardedError
 	if err := deps.Store.GuestRefuseLate(r.Context(), g, time.Now()); errors.As(err, &closed) {
@@ -369,7 +369,8 @@ func postGuestQuote(w http.ResponseWriter, r *http.Request, deps Deps) {
 		return
 	}
 	// A guest never takes the org's last tenth of its monthly allowance, so
-	// a link can never push the org's own PMs to the plan cap (M3).
+	// a link can never push the org's own PMs to the plan cap (security
+	// review M3).
 	if !orgUploadAllowed(w, r, deps, g.OrgID, guestReserve, "The project team's upload allowance is used up. Let the person who sent this link know.") {
 		return
 	}
@@ -532,7 +533,7 @@ func getGuestDocumentsZip(w http.ResponseWriter, r *http.Request, deps Deps) {
 		list = append(list, f)
 		docs++
 	}
-	// Then each issued addendum (tender plan slice 3), oldest first, under
+	// Then each issued addendum, oldest first, under
 	// Addenda/Addendum N/: its notice and the documents it lists. The page
 	// already left out a declined firm's addenda and sealed documents; each
 	// file is checked again as its own download is.

@@ -4,7 +4,7 @@ import { RfpTransmittal } from "./RfpTransmittal";
 // their own controls under their heading. A check that blocks issue sits
 // beside what it concerns, and the RFP closes with its Issue section.
 // Project facts save to Profile, the one home every RFP reads (owner
-// decision D1); the rest belong to this RFP. Each control writes on change
+// decision); the rest belong to this RFP. Each control writes on change
 // and shows where its value came from.
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import type { ReportBlock, RfpCheck, RfpChoice, RfpControl, RfpControls } from "./reportApi";

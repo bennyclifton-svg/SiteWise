@@ -195,7 +195,7 @@ export function Register({
   const [confirm, setConfirm] = useState<string[] | null>(null);
   const [deleting, setDeleting] = useState(false);
   const readKinds = useMemo(() => catalog?.profile_read_kinds ?? [], [catalog]);
-  // Rows chat chose to show alone (agency plan, Task 2); null shows all.
+  // Rows chat chose to show alone; null shows all.
   const [only, setOnly] = useState<ReadonlySet<string> | null>(null);
   const [onlyShown, setOnlyShown] = useState("");
 
@@ -333,7 +333,7 @@ export function Register({
     if (one && filed && onRaiseRFI) items.push({ label: "Raise RFI from this document", icon: <IconPlus />, onSelect: () => onRaiseRFI(docs[0].id, fieldValue(docs[0], "title") || docs[0].filename) });
     // A link for someone outside the org to these documents (guest access).
     items.push({ label: "Share…", icon: <IconLinks />, disabled: !filed || m.ids.length > 200, onSelect: () => dialogOf("share")?.open({ kind: "documents", documents: m.ids.join(",") }) });
-    // Mail out on a numbered transmittal (correspondence plan, Task 6).
+    // Mail out on a numbered transmittal.
     items.push({ label: "Send…", icon: <IconUpload />, disabled: !filed || m.ids.length > 200, onSelect: () => dialogOf("send")?.open({ documents: m.ids.join(",") }) });
     items.push("sep", {
       label: "Set discipline…", icon: <IconTag />, disabled: !filed || !catalog,

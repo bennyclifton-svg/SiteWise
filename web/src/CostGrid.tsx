@@ -78,7 +78,7 @@ export function CostGrid({ projectId, reveal, plan, totals, packages, editable, 
 }) {
   const [sort, setSort] = useState<{ key: SortKey; dir: 1 | -1 } | null>(null);
   const [selection, setSelection] = useState(emptySelection);
-  // Lines chat chose to show alone (agency plan, Task 2); null shows all.
+  // Lines chat chose to show alone; null shows all.
   const [only, setOnly] = useState<ReadonlySet<string> | null>(null);
   const [onlyShown, setOnlyShown] = useState("");
   const [drop, setDrop] = useState<{ id: string; after: boolean } | null>(null);

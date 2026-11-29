@@ -21,7 +21,7 @@ import (
 	"sitewise/internal/store"
 )
 
-// The mail webhook (email intake Task 6), after the security review of 19
+// The mail webhook, after the security review of 19
 // November 2026. Mailgun's post is signed over its timestamp and token
 // only, so the post is read in order and the signature is checked as soon
 // as its three fields have arrived, before any file part is read where
@@ -193,8 +193,8 @@ func (p *mailPost) close() {
 
 // readMailPost reads a multipart post in order and checks the signature as
 // soon as timestamp, token and signature have arrived. A part after a bad
-// signature is never read. A part that comes before them (Task 0 records
-// Mailgun's order), the raw message included, is spooled to a temporary
+// signature is never read. A part that comes before them in Mailgun's
+// order, the raw message included, is spooled to a temporary
 // file rather than held in memory, and removed when the request ends.
 func readMailPost(r *http.Request, key string, now time.Time) (*mailPost, *refusal) {
 	post := &mailPost{fields: map[string]string{}}
@@ -455,7 +455,7 @@ func receiveMail(ctx context.Context, deps Deps, post *mailPost, now time.Time) 
 	// A confirmed member's own authenticated message copied to the project
 	// is Out. A forward is In, from the original sender Go finds, shown as
 	// forwarded by the member. Nothing but an authenticated member's mail,
-	// its Subject signed (Trust), is ever rewritten (decision 7; reviews C1,
+	// its Subject signed (Trust), is ever rewritten (security reviews C1,
 	// HIGH-1); a rewritten forward links no firm or package by rule (LOW-1).
 	if member && authenticated {
 		in.Direction = "out"
@@ -497,13 +497,13 @@ func receiveMail(ctx context.Context, deps Deps, post *mailPost, now time.Time) 
 }
 
 // mailDecision says whether a message files ("") or is held, and why, in
-// the plan's order: archived, then the sender, then the sender check, then
+// this order: archived, then the sender, then the sender check, then
 // the project's hourly cap and the org's allowance. member reports a
 // confirmed member of the org wrote From. authenticated is mailin.Verify's.
 //
 // Someone outside the org is filed only when authenticated and they reply
 // to a message SiteWise sent them for this project, or their address is
-// exactly a firm's on this project (correspondence plan, A1; review M1).
+// exactly a firm's on this project (security review M1).
 // They never take the org's last tenth of its allowance.
 func mailDecision(ctx context.Context, deps Deps, target store.MailTarget, m mailin.Message, authenticated bool) (reason string, member bool, err error) {
 	if target.Archived {

@@ -11,8 +11,7 @@ import (
 )
 
 // A contract's summary and a claim's payment schedule sheet, from the
-// ledger read (docs/plans/2026-11-26-payment-schedules.md, slice 1 and
-// section 13). Nothing is read here: the ledger's snapshot already holds
+// ledger read. Nothing is read here: the ledger's snapshot already holds
 // the contracts, variations and claims, and invoices.BuildSheet and
 // invoices.SummariseContract do the arithmetic. The tab, chat and the
 // project report all call ContractSummaries, so they cannot disagree.
@@ -135,7 +134,7 @@ func contractSheet(v LedgerView, c Contract, byID map[string]invoices.Invoice) i
 
 // claimNumbers are a contract's claim numbers: the contractor's where the
 // claim printed one, else the claim's place on the contract in the order
-// served (owner decision 11).
+// served (owner decision).
 func claimNumbers(claims []ClaimView) map[string]string {
 	order := make([]int, len(claims))
 	for i := range order {
@@ -152,7 +151,7 @@ func claimNumbers(claims []ClaimView) map[string]string {
 }
 
 // ScheduleHeader is what a payment schedule's header, statement and
-// approval block print (plan 5.5), every value with where it came from.
+// approval block print, every value with where it came from.
 // Nothing here is read by Jev or the model.
 type ScheduleHeader struct {
 	Project, Address string
@@ -210,7 +209,7 @@ WHERE p.org_id=$1::uuid AND p.id=$2::uuid`, org, project, actor).Scan(&h.Address
 		return h, err
 	}
 	// The Act is named only from a verified row, and on a services contract
-	// only when the PM switched it on (owner decision 8).
+	// only when the PM switched it on (owner decision).
 	actOn := true
 	for _, cl := range v.Claims {
 		if cl.InvoiceID != claimID {

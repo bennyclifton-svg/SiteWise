@@ -14,8 +14,7 @@ import (
 	"sitewise/internal/store"
 )
 
-// The tender period, slice 1 (docs/plans/2026-11-26-tender-management.md):
-// the Tender sheet's read, the closing and the late switch before Release,
+// The tender period: the Tender sheet's read, the closing and the late switch before Release,
 // Release itself, and a firm's decline. None calls Jev or the model.
 // Release is the PM's press: chat opens its dialog filled in and never
 // presses it (ops_routes.go).
@@ -24,7 +23,7 @@ const (
 	pathTenderSheet   = "tender_sheet"
 	pathTenderRelease = "tender_release"
 	// pathTenderEditRecord: the closing and late switch before Release, and
-	// a decline (plan 5.7; addenda drafts and acknowledgements join later).
+	// a decline.
 	pathTenderEditRecord = "tender_edit_record"
 )
 
@@ -58,7 +57,7 @@ func tenderError(w http.ResponseWriter, deps Deps, err error) {
 	case errors.As(err, &commercial):
 		http.Error(w, commercial.Error(), http.StatusConflict)
 	case errors.Is(err, store.ErrTenderReleased):
-		// tender_released: every assembly write after Release (plan 7).
+		// tender_released: every assembly write after Release.
 		w.Header().Set("X-Error-Code", "tender_released")
 		http.Error(w, "This tender has been released. Documents go out as an addendum, and the closing moves only through an addendum.", http.StatusConflict)
 	case errors.Is(err, store.ErrTenderNotIssued):
@@ -223,8 +222,7 @@ func patchTender(w http.ResponseWriter, r *http.Request, deps Deps) {
 		http.Error(w, msg, http.StatusBadRequest)
 		return
 	}
-	// The write is one change the change log can put back (tender
-	// assembly slice 3): from the screen it is marked here; from chat the
+	// The write is one change the change log can put back: from the screen it is marked here; from chat the
 	// operation has marked it already, and its card carries the Undo.
 	ctx := r.Context()
 	change, marked := store.ChangeOf(ctx)
@@ -382,8 +380,8 @@ func postTenderRelease(w http.ResponseWriter, r *http.Request, deps Deps) {
 	// proposed one (F61).
 	particulars := sheet.Particulars
 	particulars.QuestionsClose = sheet.QuestionsCloseAt(closes, now)
-	// With the PM's own tender document, its contact is the releasing user
-	// (plan 4.1); the validity is unknown.
+	// With the PM's own tender document, its contact is the releasing user;
+	// the validity is unknown.
 	if particulars.RequestKind == store.RequestOwnDocument && particulars.Contact == "" {
 		particulars.Contact = sender.who.Email
 	}

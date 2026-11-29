@@ -15,8 +15,7 @@ import (
 	"sitewise/internal/store"
 )
 
-// The register from chat (docs/plans/2026-11-17-rfis-review-comments.md,
-// "From chat"). The read prints Go's figures: numbers, due dates, days late
+// The register from chat. The read prints Go's figures: numbers, due dates, days late
 // and who holds a row. The operations run the register's own routes.
 
 var kindWords = map[string]string{"rfi": "RFI", "eot_claim": "EOT claim", "delay_notice": "Notice of delay", "letter": "Letter", "tender_query": "Tender query", "notice": "Notice", "condition": "Condition", "action": "Action", "risk": "Risk", "issue": "Issue", "decision": "Decision", "approval": "Approval", "milestone": "Hold point"}
@@ -397,7 +396,7 @@ func sendRegisterEdit(ctx context.Context, d Deps, who opActor, project string, 
 	}
 	if it.Kind == "condition" {
 		if fieldText(f, "status") == "satisfied" {
-			// Only the PM marks a condition satisfied (owner decision 6): the
+			// Only the PM marks a condition satisfied (owner decision): the
 			// screen's own click, or delivery.satisfy's card.
 			if c, marked := store.ChangeOf(ctx); !marked || c.Via != "screen" {
 				return sent{}, refuse("status", "Marking a condition satisfied is the PM's to confirm: use delivery.satisfy.")
@@ -473,7 +472,7 @@ func sendRegisterEdit(ctx context.Context, d Deps, who opActor, project string, 
 	return sent{Path: map[string]string{"item": it.ID}, Body: f}, nil
 }
 
-// claimKind is a kind of the correspondence slice: a notice of delay, an
+// claimKind is a correspondence kind: a notice of delay, an
 // EOT claim or a letter.
 func claimKind(kind string) bool {
 	return kind == delivery.KindDelayNotice || kind == delivery.KindEOTClaim || kind == delivery.KindLetter

@@ -5,7 +5,7 @@ import (
 	"strings"
 )
 
-// The ask-first review (plan 7.4): after a program exists, a change made
+// The ask-first review: after a program exists, a change made
 // elsewhere never edits it. The review job regenerates in memory and Diff
 // lists each difference with the ops Adopt would apply. Matching is by
 // source_key only, never by label, so a renamed row is a rename, not a
@@ -90,7 +90,7 @@ type LinkShape struct {
 }
 
 // UserRetired names, by source key, the generated rows and links the user
-// deleted. A deletion is a user decision (plan 7.4, 13.1), so the review
+// deleted. A deletion is a user decision, so the review
 // never offers the row or link back; a row the review itself removed is not
 // listed and comes back when its input does.
 type UserRetired struct {
@@ -98,7 +98,7 @@ type UserRetired struct {
 	Links map[string]bool
 }
 
-// Op is one op of the batch Adopt applies, in the vocabulary of plan 8.1.
+// Op is one op of the batch Adopt applies, in the vocabulary of POST /program/ops.
 // An `add` made by the review carries the generated row's library fields
 // (source_key, catalogue_stage_id, package and work item ids, systems, the
 // duration range and its origin and source, origin "library") beside the
@@ -309,7 +309,7 @@ func Diff(live []LiveRow, liveLinks []LiveLink, plan Plan, gone UserRetired) []C
 }
 
 // RemovedPackageRows lists rows of removed packages the user had edited:
-// they stay, and the package_removed check names them (plan 6.6).
+// they stay, and the package_removed check names them.
 func RemovedPackageRows(changes []Change) []string {
 	var ids []string
 	for _, c := range changes {

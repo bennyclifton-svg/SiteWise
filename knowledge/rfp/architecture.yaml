@@ -45,7 +45,7 @@ scale:
 role:
   - key: lead
     text: "You are the lead designer. You turn the client's brief, the site and the project's constraints into one coordinated design that meets the brief, fits the budget, gains approval, complies, and can be built and maintained."
-    provenance: [{"kind": "evidence", "ref": "architecture#147"}, {"kind": "evidence", "ref": "architecture#148"}, {"kind": "evidence", "ref": "architecture#158"}, {"kind": "client_decision", "ref": "docs/plans/2026-10-13-house-rfp-brief.md", "why": "Owner 2026-10-13: the client engages each consultant directly or the architect engages it as a subconsultant; the RFP says which."}, {"kind": "client_decision", "ref": "docs/plans/2026-11-07-rfp-role-purpose.md", "why": "Owner 2026-11-07: section 2 opens with what the consultant is engaged to achieve and how; the same on every project, with one sentence by building type."}]
+    provenance: [{"kind": "evidence", "ref": "architecture#147"}, {"kind": "evidence", "ref": "architecture#148"}, {"kind": "evidence", "ref": "architecture#158"}, {"kind": "client_decision", "ref": "docs/decisions.md, section 2026-10-13-house-rfp-brief", "why": "Owner 2026-10-13: the client engages each consultant directly or the architect engages it as a subconsultant; the RFP says which."}, {"kind": "client_decision", "ref": "docs/decisions.md, section 2026-11-07-rfp-role-purpose", "why": "Owner 2026-11-07: section 2 opens with what the consultant is engaged to achieve and how; the same on every project, with one sentence by building type."}]
   - key: duties
     text: |-
       To do this you:
@@ -53,54 +53,54 @@ role:
       - Lead and integrate the design team: set the design program, bring in each consultant's input, resolve clashes and issue one coherent set of documents. Each consultant remains responsible for its own work.
       - Use your judgement: recommend options rather than only presenting them, and state what each decision means for cost, approval, risk and buildability.
       - Keep the design intent through to the end of your appointment.
-    provenance: [{"kind": "client_decision", "ref": "docs/plans/2026-11-07-rfp-role-purpose.md", "why": "Owner 2026-11-07: section 2 opens with what the consultant is engaged to achieve and how; the same on every project, with one sentence by building type."}]
+    provenance: [{"kind": "client_decision", "ref": "docs/decisions.md, section 2026-11-07-rfp-role-purpose", "why": "Owner 2026-11-07: section 2 opens with what the consultant is engaged to achieve and how; the same on every project, with one sentence by building type."}]
   - key: fit_house
     text: "For this house, fit for purpose means a home that suits how the owners will live in it, on their site and within their budget."
     when: [{"module": ["house"]}]
-    provenance: [{"kind": "client_decision", "ref": "docs/plans/2026-11-07-rfp-role-purpose.md", "why": "Owner 2026-11-07: what fit for purpose means changes with the building type; the duties do not."}]
+    provenance: [{"kind": "client_decision", "ref": "docs/decisions.md, section 2026-11-07-rfp-role-purpose", "why": "Owner 2026-11-07: what fit for purpose means changes with the building type; the duties do not."}]
   - key: fit_apartments
     text: "For the apartments, fit for purpose means the apartment mix and yield, and residential amenity: solar access, cross-ventilation, apartment sizes and storage."
     when: [{"class": ["2"]}]
-    provenance: [{"kind": "client_decision", "ref": "docs/plans/2026-11-07-rfp-role-purpose.md", "why": "Owner 2026-11-07: what fit for purpose means changes with the building type; the duties do not."}]
+    provenance: [{"kind": "client_decision", "ref": "docs/decisions.md, section 2026-11-07-rfp-role-purpose", "why": "Owner 2026-11-07: what fit for purpose means changes with the building type; the duties do not."}]
   - key: fit_apartments_nsw
     text: "In NSW that amenity is measured against the Apartment Design Guide. You provide the design verification statement as a registered architect, and design compliance declarations as a regulated designer."
     when: [{"class": ["2"], "state": ["NSW"]}]
-    provenance: [{"kind": "client_decision", "ref": "docs/plans/2026-11-07-rfp-role-purpose.md", "why": "Owner 2026-11-07: what fit for purpose means changes with the building type; the duties do not."}, {"kind": "practice", "ref": "Apartment Design Guide; Environmental Planning and Assessment Regulation (design verification statement); Design and Building Practitioners Act 2020 (NSW); named from practice, not verified against the instrument"}]
+    provenance: [{"kind": "client_decision", "ref": "docs/decisions.md, section 2026-11-07-rfp-role-purpose", "why": "Owner 2026-11-07: what fit for purpose means changes with the building type; the duties do not."}, {"kind": "practice", "ref": "Apartment Design Guide; Environmental Planning and Assessment Regulation (design verification statement); Design and Building Practitioners Act 2020 (NSW); named from practice, not verified against the instrument"}]
   - key: fit_accommodation
     text: "For the residential accommodation, fit for purpose means the room mix and yield, guest or resident amenity, acoustic separation between rooms, and a back of house that runs well."
     when: [{"class": ["3"]}]
-    provenance: [{"kind": "client_decision", "ref": "docs/plans/2026-11-07-rfp-role-purpose.md", "why": "Owner 2026-11-07: what fit for purpose means changes with the building type; the duties do not."}]
+    provenance: [{"kind": "client_decision", "ref": "docs/decisions.md, section 2026-11-07-rfp-role-purpose", "why": "Owner 2026-11-07: what fit for purpose means changes with the building type; the duties do not."}]
   - key: fit_commercial
     text: "For the office or retail space, fit for purpose means efficient, flexible floor plates, clear tenancy boundaries, and base-building services that tenants can fit out."
     when: [{"class": ["5", "6"]}]
-    provenance: [{"kind": "client_decision", "ref": "docs/plans/2026-11-07-rfp-role-purpose.md", "why": "Owner 2026-11-07: what fit for purpose means changes with the building type; the duties do not."}]
+    provenance: [{"kind": "client_decision", "ref": "docs/decisions.md, section 2026-11-07-rfp-role-purpose", "why": "Owner 2026-11-07: what fit for purpose means changes with the building type; the duties do not."}]
   - key: fit_industrial
     text: "For the warehouse or factory, fit for purpose means a layout that suits the operation: clear heights, loading, vehicle movements and room to expand."
     when: [{"class": ["7b", "8"]}]
-    provenance: [{"kind": "client_decision", "ref": "docs/plans/2026-11-07-rfp-role-purpose.md", "why": "Owner 2026-11-07: what fit for purpose means changes with the building type; the duties do not."}]
+    provenance: [{"kind": "client_decision", "ref": "docs/decisions.md, section 2026-11-07-rfp-role-purpose", "why": "Owner 2026-11-07: what fit for purpose means changes with the building type; the duties do not."}]
   - key: fit_health
     text: "For the health building, fit for purpose means clinical and patient flows, infection control and the operator's functional brief."
     when: [{"class": ["9a"]}]
-    provenance: [{"kind": "client_decision", "ref": "docs/plans/2026-11-07-rfp-role-purpose.md", "why": "Owner 2026-11-07: what fit for purpose means changes with the building type; the duties do not."}]
+    provenance: [{"kind": "client_decision", "ref": "docs/decisions.md, section 2026-11-07-rfp-role-purpose", "why": "Owner 2026-11-07: what fit for purpose means changes with the building type; the duties do not."}]
   - key: fit_assembly
     text: "For the assembly or education building, fit for purpose means how large groups gather and move, sightlines and acoustics, and safe crowd egress."
     when: [{"class": ["9b"]}]
-    provenance: [{"kind": "client_decision", "ref": "docs/plans/2026-11-07-rfp-role-purpose.md", "why": "Owner 2026-11-07: what fit for purpose means changes with the building type; the duties do not."}]
+    provenance: [{"kind": "client_decision", "ref": "docs/decisions.md, section 2026-11-07-rfp-role-purpose", "why": "Owner 2026-11-07: what fit for purpose means changes with the building type; the duties do not."}]
   - key: fit_care
     text: "For the residential care building, fit for purpose means resident dignity and safety, clear staff supervision, and care that works day and night."
     when: [{"class": ["9c"]}]
-    provenance: [{"kind": "client_decision", "ref": "docs/plans/2026-11-07-rfp-role-purpose.md", "why": "Owner 2026-11-07: what fit for purpose means changes with the building type; the duties do not."}]
+    provenance: [{"kind": "client_decision", "ref": "docs/decisions.md, section 2026-11-07-rfp-role-purpose", "why": "Owner 2026-11-07: what fit for purpose means changes with the building type; the duties do not."}]
   - key: fit_existing
     text: "Because this is work to an existing building, fit for purpose also means working with what is there: its structure, services, approvals and occupants."
     when: [{"module": ["existing_building"]}]
-    provenance: [{"kind": "client_decision", "ref": "docs/plans/2026-11-07-rfp-role-purpose.md", "why": "Owner 2026-11-07: what fit for purpose means changes with the building type; the duties do not."}]
+    provenance: [{"kind": "client_decision", "ref": "docs/decisions.md, section 2026-11-07-rfp-role-purpose", "why": "Owner 2026-11-07: what fit for purpose means changes with the building type; the duties do not."}]
   - key: fit_heritage
     text: "On a heritage item or in a conservation area, the design must also respect the heritage significance the heritage advice identifies."
     when: [{"flag": ["heritage"]}]
-    provenance: [{"kind": "client_decision", "ref": "docs/plans/2026-11-07-rfp-role-purpose.md", "why": "Owner 2026-11-07: what fit for purpose means changes with the building type; the duties do not."}]
+    provenance: [{"kind": "client_decision", "ref": "docs/decisions.md, section 2026-11-07-rfp-role-purpose", "why": "Owner 2026-11-07: what fit for purpose means changes with the building type; the duties do not."}]
   - key: subconsultants
     text: "{engagement}"
-    provenance: [{"kind": "client_decision", "ref": "docs/plans/2026-10-13-house-rfp-brief.md", "why": "Owner 2026-10-13: the client engages each consultant directly or the architect engages it as a subconsultant; the RFP says which."}]
+    provenance: [{"kind": "client_decision", "ref": "docs/decisions.md, section 2026-10-13-house-rfp-brief", "why": "Owner 2026-10-13: the client engages each consultant directly or the architect engages it as a subconsultant; the RFP says which."}]
   - key: novation
     text: "After novation you are engaged by the head contractor. Price the stages before and after novation separately."
     when: [{"novation": ["yes"]}]
@@ -108,7 +108,7 @@ role:
   - key: novation_option
     text: "Under design and construct the client may elect to novate this appointment to the head contractor after the tender, or not. Price design finalisation and the delivery-phase services as a separate option; the client decides later whether to take it up."
     when: [{"novation": ["option"]}]
-    provenance: [{"kind": "client_decision", "ref": "docs/plans/2026-10-11-procurement-default-disciplines.md#decisions", "why": "Owner 2026-10-11: D&C does not mean novated; novation is elected later."}]
+    provenance: [{"kind": "client_decision", "ref": "docs/decisions.md, section 2026-10-11-procurement-default-disciplines", "why": "Owner 2026-10-11: D&C does not mean novated; novation is elected later."}]
   - key: dnc_handover
     text: "After the design and construct tender the contractor's own designers complete the design. Your appointment ends at the handover described for the D&C tender stage."
     when: [{"procurement": ["design_construct"], "novation": ["no"]}]
@@ -154,7 +154,7 @@ stages:
   shown_when: Always
   provenance:
   - {kind: evidence, ref: "architecture#1-14"}
-  - {kind: client_decision, ref: "docs/plans/2026-11-07-synthetic-findings-f31-f42.md#r13", why: "Owner ruling R13: the
+  - {kind: client_decision, ref: "docs/decisions.md, section 2026-11-07-synthetic-findings-f31-f42", why: "Owner ruling R13: the
       brief is priced on every project; a masterplan only on a large one."}
   - {kind: evidence, ref: "architecture#5"}
   - {kind: evidence, ref: "architecture#16-23"}
@@ -247,7 +247,7 @@ stages:
   shown_when: A house under a traditional or managing contract; or Traditional or managing contractor; or Design and
     construct
   provenance:
-  - {kind: client_decision, ref: "docs/plans/2026-10-13-house-rfp-brief.md", why: "Owner decision 4, 13 October 2026:
+  - {kind: client_decision, ref: "docs/decisions.md, section 2026-10-13-house-rfp-brief", why: "Owner decision 4, 13 October 2026:
       a Class 1 house gets one documentation set for tender and construction."}
   - {kind: evidence, ref: "golden specification: Newham on York builder's project specification (end of design, pre-tender)"}
   - {kind: evidence, ref: "architecture#58-59"}
@@ -372,7 +372,7 @@ positions:
   complex: I
   if_unknown: option
   assumption: "Price as an option until the building class is known."
-  provenance: [{kind: evidence, ref: "architecture#75"}, {kind: client_decision, ref: "docs/plans/2026-10-13-house-rfp-brief.md",
+  provenance: [{kind: evidence, ref: "architecture#75"}, {kind: client_decision, ref: "docs/decisions.md, section 2026-10-13-house-rfp-brief",
       why: "Owner 2026-10-13: the specification is the golden end product of a house's design phase, so a house includes
         it."}]
 - key: house_interiors
@@ -382,7 +382,7 @@ positions:
   kind: technical
   value: I
   module: house
-  provenance: [{kind: client_decision, ref: "docs/plans/2026-10-13-house-rfp-brief.md", why: "Owner 2026-10-13: kitchen,
+  provenance: [{kind: client_decision, ref: "docs/decisions.md, section 2026-10-13-house-rfp-brief", why: "Owner 2026-10-13: kitchen,
         bathroom and joinery design is core architect work on a house; the golden specification details it."}]
 - key: house_selections
   stage: [tender_documentation]
@@ -391,7 +391,7 @@ positions:
   kind: technical
   value: I
   module: house
-  provenance: [{kind: client_decision, ref: "docs/plans/2026-10-13-house-rfp-brief.md", why: "Owner 2026-10-13: the golden
+  provenance: [{kind: client_decision, ref: "docs/decisions.md, section 2026-10-13-house-rfp-brief", why: "Owner 2026-10-13: the golden
         specification's inclusions schedule and colour schemes are the architect's on a house."}]
 - {group: "Design documentation and models", key: door_schedule, stage: [tender_documentation], label: "Door schedule;
     hardware schedule by the supplier", kind: technical, value: I, provenance: [{kind: evidence, ref: "architecture#76"},
@@ -462,7 +462,7 @@ positions:
   responsible: client
   when: [{stage: [planning], pathway: [cdc, da, ssd, planning_permit, ref, modification]}]
   module: house
-  provenance: [{kind: client_decision, ref: "docs/plans/2026-10-13-house-rfp-brief.md", why: "Owner decision 5, 13 October
+  provenance: [{kind: client_decision, ref: "docs/decisions.md, section 2026-10-13-house-rfp-brief", why: "Owner decision 5, 13 October
         2026: the architect or the owner lodges; the certifier never lodges a CDC. Unknown blocks issue."}]
 - key: water_asset
   stage: [planning, design_development]
@@ -473,7 +473,7 @@ positions:
   module: house
   if_unknown: option
   assumption: "Price as an option: needed only if the building is over or next to a water authority asset."
-  provenance: [{kind: client_decision, ref: "docs/plans/2026-10-13-house-rfp-brief.md", why: "Owner 2026-10-13: the water
+  provenance: [{kind: client_decision, ref: "docs/decisions.md, section 2026-10-13-house-rfp-brief", why: "Owner 2026-10-13: the water
         asset flag must say who seeks the authority approval; priced as an option because who prepares it varies."}]
 - {group: "Specialist and additional services", key: court, stage: [planning], label: "Court appeals", kind: 
     technical, value: X, responsible: "client (separate engagement)", provenance: [{kind: evidence, ref: "architecture#55"}]}
@@ -573,7 +573,7 @@ returnable_notes:
   text: "PI {field:pi} and PL {field:pl} with insurer and expiry; workers compensation; how you check your documents before
     issue (no certified system is needed); conflicts of interest."
   when: [module: [house]]
-  provenance: [{kind: client_decision, ref: "docs/plans/2026-10-13-house-rfp-brief.md", why: "Owner 2026-10-13: ISO 9001,
+  provenance: [{kind: client_decision, ref: "docs/decisions.md, section 2026-10-13-house-rfp-brief", why: "Owner 2026-10-13: ISO 9001,
         45001 and 14001 certification excludes most residential practices and adds nothing to a house fee."}]
 
 durations: "From the SiteWise program when it holds the stage; otherwise estimates: brief and masterplan 2 months, concept

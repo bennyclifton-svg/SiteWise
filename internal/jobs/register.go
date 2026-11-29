@@ -15,8 +15,7 @@ import (
 	"sitewise/internal/store"
 )
 
-// The register's reply match (docs/plans/2026-11-17-rfis-review-comments.md,
-// Task 4). After a document is filed and its text extracted, Go's rule
+// The register's reply match. After a document is filed and its text extracted, Go's rule
 // matches the Open RFIs it cites by number ("RFI-007", "RFI 7") or by the
 // sender's ref. For correspondence, one Jev fan-out then asks Question A
 // about the RFIs the rule left: one noul per RFI, all in one request. A
@@ -40,12 +39,11 @@ const registerTextLimit = 2400
 // (https://docs.typesafe.ai/confidence).
 type RegisterThresholds struct {
 	Amber float64 `json:"amber"`
-	// EvidenceAmber is the cut-off for consent evidence picks (plan 6,
-	// Task 8); zero until the owner approves one, so Jev's picks stay blank.
+	// EvidenceAmber is the cut-off for consent evidence picks; zero until the owner approves one, so Jev's picks stay blank.
 	EvidenceAmber float64 `json:"evidence_amber"`
 }
 
-// EvidenceQuestionVersion names the evidence nouls' wording (plan 6).
+// EvidenceQuestionVersion names the consent evidence nouls' wording.
 const EvidenceQuestionVersion = "register.evidence/1"
 
 func (t RegisterThresholds) evidenceBand(p float64) string {
@@ -63,7 +61,7 @@ func (t RegisterThresholds) band(p float64) string {
 }
 
 func (w *Worker) register(ctx context.Context, job store.ClaimedJob) error {
-	// A tender sealed until closing is read by nobody (tender plan, D7):
+	// A tender sealed until closing is read by nobody:
 	// its job waits for the closing and reads it then.
 	if sealed, err := w.Store.SealedDocument(ctx, job.OrgID, job.DocumentID, time.Now()); err != nil {
 		return err
@@ -263,7 +261,7 @@ func RegisterCall(doc store.RegisterDocument, text string, rfis []store.Register
 }
 
 // RegisterCallWithEvidence is the register job's one request: Question A's
-// nouls for the RFIs, and plan 6's evidence nouls for the shortlisted
+// nouls for the RFIs, and the consent evidence nouls for the shortlisted
 // conditions, on the one `document` state. One noul per condition lets one
 // document evidence several ("Ask one Noul per option when a message may
 // match several", https://docs.typesafe.ai/patterns/companion-noul).

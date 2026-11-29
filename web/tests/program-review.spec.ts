@@ -1,7 +1,5 @@
-// Program review and readings (plan docs/plans/2026-10-18-program.md
-// WP-P9 UI and WP-P12 to WP-P14 UI): Playwright steps 3 and 13 of section
-// 11.5, a program file read by rule (no Jev) and accepted, and the hold
-// point, R7 and evidence-without-stage lines.
+// Program review and readings: a program file read by rule (no Jev) and
+// accepted, and the hold point, R7 and evidence-without-stage lines.
 //
 // The e2e server's default program library (-program-library fixture) is a
 // temp copy of knowledge/ with one test fragment: gas work on a new building

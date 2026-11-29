@@ -63,7 +63,7 @@ func TestDeliveryManualStatusDatesAndIsolationAPI(t *testing.T) {
 	}
 }
 
-// The register routes (docs/plans/2026-11-17-rfis-review-comments.md, Task 3).
+// The register routes.
 func TestRegisterRoutesIsolationAndSettings(t *testing.T) {
 	a := newApp(t, withProfile(t))
 	m := a.member(t, newUUID(t))

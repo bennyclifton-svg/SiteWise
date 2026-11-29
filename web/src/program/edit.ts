@@ -1,4 +1,4 @@
-// Pure editing helpers for WP-P8 (plan 9.4, 9.5): hit zones, snapping, the
+// Pure editing helpers: hit zones, snapping, the
 // drag preview input, held rows, op-batch builders and the grid drop target.
 // Nothing here touches the DOM, so each rule is unit-tested; the chart and
 // grid only measure pointers and write what these return.
@@ -9,7 +9,7 @@ import { barOf, type Row, type Viewport } from "./layout";
 import type { Input, Output, Times } from "./types";
 import type { ProgramActivity, ProgramLink, ProgramOp } from "../programApi";
 
-/** End-zone width by pointer kind (plan 9.4). */
+/** End-zone width by pointer kind. */
 export const ZONE_FINE = 8;
 export const ZONE_COARSE = 24;
 /** Movement before a press becomes a drag, so a click stays a click. */
@@ -65,7 +65,7 @@ export function kidsOf(acts: readonly ProgramActivity[]): Map<string, string[]> 
   return m;
 }
 
-/** The rows a move shifts: a stage with activities moves its activities (plan 8.1). */
+/** The rows a move shifts: a stage with activities moves its activities. */
 export function moveTargets(ids: readonly string[], kids: ReadonlyMap<string, string[]>): string[] {
   const out: string[] = [];
   const seen = new Set<string>();
@@ -203,11 +203,11 @@ export interface DeletePlan {
   links: number;
   /** Stages that take activities with them: these need a confirm. */
   stages: string[];
-  /** Hold points removed: these need a reason (plan 13.1). */
+  /** Hold points removed: these need a reason. */
   holds: string[];
 }
 
-/** What deleting a selection removes, for the confirm (plan 9.4, 13.1). */
+/** What deleting a selection removes, for the confirm. */
 export function deletePlan(ids: readonly string[], acts: readonly ProgramActivity[], links: readonly ProgramLink[]): DeletePlan {
   const kids = kidsOf(acts);
   const byId = new Map(acts.map((a) => [a.id, a]));
@@ -232,8 +232,8 @@ export function inOutline(ids: Iterable<string>, acts: readonly ProgramActivity[
 }
 
 /**
- * Alt+Up / Alt+Down: the reorder op moving the selection one place (plan
- * 9.5). Stages move among stages; activities move among their siblings and
+ * Alt+Up / Alt+Down: the reorder op moving the selection one place.
+ * Stages move among stages; activities move among their siblings and
  * past the first or last one into the stage above or below. Null when there
  * is nowhere to go or the selection mixes stages and activities.
  */
@@ -283,7 +283,7 @@ export interface Drop {
 }
 
 /**
- * Where dragged grid rows land for a pointer y (plan 9.4): stages between
+ * Where dragged grid rows land for a pointer y: stages between
  * stages; activities between activities, or onto a stage row's middle to go
  * to its end. Null when the drop would change nothing or is not allowed.
  */
@@ -319,7 +319,7 @@ export function dropTarget(rows: readonly Row[], drag: readonly string[], y: num
   return null;
 }
 
-/** Rows whose bars a selection box [x0,x1]×[y0,y1] touches (Shift-drag, plan 9.4). */
+/** Rows whose bars a selection box [x0,x1]×[y0,y1] touches (Shift-drag). */
 export function boxHits(rows: readonly Row[], times: Record<string, Times>, v: Viewport, x0: number, y0: number, x1: number, y1: number): string[] {
   const [left, right] = [Math.min(x0, x1), Math.max(x0, x1)];
   const first = Math.max(0, Math.floor(Math.min(y0, y1) / v.rowH));

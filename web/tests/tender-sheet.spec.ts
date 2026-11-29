@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 const origin = { Origin: "http://127.0.0.1:4173" };
 
-// docs/plans/2026-11-26-tender-management.md, section 6 (slice 1): the RFT
+// The tender period: the RFT
 // cell opens the Tender sheet; a firm with no email blocks Release; the
 // email cell writes the firm; Release sends one message to each firm and
 // the sheet's statuses follow; the firm's link page has Download all and a
@@ -153,12 +153,12 @@ test("Release from the Tender sheet: no email blocks it, the email cell writes t
   await guest.locator('input[type="file"]').setInputFiles([{ name: "acme-tender.pdf", mimeType: "application/pdf", buffer: pdf }]);
   // The receipt names the minute, from the server's time of receipt.
   await expect(guest.locator(".guest-received li")).toHaveText([/^Received \d{1,2}:\d{2} [ap]m, \w+day \d{1,2} \w+ \d{4}\. acme-tender\.pdf$/], { timeout: 20_000 });
-  // Slice 2: lodging again before closing replaces the tender, and the page says so.
+  // Lodging again before closing replaces the tender, and the page says so.
   await expect(guest.getByText("Lodging again before closing replaces the earlier proposal.")).toBeVisible();
   await guest.screenshot({ path: "test-results/tender-link-page.png", fullPage: true });
   await guestContext.close();
 
-  // Held until closing (owner, D7): the PM sees when it came and no figure,
+  // Held until closing (owner decision): the PM sees when it came and no figure,
   // on the board and on the sheet.
   await page.reload();
   await page.getByRole("button", { name: "Procurement", exact: true }).click();
@@ -178,7 +178,7 @@ test("Release from the Tender sheet: no email blocks it, the email cell writes t
   await page.screenshot({ path: "test-results/tender-sheet-held.png", fullPage: true });
 });
 
-// Slice 3: Add addendum from the sheet with one answer and a document; it
+// Add addendum from the sheet with one answer and a document; it
 // goes to both firms, the Addenda band lists it, and the firm's link page
 // shows it, New until opened.
 test("Add addendum from the Tender sheet reaches the firm's link page", async ({ page, browser }) => {
@@ -249,7 +249,7 @@ test("Add addendum from the Tender sheet reaches the firm's link page", async ({
   await expect(sheet.getByRole("row", { name: /^Acme Planning/ })).toContainText("A1 opened");
 });
 
-// Slice 4: a firm asks on its link page; the PM sees TQ-1 on the sheet,
+// A firm asks on its link page; the PM sees TQ-1 on the sheet,
 // opens its register sheet and comes back, answers it in an addendum; the
 // firm's page reads Answered in Addendum 1, and the other firm's page shows
 // neither the question as its own nor who asked.
@@ -354,7 +354,7 @@ test("A firm's question on its link page is answered in an addendum", async ({ p
   await expect(listed).toContainText("Answered in Addendum 1");
 });
 
-// Slice 5: after closing, a clarification goes to one firm from the sheet's
+// After closing, a clarification goes to one firm from the sheet's
 // three dots; after award, Close-out letters sends the award letter first
 // and a notice to the other firm, each to its own address; the tender
 // record downloads as one PDF.

@@ -15,8 +15,7 @@ import (
 	"sitewise/internal/store"
 )
 
-// The screen group of the command key, scored offline (chat agency plan,
-// Task 7). A stand-in model makes the call a right answer makes; the real
+// The screen group of the command key, scored offline. A stand-in model makes the call a right answer makes; the real
 // server does the rest, on the real fixture, and the real scorer judges the
 // end state. So this scores Go's half of each case: the set a filter or a
 // subject finds, the ids a selection or the history carries, the undo, the
@@ -48,8 +47,7 @@ func steps(turns ...llm.Turn) func(llm.Conversation, int) llm.Turn {
 	}
 }
 
-// reportScripts are the project report group's calls (monthly plan, "From
-// chat"): the operations, the read and the reader opened.
+// reportScripts are the project report group's calls: the operations, the read and the reader opened.
 func reportScripts() map[string]func(llm.Conversation, int) llm.Turn {
 	apply := func(op string, fields map[string]any, final bool) llm.Turn {
 		return call("apply", map[string]any{"area": "reports", "final": final, "ops": []map[string]any{{"op": op, "fields": fields}}})
@@ -215,7 +213,7 @@ func scripts(n *names) map[string]func(llm.Conversation, int) llm.Turn {
 	structural := short("procurement", "consultant.structural")
 	variations := func() func(llm.Conversation, int) llm.Turn { return once("read", map[string]any{"area": "variations"}) }
 	return map[string]func(llm.Conversation, int) llm.Turn{
-		// The claims group (plan 3).
+		// The claims group.
 		"What is the contract sum to date on Main Works?":                                  variations(),
 		"When is the payment schedule due on claim 4 and how was that worked out?":         variations(),
 		"Add a variation on the substructure for rock excavation, $12,400 claimed, 3 days": apply("variations", "variations.add", map[string]any{"package": "Main Works", "line": "Substructure", "title": "Rock excavation", "claimed": "12400", "time_claimed_days": "3"}),
@@ -231,7 +229,7 @@ func scripts(n *names) map[string]func(llm.Conversation, int) llm.Turn {
 		"Which claims are waiting for an invoice?":                          filter("only", "claims", "awaiting_invoice"),
 		"Send the payment schedule for claim 4 to the principal":            view(map[string]any{"do": "open", "dialog": "send", "fields": map[string]string{"claim": "4"}}),
 		"On claim 4 set the superstructure to what they claimed plus a bit": apply("claims", "claims.assess", map[string]any{"claim": "4", "row": "Superstructure", "assessed_to_date": "28600"}),
-		// The register group (plan 4).
+		// The register group.
 		"What is open on the facade?":                                                   read("envelope"),
 		"What is with the structural engineer and how late is it?":                      read(""),
 		"Raise an RFI to the structural engineer about the basement wall waterproofing": apply("delivery", "delivery.add", map[string]any{"kind": "rfi", "title": "Basement wall waterproofing", "package": strings.Join(structural, ""), "system": "substructure", "question": "Confirm the waterproofing membrane and its laps to the basement wall."}),
@@ -252,7 +250,7 @@ func scripts(n *names) map[string]func(llm.Conversation, int) llm.Turn {
 		"Open RFI-001":                          view(map[string]any{"do": "open", "table": "register", "ids": short("register", "RFI-001")}),
 		"Send RFI-002 to eng@northline.example": view(map[string]any{"do": "open", "dialog": "send", "fields": map[string]string{"rfi": "RFI-002", "to": "eng@northline.example"}}),
 
-		// The conditions group (plan 6).
+		// The conditions group.
 		"What is still open before the construction certificate and who has it?": read("before_cc"),
 		"Which conditions need the arborist?":                                    read("condition"),
 		"Show the ones nobody owns":                                              filter("only", "register", "no_one"),
@@ -281,7 +279,7 @@ func scripts(n *names) map[string]func(llm.Conversation, int) llm.Turn {
 		"Read Polar Air's tender again":                                         apply("procurement", "procurement.read_tender_again", map[string]any{"package": strings.Join(mechanical, ""), "firm": "Polar Air"}),
 		"Select the structural package":                                         view(map[string]any{"do": "select", "table": "procurement", "ids": short("procurement", "consultant.structural")}),
 		"Show all the cost lines again":                                         view(map[string]any{"do": "clear", "table": "cost_lines"}),
-		// Mail (docs/plans/2026-11-17-correspondence-transmittals.md, "From chat").
+		// Mail.
 		"Show me the messages":                            view(map[string]any{"do": "show", "table": "messages"}),
 		"Show the messages with no reply":                 filter("only", "messages", "no_reply"),
 		"Show the held mail":                              filter("only", "messages", "held"),
@@ -298,7 +296,7 @@ func scripts(n *names) map[string]func(llm.Conversation, int) llm.Turn {
 			call("view", map[string]any{"do": "open", "dialog": "send", "final": true, "fields": map[string]string{"documents": strings.Join(short("documents", "Arborist report"), ","), "to": "collect@outside.example"}})),
 		"Link the retaining wall email to the structural package": apply("mail", "mail.link", map[string]any{"message": strings.Join(short("messages", "Retaining wall footing depth"), ""), "package": strings.Join(structural, "")}),
 		"Put these on the structural package":                     apply("mail", "mail.link", map[string]any{"message": strings.Join(short("messages", "Site access on Monday"), ""), "package": strings.Join(structural, "")}),
-		// Guest links (docs/plans/2026-11-17-guest-access.md, "From chat").
+		// Guest links.
 		"Show the packages whose invited firm has not opened its link": filter("only", "procurement", "link_not_opened"),
 		"Share the structural RFP with Hartwell":                       view(map[string]any{"do": "open", "dialog": "share", "fields": map[string]string{"kind": "package", "package": strings.Join(short("procurement", "consultant.structural"), ""), "firm": "Hartwell"}}),
 		"Share the arborist report with the client":                    view(map[string]any{"do": "open", "dialog": "share", "fields": map[string]string{"kind": "documents", "documents": strings.Join(short("documents", "Arborist report"), ",")}}),

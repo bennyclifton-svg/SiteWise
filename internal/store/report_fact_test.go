@@ -19,7 +19,7 @@ func factValue(t *testing.T, s *store.Store, r store.Report, key string) rfp.Con
 }
 
 // A project fact edited in an RFP is written to its one home in Profile and
-// the draft re-reads the project (owner decision D1).
+// the draft re-reads the project (owner decision).
 func TestRFPFactWritesToProfile(t *testing.T) {
 	ctx := context.Background()
 	s, b, part := workStore(t)

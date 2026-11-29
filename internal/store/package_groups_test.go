@@ -470,7 +470,7 @@ func TestGroupRulesForDisciplinesRFPsAwardsAndInvoices(t *testing.T) {
 		}
 	}
 	// A member's own RFP is not issued while it is in a group; the group's
-	// RFP is issued instead (slice 2).
+	// RFP is issued instead.
 	blobs, err := files.Open(t.TempDir(), 20<<20)
 	if err != nil {
 		t.Fatal(err)

@@ -1,7 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-// The project report in the owner's format
-// (docs/plans/2026-11-26-project-report-golden-format.md): Report on the
+// The project report in the owner's format: Report on the
 // left nav, the owner's sections in order, every table editable row by row,
 // the earlier sections as review lists that are never issued; Update, issue
 // and download, and the PM's words carried into the next report.

@@ -8,8 +8,7 @@ import (
 	"sitewise/internal/delivery"
 )
 
-// The register's operations (docs/plans/2026-11-17-rfis-review-comments.md,
-// Task 6): each screen action through POST /ops has one Undo; accepting an
+// The register's operations: each screen action through POST /ops has one Undo; accepting an
 // answer from chat waits for the PM's click.
 func TestRegisterOperationsApplyWithUndo(t *testing.T) {
 	a := newApp(t, withProfile(t))

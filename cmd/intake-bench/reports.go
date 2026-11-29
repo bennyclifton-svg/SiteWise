@@ -223,8 +223,7 @@ func (a *apiClient) consultantRFP(ctx context.Context, project string, n int) er
 	return nil
 }
 
-// monthlyReport times the project report on the plan's heavy fixture
-// (docs/plans/2026-11-17-monthly-report.md, Task 8): 1,000 Program rows and
+// monthlyReport times the project report on a heavy fixture: 1,000 Program rows and
 // 2,000 links, 1,000 invoices, 30 packages, 200 register items and a
 // previous issue. Each round is Update, the read, keeping every carried
 // comment and writing the summary, issue and the issued download.
@@ -297,7 +296,7 @@ func (a *apiClient) monthlyReport(ctx context.Context, st *store.Store, n int) e
 			return fmt.Errorf("project report read: %v", err)
 		}
 		// The owner's format has no page limit and no page count on open
-		// (project report plan, question 6).
+		// (owner's answer).
 		if view.PageFit != nil {
 			return fmt.Errorf("the project report worked out a page count on open: %+v", view.PageFit)
 		}

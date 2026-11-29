@@ -6,8 +6,7 @@ import (
 	"time"
 )
 
-// A payment schedule as one sheet (docs/plans/2026-11-26-payment-schedules.md,
-// slice 1): the contract's breakdown with what is complete to date, what was
+// A payment schedule as one sheet: the contract's breakdown with what is complete to date, what was
 // certified before and what this claim pays, retention, and the payment
 // list. Everything here is worked out from the ledger's own claim figures
 // (ClaimLedger), so the sheet, the tab, chat and the report cannot disagree.

@@ -468,8 +468,7 @@ func (c *Catalog) Taxonomy() Taxonomy { return c.profile.taxonomy }
 // else its category's list; the category is taken from the class when not
 // given. With the category known and no class, a category whose classes
 // have lists gets only what every one of those new-build lists shares, so a
-// house whose type is still unknown is not offered a lift (knock-down D4,
-// docs/plans/2026-11-06-knockdown-two-buildings.md). Defaults are
+// house whose type is still unknown is not offered a lift. Defaults are
 // suggestions, never evidence.
 func (c *Catalog) ScopeDefaults(category, class, workType string) []string {
 	if workType == "" {

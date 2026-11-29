@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { requestWords } from "./requestWords";
 import { clarificationNote, clarificationSubject } from "./tenderPeriodApi";
 
-// F61: an RFP is answered with a proposal; an RFT's words are unchanged.
+// An RFP is answered with a proposal; an RFT's words are unchanged.
 describe("requestWords", () => {
   it("words an RFP as a proposal", () => {
     const w = requestWords("rfp");

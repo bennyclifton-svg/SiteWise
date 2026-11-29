@@ -1,5 +1,4 @@
-// Command chat-probe measures the model before chat is built on it (plan
-// Task 2). It is a developer tool and is not part of the release build.
+// Command chat-probe measures the model before chat is built on it. It is a developer tool and is not part of the release build.
 //
 // It times, through the same llm.Converse the chat loop uses:
 //

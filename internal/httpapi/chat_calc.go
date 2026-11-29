@@ -13,7 +13,7 @@ import (
 	"sitewise/internal/figures"
 )
 
-// calc is the chat's calculator (review change 2): Go does every sum, so
+// calc is the chat's calculator: Go does every sum, so
 // the model never does. It takes only figures that are in the turn's book
 // (the PM typed them or a tool returned them) and its result is SiteWise's
 // figure, with a tag the answer can name.

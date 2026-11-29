@@ -268,7 +268,7 @@ func TestCompletionLaterRule(t *testing.T) {
 	}
 }
 
-// Plan 6's consent conditions are a register kind in the report: counted,
+// Consent conditions are a register kind in the report: counted,
 // listed with their gate, and moved between reports like the rest.
 func TestMonthlyRegistersListConditions(t *testing.T) {
 	in := MonthlyInput{AsAt: "2026-11-17", Number: 1, Delivery: []delivery.Item{

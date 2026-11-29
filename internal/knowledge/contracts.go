@@ -11,8 +11,8 @@ import (
 	"time"
 )
 
-// Security of Payment periods (knowledge/contracts/security_of_payment.yaml;
-// docs/plans/2026-11-17-variations-progress-claims.md, Task 1). One row per
+// Security of Payment periods (knowledge/contracts/security_of_payment.yaml).
+// One row per
 // state. A row is used whether or not it is verified; the dates worked out
 // from an unverified row are shown "to check" with their section, and its
 // excluded spans are left out so a date can only fall early.

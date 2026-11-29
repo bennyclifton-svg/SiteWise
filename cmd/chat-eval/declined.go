@@ -9,7 +9,7 @@ import (
 	"sitewise/internal/store"
 )
 
-// The decline measure (docs/plans/2026-11-18-chat-agency.md, Task 7):
+// The decline measure:
 //
 //	chat-eval -declined [-weeks 12] [-org <the owner's org id>]
 //

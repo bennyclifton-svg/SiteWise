@@ -12,7 +12,7 @@ import (
 	"sitewise/internal/store"
 )
 
-// Memory of ids, and undo (docs/plans/2026-11-18-chat-agency.md, Task 5).
+// Memory of ids, and undo.
 
 // idList is a card's or a move's ids for the history: fifty, then how many
 // more, so a long selection does not crowd the prompt.
@@ -94,7 +94,7 @@ func cardRefs(calls []opCall) []string {
 
 var shortIDPattern = regexp.MustCompile(`^[0-9a-f]{8}$`)
 
-// undoPhrases are answered by Go with no model call (agency plan, Task 5).
+// undoPhrases are answered by Go with no model call.
 var undoPhrases = map[string]bool{"undo": true, "undo that": true, "undo the last change": true}
 
 // undoLast undoes the newest change this user made in this conversation

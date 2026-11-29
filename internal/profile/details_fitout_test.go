@@ -8,8 +8,7 @@ import (
 )
 
 // The details a fit-out brief, planning advice, engagement letter and
-// landlord email state, offered as candidates for Jev to pick from
-// (docs/plans/2026-11-11-accommodation-and-full-capture.md).
+// landlord email state, offered as candidates for Jev to pick from.
 func TestHarvestFitoutDetails(t *testing.T) {
 	cat := repoCatalog(t)
 	cases := []struct {

@@ -7,7 +7,7 @@ import (
 	"strings"
 )
 
-// Consent conditions (docs/plans/2026-11-17-consent-conditions.md). A
+// Consent conditions. A
 // condition is an obligation the development consent places on the project.
 // Its number, heading and words come from the notice itself and are never
 // renumbered or reworded; the PM edits who acts, the gate, the system and

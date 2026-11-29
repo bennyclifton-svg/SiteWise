@@ -15,10 +15,9 @@ import (
 	"sitewise/internal/llm"
 )
 
-// TestChatScreenCommandBudget holds chat_screen_command (agency plan, Task
-// 8): a whole turn that only moves the screen, with the model answering at
-// once, so the figure is the server's own time. The four commands are the
-// plan's: a named filter, a select by about, an open and a show. Each must
+// TestChatScreenCommandBudget holds chat_screen_command: a whole turn that only moves the screen, with the model answering at
+// once, so the figure is the server's own time. The four commands are a
+// named filter, a select by about, an open and a show. Each must
 // take one model round; the test fails when the median takes more.
 func TestChatScreenCommandBudget(t *testing.T) {
 	shortID := regexp.MustCompile(`\b[0-9a-f]{8}\b`)

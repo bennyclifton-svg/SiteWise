@@ -1,4 +1,4 @@
-# Floor coverings RFT (docs/plans/2026-11-10-trades-catalogue.md, slice T3). Researched from the
+# Floor coverings RFT. Researched from the
 # seed guides (docs/research/2026-11-10-trades/interiors.md); edit it as knowledge. Draft until the owner reviews it.
 id: trade-floor-coverings
 version: 1
@@ -16,7 +16,7 @@ scale:
 role:
   - key: contractor
     text: "You are the floor coverings contractor. Your job is to lay the carpet and resilient floors the documents show over a substrate fit for them, with level transitions between finishes, after the painting is done."
-    provenance: [{kind: seed, ref: "data/reference/clerk/data/seed/finishes-residential.md (Flooring)"}, {kind: client_decision, ref: "docs/plans/2026-11-08-trade-rft.md", why: "Owner 2026-11-08: trade RFTs open like the consultant RFPs, with what the firm is engaged to achieve."}]
+    provenance: [{kind: seed, ref: "data/reference/clerk/data/seed/finishes-residential.md (Flooring)"}, {kind: client_decision, ref: "docs/decisions.md, section 2026-11-08-trade-rft", why: "Owner 2026-11-08: trade RFTs open like the consultant RFPs, with what the firm is engaged to achieve."}]
   - key: duties
     text: |-
       To do this you:

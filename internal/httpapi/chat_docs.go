@@ -17,7 +17,7 @@ import (
 	"sitewise/internal/store"
 )
 
-// The chat's document tools (plan Task 6 and review change 5). They are
+// The chat's document tools. They are
 // plain Go over the store. Whatever they return came from outside: it is
 // material, and a turn that read it prepares its changes for a click.
 
@@ -144,8 +144,7 @@ func (b *chatBox) projectDocs(ctx context.Context) ([]docInfo, error) {
 	return out, nil
 }
 
-// docsInput is the documents tool's input. About and Select are plan 0
-// Task 3; Superseded is there because a search by subject must leave old
+// docsInput is the documents tool's input. Superseded is there because a search by subject must leave old
 // revisions out unless the PM asks for them.
 type docsInput struct {
 	Words, Kind, Discipline string
@@ -217,7 +216,7 @@ func hasWords(text, words string) bool {
 	return true
 }
 
-// Finding documents by what they are about (plan 0 Task 3). Go ranks them,
+// Finding documents by what they are about. Go ranks them,
 // not the model, by three signals: the words or a builder's synonym in the
 // title or number; passages the full-text index matched; and passages the
 // profile's reading labelled with the building system the words name. Each
@@ -225,7 +224,7 @@ func hasWords(text, words string) bool {
 // unticked. Words and labels, not understanding: nothing else is claimed.
 
 // maxAboutDocs is the most a set holds: the screen context carries 200 ids
-// (Task 1), so a larger set could not be acted on as "those".
+// so a larger set could not be acted on as "those".
 const maxAboutDocs = 200
 
 // docMatch is one document of a set with the signals that put it there.
@@ -606,7 +605,7 @@ func (b *chatBox) passages(ctx context.Context, st *agent.State, input json.RawM
 	}
 	// Alternatives are searched with "or": the index wants every word of a
 	// query in one passage, so "tree arborist vegetation" would find
-	// nothing (review change 5).
+	// nothing.
 	alts := b.alternatives(in.Words)
 	docID := ""
 	if one != nil {
@@ -821,7 +820,7 @@ func coverageLine(docs []docInfo, one *docInfo, alts []string) string {
 }
 
 // readDocument reads one document by page range, up to a cap, and says how
-// much of it that was (review change 6).
+// much of it that was.
 func (b *chatBox) readDocument(ctx context.Context, d docInfo, pages string) agent.Output {
 	from, to := 0, 0
 	if pages != "" {

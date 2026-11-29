@@ -305,7 +305,7 @@ func mustRead(t *testing.T, path string) string {
 }
 
 // Page one is the project; the RFP's commercial terms, its issue details and
-// a discipline's own inputs are separate groups (docs/plans/2026-10-10-rfp-page-one-design.md).
+// a discipline's own inputs are separate groups.
 func TestSkeletonFieldGroups(t *testing.T) {
 	s := realRFPSkeleton(t)
 	groups := map[string]string{}

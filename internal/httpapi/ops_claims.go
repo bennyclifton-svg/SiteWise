@@ -12,13 +12,11 @@ import (
 	"sitewise/internal/store"
 )
 
-// Variations and progress claims from chat and the screen
-// (docs/plans/2026-11-17-variations-progress-claims.md, "From chat" and
-// Task 11). Recording and editing a variation and typing an assessment
+// Variations and progress claims from chat and the screen. Recording and editing a variation and typing an assessment
 // apply at once with Undo. Approving or rejecting a variation, Accept
 // claimed and a contract's periods wait for the PM's click. Issuing the
 // payment schedule is never an operation: chat opens the claim's panel and
-// the PM presses Issue (decision 9).
+// the PM presses Issue.
 
 // contractRef finds one live contract by its package id, short id or title.
 func contractRef(cs []store.Contract, ref string) (store.Contract, error) {

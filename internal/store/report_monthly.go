@@ -16,8 +16,7 @@ import (
 	"sitewise/internal/reports"
 )
 
-// The project report's loader (docs/plans/2026-11-17-monthly-report.md,
-// Task 2). Every figure is read here, on the draft's repeatable-read
+// The project report's loader. Every figure is read here, on the draft's repeatable-read
 // snapshot, through the functions the screens use: the cost plan and
 // costs.Summarize, the invoice ledger, the Program engine and the
 // procurement board. Nothing here is a second query that could disagree

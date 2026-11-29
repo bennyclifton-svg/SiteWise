@@ -14,8 +14,7 @@ import (
 	"sitewise/internal/chatfix"
 )
 
-// The register's budgets (docs/plans/2026-11-17-rfis-review-comments.md,
-// Task 7): a read of 1,000 rows with their readings (delivery_read), the
+// The register's budgets: a read of 1,000 rows with their readings (delivery_read), the
 // same read with a System filter and its also-open line
 // (delivery_system_read), and the screen's writes through POST /ops
 // (delivery_write). Thirty samples each: more than five, so a slow cached
@@ -127,8 +126,7 @@ func pct(s []int64, p int) int64 {
 	return c[(len(c)*p+99)/100-1]
 }
 
-// The consent conditions' budgets (docs/plans/2026-11-17-consent-conditions.md,
-// Task 10): the register read with 300 condition rows (delivery_read), a
+// The consent conditions' budgets: the register read with 300 condition rows (delivery_read), a
 // condition edit through POST /ops (delivery_write), and Read conditions on
 // a 120-condition notice (delivery_import: Go's split of the stored text and
 // the queued job). Thirty samples each; no Jev.

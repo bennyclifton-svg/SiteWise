@@ -24,8 +24,7 @@ type PackageOverview struct {
 	Route        RouteState                      `json:"route"`
 	ProposedWork *procurement.WorksProposal      `json:"proposed_works"`
 	Gaps         []procurement.Gap               `json:"gaps"`
-	// Prompts offer to combine rows made before combined engagements
-	// (docs/plans/2026-11-07-combined-engagements-slice5.md).
+	// Prompts offer to combine rows made before combined engagements.
 	Prompts []procurement.CombinePrompt `json:"prompts"`
 }
 
@@ -224,7 +223,7 @@ func (s *Store) ReadPackages(ctx context.Context, org, project string) ([]procur
 }
 
 // errEngagedByRetired refuses a new "engaged by" value: a subconsultant is
-// combined with its lead (combined engagements slice 5, owner decision 3).
+// combined with its lead (owner decision).
 // Stored values stay and keep their RFP wording until the PM combines.
 var errEngagedByRetired = fmt.Errorf("%w: engaged by is retired; combine the consultant with its lead on Procurement instead", ErrInvalidPackage)
 

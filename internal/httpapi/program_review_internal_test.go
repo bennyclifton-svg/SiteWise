@@ -7,7 +7,7 @@ import (
 	"time"
 )
 
-// The review is debounced per project (plan 7.4): a burst of kicks makes one
+// The review is debounced per project: a burst of kicks makes one
 // run, after the last kick, with the latest session; projects do not share
 // a timer; Stop drops what has not started.
 func TestProgramReviewDebounce(t *testing.T) {

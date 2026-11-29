@@ -120,7 +120,7 @@ func postProcurementDismiss(w http.ResponseWriter, r *http.Request, deps Deps) {
 		http.Error(w, "invalid body", http.StatusBadRequest)
 		return
 	}
-	// A suggested consultant row, or a prompt to combine rows (slice 5).
+	// A suggested consultant row, or a prompt to combine rows.
 	combine := procurement.IsCombinePrompt(body.ProposalKey)
 	if !combine && !strings.HasPrefix(body.ProposalKey, "default:services:") {
 		http.Error(w, "invalid body", http.StatusBadRequest)
@@ -141,7 +141,7 @@ func postProcurementDismiss(w http.ResponseWriter, r *http.Request, deps Deps) {
 }
 
 // postProcurementAdopt saves every proposed consultant as a row, so the
-// table has no suggested state (owner decision 3, 2026-10-21). It answers
+// table has no suggested state (owner decision, 2026-10-21). It answers
 // how many rows it added; a repeat adds none.
 func postProcurementAdopt(w http.ResponseWriter, r *http.Request, deps Deps) {
 	if !originOK(r, deps.PublicOrigin) {
@@ -204,7 +204,7 @@ func postProcurementCreate(w http.ResponseWriter, r *http.Request, deps Deps) {
 		return
 	}
 	// Creating an RFP is one of the surfaces that creates the stage plan
-	// when the project has none, before the draft records it (plan 7.6).
+	// when the project has none, before the draft records it.
 	if report.Kind == "rfp" {
 		ensureProgram(r, deps, session.OrgID, project, "procurement")
 	}

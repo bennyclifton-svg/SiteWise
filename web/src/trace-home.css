@@ -339,7 +339,7 @@
   .trace-band { position: static; }
 }
 
-/* The guest page (docs/plans/2026-11-17-guest-access.md): the sheet with
+/* The guest page: the sheet with
    what was shared, nothing else. */
 .guest-page .trace-home-bar { justify-content: flex-start; }
 .guest-section { margin: 0 0 28px; }
@@ -349,14 +349,14 @@
 .guest-drop { display: grid; justify-items: start; gap: 6px; padding: 18px; border: 1px dashed var(--sw-border-default); border-radius: var(--radius-control); }
 .guest-drop p { margin: 0; }
 .guest-received { margin: 8px 0 0; padding: 0; list-style: none; display: grid; gap: 4px; }
-/* A released link (tender plan 6.4): the closing first, then each file's progress and receipt. */
+/* A released link: the closing first, then each file's progress and receipt. */
 .guest-closing { margin: 0 0 20px; font-weight: 600; color: var(--sw-text-primary); }
 .guest-all { margin: 0 0 8px; }
 .guest-sending { margin: 8px 0 0; padding: 0; list-style: none; display: grid; gap: 4px; }
 .guest-sending progress { width: 10rem; vertical-align: middle; }
 .guest-sending [data-state="failed"] { color: var(--sw-error-text); }
 .guest-sending [data-state="cancelled"] { color: var(--sw-text-tertiary); }
-/* Questions (tender plan slice 4): the firm's own questions, as the text it typed. */
+/* Questions: the firm's own questions, as the text it typed. */
 .guest-question { display: grid; gap: 6px; max-width: 44rem; }
 .guest-question textarea { width: 100%; resize: vertical; }
 .guest-question p { margin: 0; }
@@ -365,7 +365,7 @@
 .guest-asked-question { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--sw-text-primary); }
 .guest-asked .guest-note { margin: 4px 0 0; }
 
-/* A tender link's addenda (tender plan 6.4): "New" until the link is opened after it. */
+/* A tender link's addenda: "New" until the link is opened after it. */
 .guest-new { margin-left: 6px; font-size: var(--fs-xs); font-weight: 600; color: var(--sw-text-primary); text-transform: uppercase; letter-spacing: 0.04em; }
 .guest-addendum-docs { margin: 4px 0 0; padding-left: 16px; }
 .guest-addendum-docs li { margin: 2px 0; }

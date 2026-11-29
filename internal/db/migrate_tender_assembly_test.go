@@ -16,8 +16,8 @@ import (
 	"sitewise/internal/reports"
 )
 
-// 095 moves the transmittal and the dates from the RFP to the tender row
-// (docs/plans/2026-11-29-tender-assembly.md, section 3). Its backfill runs
+// 095 moves the transmittal and the dates from the RFP to the tender row.
+// Its backfill runs
 // here over rows seeded in the pre-095 shapes, in a schema of its own. A
 // released tender keeps exactly the documents its firms could download
 // before: the transmittals of the issues at or before its Release.

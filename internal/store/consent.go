@@ -16,14 +16,14 @@ import (
 	engine "sitewise/internal/program"
 )
 
-// Consent conditions in the register (docs/plans/2026-11-17-consent-conditions.md).
+// Consent conditions in the register.
 // The background read writes proposed rows (UpsertConditions); the PM's
 // edits accept them; evidence is linked here. Nothing on these paths calls
 // Jev or the model.
 
 // addEvidence links a filed document of this project to a condition as its
 // evidence. An open condition becomes evidence filed; nothing here ever
-// makes one satisfied (owner decision 6).
+// makes one satisfied (owner decision).
 func addEvidence(ctx context.Context, tx pgx.Tx, org, project, actor string, c *delivery.Content, document string) error {
 	if c.Kind != "condition" {
 		return fmt.Errorf("%w: only a consent condition takes evidence", ErrInvalidDelivery)

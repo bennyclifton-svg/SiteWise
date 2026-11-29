@@ -5,7 +5,7 @@
 //
 // Input JSON uses the shared fixture names (internal/program/testdata/engine),
 // so the Go tests, the TypeScript mirror and the store all build the same
-// shape. Output JSON is the `computed` object of the API response (plan 8.2).
+// shape. Output JSON is the `computed` object of the API response.
 package program
 
 import (
@@ -31,7 +31,7 @@ const (
 	ConstraintMSO  = "mso"
 )
 
-// Link types and lag units (plan 6.2).
+// Link types and lag units.
 const (
 	LinkFS      = "FS"
 	LinkSS      = "SS"
@@ -85,7 +85,7 @@ type Activity struct {
 	Duration *int `json:"duration"`
 	// Low and High feed the optimistic and pessimistic runs. When absent the
 	// typical duration is used in all three runs, which is how user, document
-	// and profile durations keep one value (plan 6.5).
+	// and profile durations keep one value.
 	Low            *int   `json:"low,omitempty"`
 	High           *int   `json:"high,omitempty"`
 	Constraint     string `json:"constraint,omitempty"` // "" is asap
@@ -101,7 +101,7 @@ type Link struct {
 	LagUnit string `json:"lag_unit,omitempty"` // "" is working
 }
 
-// Output is the `computed` object of GET /program (plan 8.2).
+// Output is the `computed` object of GET /program.
 type Output struct {
 	Status Status `json:"status"`
 	Finish Finish `json:"finish"`
@@ -211,7 +211,7 @@ type Conflict struct {
 
 // RowTimes is aligned with Input.Activities: entry i is activity i. A slice
 // instead of a map keeps Compute inside its 2 ms budget (no hashing of 2,000
-// keys on every read); the JSON is still the object keyed by id of plan 8.2.
+// keys on every read); the JSON is still the object keyed by id.
 type RowTimes []Times
 
 func (r RowTimes) MarshalJSON() ([]byte, error) {

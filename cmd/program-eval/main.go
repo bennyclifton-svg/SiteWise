@@ -1,5 +1,4 @@
-// Command program-eval calibrates Reading A (plan
-// docs/plans/2026-10-18-program.md 10.2 and 10.5): it reads every program
+// Command program-eval calibrates Reading A, the dropped program file: it reads every program
 // file of a hand-labelled gold set the way the server does (harvest, rules,
 // one program_row fan-out) and, with -fit, writes data/program/thresholds.json
 // in the shape of data/proposal/thresholds.json, recording n for every
@@ -20,7 +19,7 @@
 //	  }]
 //	}
 //
-// With -family program_stage_weeks it calibrates Reading B (plan 10.3)
+// With -family program_stage_weeks it calibrates Reading B
 // instead: every proposal of the gold set is read as the server reads it
 // (R7 rules, harvest, one program_stage_weeks fan-out), and -fit replaces
 // that family's cut-offs only, versioned "proposal-program-1". Gold set

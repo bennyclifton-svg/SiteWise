@@ -14,7 +14,7 @@ import (
 // sync leaves those rows alone.
 const tenderPrefix = "tender:"
 
-// Tender pass states of a submission (contract C4).
+// Tender pass states of a submission.
 const (
 	TenderPending = "pending"
 	TenderReading = "reading"
@@ -114,7 +114,7 @@ func (s *Store) QueueTenderRead(ctx context.Context, org, id string, again bool)
 	}
 	defer tx.Rollback(ctx)
 	// Read again over a tender already read rewrites its figures: refused
-	// while they are held (owner, D7). A pass that failed or never finished
+	// while they are held (owner decision). A pass that failed or never finished
 	// may be tried again.
 	if again {
 		var pkg, state string

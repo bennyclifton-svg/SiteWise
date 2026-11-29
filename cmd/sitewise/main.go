@@ -471,7 +471,7 @@ func runBootstrap(args []string, getenv func(string) string, stderr, stdout io.W
 	return 0
 }
 
-// mailSender is the one send path's relay (correspondence plan, Task 3):
+// mailSender is the one send path's relay:
 // the same SMTP settings as account mail. Without them nothing is sent and
 // Send says so.
 func mailSender(cfg config.Config) correspondence.Sender {

@@ -14,8 +14,7 @@ import (
 	"sitewise/internal/reports"
 )
 
-// Close out, slice 5 of the tender plan (docs/plans/2026-11-26-tender-
-// management.md, 3.3 item 7, 3.5 and decision D10): a clarification to one
+// Close out: a clarification to one
 // firm about its own tender, and the close-out letters after award, the
 // award letter first and then one unsuccessful notice per other firm that
 // tendered. Each is an ordinary sent message (one firm To, the PM Cc) and a
@@ -207,7 +206,7 @@ func letterName(kind string) string {
 
 // CloseOutSubject is a letter's subject: the same words for the successful
 // firm and the rest, until the body, in the request's words ("Your
-// proposal for" on an RFP, F61).
+// proposal for" on an RFP).
 func CloseOutSubject(request, pkg string) string {
 	return reports.WordsFor(request).YoursSubject(oneLine(pkg))
 }
@@ -366,7 +365,7 @@ func (s *Store) SendCloseOutLetters(ctx context.Context, org, project, pkg, acto
 	if err != nil {
 		return nil, err
 	}
-	// The successful firm hears first (D10): the set is queued in the
+	// The successful firm hears first: the set is queued in the
 	// letters' order, so its number is the lowest.
 	if len(msgs) != len(due) {
 		return nil, fmt.Errorf("%w: the letters changed while the dialog was open", ErrConflict)

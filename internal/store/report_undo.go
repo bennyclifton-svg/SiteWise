@@ -11,7 +11,7 @@ import (
 
 // touchReportsAfterUndo shows an undone report comment: every draft whose
 // protected edits the change wrote is re-rendered from the edits now saved,
-// in the undo's transaction (monthly plan, Task 10). An issued version is
+// in the undo's transaction. An issued version is
 // never touched: its edits are frozen, and the trigger refuses the undo.
 func (s *Store) touchReportsAfterUndo(ctx context.Context, tx pgx.Tx, org, project string, log []changeRow) error {
 	versions := map[string]bool{}

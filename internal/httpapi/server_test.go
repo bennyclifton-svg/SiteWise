@@ -226,8 +226,8 @@ func TestSPAFallbackAndHeaders(t *testing.T) {
 }
 
 // The list and correction paths have p50/p90 budgets in bench/budgets.json.
-// This measures them against the local test database; Task 11 runs the same
-// gate on the target host.
+// This measures them against the local test database; the same gate runs
+// on the target host.
 func TestListAndCorrectionBudgets(t *testing.T) {
 	app := newApp(t)
 	a := app.member(t, "Org A")

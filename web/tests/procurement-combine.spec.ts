@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-// Combined engagements, slice 1: tick two consultant rows, combine them,
+// Combined engagements: tick two consultant rows, combine them,
 // rename the group, see one parent fee line, then uncombine.
 test("two consultants combine into one engagement and uncombine", async ({page}, testInfo) => {
   const {token} = await (await page.request.post('/__e2e/invite?org=a')).json();

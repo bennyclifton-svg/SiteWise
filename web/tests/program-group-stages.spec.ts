@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-// Combined engagements, slice 4: a group has one set of stage lines. Combine
+// Combined engagements: a group has one set of stage lines. Combine
 // two consultant rows, Create RFP on the group (which creates the program),
 // rename a stage in Program: the group's RFP offers the rename once and
 // Update clears it, while the members offer nothing. Uncombine, and each

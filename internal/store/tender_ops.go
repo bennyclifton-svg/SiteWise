@@ -14,7 +14,7 @@ import (
 	"sitewise/internal/tender"
 )
 
-// TenderOp is one named edit to a package's tender tables (contract C6):
+// TenderOp is one named edit to a package's tender tables:
 // a line edit (tender.Op), a column check, or an add or sub.
 type TenderOp struct {
 	tender.Op
@@ -78,7 +78,7 @@ func (s *Store) ApplyTenderOps(ctx context.Context, org, project, pkg, actor str
 		return "", ErrVersionConflict
 	}
 	// Held until closing: no line move, split, correction, add or sub, and
-	// no check either, on figures nobody may see yet (owner, D7).
+	// no check either, on figures nobody may see yet (owner decision).
 	if err := refuseHeld(ctx, tx, org, pkg); err != nil {
 		return "", err
 	}

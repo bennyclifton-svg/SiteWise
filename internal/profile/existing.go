@@ -51,8 +51,7 @@ func workContextFor(rows []Row, whole string) workContext {
 // oldBuildingAction is a document's investigate or remove reading in a part
 // whose work is new. On new work these describe the building being
 // demolished or an inspection of the new work, not what the works do to the
-// new building's system, so the work-type default stands (knock-down
-// design D2, docs/plans/2026-11-06-knockdown-two-buildings.md). The user's
+// new building's system, so the work-type default stands. The user's
 // own action is final.
 func (c workContext) oldBuildingAction(r Row) bool {
 	return r.Band != bandUser && (r.Value == "investigate" || r.Value == "remove") && c.workType(r.PartID) == "new"

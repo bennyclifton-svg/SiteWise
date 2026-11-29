@@ -2,8 +2,7 @@ import { Fragment, useState, type KeyboardEvent, type ReactNode } from "react";
 import { reportApi, type ReportTableData, type RowFacts } from "./reportApi";
 import { MoreMenu, type MenuItem } from "./PageActions";
 
-// A table of the project report in the owner's format
-// (docs/plans/2026-11-26-project-report-golden-format.md, sections 6 and 7).
+// A table of the project report in the owner's format.
 // Rows come from records (Go's, every Update), are the PM's own, or are the
 // template's grey placeholders. Click a cell to type over it; the words
 // stay through Update, and when SiteWise's value under them moves the row

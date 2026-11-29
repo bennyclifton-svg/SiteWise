@@ -1,7 +1,7 @@
 import { Chevron } from "../../Chevron";
 import { RowHandle } from "../../table/RowHandle";
 import { IconBin } from "../../icons";
-// The Program grid (plan 9.1, 9.5): a treegrid of stages and activities.
+// The Program grid: a treegrid of stages and activities.
 // Only the rows in the render window are in the DOM; the block is offset by
 // first × rowH so it lines up with the chart's rows. Names, durations and
 // predecessors edit in place (click a selected name, double-click, F2 or
@@ -43,7 +43,7 @@ export interface GridProps {
   first: number;
   last: number;
   rowH: number;
-  /** Name column only (narrow screens, plan 9.1). */
+  /** Name column only (narrow screens). */
   narrow: boolean;
   selected: ReadonlySet<string>;
   /** Changes when the program changes, so memo can skip scroll-only renders. */
@@ -64,7 +64,7 @@ export interface GridProps {
   onCatalogue?: (id: string, stage: string) => void;
   /** Deletes one row from its bin; no bin is drawn without it (print). */
   onDelete?: (id: string) => void;
-  /** Row id → markers shown beside its name (plan 10.2, 10.4). */
+  /** Row id → markers shown beside its name. */
   notes?: ReadonlyMap<string, readonly RowNote[]>;
   /** One step up or down on an activity's duration; no steppers without it (print). */
   onStep?: (id: string, days: number) => void;
@@ -177,7 +177,7 @@ export const Grid = memo(function Grid(p: GridProps) {
               className="pg-label"
               title={r.act.label}
               onClick={(e) => {
-                // A click on the name of the one selected row renames it (plan 9.4).
+                // A click on the name of the one selected row renames it.
                 if (selected.has(r.id) && selected.size === 1 && !e.ctrlKey && !e.metaKey && !e.shiftKey) {
                   e.stopPropagation();
                   p.onEdit?.(r.id, "name");

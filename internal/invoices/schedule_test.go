@@ -5,8 +5,8 @@ import (
 	"time"
 )
 
-// The owner's own payment schedule, claim 04 of an early works contract
-// (docs/plans/2026-11-26-payment-schedules.md, section 2.2): five works
+// The owner's own payment schedule, claim 04 of an early works contract:
+// five works
 // lines, four provisional sums, four variations and four claims. The lines'
 // sums, what is complete, retention and the payment list are the
 // schedule's. How the first three claims split across lines is this

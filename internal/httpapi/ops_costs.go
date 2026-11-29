@@ -318,7 +318,7 @@ func costBulk(action string) func(context.Context, Deps, opActor, string, json.R
 
 // costDeleteHold makes a delete wait for a click when it is large, when it
 // empties the plan, or when it touches a line with a contract or claimed
-// amount (review change 4).
+// amount.
 func costDeleteHold(ctx context.Context, d Deps, who opActor, project string, raw json.RawMessage) (string, error) {
 	var f costLinesFields
 	if err := decodeFields(raw, &f); err != nil {

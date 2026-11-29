@@ -9,8 +9,8 @@ import (
 	"strings"
 )
 
-// Clause is approved reusable text, referenced by ID and version. WP-20 only
-// validates references; authoring report catalogues belongs to WP-40.
+// Clause is approved reusable text, referenced by ID and version. The loader
+// only validates references; it does not author report catalogues.
 type Clause struct {
 	ID      string              `yaml:"id"`
 	Version int                 `yaml:"version"`

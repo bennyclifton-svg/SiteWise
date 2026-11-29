@@ -65,8 +65,7 @@ func monthlyProgram() store.ProgramCreate {
 	return in
 }
 
-// TestProjectReportBudget holds report_assemble_monthly (monthly plan,
-// Task 8) on the plan's heavy fixture: 1,000 Program rows and 2,000 links,
+// TestProjectReportBudget holds report_assemble_monthly on a heavy fixture: 1,000 Program rows and 2,000 links,
 // 1,000 invoices, 30 packages, 200 register items and a previous issue. It
 // samples report_read, report_write, report_issue and report_export on the
 // same report, so those gates cover it too. Twenty rounds, so a query the
@@ -140,7 +139,7 @@ func TestProjectReportBudget(t *testing.T) {
 	var first store.ReportView
 	m.getJSON(t, base, &first)
 	// The owner's format has no page limit and works out no page count on
-	// open (project report plan, question 6).
+	// open.
 	if first.PageFit != nil {
 		t.Fatalf("a page count was worked out on open: %+v", first.PageFit)
 	}

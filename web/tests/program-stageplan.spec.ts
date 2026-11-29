@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-// Program plan 11.5 step 12 (WP-P10): procurement first. Creating an RFP on
+// Procurement first. Creating an RFP on
 // a fresh project creates the program; Program has the same stages; a stage
 // renamed in Program makes the RFP draft offer Update or Keep, and Update
 // rewrites its stage rows. Stage controls stay inside the RFP.

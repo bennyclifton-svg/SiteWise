@@ -1,7 +1,6 @@
 package program
 
-// Typed formats for the grid (plan 9.5) and for program files (plan 10.2,
-// harvest step 4). One parser serves both so a value typed in the grid and
+// Typed formats for the grid and for program files. One parser serves both so a value typed in the grid and
 // the same value read from a file mean the same thing. web/src/program/grid/
 // parse.ts mirrors this file rule for rule; keep each rule a plain regular
 // expression or a few lines of arithmetic so the mirror stays exact.
@@ -231,7 +230,7 @@ func cleanDate(s string) string {
 	return timeSuffix.ReplaceAllString(t, "")
 }
 
-// DecideDayOrder picks one order for a whole column (plan 10.2 step 3): any
+// DecideDayOrder picks one order for a whole column: any
 // first part over 12 means day/month; otherwise any second part over 12 means
 // month/day; otherwise day/month is assumed, and assumed is true when some
 // value could be read either way, so the caller adds the "Date order

@@ -13,8 +13,7 @@ import (
 	"sitewise/internal/store"
 )
 
-// Consent conditions from chat and the screen
-// (docs/plans/2026-11-17-consent-conditions.md, "From chat" and Task 6).
+// Consent conditions from chat and the screen.
 // Satisfied and accepting evidence are vouches: they wait for the PM's
 // click. Reading a notice spends Jev credits: chat prepares it as a card.
 // Adding a condition to an RFP writes the RFP's settings, which the change

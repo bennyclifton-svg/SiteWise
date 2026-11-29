@@ -9,10 +9,7 @@ import (
 	"sitewise/internal/llm"
 )
 
-// The chat agency plan, Task 5: history names ids, and "undo that" is
-// answered by Go with no model call.
-
-// Task 5: "undo that" is answered by Go with no model call; a change since
+// "Undo that" is answered by Go with no model call; a change since
 // is left alone; history names the rows a change touched.
 func TestChatUndoThatWithoutTheModel(t *testing.T) {
 	var ids []string

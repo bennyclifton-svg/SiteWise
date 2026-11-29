@@ -54,13 +54,13 @@ type proposalReader struct {
 	mu       sync.Mutex
 	inflight map[string]struct{}
 	// after runs once a read commits: the proposal_program read queued
-	// after this read finishes (plan 10.3). Nil runs nothing.
+	// after this read finishes. Nil runs nothing.
 	after func(orgID, submissionID string, began time.Time)
 	// disciplines names each filing discipline as Procurement shows it, so
 	// a proposal's package can be made before it is read.
 	disciplines map[string]string
 	// skipPrices is set when this server runs the tender pass and has been
-	// told to stop asking Jev the prices that pass reads (slice 8). It
+	// told to stop asking Jev the prices that pass reads. It
 	// applies only to an org that has switched the model on.
 	skipPrices bool
 }
@@ -250,7 +250,7 @@ type ProposalReader interface {
 	Start(orgID, id string, began time.Time, recheck bool)
 }
 
-// heldRefused answers a write to figures held until closing (owner, D7):
+// heldRefused answers a write to figures held until closing (owner decision):
 // the Go check's refusal or the database trigger's, in the same words.
 func heldRefused(w http.ResponseWriter, err error) bool {
 	held, ok := store.AsFiguresHeld(err)
@@ -329,7 +329,7 @@ type tableJSON struct {
 	store.PriceTable
 	Columns []columnJSON `json:"columns"`
 	Award   *awardJSON   `json:"award"`
-	// Tender is the two tender tables (contract C5).
+	// Tender is the two tender tables.
 	Tender *tenderJSON `json:"tender"`
 	// Change is the id of the change an edit made, for Undo.
 	Change string `json:"change,omitempty"`
@@ -418,8 +418,8 @@ func getProcurementBoard(w http.ResponseWriter, r *http.Request, deps Deps) {
 		procurementError(w, deps, err)
 		return
 	}
-	// Each live package's tender state, for the RFP/RFT cell's words
-	// (tender plan 6.1), from the board's own snapshot.
+	// Each live package's tender state, for the RFP/RFT cell's words, from
+	// the board's own snapshot.
 	tenders := bt.Tenders
 	out := struct {
 		Packages   map[string][]cardJSON          `json:"packages"`

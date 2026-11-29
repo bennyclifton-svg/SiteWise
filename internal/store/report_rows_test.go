@@ -40,7 +40,7 @@ func rowFacts(tb *reports.Table, key string) (reports.RowFacts, []string) {
 
 func text(s string) *string { return &s }
 
-// Slice 3 of the project report plan: rows the PM owns survive Update; a
+// Rows the PM owns survive Update; a
 // typed-over cell whose source moves holds issue until kept; the issued
 // PDF is the owner's format; Undo takes a row change back.
 func TestProjectReportRowsSurviveUpdateAndHoldIssue(t *testing.T) {

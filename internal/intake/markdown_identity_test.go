@@ -75,7 +75,7 @@ func TestMarkdownIdentityKeepsUserCorrectionsAndLiteralSpans(t *testing.T) {
 
 // The body document the mail webhook writes files as an email with no new
 // question: its subject is the title, its header date the date, and a
-// forwarded thread's latest header date wins (email intake, Task 8).
+// forwarded thread's latest header date wins.
 func TestMailBodyDocumentFilesAsEmail(t *testing.T) {
 	cases := []struct{ name, body, date string }{
 		{"one message", "Please find the drawings attached.", "14 November 2026"},

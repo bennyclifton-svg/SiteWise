@@ -15,11 +15,11 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 )
 
-// Email intake (docs/plans/2026-11-14-email-intake.md, Tasks 2 and 5). Each
+// Email intake. Each
 // project has one private address; a message sent to it is recorded once
 // (per webhook token and per Message-Id), then filed like dropped files or
 // held for a member. A filed message is a record: no route edits or deletes
-// it (correspondence plan, A7); the table's trigger refuses it as well.
+// it; the table's trigger refuses it as well.
 
 // Held reasons, in the words the screen turns into plain English.
 const (
@@ -36,7 +36,7 @@ const (
 	MailDuplicate = "duplicate"
 )
 
-// Held mail is capped per project and expires (plan, Task 5).
+// Held mail is capped per project and expires.
 const (
 	MailHeldMax   = 50
 	MailHeldBytes = 500 << 20
@@ -76,7 +76,7 @@ type MailIn struct {
 	HeldReason                          string
 	Parts                               []MailPartIn
 	// Direction is "out" for a team member's own message copied to the
-	// project address (correspondence decision 7), else "in".
+	// project address, else "in".
 	Direction string
 	// RawSHA256 is the hash of the raw message (or of the parsed post), so
 	// a later message with the same Message-ID and other bytes is held.
@@ -105,7 +105,7 @@ type MailPart struct {
 	Size        int64  `json:"byte_size"`
 	Skipped     string `json:"skipped"`
 	DocumentID  string `json:"document_id,omitempty"`
-	// What a sent document was when it went (correspondence, Task 5).
+	// What a sent document was when it went.
 	Number   string `json:"number,omitempty"`
 	Revision string `json:"revision,omitempty"`
 	Title    string `json:"title,omitempty"`
@@ -130,7 +130,7 @@ type MailMessage struct {
 	Status     string     `json:"status"`
 	HeldReason string     `json:"reason"`
 	Parts      []MailPart `json:"parts"`
-	// The record (correspondence plan, Task 4). With is the sender for In
+	// The record. With is the sender for In
 	// and the recipients for Out. Replied is computed, never stored.
 	Direction  string     `json:"direction"`
 	Number     *int       `json:"number,omitempty"`
@@ -485,7 +485,7 @@ type MailFilter struct {
 	Held   bool
 	Before time.Time // paging: messages received before this
 	Limit  int
-	// Chat's named filters and ?unanswered=1 (correspondence, Task 4).
+	// Chat's named filters and ?unanswered=1.
 	Unanswered bool   // no reply yet
 	NotSent    bool   // queued or failed
 	FirmID     string // from or to a firm
@@ -629,7 +629,7 @@ WHERE m.org_id=$1::uuid AND m.project_id=$2::uuid AND m.id=$3::uuid`, org, proje
 }
 
 // SetMailPartDocument records the document a part became, as soon as it
-// exists and before filing starts (correspondence plan A3), so the filing
+// exists and before filing starts, so the filing
 // finds its message.
 func (s *Store) SetMailPartDocument(ctx context.Context, org, message string, n int, document string) error {
 	tag, err := s.pool.Exec(ctx, `UPDATE mail_parts SET document_id=$4::uuid
@@ -675,7 +675,7 @@ func (s *Store) HeldForDecision(ctx context.Context, org, project, id string) (M
 }
 
 // DiscardMail deletes a held message and returns its hashes. A filed
-// message is never discarded (A7).
+// message is never discarded.
 func (s *Store) DiscardMail(ctx context.Context, org, project, id string) ([][]byte, error) {
 	if !validUUID(org) || !validUUID(project) || !validUUID(id) {
 		return nil, ErrNotFound
@@ -742,8 +742,7 @@ WHERE org_id=$1::uuid AND project_id=$2::uuid AND id=$3::uuid AND status='filed'
 	return nil
 }
 
-// MailEdit is the PM's two edits to a message (correspondence plan, Task
-// 4): its package and what was done with Jev's pick. Nothing else on a
+// MailEdit is the PM's two edits to a message: its package and what was done with Jev's pick. Nothing else on a
 // message can change. Version is the message's version as read.
 type MailEdit struct {
 	Version   int64   `json:"version"`
@@ -826,7 +825,7 @@ func deref(s *string) string {
 
 // MailPrecheck is what RecordMail would refuse or cap, read before any byte
 // is stored: a repeat token or Message-Id, and held mail already full. The
-// lock is RecordMail's; this read only spares the bytes (review H2).
+// lock is RecordMail's; this read only spares the bytes (security review).
 type MailPrecheck struct{ Repeat, HeldFull bool }
 
 func (s *Store) MailPrecheck(ctx context.Context, org, project, token, messageID string, raw []byte) (MailPrecheck, error) {

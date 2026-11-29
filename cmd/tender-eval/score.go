@@ -56,7 +56,7 @@ func sharedWords(a, b string) int {
 	return n
 }
 
-// scoreCase compares one reading with its key (slice 1, task 5).
+// scoreCase compares one reading with its key.
 func scoreCase(k keyCase, r tender.Reading) caseScore {
 	s := caseScore{Lines: len(r.Lines), KeyLines: len(k.Lines)}
 	// 1. The tender sum.

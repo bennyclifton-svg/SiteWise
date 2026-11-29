@@ -224,7 +224,7 @@ func LabelQuestions(p PassageInfo, h Harvested, cat *knowledge.Catalog) (map[str
 
 // spaceQuestion asks one Accommodation value: whether the passage states the
 // project provides the space, or which candidate is its count, area,
-// capacity or level (docs/plans/2026-11-11-accommodation-and-full-capture.md).
+// capacity or level.
 func spaceQuestion(key string, cands []Candidate, cat *knowledge.Catalog) (jev.Question, bool) {
 	id, attr, ok := cat.SpaceKey(key)
 	if !ok {

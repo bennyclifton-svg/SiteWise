@@ -1,6 +1,5 @@
 // Command consent-eval scores the consent conditions read against the
-// owner's answer key (docs/plans/2026-11-17-consent-conditions.md, Tasks 3
-// and 10). It only reports: it never writes a threshold or marks a key
+// owner's answer key. It only reports: it never writes a threshold or marks a key
 // reviewed.
 //
 //	consent-eval -pages notice.pdf -name petersham-2016

@@ -8,9 +8,9 @@ import (
 	"sitewise/internal/store"
 )
 
-// WP-12: a site value belongs to the site (no project), a project value to
-// the project; a stale version is refused; reset and unknown behave as the
-// plan says (§4.3).
+// A site value belongs to the site (no project), a project value to the
+// project; a stale version is refused; reset and unknown behave as
+// specified.
 func TestUserValuesHaveScopeVersionAndState(t *testing.T) {
 	ctx := context.Background()
 	st := profileStore(t)

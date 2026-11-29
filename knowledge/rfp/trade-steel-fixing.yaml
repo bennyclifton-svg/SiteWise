@@ -1,4 +1,4 @@
-# Steel fixing RFT (docs/plans/2026-11-10-trades-catalogue.md, slice T3). Same shape as
+# Steel fixing RFT. Same shape as
 # trade-structural-steel.yaml; edit it as knowledge. Research and open questions:
 # docs/research/2026-11-10-trades/site-substructure.md. Draft until the owner reviews it.
 id: trade-steel-fixing
@@ -17,7 +17,7 @@ scale:
 role:
   - key: contractor
     text: "You are the steel fixing contractor. Your job is to supply and fix the reinforcement the engineer's drawings show, with the right size, spacing, laps and cover, ready for the pre-pour inspection, safely and on program."
-    provenance: [{kind: seed, ref: "data/reference/clerk/data/seed/as-standards-reference.md (AS/NZS 4671 — Steel Reinforcing Materials)"}, {kind: seed, ref: "data/reference/clerk/data/seed/multi-residential-apartments-guide.md (Quality Hold Points for Apartment Construction)"}, {kind: client_decision, ref: "docs/plans/2026-11-08-trade-rft.md", why: "Owner 2026-11-08: trade RFTs open like the consultant RFPs, with what the firm is engaged to achieve."}]
+    provenance: [{kind: seed, ref: "data/reference/clerk/data/seed/as-standards-reference.md (AS/NZS 4671 — Steel Reinforcing Materials)"}, {kind: seed, ref: "data/reference/clerk/data/seed/multi-residential-apartments-guide.md (Quality Hold Points for Apartment Construction)"}, {kind: client_decision, ref: "docs/decisions.md, section 2026-11-08-trade-rft", why: "Owner 2026-11-08: trade RFTs open like the consultant RFPs, with what the firm is engaged to achieve."}]
   - key: duties
     text: |-
       To do this you:

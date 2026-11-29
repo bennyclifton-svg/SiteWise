@@ -22,7 +22,7 @@ import (
 	"sitewise/internal/reports"
 )
 
-// The chat agency plan, Task 4: named filters. The model names the set and
+// Named filters. The model names the set and
 // Go computes the rows, in one round.
 
 // viewEvent is the turn's one view event, or fails the test.
@@ -280,7 +280,7 @@ func TestChatNamedFilters(t *testing.T) {
 
 	// One fixture, two readers (the subtests above built it, so this runs
 	// after them): each attention rule a filter shares gives
-	// the filter's rows exactly (monthly report plan, Task 5).
+	// the filter's rows exactly.
 	t.Run("attention and filters agree", func(t *testing.T) {
 		items, err := httpapi.AttentionForTest(ctx, ta.a.store, ta.m.orgID, ta.project)
 		if err != nil {

@@ -12,8 +12,7 @@ import (
 	"sitewise/internal/programread"
 )
 
-// Accepting, dismissing and adding from program file readings (plan 10.2
-// "User sees"). Each is one program batch: one version bump, one undo step.
+// Accepting, dismissing and adding from program file readings. Each is one program batch: one version bump, one undo step.
 // A reading's status change is part of the batch's inverse, so undo puts the
 // reading back to proposed along with the rows it changed. No path here
 // calls Jev.
@@ -134,8 +133,8 @@ type programReading struct {
 }
 
 func loadReadings(ctx context.Context, tx pgx.Tx, w *programWork, status string, ids []string, all bool) ([]programReading, error) {
-	// A program file's readings, and an awarded proposal's R7 readings
-	// (plan 10.3): a proposal's stay out until its submission is awarded.
+	// A program file's readings, and an awarded proposal's R7 readings: a
+	// proposal's stay out until its submission is awarded.
 	sql := `SELECT id::text,COALESCE(document_id::text,''),COALESCE(target_activity_id::text,''),COALESCE(catalogue_stage_id,''),field,COALESCE(value,''),parsed::text,status
 FROM program_readings WHERE org_id=$1::uuid AND program_id=$2::uuid AND source IN ('program_file','proposal_r7') AND ` + readingVisible("program_readings") + ` AND status=$3`
 	args := []any{w.org, w.prog.ID, status}
@@ -209,13 +208,13 @@ func readingGroups(ctx context.Context, tx pgx.Tx, w *programWork, ids []string,
 	return out, nil
 }
 
-// readingTarget is the live row a reading group applies to (plan 7.7).
+// readingTarget is the live row a reading group applies to.
 func (w *programWork) readingTarget(g []programReading) *ProgramActivity {
 	if a := w.live(g[0].Target); a != nil {
 		return a
 	}
 	// A user-made stage (`other`) receives evidence only when the user
-	// assigns it (plan 7.7): evidence for a deleted one has no stage and
+	// assigns it: evidence for a deleted one has no stage and
 	// never moves to another user-made stage.
 	if c := g[0].Catalogue; c != "" && c != "other" {
 		for _, id := range w.stages {

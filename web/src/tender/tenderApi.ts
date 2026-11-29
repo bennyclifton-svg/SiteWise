@@ -1,6 +1,5 @@
-// The two tender tables as the server sends them (contract C5 of
-// docs/plans/2026-11-14-tender-comparison-plan.md) and the named edits the
-// screen sends back (contract C6). Money is an exact decimal string or
+// The two tender tables as the server sends them and the named edits the
+// screen sends back. Money is an exact decimal string or
 // null; the browser never adds.
 import { request } from "../api";
 import type { Money, PriceTable } from "../submissionApi";

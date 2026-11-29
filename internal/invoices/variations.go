@@ -2,8 +2,7 @@ package invoices
 
 import "time"
 
-// Variations to a live contract (docs/plans/2026-11-17-variations-progress-claims.md,
-// Tasks 3 and 4). A variation's money reaches the cost plan through its
+// Variations to a live contract. A variation's money reaches the cost plan through its
 // line: approved amounts as Approved Variations, open ones as Forecast
 // Variations at the PM's estimate, else the claimed amount. Nothing here is
 // stored as a total; every sum is worked out at read.

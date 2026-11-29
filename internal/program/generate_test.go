@@ -621,7 +621,7 @@ calendars: []
 `,
 }
 
-// WP-P5 done: with the empty library a project gets sk.generic stages, no
+// With the empty library a project gets sk.generic stages, no
 // package rows, every duration unknown (no default row to fall back on), and
 // status words that say so; no question is offered.
 func TestEmptyLibrary(t *testing.T) {

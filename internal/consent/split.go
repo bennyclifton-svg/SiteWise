@@ -1,5 +1,4 @@
-// Package consent reads a development consent's conditions
-// (docs/plans/2026-11-17-consent-conditions.md). Go spots a notice of
+// Package consent reads a development consent's conditions. Go spots a notice of
 // determination, splits it into its numbered conditions by their printed
 // numbers and stage headings, maps a heading to a gate, and reads the
 // consent reference and the determination date. Jev is asked only what the

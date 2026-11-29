@@ -217,7 +217,7 @@ VALUES ($1::uuid, $2::uuid, $3::uuid, $4::uuid, NULLIF($5, '')::uuid, $6, $7, $8
 	return s.finishProfileWrite(ctx, tx, orgID, projectID)
 }
 
-// UserWrite is one edit of the user's word on a profile key (plan §4.1, §4.3).
+// UserWrite is one edit of the user's word on a profile key.
 type UserWrite struct {
 	Value *string
 	// State is set, cleared (the user blanked it) or unknown (explicitly
@@ -604,7 +604,7 @@ func readSnapshot(ctx context.Context, q rowQuerier, orgID, projectID string) (P
 	}
 	snap.Parts = parts
 	// OFFSET 0 keeps each lateral lookup parameterised by its exact ID instead
-	// of flattening into joins that multiply scans under stale statistics (F31).
+	// of flattening into joins that multiply scans under stale statistics.
 	// Return each fact, document and passage metadata record once. Match them
 	// in Go so stale estimates cannot turn the joins into repeated scans.
 	// One statement also keeps facts and source metadata on the same snapshot
@@ -776,7 +776,7 @@ func readProfileTx(ctx context.Context, tx pgx.Tx, orgID, projectID string, read
 	var v ProfileView
 	var err error
 	// Resolve document IDs before reading jobs/decisions: stale statistics must
-	// not turn the edit response into repeated project-wide scans (F31).
+	// not turn the edit response into repeated project-wide scans.
 	var exists bool
 	err = tx.QueryRow(ctx, `
 SELECT EXISTS (SELECT 1 FROM projects WHERE org_id = $1::uuid AND id = $2::uuid),

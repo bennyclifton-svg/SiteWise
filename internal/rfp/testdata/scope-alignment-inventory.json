@@ -166,7 +166,7 @@
           },
           {
             "kind": "client_decision",
-            "ref": "docs/plans/2026-11-07-rfp-role-purpose.md",
+            "ref": "docs/decisions.md, section 2026-11-07-rfp-role-purpose",
             "why": "Owner 2026-11-07: section 2 opens with what the consultant is engaged to achieve and how; the same on every project, with one sentence by building type."
           }
         ]
@@ -177,7 +177,7 @@
         "provenance": [
           {
             "kind": "client_decision",
-            "ref": "docs/plans/2026-11-07-rfp-role-purpose.md",
+            "ref": "docs/decisions.md, section 2026-11-07-rfp-role-purpose",
             "why": "Owner 2026-11-07: section 2 opens with what the consultant is engaged to achieve and how; the same on every project, with one sentence by building type."
           }
         ]
@@ -195,7 +195,7 @@
         "provenance": [
           {
             "kind": "client_decision",
-            "ref": "docs/plans/2026-11-07-rfp-role-purpose.md",
+            "ref": "docs/decisions.md, section 2026-11-07-rfp-role-purpose",
             "why": "Owner 2026-11-07: what fit for purpose means changes with the building type; the duties do not."
           }
         ]
@@ -214,7 +214,7 @@
         "provenance": [
           {
             "kind": "client_decision",
-            "ref": "docs/plans/2026-11-07-rfp-role-purpose.md",
+            "ref": "docs/decisions.md, section 2026-11-07-rfp-role-purpose",
             "why": "Owner 2026-11-07: what fit for purpose means changes with the building type; the duties do not."
           }
         ]
@@ -233,7 +233,7 @@
         "provenance": [
           {
             "kind": "client_decision",
-            "ref": "docs/plans/2026-11-07-rfp-role-purpose.md",
+            "ref": "docs/decisions.md, section 2026-11-07-rfp-role-purpose",
             "why": "Owner 2026-11-07: what fit for purpose means changes with the building type; the duties do not."
           }
         ]
@@ -1541,7 +1541,7 @@
           },
           {
             "kind": "client_decision",
-            "ref": "docs/plans/2026-11-07-rfp-role-purpose.md",
+            "ref": "docs/decisions.md, section 2026-11-07-rfp-role-purpose",
             "why": "Owner 2026-11-07: section 2 opens with what the consultant is engaged to achieve and how; the same on every project, with one sentence by building type."
           }
         ]
@@ -1552,7 +1552,7 @@
         "provenance": [
           {
             "kind": "client_decision",
-            "ref": "docs/plans/2026-11-07-rfp-role-purpose.md",
+            "ref": "docs/decisions.md, section 2026-11-07-rfp-role-purpose",
             "why": "Owner 2026-11-07: section 2 opens with what the consultant is engaged to achieve and how; the same on every project, with one sentence by building type."
           }
         ]
@@ -2727,12 +2727,12 @@
           },
           {
             "kind": "client_decision",
-            "ref": "docs/plans/2026-10-13-house-rfp-brief.md",
+            "ref": "docs/decisions.md, section 2026-10-13-house-rfp-brief",
             "why": "Owner 2026-10-13: the client engages each consultant directly or the architect engages it as a subconsultant; the RFP says which."
           },
           {
             "kind": "client_decision",
-            "ref": "docs/plans/2026-11-07-rfp-role-purpose.md",
+            "ref": "docs/decisions.md, section 2026-11-07-rfp-role-purpose",
             "why": "Owner 2026-11-07: section 2 opens with what the consultant is engaged to achieve and how; the same on every project, with one sentence by building type."
           }
         ]
@@ -2743,7 +2743,7 @@
         "provenance": [
           {
             "kind": "client_decision",
-            "ref": "docs/plans/2026-11-07-rfp-role-purpose.md",
+            "ref": "docs/decisions.md, section 2026-11-07-rfp-role-purpose",
             "why": "Owner 2026-11-07: section 2 opens with what the consultant is engaged to achieve and how; the same on every project, with one sentence by building type."
           }
         ]
@@ -2761,7 +2761,7 @@
         "provenance": [
           {
             "kind": "client_decision",
-            "ref": "docs/plans/2026-11-07-rfp-role-purpose.md",
+            "ref": "docs/decisions.md, section 2026-11-07-rfp-role-purpose",
             "why": "Owner 2026-11-07: what fit for purpose means changes with the building type; the duties do not."
           }
         ]
@@ -2779,7 +2779,7 @@
         "provenance": [
           {
             "kind": "client_decision",
-            "ref": "docs/plans/2026-11-07-rfp-role-purpose.md",
+            "ref": "docs/decisions.md, section 2026-11-07-rfp-role-purpose",
             "why": "Owner 2026-11-07: what fit for purpose means changes with the building type; the duties do not."
           }
         ]
@@ -2800,7 +2800,7 @@
         "provenance": [
           {
             "kind": "client_decision",
-            "ref": "docs/plans/2026-11-07-rfp-role-purpose.md",
+            "ref": "docs/decisions.md, section 2026-11-07-rfp-role-purpose",
             "why": "Owner 2026-11-07: what fit for purpose means changes with the building type; the duties do not."
           },
           {
@@ -2822,7 +2822,7 @@
         "provenance": [
           {
             "kind": "client_decision",
-            "ref": "docs/plans/2026-11-07-rfp-role-purpose.md",
+            "ref": "docs/decisions.md, section 2026-11-07-rfp-role-purpose",
             "why": "Owner 2026-11-07: what fit for purpose means changes with the building type; the duties do not."
           }
         ]
@@ -2841,7 +2841,7 @@
         "provenance": [
           {
             "kind": "client_decision",
-            "ref": "docs/plans/2026-11-07-rfp-role-purpose.md",
+            "ref": "docs/decisions.md, section 2026-11-07-rfp-role-purpose",
             "why": "Owner 2026-11-07: what fit for purpose means changes with the building type; the duties do not."
           }
         ]
@@ -2860,7 +2860,7 @@
         "provenance": [
           {
             "kind": "client_decision",
-            "ref": "docs/plans/2026-11-07-rfp-role-purpose.md",
+            "ref": "docs/decisions.md, section 2026-11-07-rfp-role-purpose",
             "why": "Owner 2026-11-07: what fit for purpose means changes with the building type; the duties do not."
           }
         ]
@@ -2878,7 +2878,7 @@
         "provenance": [
           {
             "kind": "client_decision",
-            "ref": "docs/plans/2026-11-07-rfp-role-purpose.md",
+            "ref": "docs/decisions.md, section 2026-11-07-rfp-role-purpose",
             "why": "Owner 2026-11-07: what fit for purpose means changes with the building type; the duties do not."
           }
         ]
@@ -2896,7 +2896,7 @@
         "provenance": [
           {
             "kind": "client_decision",
-            "ref": "docs/plans/2026-11-07-rfp-role-purpose.md",
+            "ref": "docs/decisions.md, section 2026-11-07-rfp-role-purpose",
             "why": "Owner 2026-11-07: what fit for purpose means changes with the building type; the duties do not."
           }
         ]
@@ -2914,7 +2914,7 @@
         "provenance": [
           {
             "kind": "client_decision",
-            "ref": "docs/plans/2026-11-07-rfp-role-purpose.md",
+            "ref": "docs/decisions.md, section 2026-11-07-rfp-role-purpose",
             "why": "Owner 2026-11-07: what fit for purpose means changes with the building type; the duties do not."
           }
         ]
@@ -2932,7 +2932,7 @@
         "provenance": [
           {
             "kind": "client_decision",
-            "ref": "docs/plans/2026-11-07-rfp-role-purpose.md",
+            "ref": "docs/decisions.md, section 2026-11-07-rfp-role-purpose",
             "why": "Owner 2026-11-07: what fit for purpose means changes with the building type; the duties do not."
           }
         ]
@@ -2950,7 +2950,7 @@
         "provenance": [
           {
             "kind": "client_decision",
-            "ref": "docs/plans/2026-11-07-rfp-role-purpose.md",
+            "ref": "docs/decisions.md, section 2026-11-07-rfp-role-purpose",
             "why": "Owner 2026-11-07: what fit for purpose means changes with the building type; the duties do not."
           }
         ]
@@ -2961,7 +2961,7 @@
         "provenance": [
           {
             "kind": "client_decision",
-            "ref": "docs/plans/2026-10-13-house-rfp-brief.md",
+            "ref": "docs/decisions.md, section 2026-10-13-house-rfp-brief",
             "why": "Owner 2026-10-13: the client engages each consultant directly or the architect engages it as a subconsultant; the RFP says which."
           }
         ]
@@ -2996,7 +2996,7 @@
         "provenance": [
           {
             "kind": "client_decision",
-            "ref": "docs/plans/2026-10-11-procurement-default-disciplines.md#decisions",
+            "ref": "docs/decisions.md, section 2026-10-11-procurement-default-disciplines",
             "why": "Owner 2026-10-11: D&C does not mean novated; novation is elected later."
           }
         ]
@@ -3072,7 +3072,7 @@
           },
           {
             "kind": "client_decision",
-            "ref": "docs/plans/2026-11-07-synthetic-findings-f31-f42.md#r13",
+            "ref": "docs/decisions.md, section 2026-11-07-synthetic-findings-f31-f42",
             "why": "Owner ruling R13: the brief is priced on every project; a masterplan only on a large one."
           }
         ]
@@ -3261,7 +3261,7 @@
         "provenance": [
           {
             "kind": "client_decision",
-            "ref": "docs/plans/2026-10-13-house-rfp-brief.md",
+            "ref": "docs/decisions.md, section 2026-10-13-house-rfp-brief",
             "why": "Owner decision 4, 13 October 2026: a Class 1 house gets one documentation set for tender and construction."
           },
           {
@@ -3833,7 +3833,7 @@
           },
           {
             "kind": "client_decision",
-            "ref": "docs/plans/2026-10-13-house-rfp-brief.md",
+            "ref": "docs/decisions.md, section 2026-10-13-house-rfp-brief",
             "why": "Owner 2026-10-13: the specification is the golden end product of a house's design phase, so a house includes it."
           }
         ]
@@ -3848,7 +3848,7 @@
         "provenance": [
           {
             "kind": "client_decision",
-            "ref": "docs/plans/2026-10-13-house-rfp-brief.md",
+            "ref": "docs/decisions.md, section 2026-10-13-house-rfp-brief",
             "why": "Owner 2026-10-13: kitchen, bathroom and joinery design is core architect work on a house; the golden specification details it."
           }
         ]
@@ -3863,7 +3863,7 @@
         "provenance": [
           {
             "kind": "client_decision",
-            "ref": "docs/plans/2026-10-13-house-rfp-brief.md",
+            "ref": "docs/decisions.md, section 2026-10-13-house-rfp-brief",
             "why": "Owner 2026-10-13: the golden specification's inclusions schedule and colour schemes are the architect's on a house."
           }
         ]
@@ -4125,7 +4125,7 @@
         "provenance": [
           {
             "kind": "client_decision",
-            "ref": "docs/plans/2026-10-13-house-rfp-brief.md",
+            "ref": "docs/decisions.md, section 2026-10-13-house-rfp-brief",
             "why": "Owner decision 5, 13 October 2026: the architect or the owner lodges; the certifier never lodges a CDC. Unknown blocks issue."
           }
         ]
@@ -4152,7 +4152,7 @@
         "provenance": [
           {
             "kind": "client_decision",
-            "ref": "docs/plans/2026-10-13-house-rfp-brief.md",
+            "ref": "docs/decisions.md, section 2026-10-13-house-rfp-brief",
             "why": "Owner 2026-10-13: the water asset flag must say who seeks the authority approval; priced as an option because who prepares it varies."
           }
         ]
@@ -4625,7 +4625,7 @@
           },
           {
             "kind": "client_decision",
-            "ref": "docs/plans/2026-11-07-rfp-role-purpose.md",
+            "ref": "docs/decisions.md, section 2026-11-07-rfp-role-purpose",
             "why": "Owner 2026-11-07: section 2 opens with what the consultant is engaged to achieve and how; the same on every project, with one sentence by building type."
           }
         ]
@@ -4647,7 +4647,7 @@
           },
           {
             "kind": "client_decision",
-            "ref": "docs/plans/2026-11-07-rfp-role-purpose.md",
+            "ref": "docs/decisions.md, section 2026-11-07-rfp-role-purpose",
             "why": "Owner 2026-11-07: section 2 opens with what the consultant is engaged to achieve and how; the same on every project, with one sentence by building type."
           }
         ]
@@ -4658,7 +4658,7 @@
         "provenance": [
           {
             "kind": "client_decision",
-            "ref": "docs/plans/2026-11-07-rfp-role-purpose.md",
+            "ref": "docs/decisions.md, section 2026-11-07-rfp-role-purpose",
             "why": "Owner 2026-11-07: section 2 opens with what the consultant is engaged to achieve and how; the same on every project, with one sentence by building type."
           }
         ]
@@ -4679,7 +4679,7 @@
         "provenance": [
           {
             "kind": "client_decision",
-            "ref": "docs/plans/2026-11-07-rfp-role-purpose.md",
+            "ref": "docs/decisions.md, section 2026-11-07-rfp-role-purpose",
             "why": "Owner 2026-11-07: what fit for purpose means changes with the building type; the duties do not."
           },
           {
@@ -4702,7 +4702,7 @@
         "provenance": [
           {
             "kind": "client_decision",
-            "ref": "docs/plans/2026-11-07-rfp-role-purpose.md",
+            "ref": "docs/decisions.md, section 2026-11-07-rfp-role-purpose",
             "why": "Owner 2026-11-07: what fit for purpose means changes with the building type; the duties do not."
           }
         ]
@@ -4720,7 +4720,7 @@
         "provenance": [
           {
             "kind": "client_decision",
-            "ref": "docs/plans/2026-11-07-rfp-role-purpose.md",
+            "ref": "docs/decisions.md, section 2026-11-07-rfp-role-purpose",
             "why": "Owner 2026-11-07: what fit for purpose means changes with the building type; the duties do not."
           }
         ]
@@ -4949,7 +4949,7 @@
         "provenance": [
           {
             "kind": "client_decision",
-            "ref": "testing/synthetic/FINDINGS.md F9; docs/plans/2026-11-04-synthetic-findings-fixes.md",
+            "ref": "testing/synthetic/FINDINGS.md F9; docs/decisions.md, section 2026-11-04-synthetic-findings-fixes",
             "why": "A CDC house needs a principal certifier; the CDC determination replaces the CC stage, and PC services, inspections and the OC stay."
           }
         ]
@@ -5343,7 +5343,7 @@
         "provenance": [
           {
             "kind": "client_decision",
-            "ref": "docs/plans/2026-11-04-synthetic-findings-fixes.md F10",
+            "ref": "docs/decisions.md, section 2026-11-04-synthetic-findings-fixes F10",
             "why": "Owner direction: the certifier RFP checks BASIX at the occupation certificate."
           }
         ]
@@ -5799,7 +5799,7 @@
           },
           {
             "kind": "client_decision",
-            "ref": "docs/plans/2026-11-07-rfp-role-purpose.md",
+            "ref": "docs/decisions.md, section 2026-11-07-rfp-role-purpose",
             "why": "Owner 2026-11-07: section 2 opens with what the consultant is engaged to achieve and how; the same on every project, with one sentence by building type."
           }
         ]
@@ -5810,7 +5810,7 @@
         "provenance": [
           {
             "kind": "client_decision",
-            "ref": "docs/plans/2026-11-07-rfp-role-purpose.md",
+            "ref": "docs/decisions.md, section 2026-11-07-rfp-role-purpose",
             "why": "Owner 2026-11-07: section 2 opens with what the consultant is engaged to achieve and how; the same on every project, with one sentence by building type."
           }
         ]
@@ -5828,7 +5828,7 @@
         "provenance": [
           {
             "kind": "client_decision",
-            "ref": "docs/plans/2026-11-07-rfp-role-purpose.md",
+            "ref": "docs/decisions.md, section 2026-11-07-rfp-role-purpose",
             "why": "Owner 2026-11-07: what fit for purpose means changes with the building type; the duties do not."
           }
         ]
@@ -5847,7 +5847,7 @@
         "provenance": [
           {
             "kind": "client_decision",
-            "ref": "docs/plans/2026-11-07-rfp-role-purpose.md",
+            "ref": "docs/decisions.md, section 2026-11-07-rfp-role-purpose",
             "why": "Owner 2026-11-07: what fit for purpose means changes with the building type; the duties do not."
           }
         ]
@@ -5865,7 +5865,7 @@
         "provenance": [
           {
             "kind": "client_decision",
-            "ref": "docs/plans/2026-11-07-rfp-role-purpose.md",
+            "ref": "docs/decisions.md, section 2026-11-07-rfp-role-purpose",
             "why": "Owner 2026-11-07: what fit for purpose means changes with the building type; the duties do not."
           }
         ]
@@ -5900,7 +5900,7 @@
         "provenance": [
           {
             "kind": "client_decision",
-            "ref": "docs/plans/2026-10-11-procurement-default-disciplines.md#decisions",
+            "ref": "docs/decisions.md, section 2026-10-11-procurement-default-disciplines",
             "why": "Owner 2026-10-11: D&C does not mean novated; novation is elected later."
           }
         ]
@@ -7185,7 +7185,7 @@
           },
           {
             "kind": "client_decision",
-            "ref": "docs/plans/2026-11-07-rfp-role-purpose.md",
+            "ref": "docs/decisions.md, section 2026-11-07-rfp-role-purpose",
             "why": "Owner 2026-11-07: section 2 opens with what the consultant is engaged to achieve and how; the same on every project, with one sentence by building type."
           }
         ]
@@ -7196,7 +7196,7 @@
         "provenance": [
           {
             "kind": "client_decision",
-            "ref": "docs/plans/2026-11-07-rfp-role-purpose.md",
+            "ref": "docs/decisions.md, section 2026-11-07-rfp-role-purpose",
             "why": "Owner 2026-11-07: section 2 opens with what the consultant is engaged to achieve and how; the same on every project, with one sentence by building type."
           }
         ]
@@ -7214,7 +7214,7 @@
         "provenance": [
           {
             "kind": "client_decision",
-            "ref": "docs/plans/2026-11-07-rfp-role-purpose.md",
+            "ref": "docs/decisions.md, section 2026-11-07-rfp-role-purpose",
             "why": "Owner 2026-11-07: what fit for purpose means changes with the building type; the duties do not."
           }
         ]
@@ -7232,7 +7232,7 @@
         "provenance": [
           {
             "kind": "client_decision",
-            "ref": "docs/plans/2026-11-07-rfp-role-purpose.md",
+            "ref": "docs/decisions.md, section 2026-11-07-rfp-role-purpose",
             "why": "Owner 2026-11-07: what fit for purpose means changes with the building type; the duties do not."
           }
         ]
@@ -7251,7 +7251,7 @@
         "provenance": [
           {
             "kind": "client_decision",
-            "ref": "docs/plans/2026-11-07-rfp-role-purpose.md",
+            "ref": "docs/decisions.md, section 2026-11-07-rfp-role-purpose",
             "why": "Owner 2026-11-07: what fit for purpose means changes with the building type; the duties do not."
           }
         ]
@@ -7269,7 +7269,7 @@
         "provenance": [
           {
             "kind": "client_decision",
-            "ref": "docs/plans/2026-11-07-rfp-role-purpose.md",
+            "ref": "docs/decisions.md, section 2026-11-07-rfp-role-purpose",
             "why": "Owner 2026-11-07: what fit for purpose means changes with the building type; the duties do not."
           }
         ]
@@ -8536,7 +8536,7 @@
           },
           {
             "kind": "client_decision",
-            "ref": "docs/plans/2026-11-07-rfp-role-purpose.md",
+            "ref": "docs/decisions.md, section 2026-11-07-rfp-role-purpose",
             "why": "Owner 2026-11-07: section 2 opens with what the consultant is engaged to achieve and how; the same on every project, with one sentence by building type."
           }
         ]
@@ -8547,7 +8547,7 @@
         "provenance": [
           {
             "kind": "client_decision",
-            "ref": "docs/plans/2026-11-07-rfp-role-purpose.md",
+            "ref": "docs/decisions.md, section 2026-11-07-rfp-role-purpose",
             "why": "Owner 2026-11-07: section 2 opens with what the consultant is engaged to achieve and how; the same on every project, with one sentence by building type."
           }
         ]
@@ -8565,7 +8565,7 @@
         "provenance": [
           {
             "kind": "client_decision",
-            "ref": "docs/plans/2026-11-07-rfp-role-purpose.md",
+            "ref": "docs/decisions.md, section 2026-11-07-rfp-role-purpose",
             "why": "Owner 2026-11-07: what fit for purpose means changes with the building type; the duties do not."
           }
         ]
@@ -8583,7 +8583,7 @@
         "provenance": [
           {
             "kind": "client_decision",
-            "ref": "docs/plans/2026-11-07-rfp-role-purpose.md",
+            "ref": "docs/decisions.md, section 2026-11-07-rfp-role-purpose",
             "why": "Owner 2026-11-07: what fit for purpose means changes with the building type; the duties do not."
           }
         ]
@@ -8602,7 +8602,7 @@
         "provenance": [
           {
             "kind": "client_decision",
-            "ref": "docs/plans/2026-11-07-rfp-role-purpose.md",
+            "ref": "docs/decisions.md, section 2026-11-07-rfp-role-purpose",
             "why": "Owner 2026-11-07: what fit for purpose means changes with the building type; the duties do not."
           }
         ]
@@ -8621,7 +8621,7 @@
         "provenance": [
           {
             "kind": "client_decision",
-            "ref": "docs/plans/2026-11-07-rfp-role-purpose.md",
+            "ref": "docs/decisions.md, section 2026-11-07-rfp-role-purpose",
             "why": "Owner 2026-11-07: what fit for purpose means changes with the building type; the duties do not."
           }
         ]
@@ -8639,7 +8639,7 @@
         "provenance": [
           {
             "kind": "client_decision",
-            "ref": "docs/plans/2026-11-07-rfp-role-purpose.md",
+            "ref": "docs/decisions.md, section 2026-11-07-rfp-role-purpose",
             "why": "Owner 2026-11-07: what fit for purpose means changes with the building type; the duties do not."
           }
         ]
@@ -8657,7 +8657,7 @@
         "provenance": [
           {
             "kind": "client_decision",
-            "ref": "docs/plans/2026-11-07-rfp-role-purpose.md",
+            "ref": "docs/decisions.md, section 2026-11-07-rfp-role-purpose",
             "why": "Owner 2026-11-07: what fit for purpose means changes with the building type; the duties do not."
           }
         ]
@@ -10450,7 +10450,7 @@
           },
           {
             "kind": "client_decision",
-            "ref": "docs/plans/2026-11-07-rfp-role-purpose.md",
+            "ref": "docs/decisions.md, section 2026-11-07-rfp-role-purpose",
             "why": "Owner 2026-11-07: section 2 opens with what the consultant is engaged to achieve and how; the same on every project, with one sentence by building type."
           }
         ]
@@ -10461,7 +10461,7 @@
         "provenance": [
           {
             "kind": "client_decision",
-            "ref": "docs/plans/2026-11-07-rfp-role-purpose.md",
+            "ref": "docs/decisions.md, section 2026-11-07-rfp-role-purpose",
             "why": "Owner 2026-11-07: section 2 opens with what the consultant is engaged to achieve and how; the same on every project, with one sentence by building type."
           }
         ]
@@ -10480,7 +10480,7 @@
         "provenance": [
           {
             "kind": "client_decision",
-            "ref": "docs/plans/2026-11-07-rfp-role-purpose.md",
+            "ref": "docs/decisions.md, section 2026-11-07-rfp-role-purpose",
             "why": "Owner 2026-11-07: what fit for purpose means changes with the building type; the duties do not."
           }
         ]
@@ -10499,7 +10499,7 @@
         "provenance": [
           {
             "kind": "client_decision",
-            "ref": "docs/plans/2026-11-07-rfp-role-purpose.md",
+            "ref": "docs/decisions.md, section 2026-11-07-rfp-role-purpose",
             "why": "Owner 2026-11-07: what fit for purpose means changes with the building type; the duties do not."
           }
         ]
@@ -10518,7 +10518,7 @@
         "provenance": [
           {
             "kind": "client_decision",
-            "ref": "docs/plans/2026-11-07-rfp-role-purpose.md",
+            "ref": "docs/decisions.md, section 2026-11-07-rfp-role-purpose",
             "why": "Owner 2026-11-07: what fit for purpose means changes with the building type; the duties do not."
           }
         ]
@@ -10536,7 +10536,7 @@
         "provenance": [
           {
             "kind": "client_decision",
-            "ref": "docs/plans/2026-11-07-rfp-role-purpose.md",
+            "ref": "docs/decisions.md, section 2026-11-07-rfp-role-purpose",
             "why": "Owner 2026-11-07: what fit for purpose means changes with the building type; the duties do not."
           }
         ]
@@ -11989,7 +11989,7 @@
           },
           {
             "kind": "client_decision",
-            "ref": "docs/plans/2026-11-07-rfp-role-purpose.md",
+            "ref": "docs/decisions.md, section 2026-11-07-rfp-role-purpose",
             "why": "Owner 2026-11-07: section 2 opens with what the consultant is engaged to achieve and how; the same on every project, with one sentence by building type."
           }
         ]
@@ -12000,7 +12000,7 @@
         "provenance": [
           {
             "kind": "client_decision",
-            "ref": "docs/plans/2026-11-07-rfp-role-purpose.md",
+            "ref": "docs/decisions.md, section 2026-11-07-rfp-role-purpose",
             "why": "Owner 2026-11-07: section 2 opens with what the consultant is engaged to achieve and how; the same on every project, with one sentence by building type."
           }
         ]
@@ -12018,7 +12018,7 @@
         "provenance": [
           {
             "kind": "client_decision",
-            "ref": "docs/plans/2026-11-07-rfp-role-purpose.md",
+            "ref": "docs/decisions.md, section 2026-11-07-rfp-role-purpose",
             "why": "Owner 2026-11-07: what fit for purpose means changes with the building type; the duties do not."
           }
         ]
@@ -12037,7 +12037,7 @@
         "provenance": [
           {
             "kind": "client_decision",
-            "ref": "docs/plans/2026-11-07-rfp-role-purpose.md",
+            "ref": "docs/decisions.md, section 2026-11-07-rfp-role-purpose",
             "why": "Owner 2026-11-07: what fit for purpose means changes with the building type; the duties do not."
           }
         ]
@@ -12056,7 +12056,7 @@
         "provenance": [
           {
             "kind": "client_decision",
-            "ref": "docs/plans/2026-11-07-rfp-role-purpose.md",
+            "ref": "docs/decisions.md, section 2026-11-07-rfp-role-purpose",
             "why": "Owner 2026-11-07: what fit for purpose means changes with the building type; the duties do not."
           }
         ]
@@ -12074,7 +12074,7 @@
         "provenance": [
           {
             "kind": "client_decision",
-            "ref": "docs/plans/2026-11-07-rfp-role-purpose.md",
+            "ref": "docs/decisions.md, section 2026-11-07-rfp-role-purpose",
             "why": "Owner 2026-11-07: what fit for purpose means changes with the building type; the duties do not."
           }
         ]
@@ -13588,7 +13588,7 @@
           },
           {
             "kind": "client_decision",
-            "ref": "docs/plans/2026-11-07-rfp-role-purpose.md",
+            "ref": "docs/decisions.md, section 2026-11-07-rfp-role-purpose",
             "why": "Owner 2026-11-07: section 2 opens with what the consultant is engaged to achieve and how; the same on every project, with one sentence by building type."
           }
         ]
@@ -13599,7 +13599,7 @@
         "provenance": [
           {
             "kind": "client_decision",
-            "ref": "docs/plans/2026-11-07-rfp-role-purpose.md",
+            "ref": "docs/decisions.md, section 2026-11-07-rfp-role-purpose",
             "why": "Owner 2026-11-07: section 2 opens with what the consultant is engaged to achieve and how; the same on every project, with one sentence by building type."
           }
         ]
@@ -13617,7 +13617,7 @@
         "provenance": [
           {
             "kind": "client_decision",
-            "ref": "docs/plans/2026-11-07-rfp-role-purpose.md",
+            "ref": "docs/decisions.md, section 2026-11-07-rfp-role-purpose",
             "why": "Owner 2026-11-07: what fit for purpose means changes with the building type; the duties do not."
           }
         ]
@@ -13635,7 +13635,7 @@
         "provenance": [
           {
             "kind": "client_decision",
-            "ref": "docs/plans/2026-11-07-rfp-role-purpose.md",
+            "ref": "docs/decisions.md, section 2026-11-07-rfp-role-purpose",
             "why": "Owner 2026-11-07: what fit for purpose means changes with the building type; the duties do not."
           }
         ]
@@ -14693,7 +14693,7 @@
           },
           {
             "kind": "client_decision",
-            "ref": "docs/plans/2026-11-07-rfp-role-purpose.md",
+            "ref": "docs/decisions.md, section 2026-11-07-rfp-role-purpose",
             "why": "Owner 2026-11-07: section 2 opens with what the consultant is engaged to achieve and how; the same on every project, with one sentence by building type."
           }
         ]
@@ -14704,7 +14704,7 @@
         "provenance": [
           {
             "kind": "client_decision",
-            "ref": "docs/plans/2026-11-07-rfp-role-purpose.md",
+            "ref": "docs/decisions.md, section 2026-11-07-rfp-role-purpose",
             "why": "Owner 2026-11-07: section 2 opens with what the consultant is engaged to achieve and how; the same on every project, with one sentence by building type."
           }
         ]
@@ -14722,7 +14722,7 @@
         "provenance": [
           {
             "kind": "client_decision",
-            "ref": "docs/plans/2026-11-07-rfp-role-purpose.md",
+            "ref": "docs/decisions.md, section 2026-11-07-rfp-role-purpose",
             "why": "Owner 2026-11-07: what fit for purpose means changes with the building type; the duties do not."
           }
         ]
@@ -14740,7 +14740,7 @@
         "provenance": [
           {
             "kind": "client_decision",
-            "ref": "docs/plans/2026-11-07-rfp-role-purpose.md",
+            "ref": "docs/decisions.md, section 2026-11-07-rfp-role-purpose",
             "why": "Owner 2026-11-07: what fit for purpose means changes with the building type; the duties do not."
           }
         ]
@@ -14759,7 +14759,7 @@
         "provenance": [
           {
             "kind": "client_decision",
-            "ref": "docs/plans/2026-11-07-rfp-role-purpose.md",
+            "ref": "docs/decisions.md, section 2026-11-07-rfp-role-purpose",
             "why": "Owner 2026-11-07: what fit for purpose means changes with the building type; the duties do not."
           }
         ]
@@ -14778,7 +14778,7 @@
         "provenance": [
           {
             "kind": "client_decision",
-            "ref": "docs/plans/2026-11-07-rfp-role-purpose.md",
+            "ref": "docs/decisions.md, section 2026-11-07-rfp-role-purpose",
             "why": "Owner 2026-11-07: what fit for purpose means changes with the building type; the duties do not."
           }
         ]
@@ -14796,7 +14796,7 @@
         "provenance": [
           {
             "kind": "client_decision",
-            "ref": "docs/plans/2026-11-07-rfp-role-purpose.md",
+            "ref": "docs/decisions.md, section 2026-11-07-rfp-role-purpose",
             "why": "Owner 2026-11-07: what fit for purpose means changes with the building type; the duties do not."
           }
         ]
@@ -14814,7 +14814,7 @@
         "provenance": [
           {
             "kind": "client_decision",
-            "ref": "docs/plans/2026-11-07-rfp-role-purpose.md",
+            "ref": "docs/decisions.md, section 2026-11-07-rfp-role-purpose",
             "why": "Owner 2026-11-07: what fit for purpose means changes with the building type; the duties do not."
           }
         ]
@@ -16916,7 +16916,7 @@
           },
           {
             "kind": "client_decision",
-            "ref": "docs/plans/2026-11-07-rfp-role-purpose.md",
+            "ref": "docs/decisions.md, section 2026-11-07-rfp-role-purpose",
             "why": "Owner 2026-11-07: section 2 opens with what the consultant is engaged to achieve and how; the same on every project, with one sentence by building type."
           }
         ]
@@ -16927,7 +16927,7 @@
         "provenance": [
           {
             "kind": "client_decision",
-            "ref": "docs/plans/2026-11-07-rfp-role-purpose.md",
+            "ref": "docs/decisions.md, section 2026-11-07-rfp-role-purpose",
             "why": "Owner 2026-11-07: section 2 opens with what the consultant is engaged to achieve and how; the same on every project, with one sentence by building type."
           }
         ]
@@ -18092,7 +18092,7 @@
           },
           {
             "kind": "client_decision",
-            "ref": "docs/plans/2026-11-07-rfp-role-purpose.md",
+            "ref": "docs/decisions.md, section 2026-11-07-rfp-role-purpose",
             "why": "Owner 2026-11-07: section 2 opens with what the consultant is engaged to achieve and how; the same on every project, with one sentence by building type."
           }
         ]
@@ -18103,7 +18103,7 @@
         "provenance": [
           {
             "kind": "client_decision",
-            "ref": "docs/plans/2026-11-07-rfp-role-purpose.md",
+            "ref": "docs/decisions.md, section 2026-11-07-rfp-role-purpose",
             "why": "Owner 2026-11-07: section 2 opens with what the consultant is engaged to achieve and how; the same on every project, with one sentence by building type."
           }
         ]
@@ -18121,7 +18121,7 @@
         "provenance": [
           {
             "kind": "client_decision",
-            "ref": "docs/plans/2026-11-07-rfp-role-purpose.md",
+            "ref": "docs/decisions.md, section 2026-11-07-rfp-role-purpose",
             "why": "Owner 2026-11-07: what fit for purpose means changes with the building type; the duties do not."
           }
         ]
@@ -18139,7 +18139,7 @@
         "provenance": [
           {
             "kind": "client_decision",
-            "ref": "docs/plans/2026-11-07-rfp-role-purpose.md",
+            "ref": "docs/decisions.md, section 2026-11-07-rfp-role-purpose",
             "why": "Owner 2026-11-07: what fit for purpose means changes with the building type; the duties do not."
           }
         ]
@@ -18158,7 +18158,7 @@
         "provenance": [
           {
             "kind": "client_decision",
-            "ref": "docs/plans/2026-11-07-rfp-role-purpose.md",
+            "ref": "docs/decisions.md, section 2026-11-07-rfp-role-purpose",
             "why": "Owner 2026-11-07: what fit for purpose means changes with the building type; the duties do not."
           }
         ]
@@ -18176,7 +18176,7 @@
         "provenance": [
           {
             "kind": "client_decision",
-            "ref": "docs/plans/2026-11-07-rfp-role-purpose.md",
+            "ref": "docs/decisions.md, section 2026-11-07-rfp-role-purpose",
             "why": "Owner 2026-11-07: what fit for purpose means changes with the building type; the duties do not."
           }
         ]
@@ -19580,7 +19580,7 @@
           },
           {
             "kind": "client_decision",
-            "ref": "docs/plans/2026-11-07-rfp-role-purpose.md",
+            "ref": "docs/decisions.md, section 2026-11-07-rfp-role-purpose",
             "why": "Owner 2026-11-07: section 2 opens with what the consultant is engaged to achieve and how; the same on every project, with one sentence by building type."
           }
         ]
@@ -19591,7 +19591,7 @@
         "provenance": [
           {
             "kind": "client_decision",
-            "ref": "docs/plans/2026-11-07-rfp-role-purpose.md",
+            "ref": "docs/decisions.md, section 2026-11-07-rfp-role-purpose",
             "why": "Owner 2026-11-07: section 2 opens with what the consultant is engaged to achieve and how; the same on every project, with one sentence by building type."
           }
         ]
@@ -19609,7 +19609,7 @@
         "provenance": [
           {
             "kind": "client_decision",
-            "ref": "docs/plans/2026-11-07-rfp-role-purpose.md",
+            "ref": "docs/decisions.md, section 2026-11-07-rfp-role-purpose",
             "why": "Owner 2026-11-07: what fit for purpose means changes with the building type; the duties do not."
           }
         ]
@@ -19627,7 +19627,7 @@
         "provenance": [
           {
             "kind": "client_decision",
-            "ref": "docs/plans/2026-11-07-rfp-role-purpose.md",
+            "ref": "docs/decisions.md, section 2026-11-07-rfp-role-purpose",
             "why": "Owner 2026-11-07: what fit for purpose means changes with the building type; the duties do not."
           }
         ]
@@ -19646,7 +19646,7 @@
         "provenance": [
           {
             "kind": "client_decision",
-            "ref": "docs/plans/2026-11-07-rfp-role-purpose.md",
+            "ref": "docs/decisions.md, section 2026-11-07-rfp-role-purpose",
             "why": "Owner 2026-11-07: what fit for purpose means changes with the building type; the duties do not."
           }
         ]
@@ -19665,7 +19665,7 @@
         "provenance": [
           {
             "kind": "client_decision",
-            "ref": "docs/plans/2026-11-07-rfp-role-purpose.md",
+            "ref": "docs/decisions.md, section 2026-11-07-rfp-role-purpose",
             "why": "Owner 2026-11-07: what fit for purpose means changes with the building type; the duties do not."
           }
         ]
@@ -19683,7 +19683,7 @@
         "provenance": [
           {
             "kind": "client_decision",
-            "ref": "docs/plans/2026-11-07-rfp-role-purpose.md",
+            "ref": "docs/decisions.md, section 2026-11-07-rfp-role-purpose",
             "why": "Owner 2026-11-07: what fit for purpose means changes with the building type; the duties do not."
           }
         ]
@@ -19701,7 +19701,7 @@
         "provenance": [
           {
             "kind": "client_decision",
-            "ref": "docs/plans/2026-11-07-rfp-role-purpose.md",
+            "ref": "docs/decisions.md, section 2026-11-07-rfp-role-purpose",
             "why": "Owner 2026-11-07: what fit for purpose means changes with the building type; the duties do not."
           }
         ]
@@ -21286,7 +21286,7 @@
           },
           {
             "kind": "client_decision",
-            "ref": "docs/plans/2026-11-07-rfp-role-purpose.md",
+            "ref": "docs/decisions.md, section 2026-11-07-rfp-role-purpose",
             "why": "Owner 2026-11-07: section 2 opens with what the consultant is engaged to achieve and how; the same on every project, with one sentence by building type."
           }
         ]
@@ -21297,7 +21297,7 @@
         "provenance": [
           {
             "kind": "client_decision",
-            "ref": "docs/plans/2026-11-07-rfp-role-purpose.md",
+            "ref": "docs/decisions.md, section 2026-11-07-rfp-role-purpose",
             "why": "Owner 2026-11-07: section 2 opens with what the consultant is engaged to achieve and how; the same on every project, with one sentence by building type."
           }
         ]
@@ -21315,7 +21315,7 @@
         "provenance": [
           {
             "kind": "client_decision",
-            "ref": "docs/plans/2026-11-07-rfp-role-purpose.md",
+            "ref": "docs/decisions.md, section 2026-11-07-rfp-role-purpose",
             "why": "Owner 2026-11-07: what fit for purpose means changes with the building type; the duties do not."
           }
         ]
@@ -21333,7 +21333,7 @@
         "provenance": [
           {
             "kind": "client_decision",
-            "ref": "docs/plans/2026-11-07-rfp-role-purpose.md",
+            "ref": "docs/decisions.md, section 2026-11-07-rfp-role-purpose",
             "why": "Owner 2026-11-07: what fit for purpose means changes with the building type; the duties do not."
           }
         ]
@@ -21354,7 +21354,7 @@
         "provenance": [
           {
             "kind": "client_decision",
-            "ref": "docs/plans/2026-11-07-rfp-role-purpose.md",
+            "ref": "docs/decisions.md, section 2026-11-07-rfp-role-purpose",
             "why": "Owner 2026-11-07: what fit for purpose means changes with the building type; the duties do not."
           },
           {
@@ -21377,7 +21377,7 @@
         "provenance": [
           {
             "kind": "client_decision",
-            "ref": "docs/plans/2026-11-07-rfp-role-purpose.md",
+            "ref": "docs/decisions.md, section 2026-11-07-rfp-role-purpose",
             "why": "Owner 2026-11-07: what fit for purpose means changes with the building type; the duties do not."
           }
         ]
@@ -21396,7 +21396,7 @@
         "provenance": [
           {
             "kind": "client_decision",
-            "ref": "docs/plans/2026-11-07-rfp-role-purpose.md",
+            "ref": "docs/decisions.md, section 2026-11-07-rfp-role-purpose",
             "why": "Owner 2026-11-07: what fit for purpose means changes with the building type; the duties do not."
           }
         ]
@@ -21416,7 +21416,7 @@
         "provenance": [
           {
             "kind": "client_decision",
-            "ref": "docs/plans/2026-11-07-rfp-role-purpose.md",
+            "ref": "docs/decisions.md, section 2026-11-07-rfp-role-purpose",
             "why": "Owner 2026-11-07: what fit for purpose means changes with the building type; the duties do not."
           }
         ]
@@ -21434,7 +21434,7 @@
         "provenance": [
           {
             "kind": "client_decision",
-            "ref": "docs/plans/2026-11-07-rfp-role-purpose.md",
+            "ref": "docs/decisions.md, section 2026-11-07-rfp-role-purpose",
             "why": "Owner 2026-11-07: what fit for purpose means changes with the building type; the duties do not."
           }
         ]
@@ -21469,7 +21469,7 @@
         "provenance": [
           {
             "kind": "client_decision",
-            "ref": "docs/plans/2026-10-11-procurement-default-disciplines.md#decisions",
+            "ref": "docs/decisions.md, section 2026-10-11-procurement-default-disciplines",
             "why": "Owner 2026-10-11: D&C does not mean novated; novation is elected later."
           }
         ]
@@ -22436,7 +22436,7 @@
           },
           {
             "kind": "client_decision",
-            "ref": "docs/plans/2026-11-07-rfp-role-purpose.md",
+            "ref": "docs/decisions.md, section 2026-11-07-rfp-role-purpose",
             "why": "Owner 2026-11-07: section 2 opens with what the consultant is engaged to achieve and how; the same on every project, with one sentence by building type."
           }
         ]
@@ -22455,7 +22455,7 @@
         "provenance": [
           {
             "kind": "client_decision",
-            "ref": "docs/plans/2026-11-07-rfp-role-purpose.md",
+            "ref": "docs/decisions.md, section 2026-11-07-rfp-role-purpose",
             "why": "Owner 2026-11-07: section 2 opens with what the consultant is engaged to achieve and how; the same on every project, with one sentence by building type."
           }
         ]
@@ -22478,7 +22478,7 @@
           },
           {
             "kind": "client_decision",
-            "ref": "docs/plans/2026-11-07-rfp-role-purpose.md",
+            "ref": "docs/decisions.md, section 2026-11-07-rfp-role-purpose",
             "why": "Owner 2026-11-07: section 2 opens with what the consultant is engaged to achieve and how; the same on every project, with one sentence by building type."
           }
         ]
@@ -22499,7 +22499,7 @@
         "provenance": [
           {
             "kind": "client_decision",
-            "ref": "docs/plans/2026-11-07-rfp-role-purpose.md",
+            "ref": "docs/decisions.md, section 2026-11-07-rfp-role-purpose",
             "why": "Owner 2026-11-07: what fit for purpose means changes with the building type; the duties do not."
           },
           {
@@ -22521,7 +22521,7 @@
         "provenance": [
           {
             "kind": "client_decision",
-            "ref": "docs/plans/2026-11-07-rfp-role-purpose.md",
+            "ref": "docs/decisions.md, section 2026-11-07-rfp-role-purpose",
             "why": "Owner 2026-11-07: what fit for purpose means changes with the building type; the duties do not."
           }
         ]
@@ -23271,7 +23271,7 @@
           },
           {
             "kind": "client_decision",
-            "ref": "docs/plans/2026-11-07-rfp-role-purpose.md",
+            "ref": "docs/decisions.md, section 2026-11-07-rfp-role-purpose",
             "why": "Owner 2026-11-07: section 2 opens with what the consultant is engaged to achieve and how; the same on every project, with one sentence by building type."
           }
         ]
@@ -23282,7 +23282,7 @@
         "provenance": [
           {
             "kind": "client_decision",
-            "ref": "docs/plans/2026-11-07-rfp-role-purpose.md",
+            "ref": "docs/decisions.md, section 2026-11-07-rfp-role-purpose",
             "why": "Owner 2026-11-07: section 2 opens with what the consultant is engaged to achieve and how; the same on every project, with one sentence by building type."
           }
         ]
@@ -23300,7 +23300,7 @@
         "provenance": [
           {
             "kind": "client_decision",
-            "ref": "docs/plans/2026-11-07-rfp-role-purpose.md",
+            "ref": "docs/decisions.md, section 2026-11-07-rfp-role-purpose",
             "why": "Owner 2026-11-07: what fit for purpose means changes with the building type; the duties do not."
           }
         ]
@@ -23319,7 +23319,7 @@
         "provenance": [
           {
             "kind": "client_decision",
-            "ref": "docs/plans/2026-11-07-rfp-role-purpose.md",
+            "ref": "docs/decisions.md, section 2026-11-07-rfp-role-purpose",
             "why": "Owner 2026-11-07: what fit for purpose means changes with the building type; the duties do not."
           }
         ]
@@ -23338,7 +23338,7 @@
         "provenance": [
           {
             "kind": "client_decision",
-            "ref": "docs/plans/2026-11-07-rfp-role-purpose.md",
+            "ref": "docs/decisions.md, section 2026-11-07-rfp-role-purpose",
             "why": "Owner 2026-11-07: what fit for purpose means changes with the building type; the duties do not."
           }
         ]
@@ -23356,7 +23356,7 @@
         "provenance": [
           {
             "kind": "client_decision",
-            "ref": "docs/plans/2026-11-07-rfp-role-purpose.md",
+            "ref": "docs/decisions.md, section 2026-11-07-rfp-role-purpose",
             "why": "Owner 2026-11-07: what fit for purpose means changes with the building type; the duties do not."
           }
         ]
@@ -24130,7 +24130,7 @@
           },
           {
             "kind": "client_decision",
-            "ref": "docs/plans/2026-11-07-rfp-role-purpose.md",
+            "ref": "docs/decisions.md, section 2026-11-07-rfp-role-purpose",
             "why": "Owner 2026-11-07: section 2 opens with what the consultant is engaged to achieve and how; the same on every project, with one sentence by building type."
           }
         ]
@@ -24141,7 +24141,7 @@
         "provenance": [
           {
             "kind": "client_decision",
-            "ref": "docs/plans/2026-11-07-rfp-role-purpose.md",
+            "ref": "docs/decisions.md, section 2026-11-07-rfp-role-purpose",
             "why": "Owner 2026-11-07: section 2 opens with what the consultant is engaged to achieve and how; the same on every project, with one sentence by building type."
           }
         ]
@@ -24159,7 +24159,7 @@
         "provenance": [
           {
             "kind": "client_decision",
-            "ref": "docs/plans/2026-11-07-rfp-role-purpose.md",
+            "ref": "docs/decisions.md, section 2026-11-07-rfp-role-purpose",
             "why": "Owner 2026-11-07: what fit for purpose means changes with the building type; the duties do not."
           }
         ]
@@ -24178,7 +24178,7 @@
         "provenance": [
           {
             "kind": "client_decision",
-            "ref": "docs/plans/2026-11-07-rfp-role-purpose.md",
+            "ref": "docs/decisions.md, section 2026-11-07-rfp-role-purpose",
             "why": "Owner 2026-11-07: what fit for purpose means changes with the building type; the duties do not."
           }
         ]
@@ -24197,7 +24197,7 @@
         "provenance": [
           {
             "kind": "client_decision",
-            "ref": "docs/plans/2026-11-07-rfp-role-purpose.md",
+            "ref": "docs/decisions.md, section 2026-11-07-rfp-role-purpose",
             "why": "Owner 2026-11-07: what fit for purpose means changes with the building type; the duties do not."
           }
         ]
@@ -24215,7 +24215,7 @@
         "provenance": [
           {
             "kind": "client_decision",
-            "ref": "docs/plans/2026-11-07-rfp-role-purpose.md",
+            "ref": "docs/decisions.md, section 2026-11-07-rfp-role-purpose",
             "why": "Owner 2026-11-07: what fit for purpose means changes with the building type; the duties do not."
           }
         ]

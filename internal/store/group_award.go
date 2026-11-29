@@ -14,7 +14,7 @@ import (
 	"sitewise/internal/proposals"
 )
 
-// Award on a combined engagement (slice 3). One award row on the group;
+// Award on a combined engagement. One award row on the group;
 // each discipline's priced cells become lines under that member's fee line
 // and each combined cell a line under the group's line, so the group line's
 // roll-up is the one contract sum. Contract values come only from the

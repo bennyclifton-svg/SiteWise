@@ -1,4 +1,4 @@
-# Temporary fencing and hoarding RFT (docs/plans/2026-11-10-trades-catalogue.md, slice T3). Same
+# Temporary fencing and hoarding RFT. Same
 # shape as trade-structural-steel.yaml. A site-running trade: it builds no building system and its
 # Main Works line sits in preliminaries. Research: docs/research/2026-11-10-trades/completion-supplies.md.
 # Draft until the owner reviews it.
@@ -18,7 +18,7 @@ scale:
 role:
   - key: contractor
     text: "You are the temporary fencing contractor. Your job is to supply, install, keep in good order and remove the site fencing and hoarding the documents and the construction management plan show, so the site stays secure and the public stays out of the works."
-    provenance: [{kind: seed, ref: "data/reference/clerk/data/seed/residential-construction-guide.md"}, {kind: client_decision, ref: "docs/plans/2026-11-08-trade-rft.md", why: "Owner 2026-11-08: trade RFTs open like the consultant RFPs, with what the firm is engaged to achieve."}]
+    provenance: [{kind: seed, ref: "data/reference/clerk/data/seed/residential-construction-guide.md"}, {kind: client_decision, ref: "docs/decisions.md, section 2026-11-08-trade-rft", why: "Owner 2026-11-08: trade RFTs open like the consultant RFPs, with what the firm is engaged to achieve."}]
   - key: duties
     text: |-
       To do this you:

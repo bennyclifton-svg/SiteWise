@@ -1,4 +1,4 @@
-# Solar PV and batteries RFT (docs/plans/2026-11-10-trades-catalogue.md, slice T3).
+# Solar PV and batteries RFT.
 # Same shape as trade-structural-steel.yaml. Research note:
 # docs/research/2026-11-10-trades/fire-services.md. Draft until the owner reviews it.
 id: trade-solar-pv
@@ -17,7 +17,7 @@ scale:
 role:
   - key: contractor
     text: "You are the solar and battery installer. Your job is to install and connect the solar PV system and any battery the documents show, get the network operator's approval to connect, commission it to the settings that approval sets, and hand it over certified and registered."
-    provenance: [{kind: seed, ref: "data/reference/clerk/data/seed/electrical-services-guide.md (Generation, storage and EV infrastructure)"}, {kind: client_decision, ref: "docs/plans/2026-11-08-trade-rft.md", why: "Owner 2026-11-08: trade RFTs open like the consultant RFPs, with what the firm is engaged to achieve."}]
+    provenance: [{kind: seed, ref: "data/reference/clerk/data/seed/electrical-services-guide.md (Generation, storage and EV infrastructure)"}, {kind: client_decision, ref: "docs/decisions.md, section 2026-11-08-trade-rft", why: "Owner 2026-11-08: trade RFTs open like the consultant RFPs, with what the firm is engaged to achieve."}]
   - key: duties
     text: |-
       To do this you:

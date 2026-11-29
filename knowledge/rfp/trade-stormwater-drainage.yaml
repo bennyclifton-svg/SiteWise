@@ -1,4 +1,4 @@
-# Stormwater drainage RFT (docs/plans/2026-11-10-trades-catalogue.md, slice T3). Same shape as
+# Stormwater drainage RFT. Same shape as
 # trade-structural-steel.yaml; edit it as knowledge. Research and open questions:
 # docs/research/2026-11-10-trades/site-substructure.md. Draft until the owner reviews it.
 id: trade-stormwater-drainage
@@ -17,7 +17,7 @@ scale:
 role:
   - key: contractor
     text: "You are the stormwater drainage contractor. Your job is to build the site stormwater system the documents show, from the downpipes to the legal point of discharge, with any detention and water quality devices, tested and ready for the engineer to certify."
-    provenance: [{kind: seed, ref: "data/reference/clerk/data/seed/civil-residential.md (Stormwater drainage)"}, {kind: client_decision, ref: "docs/plans/2026-11-08-trade-rft.md", why: "Owner 2026-11-08: trade RFTs open like the consultant RFPs, with what the firm is engaged to achieve."}]
+    provenance: [{kind: seed, ref: "data/reference/clerk/data/seed/civil-residential.md (Stormwater drainage)"}, {kind: client_decision, ref: "docs/decisions.md, section 2026-11-08-trade-rft", why: "Owner 2026-11-08: trade RFTs open like the consultant RFPs, with what the firm is engaged to achieve."}]
   - key: duties
     text: |-
       To do this you:

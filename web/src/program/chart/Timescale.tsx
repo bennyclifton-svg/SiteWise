@@ -1,4 +1,4 @@
-// Timescale layer (plan 9.2): the two-tier header, and in the body the
+// Timescale layer: the two-tier header, and in the body the
 // period gridlines, holiday breaks and today line. Memoised on the state
 // version, zoom and horizontal window; scrolling inside a window renders
 // nothing new.

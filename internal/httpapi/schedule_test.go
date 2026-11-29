@@ -64,8 +64,7 @@ type sheetLedger struct {
 
 func is(p *string, want string) bool { return p != nil && *p == want }
 
-// A claim's payment schedule as a sheet rides on the ledger read
-// (docs/plans/2026-11-26-payment-schedules.md, slice 1): the contract's
+// A claim's payment schedule as a sheet rides on the ledger read: the contract's
 // lines with what is complete, what was certified before and what this
 // claim pays, and one summary per contract. Scoped to the org and project.
 func TestClaimSheetRidesOnTheLedger(t *testing.T) {
@@ -143,7 +142,7 @@ func TestClaimSheetRidesOnTheLedger(t *testing.T) {
 	}
 }
 
-// Slice 2: the PM types what is complete as a percent, assesses a line the
+// The PM types what is complete as a percent, assesses a line the
 // claim left out, and the list prints each claim as its schedule does.
 func TestClaimSheetTakesAPercentAndALineTheClaimLeftOut(t *testing.T) {
 	a := newApp(t, withProfile(t))
@@ -259,7 +258,7 @@ type breakdownLedger struct {
 	} `json:"sheet"`
 }
 
-// Slice 3: a contract's breakdown. It is the cost lines until the PM's
+// A contract's breakdown. It is the cost lines until the PM's
 // first edit stores it; then lines are added, moved, marked final and
 // retired, each with Undo, and a claim's rows sit on them.
 func TestContractBreakdownRoutes(t *testing.T) {
@@ -431,7 +430,7 @@ type termsLedger struct {
 	} `json:"sheet"`
 }
 
-// Slice 4: the contract's terms (its date, retention as a percent of a
+// The contract's terms (its date, retention as a percent of a
 // base), what a claim holds or returns against them, the parties a
 // schedule names, and the PM's note. Every party field is optional and
 // none is invented.

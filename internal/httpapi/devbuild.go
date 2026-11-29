@@ -35,7 +35,7 @@ func devBuild(root string, started time.Time, calibration []string) http.Handler
 }
 
 // calibrationNotes names Jev question families with no calibrated cut-off:
-// their answers stay blank, so the feature is visible but inert (plan 10.5).
+// their answers stay blank, so the feature is visible but inert.
 func calibrationNotes(program programread.Thresholds) []string {
 	var out []string
 	if !program.Calibrated(programread.Family) {

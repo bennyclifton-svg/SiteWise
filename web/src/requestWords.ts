@@ -1,5 +1,5 @@
 /**
- * The words a firm reads for the request it answers (F61): a consultant's
+ * The words a firm reads for the request it answers: a consultant's
  * RFP is answered with a proposal, an RFT with a tender. The same words as
  * Go's reports.WordsFor (internal/reports/request_words.go), which words
  * the emails; this is for what the browser writes itself: the firm's link

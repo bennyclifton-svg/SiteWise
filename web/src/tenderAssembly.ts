@@ -1,5 +1,4 @@
-// Tender assembly (docs/plans/2026-11-29-tender-assembly.md, 4.4 and 4.5):
-// the pure parts of Procurement's tender line and the Tender page. Every status, date
+// Tender assembly: the pure parts of Procurement's tender line and the Tender page. Every status, date
 // and count is Go's; these only choose which of Go's words to show where.
 
 import { shortDate, type PackageTender, type TenderParticulars, type TenderSheet } from "./tenderPeriodApi";
@@ -84,7 +83,7 @@ export function closesIn(words: string): string {
 export interface SummaryItem { label: string; value: string }
 
 /**
- * The summary strip (plan 4.5): Status, Released, Closes (days and the late
+ * The summary strip: Status, Released, Closes (days and the late
  * switch), Lodged n of m (sealed until closing), Queries and Addenda, each
  * from Go's counts. "acknowledged x of y" counts each tender that came after
  * an addendum against that addendum.

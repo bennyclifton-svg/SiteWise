@@ -12,7 +12,7 @@ import (
 	"sitewise/internal/figures"
 )
 
-// Changes since report N (Task 4): what moved, computed from the last
+// Changes since report N: what moved, computed from the last
 // issued report's frozen blocks and this draft's, by block id. Amounts are
 // compared exactly, dates in days. A block whose method differs from the
 // previous one says "not compared".
