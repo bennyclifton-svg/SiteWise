@@ -103,7 +103,8 @@ chat starts and assembles a tender with Undo and opens Release filled in.
 Before Release a firm's link admits only an issued revision's transmittal;
 after it, only what Release froze (`released_document_ids`, the own
 document first) and issued addenda's documents, never the draft list. A
-document added after Release goes out by addendum.
+document added after Release goes out by addendum. A document on a tender
+is not read as a proposal; a quote placed on a firm's cell is never sent.
 Program open, edit, drag, link, generate, review, stage sync, export and
 print do not call Jev; every date is computed in Go. Its three readings (a
 dropped program file, the R7 returnable after award, hold-point release

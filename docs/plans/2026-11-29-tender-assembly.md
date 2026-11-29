@@ -532,6 +532,47 @@ longer edits the closing itself; the closing is on the page.
   - Left: the whole-branch review (correctness, and security on 4.2) and
     the layer 3 live harness re-run with an own-document package.
 
+- **Review fixes, 29 November 2026** (an independent review of
+  6f1d769..HEAD; each with a test):
+  - C1: 095 step 2 read `e->>'id'`, but the saved transmittal is
+    `json.Marshal([]reports.BriefValue)` (`"ID"`): every draft list was
+    lost, and an empty array never fell back. It reads both, and falls back
+    to the issue's list when the draft's names none. The backfill test
+    seeds the setting through `reports.BriefValue`. 095 edited in place
+    (not deployed).
+  - M1 to M3: 095 chooses the RFP or RFT as `tenderStates` does (an issue
+    first), gives combined members no row, and leaves
+    `released_document_ids` NULL with no issue before Release.
+  - I4: after Release a firm's link admits only `released_document_ids`
+    and issued addenda's documents; 095 step 5 freezes the union of the
+    transmittals issued at or before Release, so a pre-095 link keeps what
+    it had.
+  - I1: Release waits only for a listed document still filing; a drawing
+    set split into sheets blocks with "X was split into sheets; list its
+    sheets instead." and the Documents band offers "Use its sheets"; a
+    file stored but not filed goes (a listed send admits it, never a
+    firm's held upload, which blocks). The band reads every stored
+    document with its state, never "Removed" for one not filed.
+  - I2: a document on a tender is not a proposal: the filing hook skips it,
+    and SetTender marks not_proposal a submission the reader opened that
+    nobody placed, captured in the tender's change (096) so Undo puts it
+    back. A placed quote stays commercial.
+  - I3: dates write on blur or Enter and stay open while saving; Go refuses
+    a questions close before today or after the closing.
+  - M4: the own tender document stays on the list through later writes,
+    screen and chat. M5: the page's writes queue, and a version conflict
+    re-reads and retries once. M6: chat's "none"/"default" questions close
+    names no figure. M7: only a package's RFP or RFT refuses the moved
+    settings.
+  - Results: `go test -count=1 -p 1 ./internal/db ./internal/store
+    ./internal/httpapi ./internal/rfp ./internal/latency`: db, rfp,
+    latency pass; httpapi fails only the known `TestTransmittalPools` and
+    `TestTransmittalFromAndGlobalCap`; store only `TestTaxInvoiceLinkRuleCases`
+    (1 pass in 3 isolated re-runs, flaky as on main). `go vet`,
+    `check_knowledge.py` pass. Web: `tsc`, build, vitest 309 passed with the
+    3 known engine fails; Playwright `tender-assembly tender-sheet
+    rfp-editor rfp-issue-blockers tender-journey` 13 passed.
+
 ## Deviations
 
 - **`tender_released`** is sent as the `X-Error-Code` header on a plain
@@ -599,3 +640,16 @@ longer edits the closing itself; the closing is on the page.
   unchanged.
 - **The screen's PATCH answers `change_id` only when a row moved**: a
   write that changed nothing records no change and offers no Undo.
+- **The upload marker is the tender's list** (review I2): no flag on the
+  upload route. The page lists a file it uploads in the same moment, before
+  its filing ends, and the filing hook skips any document a tender lists or
+  names as its tender document; when the reader got there first, listing
+  it marks the reader's opening not_proposal. A document Jev filed as
+  kind "commercial" stays commercial: the PM corrects its kind in
+  Documents.
+- **096, not 095, captures the not_proposal move** (review I2): the shared
+  test database already holds 095, so the trigger is a migration of its
+  own; 095's backfill test applies nothing after 095.
+- **An addendum still sends filed documents only** (review I1): a file
+  stored but not filed goes with Release's list, and the addendum picker
+  lists filed documents.
