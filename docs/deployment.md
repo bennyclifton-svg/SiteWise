@@ -26,7 +26,16 @@ a symlink to the live one; files live in `/var/lib/sitewise/files`; logs via
 ## State of the live server
 
 Live since 8 Nov 2026 (first release `79a8d5f`, fresh empty database, no
-local data copied). Current release: `ee4a6b6`, deployed 28 Nov 2026 21:13;
+local data copied). Current release: `d18c31c`, deployed 29 Nov 2026 19:16;
+it ran migrations 095 and 096 (tender assembly) and carries chat's
+read-ahead pick by Jev, on for the owner's org only
+(`SITEWISE_CHAT_PICK_ORGS`; the start-up log says `chat pick: on`). Its
+`-chat-data` flag is in `sitewise.service` and in the `provisional.conf`
+override, which replaces the start line. Dump before it:
+`/root/sitewise-before-d18c31c.dump`; settings before it:
+`sitewise.env.bak-20261129-chatpick`. Roll back to `ee4a6b6` by restoring
+that dump, not by symlink, once a tender has been assembled. The release
+before it was `ee4a6b6`, deployed 28 Nov 2026 21:13;
 it ran migrations 080-087 (tender management: Release, receipt, held
 figures, addenda, tender queries, register numbers never reused, close-out
 letters) and 090-094 (payment schedules, the project report's rows). Do not
@@ -39,9 +48,10 @@ reads the column as a number. Restore the dump instead. Earlier dumps
 (`/root/sitewise-before-bc4fdf4.dump`, and the one before `76bb126`) are
 beside it. Done: operations.md section 1 steps 1–5 and 8–10, OCR.
 
-- Project email **in is off**: `SITEWISE_MAIL_IN_DOMAIN` and
-  `SITEWISE_MAILGUN_SIGNING_KEY` are not set, so `/api/mail/inbound` answers
-  404 (see "Project email" below). **Sending is on** since 20 Nov 2026
+- Project email **in is on** (checked 29 Nov 2026):
+  `SITEWISE_MAIL_IN_DOMAIN` and `SITEWISE_MAILGUN_SIGNING_KEY` are set, and
+  mail to a project's address filed on 20 Nov 2026 (see "Project email"
+  below). **Sending is on** since 20 Nov 2026
   (`SITEWISE_MAIL_SEND=1`): the owner chose to turn it on while Stripe is
   still in test mode, accepting that free orgs can send within the free cap.
   Backup of the env before that change: `sitewise.env.bak-20261120-mailsend`. After the 20 Nov deploy only `/healthz`, the
