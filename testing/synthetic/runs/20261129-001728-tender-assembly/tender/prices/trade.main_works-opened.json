@@ -1,0 +1,3075 @@
+{
+ "builder": true,
+ "package_id": "3fffdecb-7dfd-41eb-8764-ef8deebceca0",
+ "title": "Main Works",
+ "discipline_id": "trade.main_works",
+ "lifecycle_status": "planned",
+ "items": [
+  {
+   "key": "stage:lump_sum",
+   "kind": "stage",
+   "label": "Quoted construction price",
+   "detail": "Whole quoted scope; allowances and breakdowns are not additional prices",
+   "base": true,
+   "ordinal": 0,
+   "source": "generic",
+   "retired": false,
+   "custom": false
+  },
+  {
+   "key": "stage:preliminaries",
+   "kind": "stage",
+   "label": "Preliminaries and site establishment",
+   "detail": "Site establishment, amenities, fencing and signage; Site supervision and contract management; Set-out from the survey control; Temporary services, access, scaffolding and edge protection; Protection of the works, neighbouring property and retained trees; Cleaning and waste removal throughout; Final clean, commissioning records, manuals, warranties and as-built records",
+   "base": true,
+   "ordinal": 0,
+   "source": "default",
+   "retired": false,
+   "custom": false
+  },
+  {
+   "key": "stage:site",
+   "kind": "stage",
+   "label": "Site works",
+   "detail": "Site clearing and bulk earthworks; Retaining walls; Stormwater drainage and detention the documents show; Connections to the authority services; Driveways, paths and paving; Fencing and landscaping the documents show",
+   "base": true,
+   "ordinal": 1,
+   "source": "default",
+   "retired": false,
+   "custom": false
+  },
+  {
+   "key": "stage:substructure",
+   "kind": "stage",
+   "label": "Substructure",
+   "detail": "Excavation for footings and services; Footings, piers or piles and the ground slab; Waterproofing and drainage below ground; Termite management",
+   "base": true,
+   "ordinal": 2,
+   "source": "default",
+   "retired": false,
+   "custom": false
+  },
+  {
+   "key": "stage:structure",
+   "kind": "stage",
+   "label": "Structure",
+   "detail": "Structural frame, walls and floors; Suspended slabs, stairs and landings; Structural inspections the engineer and certifier require",
+   "base": true,
+   "ordinal": 3,
+   "source": "default",
+   "retired": false,
+   "custom": false
+  },
+  {
+   "key": "stage:structural_steel",
+   "kind": "stage",
+   "label": "Structural steel",
+   "detail": "Fabrication, finishes and erection of structural steel; Steel shop drawings for the engineer's review",
+   "base": true,
+   "ordinal": 4,
+   "source": "default",
+   "retired": false,
+   "custom": false
+  },
+  {
+   "key": "stage:envelope",
+   "kind": "stage",
+   "label": "Envelope",
+   "detail": "Roof structure, roofing, gutters and downpipes; External walls and cladding; Windows, external doors and glazing; Insulation, sarking, flashings and weatherproofing",
+   "base": true,
+   "ordinal": 5,
+   "source": "default",
+   "retired": false,
+   "custom": false
+  },
+  {
+   "key": "stage:interiors",
+   "kind": "stage",
+   "label": "Interiors",
+   "detail": "Internal walls, linings and ceilings; Internal doors and hardware; Wet area waterproofing and tiling; Floor and wall finishes and painting",
+   "base": true,
+   "ordinal": 6,
+   "source": "default",
+   "retired": false,
+   "custom": false
+  },
+  {
+   "key": "stage:joinery",
+   "kind": "stage",
+   "label": "Joinery",
+   "detail": "Kitchen joinery, benchtops and appliances installation; Vanities, laundry and storage joinery; Built-in wardrobes and shelving",
+   "base": true,
+   "ordinal": 7,
+   "source": "default",
+   "retired": false,
+   "custom": false
+  },
+  {
+   "key": "stage:fire_active",
+   "kind": "stage",
+   "label": "Fire services",
+   "detail": "Detection, alarms and smoke alarms; Sprinklers, hydrants and hose reels the documents show; Portable extinguishers and blankets; Testing and the installer's certificates",
+   "base": true,
+   "ordinal": 8,
+   "source": "default",
+   "retired": false,
+   "custom": false
+  },
+  {
+   "key": "stage:mechanical",
+   "kind": "stage",
+   "label": "Mechanical services",
+   "detail": "Heating, cooling and ventilation; Exhaust systems; Commissioning and balancing",
+   "base": true,
+   "ordinal": 9,
+   "source": "default",
+   "retired": false,
+   "custom": false
+  },
+  {
+   "key": "stage:hydraulic",
+   "kind": "stage",
+   "label": "Hydraulic services",
+   "detail": "Sanitary plumbing and drainage; Cold and hot water supply; Gas, where the documents show it; Fitting of sanitary fixtures and tapware; Roof water drainage to the stormwater system",
+   "base": true,
+   "ordinal": 10,
+   "source": "default",
+   "retired": false,
+   "custom": false
+  },
+  {
+   "key": "stage:electrical",
+   "kind": "stage",
+   "label": "Electrical services",
+   "detail": "Consumer mains, switchboards and metering; Power, lighting and controls; Communications, data and security cabling the documents show; Testing and the electrical safety certificate",
+   "base": true,
+   "ordinal": 11,
+   "source": "default",
+   "retired": false,
+   "custom": false
+  },
+  {
+   "key": "reimbursables",
+   "kind": "reimbursable",
+   "label": "Provisional sums and prime cost items",
+   "detail": "Each with its amount (R2)",
+   "base": true,
+   "ordinal": 12,
+   "source": "default",
+   "retired": false,
+   "custom": false
+  },
+  {
+   "key": "rate:site_supervisor",
+   "kind": "rate",
+   "label": "Site supervisor",
+   "detail": "Hourly rate excl. GST",
+   "base": false,
+   "ordinal": 13,
+   "source": "default",
+   "retired": false,
+   "custom": false
+  },
+  {
+   "key": "rate:tradesperson",
+   "kind": "rate",
+   "label": "Tradesperson",
+   "detail": "Hourly rate excl. GST",
+   "base": false,
+   "ordinal": 14,
+   "source": "default",
+   "retired": false,
+   "custom": false
+  },
+  {
+   "key": "rate:apprentice",
+   "kind": "rate",
+   "label": "Apprentice",
+   "detail": "Hourly rate excl. GST",
+   "base": false,
+   "ordinal": 15,
+   "source": "default",
+   "retired": false,
+   "custom": false
+  },
+  {
+   "key": "rate:labourer",
+   "kind": "rate",
+   "label": "Labourer",
+   "detail": "Hourly rate excl. GST",
+   "base": false,
+   "ordinal": 16,
+   "source": "default",
+   "retired": false,
+   "custom": false
+  },
+  {
+   "key": "criterion:r2",
+   "kind": "criterion",
+   "label": "Provisional sums and prime cost items",
+   "detail": "Each provisional sum and prime cost item you have allowed, with its amount and your margin on adjustment; or \"nil\". Name any provisional sum you think the documents need but do not include.",
+   "base": false,
+   "ordinal": 17,
+   "source": "default",
+   "retired": false,
+   "custom": false
+  },
+  {
+   "key": "criterion:r4",
+   "kind": "criterion",
+   "label": "Team and supervision",
+   "detail": "Named site supervisor and contract manager, and the time each spends on this project.",
+   "base": false,
+   "ordinal": 18,
+   "source": "default",
+   "retired": false,
+   "custom": false
+  },
+  {
+   "key": "criterion:r5",
+   "kind": "criterion",
+   "label": "Experience",
+   "detail": "Two or three comparable projects in the last five years, each with a referee.",
+   "base": false,
+   "ordinal": 19,
+   "source": "default",
+   "retired": false,
+   "custom": false
+  },
+  {
+   "key": "criterion:r7",
+   "kind": "criterion",
+   "label": "Program",
+   "detail": "Weeks from site possession to practical completion, the lead time of each long-lead item, and the dates you need information or decisions.",
+   "base": false,
+   "ordinal": 20,
+   "source": "default",
+   "retired": false,
+   "custom": false
+  },
+  {
+   "key": "criterion:r8",
+   "kind": "criterion",
+   "label": "Licence, insurance and compliance",
+   "detail": "Contractor licence number; public liability $20 million; contract works insurance where the contract makes it yours; workers compensation; safety management and safe work method statements; quality system.",
+   "base": false,
+   "ordinal": 21,
+   "source": "default",
+   "retired": false,
+   "custom": false
+  },
+  {
+   "key": "criterion:r6",
+   "kind": "criterion",
+   "label": "Departures and qualifications",
+   "detail": "Each departure from section 2, the documents or the contract: clause or item, proposed change, effect on price and time; or \"nil\". A general exclusion not listed here is non-compliant.",
+   "base": false,
+   "ordinal": 22,
+   "source": "default",
+   "retired": false,
+   "custom": false
+  },
+  {
+   "key": "tender:not_broken_down",
+   "kind": "stage",
+   "label": "Not broken down",
+   "detail": "What the firm did not break down, and anything its lines do not add up to",
+   "base": true,
+   "ordinal": 23,
+   "source": "generic",
+   "retired": false,
+   "custom": false
+  }
+ ],
+ "earlier": [
+  {
+   "id": "1acc63ca-7633-4f9c-93ef-05befcf45f6d",
+   "project_id": "60a71902-0b12-4342-a5d7-8a24ca7c4bef",
+   "package_id": "3fffdecb-7dfd-41eb-8764-ef8deebceca0",
+   "firm_id": "b3061036-4caa-41c0-ad9d-a8f97049e258",
+   "document_id": "5bf88db3-7ed9-480a-be65-ce2059c46498",
+   "filename": "main-works-marlowhext-1.pdf",
+   "kind": "tender",
+   "status": "superseded",
+   "received_on": "2026-11-29",
+   "superseded_by": "e9476b11-847b-4814-a7f1-40119bc056ff",
+   "gst_basis": "ex",
+   "flags": [
+    "abn_invalid"
+   ],
+   "created_at": "2026-11-29T11:20:43.774844+11:00",
+   "version": 3,
+   "lodged_at": "2026-11-29T11:20:43.774337+11:00"
+  }
+ ],
+ "columns": [
+  {
+   "appointment_total": null,
+   "undo_alignment": false,
+   "submission": {
+    "id": "e2b451e7-fb0e-47a1-ae7f-c5623e26e6a7",
+    "project_id": "60a71902-0b12-4342-a5d7-8a24ca7c4bef",
+    "package_id": "3fffdecb-7dfd-41eb-8764-ef8deebceca0",
+    "firm_id": "4143270f-db4b-42eb-a1f1-f9c6e2a24111",
+    "document_id": "490754dc-1184-4c53-9c86-bb2e3e1ef17c",
+    "filename": "main-works-halvorsen-1.pdf",
+    "kind": "",
+    "status": "received",
+    "received_on": "2026-11-29",
+    "superseded_by": "",
+    "gst_basis": "ex",
+    "flags": [
+     "abn_invalid",
+     "shared_fee"
+    ],
+    "created_at": "2026-11-29T11:22:57.909658+11:00",
+    "version": 2,
+    "lodged_at": "2026-11-29T11:22:57.909487+11:00"
+   },
+   "firm": {
+    "id": "4143270f-db4b-42eb-a1f1-f9c6e2a24111",
+    "name": "Halvorsen Building Group Pty Ltd",
+    "abn": "",
+    "address": "",
+    "contact": "",
+    "email": "tenders@halvorsen.example.com.au",
+    "phone": "",
+    "status": "confirmed",
+    "version": 2
+   },
+   "cells": {
+    "rate:apprentice": {
+     "id": "a2775c5e-3134-407e-8a5a-3d2898992077",
+     "item_key": "rate:apprentice",
+     "label": "Apprentice",
+     "state": "priced",
+     "page": 1,
+     "passage": "Site supervisor $110 per hour, tradesperson $92, apprentice $55, labourer $68. Margin on variations",
+     "band": "amber",
+     "decided_by": "jev",
+     "amount": "55.00"
+    },
+    "rate:labourer": {
+     "id": "ee8c28eb-6cb2-4abd-ad5c-489b2991a0ba",
+     "item_key": "rate:labourer",
+     "label": "Labourer",
+     "state": "priced",
+     "page": 1,
+     "passage": "Site supervisor $110 per hour, tradesperson $92, apprentice $55, labourer $68. Margin on variations",
+     "band": "amber",
+     "decided_by": "jev",
+     "amount": "68.00"
+    },
+    "rate:site_supervisor": {
+     "id": "a192b5ca-d37a-4b55-a2da-862aadf5a601",
+     "item_key": "rate:site_supervisor",
+     "label": "Site supervisor",
+     "state": "priced",
+     "page": 1,
+     "passage": "Site supervisor $110 per hour, tradesperson $92, apprentice $55, labourer $68. Margin on variations",
+     "band": "amber",
+     "decided_by": "jev",
+     "amount": "110.00"
+    },
+    "rate:tradesperson": {
+     "id": "2cbf24e5-2310-493f-a179-d0f65fb2ede8",
+     "item_key": "rate:tradesperson",
+     "label": "Tradesperson",
+     "state": "priced",
+     "page": 1,
+     "passage": "Site supervisor $110 per hour, tradesperson $92, apprentice $55, labourer $68. Margin on variations",
+     "band": "amber",
+     "decided_by": "jev",
+     "amount": "92.00"
+    },
+    "stage:electrical": {
+     "id": "55d021b2-254c-48ea-951b-cb8d31ac7b15",
+     "item_key": "stage:electrical",
+     "label": "Electrical services",
+     "state": "priced",
+     "basis": "1 line",
+     "page": 1,
+     "band": "green",
+     "decided_by": "rule",
+     "amount": "47300.00"
+    },
+    "stage:envelope": {
+     "id": "031513f0-e9ef-4dc3-aa07-1a77150b2060",
+     "item_key": "stage:envelope",
+     "label": "Envelope",
+     "state": "priced",
+     "basis": "1 line",
+     "page": 1,
+     "band": "green",
+     "decided_by": "rule",
+     "amount": "193800.00"
+    },
+    "stage:fire_active": {
+     "id": "538619a5-5d6c-45e2-9c89-7d7d02290d4b",
+     "item_key": "stage:fire_active",
+     "label": "Fire services",
+     "state": "priced",
+     "basis": "1 line",
+     "page": 1,
+     "band": "green",
+     "decided_by": "rule",
+     "amount": "2750.00"
+    },
+    "stage:hydraulic": {
+     "id": "407546fd-dc72-48d8-84ac-327fc5da32b5",
+     "item_key": "stage:hydraulic",
+     "label": "Hydraulic services",
+     "state": "priced",
+     "basis": "1 line",
+     "page": 1,
+     "band": "green",
+     "decided_by": "rule",
+     "amount": "61200.00"
+    },
+    "stage:interiors": {
+     "id": "403a0fad-4c4f-4c7a-a2b4-564bdab9c73f",
+     "item_key": "stage:interiors",
+     "label": "Interiors",
+     "state": "priced",
+     "basis": "1 line",
+     "page": 1,
+     "band": "green",
+     "decided_by": "rule",
+     "amount": "165400.00"
+    },
+    "stage:joinery": {
+     "id": "2defeec5-de93-4c4b-a3ac-07cfcfacf9e2",
+     "item_key": "stage:joinery",
+     "label": "Joinery",
+     "state": "priced",
+     "basis": "1 line",
+     "page": 1,
+     "band": "green",
+     "decided_by": "rule",
+     "amount": "71500.00"
+    },
+    "stage:mechanical": {
+     "id": "19a1aad0-cbd0-4469-bc73-72e9aba26ebb",
+     "item_key": "stage:mechanical",
+     "label": "Mechanical services",
+     "state": "priced",
+     "basis": "1 line",
+     "page": 1,
+     "band": "green",
+     "decided_by": "rule",
+     "amount": "31900.00"
+    },
+    "stage:preliminaries": {
+     "id": "426005b3-9406-46fa-b089-12776fafa47a",
+     "item_key": "stage:preliminaries",
+     "label": "Preliminaries and site establishment",
+     "state": "priced",
+     "basis": "1 line",
+     "page": 1,
+     "band": "green",
+     "decided_by": "rule",
+     "amount": "88500.00"
+    },
+    "stage:site": {
+     "id": "1d36357a-c0b9-4d33-9daa-6c5a642c3851",
+     "item_key": "stage:site",
+     "label": "Site works",
+     "state": "priced",
+     "basis": "1 line",
+     "page": 1,
+     "band": "green",
+     "decided_by": "rule",
+     "amount": "72300.00"
+    },
+    "stage:structural_steel": {
+     "id": "4701d9c8-2ab4-4f0b-95e9-685a4af81fde",
+     "item_key": "stage:structural_steel",
+     "label": "Structural steel",
+     "state": "priced",
+     "basis": "1 line",
+     "page": 1,
+     "band": "green",
+     "decided_by": "rule",
+     "amount": "17200.00"
+    },
+    "stage:structure": {
+     "id": "cadaa46f-b2da-4870-ad82-02146714e509",
+     "item_key": "stage:structure",
+     "label": "Structure",
+     "state": "priced",
+     "basis": "1 line",
+     "page": 1,
+     "band": "green",
+     "decided_by": "rule",
+     "amount": "134600.00"
+    },
+    "stage:substructure": {
+     "id": "3b2a9228-8f56-4348-afff-ab9ceca056c1",
+     "item_key": "stage:substructure",
+     "label": "Substructure",
+     "state": "priced",
+     "basis": "1 line",
+     "page": 1,
+     "band": "green",
+     "decided_by": "rule",
+     "amount": "73900.00"
+    }
+   },
+   "others": [],
+   "totals": {
+    "base_total": "960350.00",
+    "known_base": "960350.00",
+    "not_priced": 0,
+    "unread": 0,
+    "options_total": "0.00",
+    "others_total": "0.00",
+    "stated_total": "960350.00",
+    "gap": null,
+    "lowest": true
+   },
+   "needs_review": true,
+   "fields": {
+    "firm_email": {
+     "field": "firm_email",
+     "value": "tenders@halvorsen.example.com.au",
+     "band": "green",
+     "decided_by": "rule"
+    },
+    "firm_name": {
+     "field": "firm_name",
+     "value": "Halvorsen Building Group Pty Ltd",
+     "band": "green",
+     "decided_by": "user"
+    }
+   }
+  },
+  {
+   "appointment_total": null,
+   "undo_alignment": false,
+   "submission": {
+    "id": "3e0af764-0b95-4eab-8531-9333b19084e1",
+    "project_id": "60a71902-0b12-4342-a5d7-8a24ca7c4bef",
+    "package_id": "3fffdecb-7dfd-41eb-8764-ef8deebceca0",
+    "firm_id": "d94eba7b-66a0-4fda-bd44-0ba78c010450",
+    "document_id": "62856938-43e1-46f1-99b7-309cc2b1a4c9",
+    "filename": "main-works-kestrel-1.pdf",
+    "kind": "",
+    "status": "received",
+    "received_on": "2026-11-29",
+    "superseded_by": "",
+    "gst_basis": "ex",
+    "flags": [
+     "abn_invalid"
+    ],
+    "created_at": "2026-11-29T11:26:24.909531+11:00",
+    "version": 2,
+    "lodged_at": "2026-11-29T11:26:24.9093+11:00"
+   },
+   "firm": {
+    "id": "d94eba7b-66a0-4fda-bd44-0ba78c010450",
+    "name": "Kestrel Built Pty Ltd",
+    "abn": "",
+    "address": "",
+    "contact": "",
+    "email": "rhys@kestrelbuilt.example.com.au",
+    "phone": "",
+    "status": "confirmed",
+    "version": 2
+   },
+   "cells": {
+    "rate:apprentice": {
+     "id": "a95c1441-58f7-46bb-a30b-0c485bff12ff",
+     "item_key": "rate:apprentice",
+     "label": "Apprentice",
+     "state": "not_priced",
+     "band": "amber",
+     "decided_by": "jev",
+     "amount": null
+    },
+    "rate:labourer": {
+     "id": "c0d7be33-4338-4ba3-9ba3-ddd99d62c34d",
+     "item_key": "rate:labourer",
+     "label": "Labourer",
+     "state": "not_priced",
+     "band": "amber",
+     "decided_by": "jev",
+     "amount": null
+    },
+    "rate:site_supervisor": {
+     "id": "3265a2a6-bc78-4932-8593-036b03abe19a",
+     "item_key": "rate:site_supervisor",
+     "label": "Site supervisor",
+     "state": "not_priced",
+     "band": "amber",
+     "decided_by": "jev",
+     "amount": null
+    },
+    "rate:tradesperson": {
+     "id": "e97548a4-43e4-42f2-bd18-36414c4b5403",
+     "item_key": "rate:tradesperson",
+     "label": "Tradesperson",
+     "state": "not_priced",
+     "band": "amber",
+     "decided_by": "jev",
+     "amount": null
+    },
+    "reimbursables": {
+     "id": "4d158f0d-82ee-4712-a1a9-5b873c6bfad9",
+     "item_key": "reimbursables",
+     "label": "Provisional sums and prime cost items",
+     "state": "not_priced",
+     "basis": "Nil beyond allowances in request",
+     "band": "green",
+     "decided_by": "rule",
+     "amount": null
+    },
+    "stage:electrical": {
+     "id": "d0d6987c-b62a-4717-8936-4cda30dc6b3e",
+     "item_key": "stage:electrical",
+     "label": "Electrical services",
+     "state": "priced",
+     "basis": "1 line",
+     "page": 1,
+     "band": "green",
+     "decided_by": "rule",
+     "amount": "49120.00"
+    },
+    "stage:envelope": {
+     "id": "54fee49a-f2c0-46f6-91ed-c2e365a7449e",
+     "item_key": "stage:envelope",
+     "label": "Envelope",
+     "state": "priced",
+     "basis": "1 line",
+     "page": 1,
+     "band": "green",
+     "decided_by": "rule",
+     "amount": "201300.00"
+    },
+    "stage:fire_active": {
+     "id": "22e1ebef-70d7-4a83-b323-6ee0283ebc42",
+     "item_key": "stage:fire_active",
+     "label": "Fire services",
+     "state": "priced",
+     "basis": "1 line",
+     "page": 1,
+     "band": "green",
+     "decided_by": "rule",
+     "amount": "2980.00"
+    },
+    "stage:hydraulic": {
+     "id": "b958fac5-5c2d-442b-b6c4-ceb0e8842dbb",
+     "item_key": "stage:hydraulic",
+     "label": "Hydraulic services",
+     "state": "priced",
+     "basis": "1 line",
+     "page": 1,
+     "band": "green",
+     "decided_by": "rule",
+     "amount": "66870.00"
+    },
+    "stage:interiors": {
+     "id": "be725806-cb5c-4d87-aa6e-4eba525ea17e",
+     "item_key": "stage:interiors",
+     "label": "Interiors",
+     "state": "priced",
+     "basis": "1 line",
+     "page": 1,
+     "band": "green",
+     "decided_by": "rule",
+     "amount": "171650.00"
+    },
+    "stage:joinery": {
+     "id": "6f6601c9-efc8-44fa-925a-02a228627a7d",
+     "item_key": "stage:joinery",
+     "label": "Joinery",
+     "state": "priced",
+     "basis": "1 line",
+     "page": 1,
+     "band": "green",
+     "decided_by": "rule",
+     "amount": "74200.00"
+    },
+    "stage:mechanical": {
+     "id": "176e97db-be69-47d7-bfe0-13899e714d3d",
+     "item_key": "stage:mechanical",
+     "label": "Mechanical services",
+     "state": "priced",
+     "basis": "1 line",
+     "page": 1,
+     "band": "green",
+     "decided_by": "rule",
+     "amount": "33400.00"
+    },
+    "stage:preliminaries": {
+     "id": "3b65dfce-602a-4c8e-a0b3-bfd6eb7b7f50",
+     "item_key": "stage:preliminaries",
+     "label": "Preliminaries and site establishment",
+     "state": "priced",
+     "basis": "1 line",
+     "page": 1,
+     "band": "green",
+     "decided_by": "rule",
+     "amount": "94600.00"
+    },
+    "stage:site": {
+     "id": "d98fda5d-7f6d-4a33-b95d-3104197fbd20",
+     "item_key": "stage:site",
+     "label": "Site works",
+     "state": "priced",
+     "basis": "1 line",
+     "page": 1,
+     "band": "green",
+     "decided_by": "rule",
+     "amount": "81250.00"
+    },
+    "stage:structural_steel": {
+     "id": "e0605fa2-acc1-42cd-8da4-f21783d5bb09",
+     "item_key": "stage:structural_steel",
+     "label": "Structural steel",
+     "state": "priced",
+     "basis": "1 line",
+     "page": 1,
+     "band": "green",
+     "decided_by": "rule",
+     "amount": "17950.00"
+    },
+    "stage:structure": {
+     "id": "04eeaa28-e90a-4b37-be7c-6556a77ff3fa",
+     "item_key": "stage:structure",
+     "label": "Structure",
+     "state": "priced",
+     "basis": "1 line",
+     "page": 1,
+     "band": "green",
+     "decided_by": "rule",
+     "amount": "139800.00"
+    },
+    "stage:substructure": {
+     "id": "26ec1aac-1d19-41f8-98ac-fdb53a2807d4",
+     "item_key": "stage:substructure",
+     "label": "Substructure",
+     "state": "priced",
+     "basis": "1 line",
+     "page": 1,
+     "band": "green",
+     "decided_by": "rule",
+     "amount": "76400.00"
+    }
+   },
+   "others": [
+    {
+     "id": "76d28db9-93a9-4b28-87d9-bb5681d2783f",
+     "item_key": "",
+     "label": "GST at 10% is , giving $1,110,472 including GST.",
+     "state": "priced",
+     "basis": "quoted including GST; ÷ 1.1",
+     "page": 1,
+     "passage": "GST at 10% is $100,952, giving $1,110,472 including GST.",
+     "band": "amber",
+     "decided_by": "rule",
+     "amount": "91774.55"
+    },
+    {
+     "id": "e8c84fa8-c556-4d50-a808-cffcb7f34faa",
+     "item_key": "",
+     "label": "GST at 10% is $100,952, giving  including GST.",
+     "state": "priced",
+     "basis": "quoted including GST; ÷ 1.1",
+     "page": 1,
+     "passage": "GST at 10% is $100,952, giving $1,110,472 including GST.",
+     "band": "amber",
+     "decided_by": "rule",
+     "amount": "1009520.00"
+    }
+   ],
+   "totals": {
+    "base_total": "1009520.00",
+    "known_base": "1009520.00",
+    "not_priced": 0,
+    "unread": 0,
+    "options_total": "0.00",
+    "others_total": "0.00",
+    "stated_total": null,
+    "gap": null,
+    "lowest": false
+   },
+   "needs_review": true,
+   "fields": {
+    "firm_email": {
+     "field": "firm_email",
+     "value": "rhys@kestrelbuilt.example.com.au",
+     "band": "green",
+     "decided_by": "rule"
+    },
+    "firm_name": {
+     "field": "firm_name",
+     "value": "Kestrel Built Pty Ltd",
+     "band": "green",
+     "decided_by": "user"
+    }
+   }
+  },
+  {
+   "appointment_total": null,
+   "undo_alignment": false,
+   "submission": {
+    "id": "e9476b11-847b-4814-a7f1-40119bc056ff",
+    "project_id": "60a71902-0b12-4342-a5d7-8a24ca7c4bef",
+    "package_id": "3fffdecb-7dfd-41eb-8764-ef8deebceca0",
+    "firm_id": "b3061036-4caa-41c0-ad9d-a8f97049e258",
+    "document_id": "659e9b7b-5d32-450f-8c69-2299b2b4952b",
+    "filename": "main-works-marlowhext-2.pdf",
+    "kind": "tender",
+    "status": "received",
+    "received_on": "2026-11-29",
+    "superseded_by": "",
+    "gst_basis": "ex",
+    "flags": [
+     "abn_invalid"
+    ],
+    "created_at": "2026-11-29T11:28:03.146174+11:00",
+    "version": 2,
+    "lodged_at": "2026-11-29T11:28:03.146134+11:00"
+   },
+   "firm": {
+    "id": "b3061036-4caa-41c0-ad9d-a8f97049e258",
+    "name": "Marlow & Hext Constructions Pty Ltd",
+    "abn": "",
+    "address": "",
+    "contact": "",
+    "email": "estimating@marlowhext.example.com.au",
+    "phone": "",
+    "status": "confirmed",
+    "version": 2
+   },
+   "cells": {
+    "rate:apprentice": {
+     "id": "203a943f-dbfc-4605-8b65-c465f3aa01f1",
+     "item_key": "rate:apprentice",
+     "label": "Apprentice",
+     "state": "priced",
+     "page": 1,
+     "passage": "Site supervisor $125/hr; tradesperson $98/hr; apprentice $60/hr; labourer $75/hr. Margin 18%.",
+     "band": "amber",
+     "decided_by": "jev",
+     "amount": "60.00"
+    },
+    "rate:labourer": {
+     "id": "30f3060a-e29f-4ece-9cac-fe54c6a8c79e",
+     "item_key": "rate:labourer",
+     "label": "Labourer",
+     "state": "priced",
+     "page": 1,
+     "passage": "Site supervisor $125/hr; tradesperson $98/hr; apprentice $60/hr; labourer $75/hr. Margin 18%.",
+     "band": "amber",
+     "decided_by": "jev",
+     "amount": "75.00"
+    },
+    "rate:site_supervisor": {
+     "id": "4cd8786c-6d44-4e73-a777-d2a000bd5f76",
+     "item_key": "rate:site_supervisor",
+     "label": "Site supervisor",
+     "state": "priced",
+     "page": 1,
+     "passage": "Site supervisor $125/hr; tradesperson $98/hr; apprentice $60/hr; labourer $75/hr. Margin 18%.",
+     "band": "amber",
+     "decided_by": "jev",
+     "amount": "125.00"
+    },
+    "rate:tradesperson": {
+     "id": "dbec1205-0f49-4ba1-9d67-bf250e2b4f10",
+     "item_key": "rate:tradesperson",
+     "label": "Tradesperson",
+     "state": "priced",
+     "page": 1,
+     "passage": "Site supervisor $125/hr; tradesperson $98/hr; apprentice $60/hr; labourer $75/hr. Margin 18%.",
+     "band": "amber",
+     "decided_by": "jev",
+     "amount": "98.00"
+    },
+    "stage:electrical": {
+     "id": "d82b364c-2fc9-4e0b-b2b9-5a57a75281d1",
+     "item_key": "stage:electrical",
+     "label": "Electrical services",
+     "state": "priced",
+     "basis": "1 line",
+     "page": 1,
+     "band": "green",
+     "decided_by": "rule",
+     "amount": "54800.00"
+    },
+    "stage:envelope": {
+     "id": "08f3bd93-18ea-4b97-bace-ae31369f2e77",
+     "item_key": "stage:envelope",
+     "label": "Envelope",
+     "state": "priced",
+     "basis": "1 line",
+     "page": 1,
+     "band": "green",
+     "decided_by": "rule",
+     "amount": "214800.00"
+    },
+    "stage:fire_active": {
+     "id": "36d10ef4-87f9-4f63-9e62-8d25eef73616",
+     "item_key": "stage:fire_active",
+     "label": "Fire services",
+     "state": "priced",
+     "basis": "1 line",
+     "page": 1,
+     "band": "green",
+     "decided_by": "rule",
+     "amount": "3400.00"
+    },
+    "stage:hydraulic": {
+     "id": "42b3ea9d-cfeb-4a26-9a6b-581573944152",
+     "item_key": "stage:hydraulic",
+     "label": "Hydraulic services",
+     "state": "priced",
+     "basis": "1 line",
+     "page": 1,
+     "band": "green",
+     "decided_by": "rule",
+     "amount": "73950.00"
+    },
+    "stage:interiors": {
+     "id": "d0897937-2a08-4115-8fee-285e40086007",
+     "item_key": "stage:interiors",
+     "label": "Interiors",
+     "state": "priced",
+     "basis": "1 line",
+     "page": 1,
+     "band": "green",
+     "decided_by": "rule",
+     "amount": "188900.00"
+    },
+    "stage:joinery": {
+     "id": "006141f8-32f1-4950-8df8-e3d68bf8c47b",
+     "item_key": "stage:joinery",
+     "label": "Joinery",
+     "state": "priced",
+     "basis": "1 line",
+     "page": 1,
+     "band": "green",
+     "decided_by": "rule",
+     "amount": "82700.00"
+    },
+    "stage:mechanical": {
+     "id": "ba3379fd-c01f-4246-bd34-1039e1533b46",
+     "item_key": "stage:mechanical",
+     "label": "Mechanical services",
+     "state": "priced",
+     "basis": "1 line",
+     "page": 1,
+     "band": "green",
+     "decided_by": "rule",
+     "amount": "37900.00"
+    },
+    "stage:preliminaries": {
+     "id": "139b8774-ccf2-47a5-b611-1a2982805173",
+     "item_key": "stage:preliminaries",
+     "label": "Preliminaries and site establishment",
+     "state": "priced",
+     "basis": "1 line",
+     "page": 1,
+     "band": "green",
+     "decided_by": "rule",
+     "amount": "101900.00"
+    },
+    "stage:site": {
+     "id": "ff501f72-b583-45c0-8133-ba9349aabe88",
+     "item_key": "stage:site",
+     "label": "Site works",
+     "state": "priced",
+     "basis": "1 line",
+     "page": 1,
+     "band": "green",
+     "decided_by": "rule",
+     "amount": "88900.00"
+    },
+    "stage:structural_steel": {
+     "id": "3fccac9c-d2cb-4e56-a0c2-68a0498fce3c",
+     "item_key": "stage:structural_steel",
+     "label": "Structural steel",
+     "state": "priced",
+     "basis": "1 line",
+     "page": 1,
+     "band": "green",
+     "decided_by": "rule",
+     "amount": "21400.00"
+    },
+    "stage:structure": {
+     "id": "ae8750a0-fa50-4436-9009-238af3bc6b05",
+     "item_key": "stage:structure",
+     "label": "Structure",
+     "state": "priced",
+     "basis": "1 line",
+     "page": 1,
+     "band": "green",
+     "decided_by": "rule",
+     "amount": "151300.00"
+    },
+    "stage:substructure": {
+     "id": "0932a3ab-01a4-4e9f-89fc-36a5db02ed00",
+     "item_key": "stage:substructure",
+     "label": "Substructure",
+     "state": "priced",
+     "basis": "1 line",
+     "page": 1,
+     "band": "green",
+     "decided_by": "rule",
+     "amount": "84600.00"
+    }
+   },
+   "others": [],
+   "totals": {
+    "base_total": "1104550.00",
+    "known_base": "1104550.00",
+    "not_priced": 0,
+    "unread": 0,
+    "options_total": "0.00",
+    "others_total": "0.00",
+    "stated_total": null,
+    "gap": null,
+    "lowest": false
+   },
+   "needs_review": true,
+   "fields": {
+    "firm_email": {
+     "field": "firm_email",
+     "value": "estimating@marlowhext.example.com.au",
+     "band": "green",
+     "decided_by": "rule"
+    },
+    "firm_name": {
+     "field": "firm_name",
+     "value": "Marlow & Hext Constructions Pty Ltd",
+     "band": "green",
+     "decided_by": "user"
+    }
+   }
+  },
+  {
+   "appointment_total": null,
+   "builder": {
+    "ex_gst": null,
+    "inc_gst": null,
+    "basis": "",
+    "sources": [],
+    "issues": [
+     "Quoted total unresolved. Review the PDF or enter a confirmed comparison amount."
+    ],
+    "sections": [
+     {
+      "key": "site",
+      "label": "Site, demolition and groundworks",
+      "details": [],
+      "summary": "Unclear"
+     },
+     {
+      "key": "structure",
+      "label": "Structure and roof",
+      "details": [
+       {
+        "text": "Substructure  $82,300",
+        "relationship": "Quoted amount; inclusion unresolved",
+        "section_page": 1
+       },
+       {
+        "text": "Structure  $151,200",
+        "relationship": "Quoted amount; inclusion unresolved",
+        "section_page": 1
+       },
+       {
+        "text": "Structural steel  $19,800",
+        "relationship": "Quoted amount; inclusion unresolved",
+        "section_page": 1
+       },
+       {
+        "text": "Envelope  $218,900",
+        "relationship": "Quoted amount; inclusion unresolved",
+        "section_page": 1
+       },
+       {
+        "text": "Interiors  $186,400",
+        "relationship": "Quoted amount; inclusion unresolved",
+        "section_page": 1
+       }
+      ],
+      "summary": "Unclear"
+     },
+     {
+      "key": "envelope",
+      "label": "Windows, doors and cladding",
+      "details": [
+       {
+        "text": "after the closing time; our estimate was held up waiting on a window supplier's price.\nAddenda 1 and 2 received. Both are included in our price.",
+        "relationship": "Scope wording; inclusion not confirmed",
+        "section_page": 1
+       },
+       {
+        "text": "41 weeks from site possession to practical completion. Long-lead: windows 12 weeks, joinery 8",
+        "relationship": "Scope wording; inclusion not confirmed",
+        "section_page": 2
+       }
+      ],
+      "summary": "Unclear"
+     },
+     {
+      "key": "services",
+      "label": "Electrical, plumbing and air conditioning",
+      "details": [
+       {
+        "text": "Electrical services  $53,500",
+        "relationship": "Quoted amount; inclusion unresolved",
+        "section_page": 1
+       },
+       {
+        "text": "Total (ex GST)  $1,095,550",
+        "relationship": "Quoted amount; inclusion unresolved",
+        "section_page": 1
+       },
+       {
+        "text": "GST is additional at 10%.",
+        "relationship": "Scope wording; inclusion not confirmed",
+        "section_page": 1
+       }
+      ],
+      "summary": "Component $1095550.00"
+     },
+     {
+      "key": "interiors",
+      "label": "Interiors, joinery and finishes",
+      "details": [
+       {
+        "text": "Joinery  $80,100",
+        "relationship": "Quoted amount; inclusion unresolved",
+        "section_page": 1
+       },
+       {
+        "text": "Fire services  $3,250",
+        "relationship": "Quoted amount; inclusion unresolved",
+        "section_page": 1
+       },
+       {
+        "text": "Mechanical services  $36,200",
+        "relationship": "Quoted amount; inclusion unresolved",
+        "section_page": 1
+       },
+       {
+        "text": "Hydraulic services  $72,400",
+        "relationship": "Quoted amount; inclusion unresolved",
+        "section_page": 1
+       },
+       {
+        "text": "Provisional sums and PC items",
+        "relationship": "Allowance; inclusion unresolved",
+        "section_page": 1
+       },
+       {
+        "text": "Nil.",
+        "relationship": "Scope wording; inclusion not confirmed",
+        "section_page": 1
+       }
+      ],
+      "summary": "Unclear"
+     },
+     {
+      "key": "external",
+      "label": "External works",
+      "details": [],
+      "summary": "Unclear"
+     },
+     {
+      "key": "terms",
+      "label": "Conditions and exclusions",
+      "details": [
+       {
+        "text": "Contract manager: Kiri Mataio, one day a week. Site supervisor: Ben Achterberg, full time.",
+        "relationship": "Scope wording; inclusion not confirmed",
+        "section_page": 1
+       },
+       {
+        "text": "weeks, network connection about 12 weeks from application.\nLicence and insurance",
+        "relationship": "Scope wording; inclusion not confirmed",
+        "section_page": 2
+       },
+       {
+        "text": "Licence 301977C. Public liability $20 million. Contract works and home building compensation as the",
+        "relationship": "Quoted amount; inclusion unresolved",
+        "section_page": 2
+       },
+       {
+        "text": "contract requires. Workers compensation current.\nValidity",
+        "relationship": "Scope wording; inclusion not confirmed",
+        "section_page": 2
+       }
+      ],
+      "summary": "Unclear"
+     },
+     {
+      "key": "other",
+      "label": "Other quote detail",
+      "details": [
+       {
+        "text": "NORTHGATE RESIDENTIAL PTY LTD\nABN 19 433 479 521 | Contractor licence 301977C\nLevel 1, 6 Ashby Mews, Meadowbank NSW 2114\nKiri Mataio, Estimating Manager | kiri@northgateres.example.com.au | 02 9807 1294\nDate: 29 November 2026\nProject: New house, 27 Corella Rise, Denistone NSW 2114\nRFT: Main Works, RFT — Main Works, issue 1\nClient: Dan and Mai Nguyen\nLetter of tender\nDear Dan and Mai,\nWe are pleased to submit our lump sum tender for the main works. We apologise that it reaches you\nTender price schedule (ex GST)\nItem  Ex GST",
+        "relationship": "Scope wording; inclusion not confirmed",
+        "section_page": 1
+       },
+       {
+        "text": "Prelims & site establishment  $103,900",
+        "relationship": "Quoted amount; inclusion unresolved",
+        "section_page": 1
+       },
+       {
+        "text": "Site works  $87,600",
+        "relationship": "Quoted amount; inclusion unresolved",
+        "section_page": 1
+       },
+       {
+        "text": "Schedule of rates (ex GST)\nRole  Hourly rate",
+        "relationship": "Scope wording; inclusion not confirmed",
+        "section_page": 1
+       },
+       {
+        "text": "Site supervisor  $120",
+        "relationship": "Quoted amount; inclusion unresolved",
+        "section_page": 1
+       },
+       {
+        "text": "Tradesperson  $95",
+        "relationship": "Quoted amount; inclusion unresolved",
+        "section_page": 1
+       },
+       {
+        "text": "Apprentice  $57",
+        "relationship": "Quoted amount; inclusion unresolved",
+        "section_page": 1
+       },
+       {
+        "text": "Labourer  $70",
+        "relationship": "Quoted amount; inclusion unresolved",
+        "section_page": 1
+       },
+       {
+        "text": "Margin on variations 15%.\nTeam",
+        "relationship": "Scope wording; inclusion not confirmed",
+        "section_page": 1
+       },
+       {
+        "text": "Experience\nNew two-storey houses at Putney (2025) and West Ryde (2023). Referees on request.\nDepartures and qualifications\nProgram\nSubcontractors\nAll trades let to our regular subcontractors; we supervise and coordinate.\n90 days.\nSigned by Kiri Mataio, Estimating Manager, who holds the company's written authority to sign\ntenders.\nKiri Mataio\nNorthgate Residential Pty Ltd",
+        "relationship": "Scope wording; inclusion not confirmed",
+        "section_page": 2
+       }
+      ],
+      "summary": "Unclear"
+     }
+    ]
+   },
+   "undo_alignment": false,
+   "submission": {
+    "id": "f7bcfec2-2a5b-44eb-9bcd-3f0a1127facc",
+    "project_id": "60a71902-0b12-4342-a5d7-8a24ca7c4bef",
+    "package_id": "3fffdecb-7dfd-41eb-8764-ef8deebceca0",
+    "firm_id": "a37661b3-c064-4013-85f0-ec3139dd4d29",
+    "document_id": "31175496-6092-4fc5-99de-a6de9e963411",
+    "filename": "main-works-northgate-1.pdf",
+    "kind": "",
+    "status": "received",
+    "received_on": "2026-11-29",
+    "superseded_by": "",
+    "gst_basis": "ex",
+    "flags": [
+     "abn_invalid"
+    ],
+    "created_at": "2026-11-29T11:34:20.228638+11:00",
+    "version": 2,
+    "lodged_at": "2026-11-29T11:34:20.228511+11:00"
+   },
+   "firm": {
+    "id": "a37661b3-c064-4013-85f0-ec3139dd4d29",
+    "name": "Northgate Residential Pty Ltd",
+    "abn": "",
+    "address": "",
+    "contact": "",
+    "email": "kiri@northgateres.example.com.au",
+    "phone": "",
+    "status": "confirmed",
+    "version": 2
+   },
+   "cells": {
+    "rate:apprentice": {
+     "id": "5cd90ab1-564b-4e31-86d1-6e2e72f219fd",
+     "item_key": "rate:apprentice",
+     "label": "Apprentice",
+     "state": "priced",
+     "page": 1,
+     "passage": "Apprentice  $57",
+     "band": "amber",
+     "decided_by": "jev",
+     "amount": "57.00"
+    },
+    "rate:labourer": {
+     "id": "63078ad6-2b6c-41f6-b19a-dfcd881328be",
+     "item_key": "rate:labourer",
+     "label": "Labourer",
+     "state": "priced",
+     "page": 1,
+     "passage": "Labourer  $70",
+     "band": "amber",
+     "decided_by": "jev",
+     "amount": "70.00"
+    },
+    "rate:site_supervisor": {
+     "id": "168cc4bf-1bff-41f4-8a37-8b93809b91b0",
+     "item_key": "rate:site_supervisor",
+     "label": "Site supervisor",
+     "state": "priced",
+     "page": 1,
+     "passage": "Site supervisor  $120",
+     "band": "amber",
+     "decided_by": "jev",
+     "amount": "120.00"
+    },
+    "rate:tradesperson": {
+     "id": "71e59386-955e-4e8d-85c1-176b3d776971",
+     "item_key": "rate:tradesperson",
+     "label": "Tradesperson",
+     "state": "priced",
+     "page": 1,
+     "passage": "Tradesperson  $95",
+     "band": "amber",
+     "decided_by": "jev",
+     "amount": "95.00"
+    },
+    "reimbursables": {
+     "id": "a7b48b98-1449-4263-a717-f1afa2962fa5",
+     "item_key": "reimbursables",
+     "label": "Provisional sums and prime cost items",
+     "state": "not_priced",
+     "band": "amber",
+     "decided_by": "jev",
+     "amount": null
+    },
+    "stage:electrical": {
+     "id": "e44e86d6-51a1-47d8-89a3-07f4e2755e8e",
+     "item_key": "stage:electrical",
+     "label": "Electrical services",
+     "state": "priced",
+     "page": 1,
+     "passage": "Electrical services  $53,500",
+     "band": "amber",
+     "decided_by": "jev",
+     "amount": "53500.00"
+    },
+    "stage:envelope": {
+     "id": "3072ef15-b9f7-41c4-8168-df9c8925d4e6",
+     "item_key": "stage:envelope",
+     "label": "Envelope",
+     "state": "priced",
+     "page": 1,
+     "passage": "Envelope  $218,900",
+     "band": "amber",
+     "decided_by": "jev",
+     "amount": "218900.00"
+    },
+    "stage:fire_active": {
+     "id": "a56b8e3a-5ef3-4044-96e8-52bf83d54082",
+     "item_key": "stage:fire_active",
+     "label": "Fire services",
+     "state": "priced",
+     "page": 1,
+     "passage": "Fire services  $3,250",
+     "band": "amber",
+     "decided_by": "jev",
+     "amount": "3250.00"
+    },
+    "stage:hydraulic": {
+     "id": "477efd67-fa3a-47cf-9e6c-bbb65d367ea2",
+     "item_key": "stage:hydraulic",
+     "label": "Hydraulic services",
+     "state": "priced",
+     "page": 1,
+     "passage": "Hydraulic services  $72,400",
+     "band": "amber",
+     "decided_by": "jev",
+     "amount": "72400.00"
+    },
+    "stage:interiors": {
+     "id": "3ff5d067-b219-42d7-840b-93b737261222",
+     "item_key": "stage:interiors",
+     "label": "Interiors",
+     "state": "priced",
+     "page": 1,
+     "passage": "Interiors  $186,400",
+     "band": "amber",
+     "decided_by": "jev",
+     "amount": "186400.00"
+    },
+    "stage:joinery": {
+     "id": "ab6e0d43-883e-4936-8720-482c01377d3a",
+     "item_key": "stage:joinery",
+     "label": "Joinery",
+     "state": "priced",
+     "page": 1,
+     "passage": "Joinery  $80,100",
+     "band": "amber",
+     "decided_by": "jev",
+     "amount": "80100.00"
+    },
+    "stage:lump_sum": {
+     "id": "36df7db7-4871-40d6-9fcb-65c308884f60",
+     "item_key": "stage:lump_sum",
+     "label": "Quoted construction price",
+     "state": "priced",
+     "page": 1,
+     "passage": "Total (ex GST)  $1,095,550",
+     "band": "amber",
+     "decided_by": "jev",
+     "amount": "1095550.00"
+    },
+    "stage:mechanical": {
+     "id": "e4dcb54e-958d-4145-94b5-07292ef8024f",
+     "item_key": "stage:mechanical",
+     "label": "Mechanical services",
+     "state": "priced",
+     "page": 1,
+     "passage": "Mechanical services  $36,200",
+     "band": "amber",
+     "decided_by": "jev",
+     "amount": "36200.00"
+    },
+    "stage:preliminaries": {
+     "id": "ed2c213e-f849-420c-8b0a-cdf1e01e65ef",
+     "item_key": "stage:preliminaries",
+     "label": "Preliminaries and site establishment",
+     "state": "priced",
+     "page": 1,
+     "passage": "Prelims & site establishment  $103,900",
+     "band": "amber",
+     "decided_by": "jev",
+     "amount": "103900.00"
+    },
+    "stage:site": {
+     "id": "1d3f1653-74e9-425a-91d8-530f8cbec83b",
+     "item_key": "stage:site",
+     "label": "Site works",
+     "state": "priced",
+     "page": 1,
+     "passage": "Site works  $87,600",
+     "band": "amber",
+     "decided_by": "jev",
+     "amount": "87600.00"
+    },
+    "stage:structural_steel": {
+     "id": "2cb43704-1d03-4b3a-a936-c71beb1e0991",
+     "item_key": "stage:structural_steel",
+     "label": "Structural steel",
+     "state": "priced",
+     "page": 1,
+     "passage": "Structural steel  $19,800",
+     "band": "amber",
+     "decided_by": "jev",
+     "amount": "19800.00"
+    },
+    "stage:structure": {
+     "id": "52589e2b-ecd5-4cfb-9e08-abecd058592a",
+     "item_key": "stage:structure",
+     "label": "Structure",
+     "state": "priced",
+     "page": 1,
+     "passage": "Structure  $151,200",
+     "band": "amber",
+     "decided_by": "jev",
+     "amount": "151200.00"
+    },
+    "stage:substructure": {
+     "id": "8a058ac9-d7e8-4611-be1b-bc319bbb6337",
+     "item_key": "stage:substructure",
+     "label": "Substructure",
+     "state": "priced",
+     "page": 1,
+     "passage": "Substructure  $82,300",
+     "band": "amber",
+     "decided_by": "jev",
+     "amount": "82300.00"
+    },
+    "tender:not_broken_down": {
+     "id": "dcb0bd1f-ed72-496b-8297-0bad23701f7f",
+     "item_key": "tender:not_broken_down",
+     "label": "Not broken down",
+     "state": "not_priced",
+     "band": "amber",
+     "decided_by": "jev",
+     "amount": null
+    }
+   },
+   "others": [],
+   "totals": {
+    "base_total": "1095550.00",
+    "known_base": "1095550.00",
+    "not_priced": 0,
+    "unread": 0,
+    "options_total": "0.00",
+    "others_total": "0.00",
+    "stated_total": "1095550.00",
+    "gap": null,
+    "lowest": false
+   },
+   "needs_review": true,
+   "fields": {
+    "firm_email": {
+     "field": "firm_email",
+     "value": "kiri@northgateres.example.com.au",
+     "band": "green",
+     "decided_by": "rule"
+    },
+    "firm_name": {
+     "field": "firm_name",
+     "value": "Northgate Residential Pty Ltd",
+     "band": "green",
+     "decided_by": "user"
+    }
+   }
+  }
+ ],
+ "award": null,
+ "tender": {
+  "on": true,
+  "version": 11,
+  "rows": [
+   {
+    "key": "stage:lump_sum",
+    "label": "Quoted construction price",
+    "system": false
+   },
+   {
+    "key": "stage:preliminaries",
+    "label": "Preliminaries and site establishment",
+    "system": false
+   },
+   {
+    "key": "stage:site",
+    "label": "Site works",
+    "system": false
+   },
+   {
+    "key": "stage:substructure",
+    "label": "Substructure",
+    "system": false
+   },
+   {
+    "key": "stage:structure",
+    "label": "Structure",
+    "system": false
+   },
+   {
+    "key": "stage:structural_steel",
+    "label": "Structural steel",
+    "system": false
+   },
+   {
+    "key": "stage:envelope",
+    "label": "Envelope",
+    "system": false
+   },
+   {
+    "key": "stage:interiors",
+    "label": "Interiors",
+    "system": false
+   },
+   {
+    "key": "stage:joinery",
+    "label": "Joinery",
+    "system": false
+   },
+   {
+    "key": "stage:fire_active",
+    "label": "Fire services",
+    "system": false
+   },
+   {
+    "key": "stage:mechanical",
+    "label": "Mechanical services",
+    "system": false
+   },
+   {
+    "key": "stage:hydraulic",
+    "label": "Hydraulic services",
+    "system": false
+   },
+   {
+    "key": "stage:electrical",
+    "label": "Electrical services",
+    "system": false
+   },
+   {
+    "key": "reimbursables",
+    "label": "Provisional sums and prime cost items",
+    "system": false
+   },
+   {
+    "key": "tender:not_broken_down",
+    "label": "Not broken down",
+    "system": true
+   }
+  ],
+  "columns": [
+   {
+    "submission_id": "e2b451e7-fb0e-47a1-ae7f-c5623e26e6a7",
+    "state": "read",
+    "error": "",
+    "basis": "fixed",
+    "tender_sum": "960350.00",
+    "tender_sum_how": "the printed total, which the lines add up to",
+    "tender_sum_by": "rule",
+    "remainder_why": "",
+    "like_for_like": "960350.00",
+    "applied_total": "0.00",
+    "applied_rows": 0,
+    "lowest": true,
+    "checked": false,
+    "checked_at": null,
+    "flags": [],
+    "notes": [
+     "Lump sum is $960,350 ex GST and all amounts exclude GST.",
+     "Excavation provisional sum of $8,000 is included in Site works and adjusted at cost plus 12% margin.",
+     "Council crossing and footpath reinstatement are excluded.",
+     "Rock excavation beyond the provisional sum is excluded.",
+     "Variations carry a 12% margin at the stated rates."
+    ],
+    "exclusions": [
+     {
+      "p": 1,
+      "text": "Council vehicular crossing and footpath reinstatement in the road reserve are excluded; by the owner."
+     },
+     {
+      "p": 1,
+      "text": "Excavation in rock beyond the provisional sum above is excluded."
+     }
+    ],
+    "cells": {
+     "stage:electrical": {
+      "state": "priced",
+      "amount": "47300.00",
+      "lines": 1,
+      "mark": "",
+      "to_check": false
+     },
+     "stage:envelope": {
+      "state": "priced",
+      "amount": "193800.00",
+      "lines": 1,
+      "mark": "",
+      "to_check": false
+     },
+     "stage:fire_active": {
+      "state": "priced",
+      "amount": "2750.00",
+      "lines": 1,
+      "mark": "",
+      "to_check": false
+     },
+     "stage:hydraulic": {
+      "state": "priced",
+      "amount": "61200.00",
+      "lines": 1,
+      "mark": "",
+      "to_check": false
+     },
+     "stage:interiors": {
+      "state": "priced",
+      "amount": "165400.00",
+      "lines": 1,
+      "mark": "",
+      "to_check": false
+     },
+     "stage:joinery": {
+      "state": "priced",
+      "amount": "71500.00",
+      "lines": 1,
+      "mark": "",
+      "to_check": false
+     },
+     "stage:mechanical": {
+      "state": "priced",
+      "amount": "31900.00",
+      "lines": 1,
+      "mark": "",
+      "to_check": false
+     },
+     "stage:preliminaries": {
+      "state": "priced",
+      "amount": "88500.00",
+      "lines": 1,
+      "mark": "",
+      "to_check": false
+     },
+     "stage:site": {
+      "state": "priced",
+      "amount": "72300.00",
+      "lines": 1,
+      "mark": "",
+      "to_check": false
+     },
+     "stage:structural_steel": {
+      "state": "priced",
+      "amount": "17200.00",
+      "lines": 1,
+      "mark": "",
+      "to_check": false
+     },
+     "stage:structure": {
+      "state": "priced",
+      "amount": "134600.00",
+      "lines": 1,
+      "mark": "",
+      "to_check": false
+     },
+     "stage:substructure": {
+      "state": "priced",
+      "amount": "73900.00",
+      "lines": 1,
+      "mark": "",
+      "to_check": false
+     }
+    },
+    "lines": [
+     {
+      "id": "147246f3-20cb-47c1-b86e-6f6b17e2df4e",
+      "ordinal": 0,
+      "page": 1,
+      "label": "Preliminaries and site establishment",
+      "printed": "$88,500",
+      "amount": "88500.00",
+      "gst": "ex",
+      "state": "priced",
+      "kind": "base",
+      "placed": "sum",
+      "heading": "1. Price",
+      "row": "stage:preliminaries",
+      "note": "",
+      "counted": true,
+      "flags": [],
+      "decided_by": "model",
+      "split_of": "",
+      "slot": 0
+     },
+     {
+      "id": "f7591974-a73a-4f08-a07d-1dc016f67eb2",
+      "ordinal": 1,
+      "page": 1,
+      "label": "Site works (includes provisional sum, see 2)",
+      "printed": "$72,300",
+      "amount": "72300.00",
+      "gst": "ex",
+      "state": "priced",
+      "kind": "base",
+      "placed": "sum",
+      "heading": "1. Price",
+      "row": "stage:site",
+      "note": "",
+      "counted": true,
+      "flags": [],
+      "decided_by": "model",
+      "split_of": "",
+      "slot": 0
+     },
+     {
+      "id": "b2ac2c2d-633f-43d4-9cd4-00bb0c312a27",
+      "ordinal": 2,
+      "page": 1,
+      "label": "Substructure",
+      "printed": "$73,900",
+      "amount": "73900.00",
+      "gst": "ex",
+      "state": "priced",
+      "kind": "base",
+      "placed": "sum",
+      "heading": "1. Price",
+      "row": "stage:substructure",
+      "note": "",
+      "counted": true,
+      "flags": [],
+      "decided_by": "model",
+      "split_of": "",
+      "slot": 0
+     },
+     {
+      "id": "c8166f51-74bf-4ee0-9e8d-aef3cb3cf074",
+      "ordinal": 3,
+      "page": 1,
+      "label": "Structure",
+      "printed": "$134,600",
+      "amount": "134600.00",
+      "gst": "ex",
+      "state": "priced",
+      "kind": "base",
+      "placed": "sum",
+      "heading": "1. Price",
+      "row": "stage:structure",
+      "note": "",
+      "counted": true,
+      "flags": [],
+      "decided_by": "model",
+      "split_of": "",
+      "slot": 0
+     },
+     {
+      "id": "bf79ec3b-ea49-4913-9dcb-34eb40f37a0b",
+      "ordinal": 4,
+      "page": 1,
+      "label": "Structural steel",
+      "printed": "$17,200",
+      "amount": "17200.00",
+      "gst": "ex",
+      "state": "priced",
+      "kind": "base",
+      "placed": "sum",
+      "heading": "1. Price",
+      "row": "stage:structural_steel",
+      "note": "",
+      "counted": true,
+      "flags": [],
+      "decided_by": "model",
+      "split_of": "",
+      "slot": 0
+     },
+     {
+      "id": "e5eb493f-c096-4b2b-b741-9b6dfc1a96f4",
+      "ordinal": 5,
+      "page": 1,
+      "label": "Envelope",
+      "printed": "$193,800",
+      "amount": "193800.00",
+      "gst": "ex",
+      "state": "priced",
+      "kind": "base",
+      "placed": "sum",
+      "heading": "1. Price",
+      "row": "stage:envelope",
+      "note": "",
+      "counted": true,
+      "flags": [],
+      "decided_by": "model",
+      "split_of": "",
+      "slot": 0
+     },
+     {
+      "id": "8df628df-e674-487a-bfcd-f0f4632cc113",
+      "ordinal": 6,
+      "page": 1,
+      "label": "Interiors",
+      "printed": "$165,400",
+      "amount": "165400.00",
+      "gst": "ex",
+      "state": "priced",
+      "kind": "base",
+      "placed": "sum",
+      "heading": "1. Price",
+      "row": "stage:interiors",
+      "note": "",
+      "counted": true,
+      "flags": [],
+      "decided_by": "model",
+      "split_of": "",
+      "slot": 0
+     },
+     {
+      "id": "f894d136-442f-4c3e-9ffb-f50c648b3e8f",
+      "ordinal": 7,
+      "page": 1,
+      "label": "Joinery",
+      "printed": "$71,500",
+      "amount": "71500.00",
+      "gst": "ex",
+      "state": "priced",
+      "kind": "base",
+      "placed": "sum",
+      "heading": "1. Price",
+      "row": "stage:joinery",
+      "note": "",
+      "counted": true,
+      "flags": [],
+      "decided_by": "model",
+      "split_of": "",
+      "slot": 0
+     },
+     {
+      "id": "9d2102a7-faca-44df-943b-2414a77d941b",
+      "ordinal": 8,
+      "page": 1,
+      "label": "Fire services",
+      "printed": "$2,750",
+      "amount": "2750.00",
+      "gst": "ex",
+      "state": "priced",
+      "kind": "base",
+      "placed": "sum",
+      "heading": "1. Price",
+      "row": "stage:fire_active",
+      "note": "",
+      "counted": true,
+      "flags": [],
+      "decided_by": "model",
+      "split_of": "",
+      "slot": 0
+     },
+     {
+      "id": "78636296-6fd6-40e8-982f-f3ba28795e67",
+      "ordinal": 9,
+      "page": 1,
+      "label": "Mechanical services",
+      "printed": "$31,900",
+      "amount": "31900.00",
+      "gst": "ex",
+      "state": "priced",
+      "kind": "base",
+      "placed": "sum",
+      "heading": "1. Price",
+      "row": "stage:mechanical",
+      "note": "",
+      "counted": true,
+      "flags": [],
+      "decided_by": "model",
+      "split_of": "",
+      "slot": 0
+     },
+     {
+      "id": "0b8625fd-bf74-48b8-9ac3-0688e9a15049",
+      "ordinal": 10,
+      "page": 1,
+      "label": "Hydraulic services",
+      "printed": "$61,200",
+      "amount": "61200.00",
+      "gst": "ex",
+      "state": "priced",
+      "kind": "base",
+      "placed": "sum",
+      "heading": "1. Price",
+      "row": "stage:hydraulic",
+      "note": "",
+      "counted": true,
+      "flags": [],
+      "decided_by": "model",
+      "split_of": "",
+      "slot": 0
+     },
+     {
+      "id": "97651f4c-8755-4c1e-85d9-1b82f9c69f72",
+      "ordinal": 11,
+      "page": 1,
+      "label": "Electrical services",
+      "printed": "$47,300",
+      "amount": "47300.00",
+      "gst": "ex",
+      "state": "priced",
+      "kind": "base",
+      "placed": "sum",
+      "heading": "1. Price",
+      "row": "stage:electrical",
+      "note": "",
+      "counted": true,
+      "flags": [],
+      "decided_by": "model",
+      "split_of": "",
+      "slot": 0
+     },
+     {
+      "id": "7a63c266-8e1e-4a6b-b1b2-8a34cba7f1d8",
+      "ordinal": 12,
+      "page": 1,
+      "label": "Lump sum ex GST",
+      "printed": "$960,350",
+      "amount": "960350.00",
+      "gst": "ex",
+      "state": "priced",
+      "kind": "total",
+      "placed": "inside",
+      "heading": "1. Price",
+      "row": "",
+      "note": "",
+      "counted": false,
+      "flags": [],
+      "decided_by": "model",
+      "split_of": "",
+      "slot": -1
+     },
+     {
+      "id": "cd0ec29a-40b0-49b1-b0c3-35c131dc9478",
+      "ordinal": 13,
+      "page": 1,
+      "label": "Provisional sum for excavation in rock",
+      "printed": "$8,000",
+      "amount": "8000.00",
+      "gst": "ex",
+      "state": "priced",
+      "kind": "ps",
+      "placed": "inside",
+      "heading": "2. Provisional sums and prime cost items",
+      "row": "stage:site",
+      "note": "included in Site works",
+      "counted": false,
+      "flags": [],
+      "decided_by": "model",
+      "split_of": "",
+      "slot": 1
+     }
+    ]
+   },
+   {
+    "submission_id": "3e0af764-0b95-4eab-8531-9333b19084e1",
+    "state": "read",
+    "error": "",
+    "basis": "fixed",
+    "tender_sum": "1009520.00",
+    "tender_sum_how": "the printed total, which the lines add up to",
+    "tender_sum_by": "rule",
+    "remainder_why": "",
+    "like_for_like": "1009520.00",
+    "applied_total": "0.00",
+    "applied_rows": 0,
+    "lowest": false,
+    "checked": false,
+    "checked_at": null,
+    "flags": [],
+    "notes": [
+     "Lump sum tender sum $1,009,520 excludes GST; GST $100,952.",
+     "Variations carry 15% margin; plant at cost plus margin, outside the lump sum.",
+     "Provisional sums and prime cost items stated as nil beyond request allowances.",
+     "Addenda No. 1 and No. 2 stated as included in price.",
+     "Tender valid 90 days from closing date; 42 week program."
+    ],
+    "exclusions": [
+     {
+      "p": 2,
+      "text": "Margin on variations 15%; plant at cost plus margin. Variations not in lump sum."
+     },
+     {
+      "p": 1,
+      "text": "Prices exclude GST; GST at 10% stated as $100,952 giving $1,110,472 including GST."
+     },
+     {
+      "p": 1,
+      "text": "Provisional sums and prime cost items: nil beyond allowances in request, priced exactly."
+     },
+     {
+      "p": 2,
+      "text": "Departures and qualifications: nil."
+     },
+     {
+      "p": 1,
+      "text": "Addenda No. 1 and No. 2 stated as included in price."
+     }
+    ],
+    "cells": {
+     "reimbursables": {
+      "state": "not_priced",
+      "amount": null,
+      "lines": 0,
+      "mark": "",
+      "to_check": false,
+      "note": "Nil beyond allowances in request"
+     },
+     "stage:electrical": {
+      "state": "priced",
+      "amount": "49120.00",
+      "lines": 1,
+      "mark": "",
+      "to_check": false
+     },
+     "stage:envelope": {
+      "state": "priced",
+      "amount": "201300.00",
+      "lines": 1,
+      "mark": "",
+      "to_check": false
+     },
+     "stage:fire_active": {
+      "state": "priced",
+      "amount": "2980.00",
+      "lines": 1,
+      "mark": "",
+      "to_check": false
+     },
+     "stage:hydraulic": {
+      "state": "priced",
+      "amount": "66870.00",
+      "lines": 1,
+      "mark": "",
+      "to_check": false
+     },
+     "stage:interiors": {
+      "state": "priced",
+      "amount": "171650.00",
+      "lines": 1,
+      "mark": "",
+      "to_check": false
+     },
+     "stage:joinery": {
+      "state": "priced",
+      "amount": "74200.00",
+      "lines": 1,
+      "mark": "",
+      "to_check": false
+     },
+     "stage:mechanical": {
+      "state": "priced",
+      "amount": "33400.00",
+      "lines": 1,
+      "mark": "",
+      "to_check": false
+     },
+     "stage:preliminaries": {
+      "state": "priced",
+      "amount": "94600.00",
+      "lines": 1,
+      "mark": "",
+      "to_check": false
+     },
+     "stage:site": {
+      "state": "priced",
+      "amount": "81250.00",
+      "lines": 1,
+      "mark": "",
+      "to_check": false
+     },
+     "stage:structural_steel": {
+      "state": "priced",
+      "amount": "17950.00",
+      "lines": 1,
+      "mark": "",
+      "to_check": false
+     },
+     "stage:structure": {
+      "state": "priced",
+      "amount": "139800.00",
+      "lines": 1,
+      "mark": "",
+      "to_check": false
+     },
+     "stage:substructure": {
+      "state": "priced",
+      "amount": "76400.00",
+      "lines": 1,
+      "mark": "",
+      "to_check": false
+     }
+    },
+    "lines": [
+     {
+      "id": "74aacb89-9566-43e0-ac65-450d5ded89bf",
+      "ordinal": 0,
+      "page": 1,
+      "label": "Preliminaries and site establishment",
+      "printed": "$94,600",
+      "amount": "94600.00",
+      "gst": "ex",
+      "state": "priced",
+      "kind": "base",
+      "placed": "sum",
+      "heading": "R1 Tender price",
+      "row": "stage:preliminaries",
+      "note": "",
+      "counted": true,
+      "flags": [],
+      "decided_by": "model",
+      "split_of": "",
+      "slot": 0
+     },
+     {
+      "id": "e4ed11b1-140f-482c-9793-c78955b3b4fb",
+      "ordinal": 1,
+      "page": 1,
+      "label": "Site works",
+      "printed": "$81,250",
+      "amount": "81250.00",
+      "gst": "ex",
+      "state": "priced",
+      "kind": "base",
+      "placed": "sum",
+      "heading": "R1 Tender price",
+      "row": "stage:site",
+      "note": "Includes rainwater tank pump? No, aggregate driveway per Revision C",
+      "counted": true,
+      "flags": [],
+      "decided_by": "model",
+      "split_of": "",
+      "slot": 0
+     },
+     {
+      "id": "7eb43b50-2a86-4464-a1d0-fb018fe668b3",
+      "ordinal": 2,
+      "page": 1,
+      "label": "Substructure",
+      "printed": "$76,400",
+      "amount": "76400.00",
+      "gst": "ex",
+      "state": "priced",
+      "kind": "base",
+      "placed": "sum",
+      "heading": "R1 Tender price",
+      "row": "stage:substructure",
+      "note": "",
+      "counted": true,
+      "flags": [],
+      "decided_by": "model",
+      "split_of": "",
+      "slot": 0
+     },
+     {
+      "id": "518c960b-5830-44e0-8d19-c2914620c931",
+      "ordinal": 3,
+      "page": 1,
+      "label": "Structure",
+      "printed": "$139,800",
+      "amount": "139800.00",
+      "gst": "ex",
+      "state": "priced",
+      "kind": "base",
+      "placed": "sum",
+      "heading": "R1 Tender price",
+      "row": "stage:structure",
+      "note": "",
+      "counted": true,
+      "flags": [],
+      "decided_by": "model",
+      "split_of": "",
+      "slot": 0
+     },
+     {
+      "id": "0451211a-7ca5-4c6e-ad18-f900e80a7f1d",
+      "ordinal": 4,
+      "page": 1,
+      "label": "Structural steel",
+      "printed": "$17,950",
+      "amount": "17950.00",
+      "gst": "ex",
+      "state": "priced",
+      "kind": "base",
+      "placed": "sum",
+      "heading": "R1 Tender price",
+      "row": "stage:structural_steel",
+      "note": "",
+      "counted": true,
+      "flags": [],
+      "decided_by": "model",
+      "split_of": "",
+      "slot": 0
+     },
+     {
+      "id": "dd14786f-d10b-4a33-b71f-ae5dcf4b31b5",
+      "ordinal": 5,
+      "page": 1,
+      "label": "Envelope",
+      "printed": "$201,300",
+      "amount": "201300.00",
+      "gst": "ex",
+      "state": "priced",
+      "kind": "base",
+      "placed": "sum",
+      "heading": "R1 Tender price",
+      "row": "stage:envelope",
+      "note": "",
+      "counted": true,
+      "flags": [],
+      "decided_by": "model",
+      "split_of": "",
+      "slot": 0
+     },
+     {
+      "id": "dc451955-6e1f-41a4-aa94-b4d63fe744e3",
+      "ordinal": 6,
+      "page": 1,
+      "label": "Interiors",
+      "printed": "$171,650",
+      "amount": "171650.00",
+      "gst": "ex",
+      "state": "priced",
+      "kind": "base",
+      "placed": "sum",
+      "heading": "R1 Tender price",
+      "row": "stage:interiors",
+      "note": "",
+      "counted": true,
+      "flags": [],
+      "decided_by": "model",
+      "split_of": "",
+      "slot": 0
+     },
+     {
+      "id": "bc4b1f8c-f012-419d-b437-ce81e65060e0",
+      "ordinal": 7,
+      "page": 1,
+      "label": "Joinery",
+      "printed": "$74,200",
+      "amount": "74200.00",
+      "gst": "ex",
+      "state": "priced",
+      "kind": "base",
+      "placed": "sum",
+      "heading": "R1 Tender price",
+      "row": "stage:joinery",
+      "note": "",
+      "counted": true,
+      "flags": [],
+      "decided_by": "model",
+      "split_of": "",
+      "slot": 0
+     },
+     {
+      "id": "54b2c106-3095-4d0a-9f0d-6a2140a96762",
+      "ordinal": 8,
+      "page": 1,
+      "label": "Fire services",
+      "printed": "$2,980",
+      "amount": "2980.00",
+      "gst": "ex",
+      "state": "priced",
+      "kind": "base",
+      "placed": "sum",
+      "heading": "R1 Tender price",
+      "row": "stage:fire_active",
+      "note": "",
+      "counted": true,
+      "flags": [],
+      "decided_by": "model",
+      "split_of": "",
+      "slot": 0
+     },
+     {
+      "id": "7dd61400-bf19-4e5e-9a70-b17ac37205e9",
+      "ordinal": 9,
+      "page": 1,
+      "label": "Mechanical services",
+      "printed": "$33,400",
+      "amount": "33400.00",
+      "gst": "ex",
+      "state": "priced",
+      "kind": "base",
+      "placed": "sum",
+      "heading": "R1 Tender price",
+      "row": "stage:mechanical",
+      "note": "",
+      "counted": true,
+      "flags": [],
+      "decided_by": "model",
+      "split_of": "",
+      "slot": 0
+     },
+     {
+      "id": "e8632d32-eb2f-49cb-ac80-9b4925009419",
+      "ordinal": 10,
+      "page": 1,
+      "label": "Hydraulic services",
+      "printed": "$66,870",
+      "amount": "66870.00",
+      "gst": "ex",
+      "state": "priced",
+      "kind": "base",
+      "placed": "sum",
+      "heading": "R1 Tender price",
+      "row": "stage:hydraulic",
+      "note": "Includes rainwater tank pump and connections",
+      "counted": true,
+      "flags": [],
+      "decided_by": "model",
+      "split_of": "",
+      "slot": 0
+     },
+     {
+      "id": "042c7c06-7e18-4ff9-8b99-3fadcc895bae",
+      "ordinal": 11,
+      "page": 1,
+      "label": "Electrical services",
+      "printed": "$49,120",
+      "amount": "49120.00",
+      "gst": "ex",
+      "state": "priced",
+      "kind": "base",
+      "placed": "sum",
+      "heading": "R1 Tender price",
+      "row": "stage:electrical",
+      "note": "",
+      "counted": true,
+      "flags": [],
+      "decided_by": "model",
+      "split_of": "",
+      "slot": 0
+     },
+     {
+      "id": "b2ea82ac-ce2b-4050-8a8e-25f481df4c2e",
+      "ordinal": 12,
+      "page": 1,
+      "label": "Tender sum (ex GST)",
+      "printed": "$1,009,520",
+      "amount": "1009520.00",
+      "gst": "ex",
+      "state": "priced",
+      "kind": "total",
+      "placed": "inside",
+      "heading": "R1 Tender price",
+      "row": "",
+      "note": "",
+      "counted": false,
+      "flags": [],
+      "decided_by": "model",
+      "split_of": "",
+      "slot": -1
+     },
+     {
+      "id": "c8606ce0-2953-4ad5-8e97-02b03c86c63e",
+      "ordinal": 13,
+      "page": 1,
+      "label": "GST at 10%",
+      "printed": "$100,952",
+      "amount": "100952.00",
+      "gst": "ex",
+      "state": "priced",
+      "kind": "gst",
+      "placed": "inside",
+      "heading": "R1 Tender price",
+      "row": "",
+      "note": "",
+      "counted": false,
+      "flags": [],
+      "decided_by": "model",
+      "split_of": "",
+      "slot": -1
+     },
+     {
+      "id": "24f09fec-815a-442e-9e1f-ef56caa5c863",
+      "ordinal": 14,
+      "page": 1,
+      "label": "Total including GST",
+      "printed": "$1,110,472",
+      "amount": "1009520.00",
+      "gst": "inc",
+      "state": "priced",
+      "kind": "total",
+      "placed": "inside",
+      "heading": "R1 Tender price",
+      "row": "",
+      "note": "",
+      "counted": false,
+      "flags": [],
+      "decided_by": "model",
+      "split_of": "",
+      "slot": -1
+     },
+     {
+      "id": "ce8593dc-0d2f-4c15-8a86-b62a2b7cab0f",
+      "ordinal": 15,
+      "page": 1,
+      "label": "Site supervisor rate per hour",
+      "printed": "$118",
+      "amount": "118.00",
+      "gst": "ex",
+      "state": "priced",
+      "kind": "rate",
+      "placed": "outside",
+      "heading": "R3 Schedule of rates",
+      "row": "",
+      "note": "",
+      "counted": false,
+      "flags": [],
+      "decided_by": "model",
+      "split_of": "",
+      "slot": -1
+     },
+     {
+      "id": "3d2252ea-06be-418f-813f-65fd6e79b141",
+      "ordinal": 16,
+      "page": 1,
+      "label": "Tradesperson rate per hour",
+      "printed": "$96",
+      "amount": "96.00",
+      "gst": "ex",
+      "state": "priced",
+      "kind": "rate",
+      "placed": "outside",
+      "heading": "R3 Schedule of rates",
+      "row": "",
+      "note": "",
+      "counted": false,
+      "flags": [],
+      "decided_by": "model",
+      "split_of": "",
+      "slot": -1
+     },
+     {
+      "id": "cb446d7c-a698-42c9-a324-618e4be89411",
+      "ordinal": 17,
+      "page": 2,
+      "label": "Apprentice rate per hour",
+      "printed": "$58",
+      "amount": "58.00",
+      "gst": "ex",
+      "state": "priced",
+      "kind": "rate",
+      "placed": "outside",
+      "heading": "R3 Schedule of rates",
+      "row": "",
+      "note": "",
+      "counted": false,
+      "flags": [],
+      "decided_by": "model",
+      "split_of": "",
+      "slot": -1
+     },
+     {
+      "id": "dd4e3d0a-30eb-4535-aa19-a3d31d186a2f",
+      "ordinal": 18,
+      "page": 2,
+      "label": "Labourer rate per hour",
+      "printed": "$72",
+      "amount": "72.00",
+      "gst": "ex",
+      "state": "priced",
+      "kind": "rate",
+      "placed": "outside",
+      "heading": "R3 Schedule of rates",
+      "row": "",
+      "note": "",
+      "counted": false,
+      "flags": [],
+      "decided_by": "model",
+      "split_of": "",
+      "slot": -1
+     },
+     {
+      "id": "3c9d7924-12eb-4d6d-99f2-11f4799a6c30",
+      "ordinal": 19,
+      "page": 1,
+      "label": "Provisional sums and prime cost items",
+      "printed": "",
+      "amount": null,
+      "gst": "ex",
+      "state": "not_priced",
+      "kind": "ps",
+      "placed": "sum",
+      "heading": "R2 Provisional sums and prime cost items",
+      "row": "reimbursables",
+      "note": "Nil beyond allowances in request",
+      "counted": false,
+      "flags": [],
+      "decided_by": "model",
+      "split_of": "",
+      "slot": 0
+     }
+    ]
+   },
+   {
+    "submission_id": "e9476b11-847b-4814-a7f1-40119bc056ff",
+    "state": "read",
+    "error": "",
+    "basis": "fixed",
+    "tender_sum": "1104550.00",
+    "tender_sum_how": "the printed total, which the lines add up to",
+    "tender_sum_by": "rule",
+    "remainder_why": "",
+    "like_for_like": "1104550.00",
+    "applied_total": "0.00",
+    "applied_rows": 0,
+    "lowest": false,
+    "checked": false,
+    "checked_at": null,
+    "flags": [],
+    "notes": [
+     "Tender total is $1,104,550 ex GST, with GST of $110,455 stated separately.",
+     "No provisional sums or PC items are included (Nil).",
+     "Variation rates exclude an 18% margin that is not shown in the line amounts.",
+     "Price holds for 90 days from closing; program is 43 weeks."
+    ],
+    "exclusions": [
+     {
+      "p": 2,
+      "text": "Rates for variations carry a margin of 18%, not included in the line amounts."
+     },
+     {
+      "p": 1,
+      "text": "Provisional sums and PC items: Nil."
+     },
+     {
+      "p": 2,
+      "text": "Departures: Nil."
+     },
+     {
+      "p": 1,
+      "text": "GST of $110,455 is stated as a separate amount on page 1."
+     }
+    ],
+    "cells": {
+     "stage:electrical": {
+      "state": "priced",
+      "amount": "54800.00",
+      "lines": 1,
+      "mark": "",
+      "to_check": false
+     },
+     "stage:envelope": {
+      "state": "priced",
+      "amount": "214800.00",
+      "lines": 1,
+      "mark": "",
+      "to_check": false
+     },
+     "stage:fire_active": {
+      "state": "priced",
+      "amount": "3400.00",
+      "lines": 1,
+      "mark": "",
+      "to_check": false
+     },
+     "stage:hydraulic": {
+      "state": "priced",
+      "amount": "73950.00",
+      "lines": 1,
+      "mark": "",
+      "to_check": false
+     },
+     "stage:interiors": {
+      "state": "priced",
+      "amount": "188900.00",
+      "lines": 1,
+      "mark": "",
+      "to_check": false
+     },
+     "stage:joinery": {
+      "state": "priced",
+      "amount": "82700.00",
+      "lines": 1,
+      "mark": "",
+      "to_check": false
+     },
+     "stage:mechanical": {
+      "state": "priced",
+      "amount": "37900.00",
+      "lines": 1,
+      "mark": "",
+      "to_check": false
+     },
+     "stage:preliminaries": {
+      "state": "priced",
+      "amount": "101900.00",
+      "lines": 1,
+      "mark": "",
+      "to_check": false
+     },
+     "stage:site": {
+      "state": "priced",
+      "amount": "88900.00",
+      "lines": 1,
+      "mark": "",
+      "to_check": false
+     },
+     "stage:structural_steel": {
+      "state": "priced",
+      "amount": "21400.00",
+      "lines": 1,
+      "mark": "",
+      "to_check": false
+     },
+     "stage:structure": {
+      "state": "priced",
+      "amount": "151300.00",
+      "lines": 1,
+      "mark": "",
+      "to_check": false
+     },
+     "stage:substructure": {
+      "state": "priced",
+      "amount": "84600.00",
+      "lines": 1,
+      "mark": "",
+      "to_check": false
+     }
+    },
+    "lines": [
+     {
+      "id": "1939a778-c619-45a0-9988-073189265bf6",
+      "ordinal": 0,
+      "page": 1,
+      "label": "Preliminaries and site establishment",
+      "printed": "$101,900",
+      "amount": "101900.00",
+      "gst": "ex",
+      "state": "priced",
+      "kind": "base",
+      "placed": "sum",
+      "heading": "Tender price (excluding GST)",
+      "row": "stage:preliminaries",
+      "note": "",
+      "counted": true,
+      "flags": [],
+      "decided_by": "model",
+      "split_of": "",
+      "slot": 0
+     },
+     {
+      "id": "260d0453-8070-4ef8-a75e-5ea4e52f076a",
+      "ordinal": 1,
+      "page": 1,
+      "label": "Site works",
+      "printed": "$88,900",
+      "amount": "88900.00",
+      "gst": "ex",
+      "state": "priced",
+      "kind": "base",
+      "placed": "sum",
+      "heading": "Tender price (excluding GST)",
+      "row": "stage:site",
+      "note": "",
+      "counted": true,
+      "flags": [],
+      "decided_by": "model",
+      "split_of": "",
+      "slot": 0
+     },
+     {
+      "id": "2a197ea5-ea2a-4c84-8356-fc5a43ff8ff0",
+      "ordinal": 2,
+      "page": 1,
+      "label": "Substructure",
+      "printed": "$84,600",
+      "amount": "84600.00",
+      "gst": "ex",
+      "state": "priced",
+      "kind": "base",
+      "placed": "sum",
+      "heading": "Tender price (excluding GST)",
+      "row": "stage:substructure",
+      "note": "",
+      "counted": true,
+      "flags": [],
+      "decided_by": "model",
+      "split_of": "",
+      "slot": 0
+     },
+     {
+      "id": "6ccf6d3a-b7e8-416c-a166-b643ec33c9da",
+      "ordinal": 3,
+      "page": 1,
+      "label": "Structure",
+      "printed": "$151,300",
+      "amount": "151300.00",
+      "gst": "ex",
+      "state": "priced",
+      "kind": "base",
+      "placed": "sum",
+      "heading": "Tender price (excluding GST)",
+      "row": "stage:structure",
+      "note": "",
+      "counted": true,
+      "flags": [],
+      "decided_by": "model",
+      "split_of": "",
+      "slot": 0
+     },
+     {
+      "id": "1e507b24-0f14-4aff-b701-288ab387b9ad",
+      "ordinal": 4,
+      "page": 1,
+      "label": "Structural steel",
+      "printed": "$21,400",
+      "amount": "21400.00",
+      "gst": "ex",
+      "state": "priced",
+      "kind": "base",
+      "placed": "sum",
+      "heading": "Tender price (excluding GST)",
+      "row": "stage:structural_steel",
+      "note": "",
+      "counted": true,
+      "flags": [],
+      "decided_by": "model",
+      "split_of": "",
+      "slot": 0
+     },
+     {
+      "id": "f7831987-dd21-466b-a356-f968a2ee6a97",
+      "ordinal": 5,
+      "page": 1,
+      "label": "Envelope",
+      "printed": "$214,800",
+      "amount": "214800.00",
+      "gst": "ex",
+      "state": "priced",
+      "kind": "base",
+      "placed": "sum",
+      "heading": "Tender price (excluding GST)",
+      "row": "stage:envelope",
+      "note": "",
+      "counted": true,
+      "flags": [],
+      "decided_by": "model",
+      "split_of": "",
+      "slot": 0
+     },
+     {
+      "id": "8bc2cd5d-b32e-474b-9161-6cde8bc568ef",
+      "ordinal": 6,
+      "page": 1,
+      "label": "Interiors",
+      "printed": "$188,900",
+      "amount": "188900.00",
+      "gst": "ex",
+      "state": "priced",
+      "kind": "base",
+      "placed": "sum",
+      "heading": "Tender price (excluding GST)",
+      "row": "stage:interiors",
+      "note": "",
+      "counted": true,
+      "flags": [],
+      "decided_by": "model",
+      "split_of": "",
+      "slot": 0
+     },
+     {
+      "id": "6a5a2918-997a-4914-b2bc-9b2696820a76",
+      "ordinal": 7,
+      "page": 1,
+      "label": "Joinery",
+      "printed": "$82,700",
+      "amount": "82700.00",
+      "gst": "ex",
+      "state": "priced",
+      "kind": "base",
+      "placed": "sum",
+      "heading": "Tender price (excluding GST)",
+      "row": "stage:joinery",
+      "note": "",
+      "counted": true,
+      "flags": [],
+      "decided_by": "model",
+      "split_of": "",
+      "slot": 0
+     },
+     {
+      "id": "2b316fff-2775-4816-bde9-9dedc37afc21",
+      "ordinal": 8,
+      "page": 1,
+      "label": "Fire services",
+      "printed": "$3,400",
+      "amount": "3400.00",
+      "gst": "ex",
+      "state": "priced",
+      "kind": "base",
+      "placed": "sum",
+      "heading": "Tender price (excluding GST)",
+      "row": "stage:fire_active",
+      "note": "",
+      "counted": true,
+      "flags": [],
+      "decided_by": "model",
+      "split_of": "",
+      "slot": 0
+     },
+     {
+      "id": "a876ea2f-bc63-4086-af8b-9964c1730894",
+      "ordinal": 9,
+      "page": 1,
+      "label": "Mechanical services",
+      "printed": "$37,900",
+      "amount": "37900.00",
+      "gst": "ex",
+      "state": "priced",
+      "kind": "base",
+      "placed": "sum",
+      "heading": "Tender price (excluding GST)",
+      "row": "stage:mechanical",
+      "note": "",
+      "counted": true,
+      "flags": [],
+      "decided_by": "model",
+      "split_of": "",
+      "slot": 0
+     },
+     {
+      "id": "f279e2eb-5422-444c-bb8c-5476cdb44d67",
+      "ordinal": 10,
+      "page": 1,
+      "label": "Hydraulic services",
+      "printed": "$73,950",
+      "amount": "73950.00",
+      "gst": "ex",
+      "state": "priced",
+      "kind": "base",
+      "placed": "sum",
+      "heading": "Tender price (excluding GST)",
+      "row": "stage:hydraulic",
+      "note": "",
+      "counted": true,
+      "flags": [],
+      "decided_by": "model",
+      "split_of": "",
+      "slot": 0
+     },
+     {
+      "id": "e4373c63-782a-4950-8881-526a3b42071b",
+      "ordinal": 11,
+      "page": 1,
+      "label": "Electrical services",
+      "printed": "$54,800",
+      "amount": "54800.00",
+      "gst": "ex",
+      "state": "priced",
+      "kind": "base",
+      "placed": "sum",
+      "heading": "Tender price (excluding GST)",
+      "row": "stage:electrical",
+      "note": "",
+      "counted": true,
+      "flags": [],
+      "decided_by": "model",
+      "split_of": "",
+      "slot": 0
+     },
+     {
+      "id": "f9ca732a-fdd4-4f1d-92d6-677aacccf495",
+      "ordinal": 12,
+      "page": 1,
+      "label": "Total ex GST",
+      "printed": "$1,104,550",
+      "amount": "1104550.00",
+      "gst": "ex",
+      "state": "priced",
+      "kind": "total",
+      "placed": "inside",
+      "heading": "Tender price (excluding GST)",
+      "row": "",
+      "note": "",
+      "counted": false,
+      "flags": [],
+      "decided_by": "model",
+      "split_of": "",
+      "slot": -1
+     },
+     {
+      "id": "d9a21574-9b69-43d8-b4eb-bf0138f71b98",
+      "ordinal": 13,
+      "page": 1,
+      "label": "Plus GST",
+      "printed": "$110,455",
+      "amount": "110455.00",
+      "gst": "ex",
+      "state": "priced",
+      "kind": "gst",
+      "placed": "inside",
+      "heading": "Tender price (excluding GST)",
+      "row": "",
+      "note": "",
+      "counted": false,
+      "flags": [],
+      "decided_by": "model",
+      "split_of": "",
+      "slot": -1
+     },
+     {
+      "id": "e4fdd177-93b2-4d66-a7d1-10fce0b0752c",
+      "ordinal": 14,
+      "page": 1,
+      "label": "Site supervisor rate",
+      "printed": "$125/hr",
+      "amount": "125.00",
+      "gst": "ex",
+      "state": "priced",
+      "kind": "rate",
+      "placed": "outside",
+      "heading": "Rates for variations (ex GST)",
+      "row": "",
+      "note": "",
+      "counted": false,
+      "flags": [],
+      "decided_by": "model",
+      "split_of": "",
+      "slot": -1
+     },
+     {
+      "id": "b71168ac-3355-4da4-a354-70fb91564496",
+      "ordinal": 15,
+      "page": 1,
+      "label": "Tradesperson rate",
+      "printed": "$98/hr",
+      "amount": "98.00",
+      "gst": "ex",
+      "state": "priced",
+      "kind": "rate",
+      "placed": "outside",
+      "heading": "Rates for variations (ex GST)",
+      "row": "",
+      "note": "",
+      "counted": false,
+      "flags": [],
+      "decided_by": "model",
+      "split_of": "",
+      "slot": -1
+     },
+     {
+      "id": "b1ac2710-b838-4265-9882-2fb11f80ad6f",
+      "ordinal": 16,
+      "page": 1,
+      "label": "Apprentice rate",
+      "printed": "$60/hr",
+      "amount": "60.00",
+      "gst": "ex",
+      "state": "priced",
+      "kind": "rate",
+      "placed": "outside",
+      "heading": "Rates for variations (ex GST)",
+      "row": "",
+      "note": "",
+      "counted": false,
+      "flags": [],
+      "decided_by": "model",
+      "split_of": "",
+      "slot": -1
+     },
+     {
+      "id": "2a495f72-802b-4527-89c8-a6499b1240fe",
+      "ordinal": 17,
+      "page": 1,
+      "label": "Labourer rate",
+      "printed": "$75/hr",
+      "amount": "75.00",
+      "gst": "ex",
+      "state": "priced",
+      "kind": "rate",
+      "placed": "outside",
+      "heading": "Rates for variations (ex GST)",
+      "row": "",
+      "note": "",
+      "counted": false,
+      "flags": [],
+      "decided_by": "model",
+      "split_of": "",
+      "slot": -1
+     }
+    ]
+   },
+   {
+    "submission_id": "f7bcfec2-2a5b-44eb-9bcd-3f0a1127facc",
+    "state": "failed",
+    "error": "The model listed no prices. It will be tried again.",
+    "basis": "",
+    "tender_sum": null,
+    "tender_sum_how": "",
+    "tender_sum_by": "",
+    "remainder_why": "",
+    "like_for_like": null,
+    "applied_total": "0.00",
+    "applied_rows": 0,
+    "lowest": false,
+    "checked": false,
+    "checked_at": null,
+    "flags": [],
+    "notes": [],
+    "exclusions": [],
+    "cells": {},
+    "lines": []
+   }
+  ],
+  "adjustments": [],
+  "suggested": 0
+ }
+}

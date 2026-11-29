@@ -1,0 +1,311 @@
+{
+ "project": "60a71902-0b12-4342-a5d7-8a24ca7c4bef",
+ "packages": {
+  "trade.main_works": {
+   "id": "3fffdecb-7dfd-41eb-8764-ef8deebceca0",
+   "title": "Main Works",
+   "request": "rft",
+   "report": "416dfb00-2eba-4ed3-9c02-6521d6224550",
+   "document_ids": [
+    "31f13aba-594d-45fb-9250-21a5ce78f9a9",
+    "c5c55603-50b1-4b1a-96ab-8dcd31eb8e4b",
+    "e31280e8-791e-4877-a4a9-057940cfceb3",
+    "d0ea3b05-4b0d-46cf-bb19-3edbae7008a7",
+    "a975cfa5-01da-4599-bcfa-5c873e2a11cb",
+    "03879449-08a5-4fb0-9d86-96932c99a89e",
+    "e95413cd-f907-4ab4-aadd-4fdf3ad4dba3",
+    "e29fbe00-2904-4b93-ac92-c41edef1c45e",
+    "384adae3-7b12-4591-b4fd-78d30e5d7cf9"
+   ],
+   "closes_at": "2026-11-29T11:34:00+11:00",
+   "released_document_ids": [
+    "31f13aba-594d-45fb-9250-21a5ce78f9a9",
+    "c5c55603-50b1-4b1a-96ab-8dcd31eb8e4b",
+    "e31280e8-791e-4877-a4a9-057940cfceb3",
+    "d0ea3b05-4b0d-46cf-bb19-3edbae7008a7",
+    "a975cfa5-01da-4599-bcfa-5c873e2a11cb",
+    "03879449-08a5-4fb0-9d86-96932c99a89e",
+    "e95413cd-f907-4ab4-aadd-4fdf3ad4dba3",
+    "e29fbe00-2904-4b93-ac92-c41edef1c45e",
+    "384adae3-7b12-4591-b4fd-78d30e5d7cf9"
+   ]
+  },
+  "consultant.structural": {
+   "id": "73d9397e-4cef-49a2-be83-c05d9b7ed47d",
+   "title": "Structural",
+   "request": "rfp",
+   "report": "dff38d16-67d9-40c4-97c9-8fef046cc6c7",
+   "document_ids": [
+    "31f13aba-594d-45fb-9250-21a5ce78f9a9",
+    "c5c55603-50b1-4b1a-96ab-8dcd31eb8e4b",
+    "e31280e8-791e-4877-a4a9-057940cfceb3",
+    "d0ea3b05-4b0d-46cf-bb19-3edbae7008a7",
+    "a975cfa5-01da-4599-bcfa-5c873e2a11cb",
+    "03879449-08a5-4fb0-9d86-96932c99a89e",
+    "e95413cd-f907-4ab4-aadd-4fdf3ad4dba3",
+    "e29fbe00-2904-4b93-ac92-c41edef1c45e",
+    "384adae3-7b12-4591-b4fd-78d30e5d7cf9"
+   ],
+   "closes_at": "2026-11-29T11:34:00+11:00",
+   "released_document_ids": [
+    "31f13aba-594d-45fb-9250-21a5ce78f9a9",
+    "c5c55603-50b1-4b1a-96ab-8dcd31eb8e4b",
+    "e31280e8-791e-4877-a4a9-057940cfceb3",
+    "d0ea3b05-4b0d-46cf-bb19-3edbae7008a7",
+    "a975cfa5-01da-4599-bcfa-5c873e2a11cb",
+    "03879449-08a5-4fb0-9d86-96932c99a89e",
+    "e95413cd-f907-4ab4-aadd-4fdf3ad4dba3",
+    "e29fbe00-2904-4b93-ac92-c41edef1c45e",
+    "384adae3-7b12-4591-b4fd-78d30e5d7cf9"
+   ]
+  },
+  "own.landscaping": {
+   "id": "4dc925e1-9202-4017-ae79-5f5263878a63",
+   "title": "Landscaping Works",
+   "request": "own",
+   "own": true,
+   "closes_at": "2026-11-29T11:34:00+11:00",
+   "released_document_ids": [
+    "a3c94e66-00f8-480a-8d0e-ca6bb57631b6",
+    "c5c55603-50b1-4b1a-96ab-8dcd31eb8e4b",
+    "e31280e8-791e-4877-a4a9-057940cfceb3"
+   ]
+  }
+ },
+ "guests": {
+  "consultant.structural/A": {
+   "mail": "0007-20261129T001839.eml",
+   "share": "947061b0-d731-4924-8f23-322e307c7489"
+  },
+  "trade.main_works/A": {
+   "mail": "0005-20261129T001838.eml",
+   "share": "f65c97b5-5c84-4736-8301-e41e977a95eb"
+  },
+  "own.landscaping/A": {
+   "mail": "0013-20261129T001839.eml",
+   "share": "c44ac758-69a4-4e83-8f29-a3f1ce2cad18"
+  },
+  "consultant.structural/E": {
+   "mail": "0010-20261129T001839.eml",
+   "share": "426bded1-6ce8-4089-9001-bb4699fd5591"
+  },
+  "trade.main_works/E": {
+   "mail": "0001-20261129T001838.eml",
+   "share": "4112f6b0-debb-4847-af15-26a3aa80c7f3"
+  },
+  "own.landscaping/B": {
+   "mail": "0014-20261129T001839.eml",
+   "share": "56f66c1d-3afc-4287-8b30-a6ed6e882190"
+  },
+  "own.landscaping/C": {
+   "mail": "0015-20261129T001839.eml",
+   "share": "ff9228a9-51cd-499d-970a-f578a22b88d6"
+  },
+  "consultant.structural/B": {
+   "mail": "0009-20261129T001839.eml",
+   "share": "010b153a-a14e-4033-a97d-248d664afdb6"
+  },
+  "trade.main_works/B": {
+   "mail": "0002-20261129T001838.eml",
+   "share": "6f73d76e-3d3c-47a6-be42-da63c729d19d"
+  },
+  "consultant.structural/C": {
+   "mail": "0008-20261129T001839.eml",
+   "share": "794fc5e2-28e3-4c0c-b5df-c5b2a45c7166"
+  },
+  "trade.main_works/C": {
+   "mail": "0004-20261129T001838.eml",
+   "share": "ca8f3b79-eaaa-4808-9359-c08df0efc333"
+  },
+  "consultant.structural/D": {
+   "mail": "0011-20261129T001839.eml",
+   "share": "ceaa7c1b-94d4-4312-99f0-d1d83f76830e"
+  },
+  "trade.main_works/D": {
+   "mail": "0006-20261129T001838.eml",
+   "share": "f6dd729e-4967-4b5d-896d-25bc9d82533d"
+  }
+ },
+ "lodged": [
+  {
+   "package": "consultant.structural",
+   "role": "B",
+   "file": "tenders/structural-lindqvist-1.md",
+   "name": "structural-lindqvist-1.pdf",
+   "sha256": "36c8095a71aacdd627f79c82989e31e43dad0f3793b05194d36aeb48ced5ecee",
+   "at": "2026-11-29T00:20:39Z",
+   "status": 201,
+   "response": {
+    "filename": "structural-lindqvist-1.pdf",
+    "received_on": "2026-11-29",
+    "received_at": "2026-11-29T11:20:39.919803+11:00"
+   }
+  },
+  {
+   "package": "trade.main_works",
+   "role": "B",
+   "file": "tenders/main-works-marlowhext-1.md",
+   "name": "main-works-marlowhext-1.pdf",
+   "sha256": "b16c0d207400305687777ee22f8c7535c96c913fabd4c03e3374c74bc27a8c21",
+   "at": "2026-11-29T00:20:43Z",
+   "status": 201,
+   "response": {
+    "filename": "main-works-marlowhext-1.pdf",
+    "received_on": "2026-11-29",
+    "received_at": "2026-11-29T11:20:43.7743374+11:00"
+   }
+  },
+  {
+   "package": "own.landscaping",
+   "role": "A",
+   "file": "own/landscaping-verdance-1.md",
+   "name": "landscaping-verdance-1.pdf",
+   "sha256": "bbbdd9c6c98694b06c06412bc10b510a47130bb4d0d700ce4c9211ce3a0787d9",
+   "at": "2026-11-29T00:22:09Z",
+   "status": 201,
+   "response": {
+    "filename": "landscaping-verdance-1.pdf",
+    "received_on": "2026-11-29",
+    "received_at": "2026-11-29T11:22:09.9239429+11:00"
+   }
+  },
+  {
+   "package": "consultant.structural",
+   "role": "C",
+   "file": "tenders/structural-castellan-1.md",
+   "name": "structural-castellan-1.pdf",
+   "sha256": "69a34b3a54e98cdf288a64398360fb42597fc847ccf3ed5baa2cf762f6b01f49",
+   "at": "2026-11-29T00:22:39Z",
+   "status": 201,
+   "response": {
+    "filename": "structural-castellan-1.pdf",
+    "received_on": "2026-11-29",
+    "received_at": "2026-11-29T11:22:39.9082018+11:00"
+   }
+  },
+  {
+   "package": "trade.main_works",
+   "role": "C",
+   "file": "tenders/main-works-halvorsen-1.md",
+   "name": "main-works-halvorsen-1.pdf",
+   "sha256": "4dac5e6b97486451b14d40cbbc339fc9d2df65ce0aa4f93c6c1ae361f636a7aa",
+   "at": "2026-11-29T00:22:57Z",
+   "status": 201,
+   "response": {
+    "filename": "main-works-halvorsen-1.pdf",
+    "received_on": "2026-11-29",
+    "received_at": "2026-11-29T11:22:57.9094875+11:00"
+   }
+  },
+  {
+   "package": "own.landscaping",
+   "role": "B",
+   "file": "own/landscaping-ironbark-1.md",
+   "name": "landscaping-ironbark-1.pdf",
+   "sha256": "94a43f500870acf84271b41a87c8819360e9a49ce281e70c7b1d4d42e5454006",
+   "at": "2026-11-29T00:25:09Z",
+   "status": 201,
+   "response": {
+    "filename": "landscaping-ironbark-1.pdf",
+    "received_on": "2026-11-29",
+    "received_at": "2026-11-29T11:25:09.9187245+11:00"
+   }
+  },
+  {
+   "package": "consultant.structural",
+   "role": "A",
+   "file": "tenders/structural-okoro-1.md",
+   "name": "structural-okoro-1.pdf",
+   "sha256": "94664a2eb792472eef66baafa0d7c2f08357f95cbfdbe1c1237b30f64a34dd5e",
+   "at": "2026-11-29T00:25:46Z",
+   "status": 201,
+   "response": {
+    "filename": "structural-okoro-1.pdf",
+    "received_on": "2026-11-29",
+    "received_at": "2026-11-29T11:25:46.0484494+11:00"
+   }
+  },
+  {
+   "package": "trade.main_works",
+   "role": "A",
+   "file": "tenders/main-works-kestrel-1.md",
+   "name": "main-works-kestrel-1.pdf",
+   "sha256": "650887bfb76e92423d9e0778f29f0d75e9cade8632db38ff5928b051f254d267",
+   "at": "2026-11-29T00:26:24Z",
+   "status": 201,
+   "response": {
+    "filename": "main-works-kestrel-1.pdf",
+    "received_on": "2026-11-29",
+    "received_at": "2026-11-29T11:26:24.9093004+11:00"
+   }
+  },
+  {
+   "package": "consultant.structural",
+   "role": "B",
+   "file": "tenders/structural-lindqvist-2.md",
+   "name": "structural-lindqvist-2.pdf",
+   "sha256": "d8787d3609458684291be97c083614b7225f2003ac6357e4d9b971bdda419612",
+   "at": "2026-11-29T00:27:12Z",
+   "status": 201,
+   "response": {
+    "filename": "structural-lindqvist-2.pdf",
+    "received_on": "2026-11-29",
+    "received_at": "2026-11-29T11:27:12.6977883+11:00"
+   }
+  },
+  {
+   "package": "trade.main_works",
+   "role": "B",
+   "file": "tenders/main-works-marlowhext-2.md",
+   "name": "main-works-marlowhext-2.pdf",
+   "sha256": "f76303108a0acaaa047a7bebd66af67bb6f361eb1297bbbeeafe760be578837e",
+   "at": "2026-11-29T00:28:03Z",
+   "status": 201,
+   "response": {
+    "filename": "main-works-marlowhext-2.pdf",
+    "received_on": "2026-11-29",
+    "received_at": "2026-11-29T11:28:03.1461344+11:00"
+   }
+  },
+  {
+   "package": "consultant.structural",
+   "role": "D",
+   "file": "tenders/structural-varga-1.md",
+   "name": "structural-varga-1.pdf",
+   "sha256": "4b26d89cc1d9371e5c496e946ad592cbc60e908ed71367535aa05f8f715e0f8b",
+   "at": "2026-11-29T00:34:20Z",
+   "status": 409,
+   "response": {
+    "error": "Proposals closed at 11:34 am on 29 November.\n"
+   }
+  },
+  {
+   "package": "own.landscaping",
+   "role": "C",
+   "file": "own/landscaping-tallowwood-1.md",
+   "name": "landscaping-tallowwood-1.pdf",
+   "sha256": "1d2b0740c956c1d1b20d7d66835aac781c4b1f400db654560163c2deee52278b",
+   "at": "2026-11-29T00:34:20Z",
+   "status": 201,
+   "response": {
+    "filename": "landscaping-tallowwood-1.pdf",
+    "received_on": "2026-11-29",
+    "received_at": "2026-11-29T11:34:20.1513518+11:00"
+   }
+  },
+  {
+   "package": "trade.main_works",
+   "role": "D",
+   "file": "tenders/main-works-northgate-1.md",
+   "name": "main-works-northgate-1.pdf",
+   "sha256": "11777b2b61c7be30cec2b5c7189f0f0cbe7a13df2fa2cb38da7e0bf13ccf1f07",
+   "at": "2026-11-29T00:34:20Z",
+   "status": 201,
+   "response": {
+    "filename": "main-works-northgate-1.pdf",
+    "received_on": "2026-11-29",
+    "received_at": "2026-11-29T11:34:20.228511+11:00"
+   }
+  }
+ ]
+}

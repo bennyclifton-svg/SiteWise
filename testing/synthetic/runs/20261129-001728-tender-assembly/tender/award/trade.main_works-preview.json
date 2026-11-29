@@ -1,0 +1,235 @@
+{
+ "request": {
+  "submission_id": "3e0af764-0b95-4eab-8531-9333b19084e1",
+  "lines": [
+   {
+    "label": "Preliminaries and site establishment",
+    "item_keys": [
+     "stage:preliminaries"
+    ],
+    "price_ids": [],
+    "quote_ids": []
+   },
+   {
+    "label": "Site works",
+    "item_keys": [
+     "stage:site"
+    ],
+    "price_ids": [],
+    "quote_ids": []
+   },
+   {
+    "label": "Substructure",
+    "item_keys": [
+     "stage:substructure"
+    ],
+    "price_ids": [],
+    "quote_ids": []
+   },
+   {
+    "label": "Structure",
+    "item_keys": [
+     "stage:structure"
+    ],
+    "price_ids": [],
+    "quote_ids": []
+   },
+   {
+    "label": "Structural steel",
+    "item_keys": [
+     "stage:structural_steel"
+    ],
+    "price_ids": [],
+    "quote_ids": []
+   },
+   {
+    "label": "Envelope",
+    "item_keys": [
+     "stage:envelope"
+    ],
+    "price_ids": [],
+    "quote_ids": []
+   },
+   {
+    "label": "Interiors",
+    "item_keys": [
+     "stage:interiors"
+    ],
+    "price_ids": [],
+    "quote_ids": []
+   },
+   {
+    "label": "Joinery",
+    "item_keys": [
+     "stage:joinery"
+    ],
+    "price_ids": [],
+    "quote_ids": []
+   },
+   {
+    "label": "Fire services",
+    "item_keys": [
+     "stage:fire_active"
+    ],
+    "price_ids": [],
+    "quote_ids": []
+   },
+   {
+    "label": "Mechanical services",
+    "item_keys": [
+     "stage:mechanical"
+    ],
+    "price_ids": [],
+    "quote_ids": []
+   },
+   {
+    "label": "Hydraulic services",
+    "item_keys": [
+     "stage:hydraulic"
+    ],
+    "price_ids": [],
+    "quote_ids": []
+   },
+   {
+    "label": "Electrical services",
+    "item_keys": [
+     "stage:electrical"
+    ],
+    "price_ids": [],
+    "quote_ids": []
+   }
+  ],
+  "total": ""
+ },
+ "status": 200,
+ "preview": {
+  "submission_id": "3e0af764-0b95-4eab-8531-9333b19084e1",
+  "firm_name": "Kestrel Built Pty Ltd",
+  "parent_label": "Main Works: Kestrel Built Pty Ltd",
+  "locked": false,
+  "budget": null,
+  "total": "1009520.00",
+  "lines": [
+   {
+    "label": "Preliminaries and site establishment",
+    "item_keys": [
+     "stage:preliminaries"
+    ],
+    "price_ids": [],
+    "quote_ids": [],
+    "invoiced": false,
+    "amount": "94600.00"
+   },
+   {
+    "label": "Site works",
+    "item_keys": [
+     "stage:site"
+    ],
+    "price_ids": [],
+    "quote_ids": [],
+    "invoiced": false,
+    "amount": "81250.00"
+   },
+   {
+    "label": "Substructure",
+    "item_keys": [
+     "stage:substructure"
+    ],
+    "price_ids": [],
+    "quote_ids": [],
+    "invoiced": false,
+    "amount": "76400.00"
+   },
+   {
+    "label": "Structure",
+    "item_keys": [
+     "stage:structure"
+    ],
+    "price_ids": [],
+    "quote_ids": [],
+    "invoiced": false,
+    "amount": "139800.00"
+   },
+   {
+    "label": "Structural steel",
+    "item_keys": [
+     "stage:structural_steel"
+    ],
+    "price_ids": [],
+    "quote_ids": [],
+    "invoiced": false,
+    "amount": "17950.00"
+   },
+   {
+    "label": "Envelope",
+    "item_keys": [
+     "stage:envelope"
+    ],
+    "price_ids": [],
+    "quote_ids": [],
+    "invoiced": false,
+    "amount": "201300.00"
+   },
+   {
+    "label": "Interiors",
+    "item_keys": [
+     "stage:interiors"
+    ],
+    "price_ids": [],
+    "quote_ids": [],
+    "invoiced": false,
+    "amount": "171650.00"
+   },
+   {
+    "label": "Joinery",
+    "item_keys": [
+     "stage:joinery"
+    ],
+    "price_ids": [],
+    "quote_ids": [],
+    "invoiced": false,
+    "amount": "74200.00"
+   },
+   {
+    "label": "Fire services",
+    "item_keys": [
+     "stage:fire_active"
+    ],
+    "price_ids": [],
+    "quote_ids": [],
+    "invoiced": false,
+    "amount": "2980.00"
+   },
+   {
+    "label": "Mechanical services",
+    "item_keys": [
+     "stage:mechanical"
+    ],
+    "price_ids": [],
+    "quote_ids": [],
+    "invoiced": false,
+    "amount": "33400.00"
+   },
+   {
+    "label": "Hydraulic services",
+    "item_keys": [
+     "stage:hydraulic"
+    ],
+    "price_ids": [],
+    "quote_ids": [],
+    "invoiced": false,
+    "amount": "66870.00"
+   },
+   {
+    "label": "Electrical services",
+    "item_keys": [
+     "stage:electrical"
+    ],
+    "price_ids": [],
+    "quote_ids": [],
+    "invoiced": false,
+    "amount": "49120.00"
+   }
+  ]
+ }
+}

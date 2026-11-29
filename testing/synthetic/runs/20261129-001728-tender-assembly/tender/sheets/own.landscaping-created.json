@@ -1,0 +1,45 @@
+{
+ "package_id": "4dc925e1-9202-4017-ae79-5f5263878a63",
+ "package_title": "Landscaping Works",
+ "tender": {
+  "package_id": "4dc925e1-9202-4017-ae79-5f5263878a63",
+  "status": "draft",
+  "words": "Draft",
+  "released_at": null,
+  "closes_at": null,
+  "accept_late": true,
+  "version": 1,
+  "firms": 0,
+  "tenders": 0,
+  "closes_state": "none",
+  "held": false,
+  "late": 0,
+  "addenda_to_check": 0,
+  "request_kind": "",
+  "addenda": 0,
+  "queries": 0,
+  "queries_open": 0,
+  "has_tender": true
+ },
+ "particulars": {
+  "request": "rft",
+  "request_kind": "",
+  "document_ids": [],
+  "proposed_closes_time": "17:00",
+  "time_zone": "Australia/Sydney"
+ },
+ "tenderers": [],
+ "addenda": [],
+ "queries": [],
+ "history": [],
+ "release": {
+  "ready": false,
+  "blockers": [
+   "Choose the tender document.",
+   "Invite at least one firm."
+  ],
+  "no_email": []
+ },
+ "receipt": [],
+ "clarifications": []
+}

@@ -1,0 +1,191 @@
+{
+ "package_id": "4dc925e1-9202-4017-ae79-5f5263878a63",
+ "package_title": "Landscaping Works",
+ "tender": {
+  "package_id": "4dc925e1-9202-4017-ae79-5f5263878a63",
+  "status": "closed",
+  "words": "Closed · 3 tenders",
+  "released_at": "2026-11-29T11:18:39.120006+11:00",
+  "closes_at": "2026-11-29T11:34:00+11:00",
+  "accept_late": true,
+  "version": 5,
+  "firms": 3,
+  "tenders": 3,
+  "closes_state": "set",
+  "held": false,
+  "late": 1,
+  "addenda_to_check": 0,
+  "request_kind": "document",
+  "request_title": "LS-RFT-01 Request for Tender - Landscaping Works.pdf",
+  "request_id": "a3c94e66-00f8-480a-8d0e-ca6bb57631b6",
+  "addenda": 0,
+  "queries": 0,
+  "queries_open": 0,
+  "has_tender": true
+ },
+ "particulars": {
+  "request": "rft",
+  "request_kind": "document",
+  "request_document": {
+   "id": "a3c94e66-00f8-480a-8d0e-ca6bb57631b6",
+   "title": "LS-RFT-01 Request for Tender - Landscaping Works.pdf"
+  },
+  "document_ids": [
+   "a3c94e66-00f8-480a-8d0e-ca6bb57631b6",
+   "c5c55603-50b1-4b1a-96ab-8dcd31eb8e4b",
+   "e31280e8-791e-4877-a4a9-057940cfceb3"
+  ],
+  "questions_close": "2026-11-29",
+  "questions_close_default": true,
+  "proposed_closes_on": "2026-11-29",
+  "proposed_closes_time": "11:34",
+  "time_zone": "Australia/Sydney"
+ },
+ "tenderers": [
+  {
+   "firm_id": "9cc6526c-9e05-4ca2-a475-90f11e4e7b8b",
+   "firm_name": "Verdance Landscapes Pty Ltd",
+   "contact": "",
+   "email": "ines@verdance.example.com.au",
+   "phone": "",
+   "invited": true,
+   "status": "tendered",
+   "words": "Tendered 29 Nov 2026, 11:22 am",
+   "sent_at": "2026-11-29T11:18:39.120006+11:00",
+   "send_status": "sent",
+   "message_id": "602ef7c7-5629-4f3b-9c1a-3508506a850d",
+   "transmittal": 13,
+   "linked": true,
+   "opened_at": "2026-11-29T11:29:58.710195+11:00",
+   "tendered_at": "2026-11-29T11:22:09.923942+11:00",
+   "submission_id": "410a13e0-77c0-471a-90d2-f8ae108ed41b",
+   "firm_version": 2,
+   "addenda": []
+  },
+  {
+   "firm_id": "deb94c4e-b8d1-4025-b7c5-5fb826756b91",
+   "firm_name": "Ironbark Gardens Pty Ltd",
+   "contact": "",
+   "email": "tomas@ironbarkgardens.example.com.au",
+   "phone": "",
+   "invited": true,
+   "status": "tendered",
+   "words": "Tendered 29 Nov 2026, 11:25 am",
+   "sent_at": "2026-11-29T11:18:39.120006+11:00",
+   "send_status": "sent",
+   "message_id": "5ce0ba75-9076-408d-8459-de52a3cb7568",
+   "transmittal": 14,
+   "linked": true,
+   "opened_at": "2026-11-29T11:29:58.818282+11:00",
+   "tendered_at": "2026-11-29T11:25:09.918724+11:00",
+   "submission_id": "89d54899-ea9e-465e-b794-6e752cc35b30",
+   "firm_version": 2,
+   "addenda": []
+  },
+  {
+   "firm_id": "97e703da-2ee9-47bb-8f1c-2ce7f518b656",
+   "firm_name": "Tallowwood Landscape Co Pty Ltd",
+   "contact": "",
+   "email": "grace@tallowwood.example.com.au",
+   "phone": "",
+   "invited": true,
+   "status": "late",
+   "words": "Late 29 Nov 2026, 11:34 am",
+   "sent_at": "2026-11-29T11:18:39.120006+11:00",
+   "send_status": "sent",
+   "message_id": "71d502b0-69d5-4a3f-b881-3a5ffec1a61d",
+   "transmittal": 15,
+   "linked": true,
+   "opened_at": "2026-11-29T11:34:20.195993+11:00",
+   "tendered_at": "2026-11-29T11:34:20.151351+11:00",
+   "submission_id": "7178d095-deb3-4834-a5d6-a4c3ab12501c",
+   "firm_version": 2,
+   "late_at": "2026-11-29T11:34:20.151351+11:00",
+   "addenda": []
+  }
+ ],
+ "addenda": [],
+ "queries": [],
+ "history": [
+  {
+   "at": "2026-11-29T11:18:39.120006+11:00",
+   "kind": "released",
+   "words": "Released to 3 firms (TR-013, TR-014, TR-015)"
+  },
+  {
+   "at": "2026-11-29T11:22:09.923942+11:00",
+   "kind": "tendered",
+   "words": "Tender received from Verdance Landscapes Pty Ltd, 29 Nov 2026, 11:22 am",
+   "firm_id": "9cc6526c-9e05-4ca2-a475-90f11e4e7b8b"
+  },
+  {
+   "at": "2026-11-29T11:25:09.918724+11:00",
+   "kind": "tendered",
+   "words": "Tender received from Ironbark Gardens Pty Ltd, 29 Nov 2026, 11:25 am",
+   "firm_id": "deb94c4e-b8d1-4025-b7c5-5fb826756b91"
+  },
+  {
+   "at": "2026-11-29T11:34:00+11:00",
+   "kind": "closed",
+   "words": "Closed with 3 tenders"
+  },
+  {
+   "at": "2026-11-29T11:34:20.151351+11:00",
+   "kind": "tendered",
+   "words": "Late tender received from Tallowwood Landscape Co Pty Ltd, 29 Nov 2026, 11:34 am",
+   "firm_id": "97e703da-2ee9-47bb-8f1c-2ce7f518b656"
+  }
+ ],
+ "release": {
+  "ready": false,
+  "blockers": [
+   "Released 29 Nov 2026, 11:18 am."
+  ],
+  "no_email": []
+ },
+ "receipt": [
+  {
+   "firm_id": "9cc6526c-9e05-4ca2-a475-90f11e4e7b8b",
+   "firm_name": "Verdance Landscapes Pty Ltd",
+   "lodged_at": "2026-11-29T11:22:09.923942+11:00",
+   "late": false,
+   "by_link": true,
+   "files": [
+    {
+     "submission_id": "410a13e0-77c0-471a-90d2-f8ae108ed41b",
+     "filename": "landscaping-verdance-1.pdf",
+     "lodged_at": "2026-11-29T11:22:09.923942+11:00"
+    }
+   ]
+  },
+  {
+   "firm_id": "deb94c4e-b8d1-4025-b7c5-5fb826756b91",
+   "firm_name": "Ironbark Gardens Pty Ltd",
+   "lodged_at": "2026-11-29T11:25:09.918724+11:00",
+   "late": false,
+   "by_link": true,
+   "files": [
+    {
+     "submission_id": "89d54899-ea9e-465e-b794-6e752cc35b30",
+     "filename": "landscaping-ironbark-1.pdf",
+     "lodged_at": "2026-11-29T11:25:09.918724+11:00"
+    }
+   ]
+  },
+  {
+   "firm_id": "97e703da-2ee9-47bb-8f1c-2ce7f518b656",
+   "firm_name": "Tallowwood Landscape Co Pty Ltd",
+   "lodged_at": "2026-11-29T11:34:20.151351+11:00",
+   "late": true,
+   "by_link": true,
+   "files": [
+    {
+     "submission_id": "7178d095-deb3-4834-a5d6-a4c3ab12501c",
+     "filename": "landscaping-tallowwood-1.pdf",
+     "lodged_at": "2026-11-29T11:34:20.151351+11:00"
+    }
+   ]
+  }
+ ],
+ "clarifications": []
+}

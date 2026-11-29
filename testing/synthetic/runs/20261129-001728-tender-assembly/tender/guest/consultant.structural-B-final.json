@@ -1,0 +1,120 @@
+{
+ "share": "010b153a-a14e-4033-a97d-248d664afdb6",
+ "kind": "package",
+ "title": "RFP — Structural",
+ "project": "Synthetic ST01-base 20261129-001728-tender-assembly",
+ "from": "owner@sitewise.local",
+ "to": "annika@lindqvisteng.example.com.au",
+ "works_until": "2026-12-29",
+ "documents": [
+  {
+   "id": "384adae3-7b12-4591-b4fd-78d30e5d7cf9",
+   "number": "Not stated",
+   "title": "Owner's brief: new house at 27 Corella Rise",
+   "revision": "Not stated"
+  },
+  {
+   "id": "e29fbe00-2904-4b93-ac92-c41edef1c45e",
+   "number": "Not stated",
+   "title": "Planning Certificate",
+   "revision": "Not stated"
+  },
+  {
+   "id": "03879449-08a5-4fb0-9d86-96932c99a89e",
+   "number": "Not stated",
+   "title": "RE: Timing for the build",
+   "revision": "Not stated"
+  },
+  {
+   "id": "c5c55603-50b1-4b1a-96ab-8dcd31eb8e4b",
+   "number": "A-101",
+   "title": "Site plan",
+   "revision": "B"
+  },
+  {
+   "id": "e31280e8-791e-4877-a4a9-057940cfceb3",
+   "number": "A-101",
+   "title": "Site plan",
+   "revision": "A"
+  },
+  {
+   "id": "e95413cd-f907-4ab4-aadd-4fdf3ad4dba3",
+   "number": "CM-26-0412",
+   "title": "Detail and boundary survey report",
+   "revision": "Not stated"
+  },
+  {
+   "id": "d0ea3b05-4b0d-46cf-bb19-3edbae7008a7",
+   "number": "HLA-DS-01",
+   "title": "Architectural design statement",
+   "revision": "A"
+  },
+  {
+   "id": "31f13aba-594d-45fb-9250-21a5ce78f9a9",
+   "number": "HLA-SEE-01",
+   "title": "Statement of environmental effects",
+   "revision": "Not stated"
+  },
+  {
+   "id": "a975cfa5-01da-4599-bcfa-5c873e2a11cb",
+   "number": "RG-26-0388",
+   "title": "Geotechnical investigation report",
+   "revision": "0"
+  }
+ ],
+ "issues": [
+  {
+   "id": "f6b22dac-b35e-4fc9-b091-c7dc9590e246",
+   "number": 1,
+   "reporting_date": "2026-11-29"
+  }
+ ],
+ "addenda": [
+  {
+   "id": "663e9f17-a4be-4522-b403-ea48089dcf77",
+   "number": 2,
+   "issued_on": "2026-11-29",
+   "issued_at": "2026-11-29T11:23:41.013124+11:00",
+   "new": false,
+   "documents": [
+    {
+     "id": "bf504d21-362e-4a4a-9f06-e08ee3e09d01",
+     "number": "A-101",
+     "title": "Site plan",
+     "revision": "C"
+    }
+   ]
+  },
+  {
+   "id": "905028b4-f60c-4732-9ffd-4914658176f0",
+   "number": 1,
+   "issued_on": "2026-11-29",
+   "issued_at": "2026-11-29T11:21:39.950145+11:00",
+   "new": false,
+   "documents": []
+  }
+ ],
+ "quote": {
+  "closed": "This request for proposal has been decided.",
+  "received": [
+   {
+    "filename": "structural-lindqvist-2.pdf",
+    "received_on": "2026-11-29",
+    "received_at": "2026-11-29T11:27:12.697846+11:00"
+   },
+   {
+    "filename": "structural-lindqvist-1.pdf",
+    "received_on": "2026-11-29",
+    "received_at": "2026-11-29T11:20:39.919943+11:00"
+   }
+  ],
+  "released": true,
+  "closes_at": "2026-11-29T11:34:00+11:00",
+  "accept_late": false,
+  "out_to_tender": false,
+  "state": "awarded",
+  "takes_tender": false,
+  "questions_close": "2026-11-29",
+  "request": "rfp"
+ }
+}

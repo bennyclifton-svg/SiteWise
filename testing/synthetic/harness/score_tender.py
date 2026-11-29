@@ -360,6 +360,118 @@ def cost_contract_sum(plan):
     return total
 
 
+# ---------------------------------------------------------------- own document
+
+
+def own_events(events, kind, own):
+    return [e for e in events if e["kind"] == kind and e.get("package") == own["key"]]
+
+
+def inv_own_frozen_list(events, own):
+    """9. A firm's link on the own-document tender gets exactly what Release
+    froze (the own RFT first, then the two drawings), the zip of the same,
+    and nothing else: a document on another tender's list, the main works
+    RFT's issue and a document filed after Release are 404, and the list
+    cannot be changed after Release."""
+    ev, ok = [], True
+    probes = own_events(events, "download_probe", own)
+    for e in probes:
+        frozen, listed = e.get("frozen") or [], e.get("listed") or []
+        all_200 = all(f["status"] == 200 for f in (e.get("files") or {}).values())
+        refused = {k: v["status"] for k, v in (e.get("probes") or {}).items()}
+        good = (bool(frozen) and listed == frozen and all_200 and e.get("zip_status") == 200
+                and len(e.get("zip_files") or []) == len(frozen) and e.get("request_first") and e.get("request_sha_matches")
+                and all(v == 404 for v in refused.values()) and len(refused) >= 1)
+        ok &= bool(good)
+        ev.append({"role": e["role"], "frozen": len(frozen), "listed_same": listed == frozen, "every_listed_200": all_200,
+                   "zip": [e.get("zip_status"), len(e.get("zip_files") or [])], "own_rft_first": e.get("request_first"),
+                   "own_rft_bytes_same": e.get("request_sha_matches"), "refused": refused, "pass": bool(good)})
+    for e in own_events(events, "add_after_release", own):
+        good = e["patch_list"] == 409 and e["patch_request"] == 409 and e["document"] not in (e.get("listed_after") or [])
+        ok &= good
+        ev.append({"probe": "PATCH the list and the tender document after Release", "status": [e["patch_list"], e["patch_request"]],
+                   "response": e.get("response"), "pass": good})
+    for e in own_events(events, "download_after_release", own):
+        good = e["status"] == 404 and e["document"] not in (e.get("listed") or [])
+        ok &= good
+        ev.append({"probe": "a firm downloads a document filed after Release", "status": e["status"], "pass": good})
+    if not probes:
+        return {"result": "not_run", "evidence": ev}
+    return {"result": "pass" if ok else "fail", "evidence": ev}
+
+
+def inv_own_not_commercial(events, own):
+    """10. The PM's own RFT, whose words read as a tender's, is never a
+    firm's price: no price table holds it as a submission, its filed kind
+    is not commercial, and nothing blocks Release on it as commercial."""
+    checks = own_events(events, "own_check", own)
+    if not checks:
+        return {"result": "not_run", "evidence": []}
+    ev, ok = [], True
+    for e in checks:
+        commercial_blocker = [b for b in e.get("blockers") or [] if "fee proposal, quote, tender" in b]
+        good = not e.get("as_column") and not [x for x in e.get("as_earlier") or [] if x.get("status") != "not_proposal"] \
+            and e.get("doc_kind") != "commercial" and not commercial_blocker
+        ok &= good
+        ev.append({"step": e["step"], "document_status": e.get("document_status"), "kind": e.get("doc_kind"),
+                   "as_column": e.get("as_column"), "as_earlier": e.get("as_earlier"),
+                   "commercial_blocker": commercial_blocker, "pass": good})
+    wk = [w for w in own_events(events, "workaround", own) if w.get("step") == "own_rft_kind"]
+    out = {"result": "pass" if ok else "fail", "evidence": ev}
+    if wk:
+        out["workaround"] = wk[0]["note"]
+    return out
+
+
+def inv_own_ready_without_rfp(events, own, mails):
+    """11. The own-document tender is ready and released with no SiteWise
+    RFP or RFT: POST /tenders makes the package, the request is the PM's
+    document, the package has no report, and every firm gets the
+    invitation."""
+    created = own_events(events, "own_created", own)
+    rel = own_events(events, "release", own)
+    closing = own_events(events, "closing_set", own)
+    checks = [e for e in own_events(events, "own_check", own) if e["step"] in ("before-release", "after-kind-correction")]
+    last = checks[-1] if checks else {}
+    title = (created[0].get("package_title") if created else None) or own["title"]
+    invited = sorted(f["role"] for f in own["firms"]
+                     if any(f["email"].lower() in m["envelope_to"].lower() and m["subject"] == f"Invitation to tender: {title}" for m in mails))
+    ev = {"created": [(e["status"], e.get("again"), e.get("same_package")) for e in created],
+          "reports_on_package": last.get("reports"), "request_kind": last.get("request_kind"),
+          "ready_before_release": (closing[0].get("ready") if closing else None), "blockers": (closing[0].get("blockers") if closing else None),
+          "release": [e["status"] for e in rel], "invitations": invited}
+    good = bool(created) and created[0]["status"] == 201 and created[0].get("same_package") and last.get("reports") == [] \
+        and last.get("request_kind") == "document" and bool(closing) and closing[0].get("ready") is True \
+        and bool(rel) and rel[0]["status"] < 300 and invited == sorted(f["role"] for f in own["firms"])
+    ev["pass"] = good
+    return {"result": "pass" if good else "fail", "evidence": ev}
+
+
+def inv_own_sealed(sweeps, events, own, sheets):
+    """12. Sealed until closing: no member read or other firm's page shows
+    an own-document tender's figure before closing; after closing the
+    receipt names A and B on time and C late, each by link."""
+    key = own["key"]
+    held = [s for s in sweeps if s["tag"].startswith("held")]
+    hits = [h for s in held for h in s["hits"] if h["figure"].startswith(key + " ")]
+    served = [x for s in held for x in s["served_bytes"] if x.get("lodgement", "").startswith("own/")]
+    after = [h for s in sweeps if s["tag"] == "after-closing" for h in s["hits"] if h["figure"].startswith(key + " ")]
+    rec = own_events(events, "own_receipt", own)
+    receipt = (rec[0].get("receipt") if rec else None) or []
+    want = {f["firm"]: f["timing"] for f in own["firms"]}
+    got = {r.get("firm_name"): ("late" if r.get("late") else "on time") for r in receipt}
+    by_link = all(r.get("by_link") for r in receipt)
+    receipt_ok = got == want and by_link
+    lodges = own_events(events, "lodge", own)
+    ok = bool(held) and not hits and not served and receipt_ok and all(e["status"] < 300 for e in lodges)
+    return {"result": "pass" if ok else "fail",
+            "evidence": {"held_sweeps": len(held), "own_figure_hits_before_closing": hits[:20], "own_files_served_before_closing": served,
+                         "own_figure_hits_after_closing": len(after), "lodge_status": [(e["role"], e["status"]) for e in lodges],
+                         "receipt": [{k: r.get(k) for k in ("firm_name", "lodged_at", "late", "by_link")} for r in receipt],
+                         "receipt_expected": want, "receipt_right": receipt_ok,
+                         "record_pdf": rec[0].get("record_pdf") if rec else None}}
+
+
 # ---------------------------------------------------------------- readings
 
 
@@ -577,6 +689,14 @@ def main(argv=None):
     }
     readings = score_readings(cast, key, prices, sheets, events)
     timings = score_timings(requests, load(BUDGETS))
+    own = load(args.scenario / "tender" / "own_document.json")
+    if own and any(e.get("package") == own["key"] for e in events):
+        invariants.update({
+            "Own document: the frozen list only": inv_own_frozen_list(events, own),
+            "Own document: the own RFT is not commercial": inv_own_not_commercial(events, own),
+            "Own document: Release ready without any RFP": inv_own_ready_without_rfp(events, own, mails),
+            "Own document: sealed until closing": inv_own_sealed(sweeps, events, own, sheets),
+        })
     workarounds = events_of(events, "workaround")
     mail_mode = f"SMTP sink, {len(mails)} messages saved as .eml" if mails else "none received"
     for name, data in (("invariants.json", invariants), ("reading_score.json", readings), ("timings.json", timings)):

@@ -1,0 +1,109 @@
+{
+ "request": {
+  "submission_id": "5602cbc3-1744-4ad8-b329-a58a148a6474",
+  "lines": [
+   {
+    "label": "Schematic design",
+    "item_keys": [
+     "stage:schematic_design"
+    ],
+    "price_ids": [],
+    "quote_ids": []
+   },
+   {
+    "label": "Planning",
+    "item_keys": [
+     "stage:planning"
+    ],
+    "price_ids": [],
+    "quote_ids": []
+   },
+   {
+    "label": "Design development",
+    "item_keys": [
+     "stage:design_development"
+    ],
+    "price_ids": [],
+    "quote_ids": []
+   },
+   {
+    "label": "Tender documentation",
+    "item_keys": [
+     "stage:tender_documentation"
+    ],
+    "price_ids": [],
+    "quote_ids": []
+   },
+   {
+    "label": "Design finalisation",
+    "item_keys": [
+     "stage:design_finalisation"
+    ],
+    "price_ids": [],
+    "quote_ids": []
+   }
+  ],
+  "total": ""
+ },
+ "status": 200,
+ "preview": {
+  "submission_id": "5602cbc3-1744-4ad8-b329-a58a148a6474",
+  "firm_name": "Okoro Structural Pty Ltd",
+  "parent_label": "Structural: Okoro Structural Pty Ltd",
+  "locked": false,
+  "budget": null,
+  "total": "8800.00",
+  "lines": [
+   {
+    "label": "Schematic design",
+    "item_keys": [
+     "stage:schematic_design"
+    ],
+    "price_ids": [],
+    "quote_ids": [],
+    "invoiced": false,
+    "amount": "1400.00"
+   },
+   {
+    "label": "Planning",
+    "item_keys": [
+     "stage:planning"
+    ],
+    "price_ids": [],
+    "quote_ids": [],
+    "invoiced": false,
+    "amount": "600.00"
+   },
+   {
+    "label": "Design development",
+    "item_keys": [
+     "stage:design_development"
+    ],
+    "price_ids": [],
+    "quote_ids": [],
+    "invoiced": false,
+    "amount": "2100.00"
+   },
+   {
+    "label": "Tender documentation",
+    "item_keys": [
+     "stage:tender_documentation"
+    ],
+    "price_ids": [],
+    "quote_ids": [],
+    "invoiced": false,
+    "amount": "3200.00"
+   },
+   {
+    "label": "Design finalisation",
+    "item_keys": [
+     "stage:design_finalisation"
+    ],
+    "price_ids": [],
+    "quote_ids": [],
+    "invoiced": false,
+    "amount": "1500.00"
+   }
+  ]
+ }
+}

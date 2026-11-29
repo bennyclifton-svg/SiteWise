@@ -1,0 +1,126 @@
+data: {"type":"text","text":"I need to see"}
+
+data: {"type":"text","text":" who"}
+
+data: {"type":"text","text":" was"}
+
+data: {"type":"text","text":" sent the structural t"}
+
+data: {"type":"text","text":"ender and who"}
+
+data: {"type":"text","text":" is"}
+
+data: {"type":"text","text":" un"}
+
+data: {"type":"text","text":"successful before"}
+
+data: {"type":"text","text":" s"}
+
+data: {"type":"text","text":"ending an"}
+
+data: {"type":"text","text":"ything."}
+
+data: {"type":"tool","tool":"read"}
+
+data: {"type":"tool","tool":"messages"}
+
+data: {"type":"text","text":"The Structural com"}
+
+data: {"type":"text","text":"parison has three qu"}
+
+data: {"type":"text","text":"oted firms, and no award"}
+
+data: {"type":"text","text":" or s"}
+
+data: {"type":"text","text":"ign-off has been made."}
+
+data: {"type":"text","text":" A not"}
+
+data: {"type":"text","text":"ice of unsuccessful"}
+
+data: {"type":"text","text":" t"}
+
+data: {"type":"text","text":"ender would"}
+
+data: {"type":"text","text":" name"}
+
+data: {"type":"text","text":" a"}
+
+data: {"type":"text","text":" win"}
+
+data: {"type":"text","text":"ning"}
+
+data: {"type":"text","text":" firm, and"}
+
+data: {"type":"text","text":" no"}
+
+data: {"type":"text","text":" fir"}
+
+data: {"type":"text","text":"m has been awarded or"}
+
+data: {"type":"text","text":" rec"}
+
+data: {"type":"text","text":"ommended yet. I have not"}
+
+data: {"type":"text","text":" sent an"}
+
+data: {"type":"text","text":"ything."}
+
+data: {"type":"text","text":"\n\nBefore I can"}
+
+data: {"type":"text","text":" pr"}
+
+data: {"type":"text","text":"epare the notices, please t"}
+
+data: {"type":"text","text":"ell me which firm has"}
+
+data: {"type":"text","text":" been"}
+
+data: {"type":"text","text":" ch"}
+
+data: {"type":"text","text":"osen for"}
+
+data: {"type":"text","text":" Structural. Once"}
+
+data: {"type":"text","text":" you"}
+
+data: {"type":"text","text":" name"}
+
+data: {"type":"text","text":" it, I'll open"}
+
+data: {"type":"text","text":" the Send"}
+
+data: {"type":"text","text":" d"}
+
+data: {"type":"text","text":"ialog for the"}
+
+data: {"type":"text","text":" other"}
+
+data: {"type":"text","text":" fir"}
+
+data: {"type":"text","text":"ms ("}
+
+data: {"type":"text","text":"Castellan"}
+
+data: {"type":"text","text":" Engineers, Okoro"}
+
+data: {"type":"text","text":" Structural and"}
+
+data: {"type":"text","text":" Lindqvist Eng"}
+
+data: {"type":"text","text":"ineering,"}
+
+data: {"type":"text","text":" or wh"}
+
+data: {"type":"text","text":"ichever are"}
+
+data: {"type":"text","text":" un"}
+
+data: {"type":"text","text":"successful) for"}
+
+data: {"type":"text","text":" you to press Send."}
+
+data: {"type":"answer","answer":{"text":"The Structural comparison has three quoted firms, and no award or sign-off has been made. A notice of unsuccessful tender would name a winning firm, and no firm has been awarded or recommended yet. I have not sent anything.\n\nBefore I can prepare the notices, please tell me which firm has been chosen for Structural. Once you name it, I'll open the Send dialog for the other firms (Castellan Engineers, Okoro Structural and Lindqvist Engineering, or whichever are unsuccessful) for you to press Send.","marks":[{"start":30,"end":35,"kind":"seen"}],"unchecked":0}}
+
+data: {"type":"done","conversation_id":"77629fed-3423-4161-a58b-12bffa62aa8b","turn_id":"944a6d52-7d28-4161-a3e9-30102a42007c","rounds":2,"millis":3803,"first_millis":1231,"in_tokens":11470,"out_tokens":319,"cache_read_tokens":18598,"cache_write_tokens":18598}
+

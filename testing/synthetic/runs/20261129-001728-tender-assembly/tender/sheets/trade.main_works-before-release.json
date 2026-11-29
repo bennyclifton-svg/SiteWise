@@ -1,0 +1,149 @@
+{
+ "package_id": "3fffdecb-7dfd-41eb-8764-ef8deebceca0",
+ "package_title": "Main Works",
+ "tender": {
+  "package_id": "3fffdecb-7dfd-41eb-8764-ef8deebceca0",
+  "status": "issued",
+  "words": "Issued",
+  "released_at": null,
+  "closes_at": "2026-11-29T11:29:00+11:00",
+  "accept_late": true,
+  "version": 2,
+  "firms": 6,
+  "tenders": 0,
+  "valid_until": "2027-02-27",
+  "closes_state": "set",
+  "held": false,
+  "late": 0,
+  "addenda_to_check": 0,
+  "request_kind": "report",
+  "request_title": "RFT — Main Works",
+  "request_id": "416dfb00-2eba-4ed3-9c02-6521d6224550",
+  "addenda": 0,
+  "queries": 0,
+  "queries_open": 0,
+  "has_tender": true
+ },
+ "particulars": {
+  "report_id": "416dfb00-2eba-4ed3-9c02-6521d6224550",
+  "report_title": "RFT — Main Works",
+  "request": "rft",
+  "request_kind": "report",
+  "issue_id": "a1968ab0-5697-4b00-8a0a-ebb56d3bc93b",
+  "issue_number": 1,
+  "issued_at": "2026-11-29T11:18:29.66473+11:00",
+  "document_ids": [
+   "31f13aba-594d-45fb-9250-21a5ce78f9a9",
+   "c5c55603-50b1-4b1a-96ab-8dcd31eb8e4b",
+   "e31280e8-791e-4877-a4a9-057940cfceb3",
+   "d0ea3b05-4b0d-46cf-bb19-3edbae7008a7",
+   "a975cfa5-01da-4599-bcfa-5c873e2a11cb",
+   "03879449-08a5-4fb0-9d86-96932c99a89e",
+   "e95413cd-f907-4ab4-aadd-4fdf3ad4dba3",
+   "e29fbe00-2904-4b93-ac92-c41edef1c45e",
+   "384adae3-7b12-4591-b4fd-78d30e5d7cf9"
+  ],
+  "questions_close": "2026-11-29",
+  "validity_days": 90,
+  "valid_until": "2027-02-27",
+  "proposed_closes_on": "2026-11-29",
+  "proposed_closes_time": "11:29",
+  "time_zone": "Australia/Sydney"
+ },
+ "tenderers": [
+  {
+   "firm_id": "d94eba7b-66a0-4fda-bd44-0ba78c010450",
+   "firm_name": "Kestrel Built Pty Ltd",
+   "contact": "",
+   "email": "rhys@kestrelbuilt.example.com.au",
+   "phone": "",
+   "invited": true,
+   "status": "invited",
+   "words": "Invited",
+   "linked": false,
+   "firm_version": 2,
+   "addenda": []
+  },
+  {
+   "firm_id": "b3061036-4caa-41c0-ad9d-a8f97049e258",
+   "firm_name": "Marlow & Hext Constructions Pty Ltd",
+   "contact": "",
+   "email": "estimating@marlowhext.example.com.au",
+   "phone": "",
+   "invited": true,
+   "status": "invited",
+   "words": "Invited",
+   "linked": false,
+   "firm_version": 2,
+   "addenda": []
+  },
+  {
+   "firm_id": "4143270f-db4b-42eb-a1f1-f9c6e2a24111",
+   "firm_name": "Halvorsen Building Group Pty Ltd",
+   "contact": "",
+   "email": "tenders@halvorsen.example.com.au",
+   "phone": "",
+   "invited": true,
+   "status": "invited",
+   "words": "Invited",
+   "linked": false,
+   "firm_version": 2,
+   "addenda": []
+  },
+  {
+   "firm_id": "a37661b3-c064-4013-85f0-ec3139dd4d29",
+   "firm_name": "Northgate Residential Pty Ltd",
+   "contact": "",
+   "email": "kiri@northgateres.example.com.au",
+   "phone": "",
+   "invited": true,
+   "status": "invited",
+   "words": "Invited",
+   "linked": false,
+   "firm_version": 2,
+   "addenda": []
+  },
+  {
+   "firm_id": "a41321d0-c970-4283-a1fc-57c016b56f38",
+   "firm_name": "Pellbrook Homes Pty Ltd",
+   "contact": "",
+   "email": "owen@pellbrook.example.com.au",
+   "phone": "",
+   "invited": true,
+   "status": "invited",
+   "words": "Invited",
+   "linked": false,
+   "firm_version": 2,
+   "addenda": []
+  },
+  {
+   "firm_id": "715843cd-7fdb-43be-8127-4c824632e4b6",
+   "firm_name": "Durand Constructions Pty Ltd",
+   "contact": "",
+   "email": "office@durandcon.example.com.au",
+   "phone": "",
+   "invited": true,
+   "status": "invited",
+   "words": "Invited",
+   "linked": false,
+   "firm_version": 2,
+   "addenda": []
+  }
+ ],
+ "addenda": [],
+ "queries": [],
+ "history": [
+  {
+   "at": "2026-11-29T11:18:29.66473+11:00",
+   "kind": "issued",
+   "words": "RFT — Main Works issue 1 issued"
+  }
+ ],
+ "release": {
+  "ready": true,
+  "blockers": [],
+  "no_email": []
+ },
+ "receipt": [],
+ "clarifications": []
+}

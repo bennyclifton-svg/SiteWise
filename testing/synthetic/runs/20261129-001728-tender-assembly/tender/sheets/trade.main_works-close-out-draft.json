@@ -1,0 +1,44 @@
+{
+ "awarded": true,
+ "awarded_at": "2026-11-29T11:34:27.532696+11:00",
+ "letters": [
+  {
+   "kind": "award",
+   "firm_id": "d94eba7b-66a0-4fda-bd44-0ba78c010450",
+   "firm_name": "Kestrel Built Pty Ltd",
+   "email": "rhys@kestrelbuilt.example.com.au",
+   "subject": "Your tender for Main Works",
+   "body": "Kestrel Built Pty Ltd,\n\nThank you for your tender for Main Works on Synthetic ST01-base 20261129-001728-tender-assembly.\n\nWe are pleased to tell you that your tender has been accepted, subject to the contract being signed. We will send the contract documents and the next steps shortly. Please do not start work until the contract is signed.\n\nTenderers who were not successful will be told after you.\n"
+  },
+  {
+   "kind": "unsuccessful",
+   "firm_id": "b3061036-4caa-41c0-ad9d-a8f97049e258",
+   "firm_name": "Marlow & Hext Constructions Pty Ltd",
+   "email": "estimating@marlowhext.example.com.au",
+   "subject": "Your tender for Main Works",
+   "body": "Marlow & Hext Constructions Pty Ltd,\n\nThank you for your tender for Main Works on Synthetic ST01-base 20261129-001728-tender-assembly.\n\nWe regret to tell you that your tender was not successful on this occasion.\n\nWe appreciate the time and care you put into it, and we hope to invite you to tender again.\n"
+  },
+  {
+   "kind": "unsuccessful",
+   "firm_id": "4143270f-db4b-42eb-a1f1-f9c6e2a24111",
+   "firm_name": "Halvorsen Building Group Pty Ltd",
+   "email": "tenders@halvorsen.example.com.au",
+   "subject": "Your tender for Main Works",
+   "body": "Halvorsen Building Group Pty Ltd,\n\nThank you for your tender for Main Works on Synthetic ST01-base 20261129-001728-tender-assembly.\n\nWe regret to tell you that your tender was not successful on this occasion.\n\nWe appreciate the time and care you put into it, and we hope to invite you to tender again.\n"
+  },
+  {
+   "kind": "unsuccessful",
+   "firm_id": "a37661b3-c064-4013-85f0-ec3139dd4d29",
+   "firm_name": "Northgate Residential Pty Ltd",
+   "email": "kiri@northgateres.example.com.au",
+   "subject": "Your tender for Main Works",
+   "body": "Northgate Residential Pty Ltd,\n\nThank you for your tender for Main Works on Synthetic ST01-base 20261129-001728-tender-assembly.\n\nWe regret to tell you that your tender was not successful on this occasion.\n\nWe appreciate the time and care you put into it, and we hope to invite you to tender again.\n"
+  }
+ ],
+ "unsent": 4,
+ "no_letter": [
+  "Pellbrook Homes Pty Ltd",
+  "Durand Constructions Pty Ltd"
+ ],
+ "earlier": []
+}

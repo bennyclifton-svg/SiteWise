@@ -1,0 +1,35 @@
+X-Sink-Envelope-From: tenders@harness.example.com.au
+X-Sink-Envelope-To: rhys@kestrelbuilt.example.com.au, owner@sitewise.local
+X-Sink-Received: 2026-11-29T00:34:27Z
+From: "SiteWise" <tenders@harness.example.com.au>
+To: <rhys@kestrelbuilt.example.com.au>
+Cc: <owner@sitewise.local>
+Reply-To: <owner@sitewise.local>, <synthetic_st01_base_20261129_001728_tend@sitewise.au>
+Subject: Your tender for Main Works
+Date: Sun, 29 Nov 2026 11:34:27 +1100
+Message-ID: <b786d3d1-8f03-47a1-be10-98d056cc4ea6@sitewise.au>
+In-Reply-To: <0a8b1945-b7a6-44c5-8e00-d984f9c41a4e@sitewise.au>
+References: <0a8b1945-b7a6-44c5-8e00-d984f9c41a4e@sitewise.au>
+MIME-Version: 1.0
+X-Auto-Response-Suppress: All
+Content-Type: multipart/mixed; boundary=843b51bae44d204ba79a662168f968acfed0edc5ab44fb219def22ab36a4
+
+--843b51bae44d204ba79a662168f968acfed0edc5ab44fb219def22ab36a4
+Content-Transfer-Encoding: quoted-printable
+Content-Type: text/plain; charset=utf-8
+
+Kestrel Built Pty Ltd,
+
+Thank you for your tender for Main Works on Synthetic ST01-base 20261129-00=
+1728-tender-assembly.
+
+We are pleased to tell you that your tender has been accepted, subject to t=
+he contract being signed. We will send the contract documents and the next =
+steps shortly. Please do not start work until the contract is signed.
+
+Tenderers who were not successful will be told after you.
+
+--
+Sent by owner@sitewise.local of Local dev using SiteWise.
+
+--843b51bae44d204ba79a662168f968acfed0edc5ab44fb219def22ab36a4--

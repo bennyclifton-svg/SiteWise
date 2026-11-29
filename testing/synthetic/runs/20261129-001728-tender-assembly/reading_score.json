@@ -1,0 +1,699 @@
+{
+ "packages": [
+  {
+   "package": "trade.main_works",
+   "firms": [
+    {
+     "role": "A",
+     "firm": "Kestrel Built Pty Ltd",
+     "submission": "3e0af764-0b95-4eab-8531-9333b19084e1",
+     "status": "awarded",
+     "fields": {
+      "firm": {
+       "expected": "Kestrel Built Pty Ltd",
+       "got": "Kestrel Built Pty Ltd",
+       "outcome": "right"
+      },
+      "total": {
+       "expected": 100952000,
+       "got": 100952000,
+       "source": "tender.tender_sum",
+       "outcome": "right"
+      },
+      "lines": {
+       "preliminaries": {
+        "expected": 9460000,
+        "got": 9460000,
+        "outcome": "right"
+       },
+       "site": {
+        "expected": 8125000,
+        "got": 8125000,
+        "outcome": "right"
+       },
+       "substructure": {
+        "expected": 7640000,
+        "got": 7640000,
+        "outcome": "right"
+       },
+       "structure": {
+        "expected": 13980000,
+        "got": 13980000,
+        "outcome": "right"
+       },
+       "structural_steel": {
+        "expected": 1795000,
+        "got": 1795000,
+        "outcome": "right"
+       },
+       "envelope": {
+        "expected": 20130000,
+        "got": 20130000,
+        "outcome": "right"
+       },
+       "interiors": {
+        "expected": 17165000,
+        "got": 17165000,
+        "outcome": "right"
+       },
+       "joinery": {
+        "expected": 7420000,
+        "got": 7420000,
+        "outcome": "right"
+       },
+       "fire_active": {
+        "expected": 298000,
+        "got": 298000,
+        "outcome": "right"
+       },
+       "mechanical": {
+        "expected": 3340000,
+        "got": 3340000,
+        "outcome": "right"
+       },
+       "hydraulic": {
+        "expected": 6687000,
+        "got": 6687000,
+        "outcome": "right"
+       },
+       "electrical": {
+        "expected": 4912000,
+        "got": 4912000,
+        "outcome": "right"
+       }
+      },
+      "exclusions": [],
+      "addenda_acknowledged": {
+       "expected": [
+        1,
+        2
+       ],
+       "got": [
+        1,
+        2
+       ],
+       "to_check": [],
+       "raw": [
+        [
+         1,
+         "acknowledged",
+         "rule"
+        ],
+        [
+         2,
+         "acknowledged",
+         "rule"
+        ]
+       ],
+       "outcome": "right"
+      }
+     }
+    },
+    {
+     "role": "B",
+     "firm": "Marlow & Hext Constructions Pty Ltd",
+     "submission": "e9476b11-847b-4814-a7f1-40119bc056ff",
+     "status": "unsuccessful",
+     "fields": {
+      "firm": {
+       "expected": "Marlow & Hext Constructions Pty Ltd",
+       "got": "Marlow & Hext Constructions Pty Ltd",
+       "outcome": "right"
+      },
+      "total": {
+       "expected": 110455000,
+       "got": 110455000,
+       "source": "tender.tender_sum",
+       "outcome": "right"
+      },
+      "lines": {
+       "preliminaries": {
+        "expected": 10190000,
+        "got": 10190000,
+        "outcome": "right"
+       },
+       "site": {
+        "expected": 8890000,
+        "got": 8890000,
+        "outcome": "right"
+       },
+       "substructure": {
+        "expected": 8460000,
+        "got": 8460000,
+        "outcome": "right"
+       },
+       "structure": {
+        "expected": 15130000,
+        "got": 15130000,
+        "outcome": "right"
+       },
+       "structural_steel": {
+        "expected": 2140000,
+        "got": 2140000,
+        "outcome": "right"
+       },
+       "envelope": {
+        "expected": 21480000,
+        "got": 21480000,
+        "outcome": "right"
+       },
+       "interiors": {
+        "expected": 18890000,
+        "got": 18890000,
+        "outcome": "right"
+       },
+       "joinery": {
+        "expected": 8270000,
+        "got": 8270000,
+        "outcome": "right"
+       },
+       "fire_active": {
+        "expected": 340000,
+        "got": 340000,
+        "outcome": "right"
+       },
+       "mechanical": {
+        "expected": 3790000,
+        "got": 3790000,
+        "outcome": "right"
+       },
+       "hydraulic": {
+        "expected": 7395000,
+        "got": 7395000,
+        "outcome": "right"
+       },
+       "electrical": {
+        "expected": 5480000,
+        "got": 5480000,
+        "outcome": "right"
+       }
+      },
+      "exclusions": [],
+      "addenda_acknowledged": {
+       "expected": [
+        1,
+        2
+       ],
+       "got": [
+        1,
+        2
+       ],
+       "to_check": [],
+       "raw": [
+        [
+         1,
+         "acknowledged",
+         "rule"
+        ],
+        [
+         2,
+         "acknowledged",
+         "rule"
+        ]
+       ],
+       "outcome": "right"
+      }
+     }
+    },
+    {
+     "role": "C",
+     "firm": "Halvorsen Building Group Pty Ltd",
+     "submission": "e2b451e7-fb0e-47a1-ae7f-c5623e26e6a7",
+     "status": "unsuccessful",
+     "fields": {
+      "firm": {
+       "expected": "Halvorsen Building Group Pty Ltd",
+       "got": "Halvorsen Building Group Pty Ltd",
+       "outcome": "right"
+      },
+      "total": {
+       "expected": 96035000,
+       "got": 96035000,
+       "source": "tender.tender_sum",
+       "outcome": "right"
+      },
+      "lines": {
+       "preliminaries": {
+        "expected": 8850000,
+        "got": 8850000,
+        "outcome": "right"
+       },
+       "site": {
+        "expected": 7230000,
+        "got": 7230000,
+        "outcome": "right"
+       },
+       "substructure": {
+        "expected": 7390000,
+        "got": 7390000,
+        "outcome": "right"
+       },
+       "structure": {
+        "expected": 13460000,
+        "got": 13460000,
+        "outcome": "right"
+       },
+       "structural_steel": {
+        "expected": 1720000,
+        "got": 1720000,
+        "outcome": "right"
+       },
+       "envelope": {
+        "expected": 19380000,
+        "got": 19380000,
+        "outcome": "right"
+       },
+       "interiors": {
+        "expected": 16540000,
+        "got": 16540000,
+        "outcome": "right"
+       },
+       "joinery": {
+        "expected": 7150000,
+        "got": 7150000,
+        "outcome": "right"
+       },
+       "fire_active": {
+        "expected": 275000,
+        "got": 275000,
+        "outcome": "right"
+       },
+       "mechanical": {
+        "expected": 3190000,
+        "got": 3190000,
+        "outcome": "right"
+       },
+       "hydraulic": {
+        "expected": 6120000,
+        "got": 6120000,
+        "outcome": "right"
+       },
+       "electrical": {
+        "expected": 4730000,
+        "got": 4730000,
+        "outcome": "right"
+       }
+      },
+      "exclusions": [
+       {
+        "expected": "Council vehicular crossing and footpath reinstatement in the road reserve (by the owner)",
+        "found_words": "7/7",
+        "outcome": "right"
+       },
+       {
+        "expected": "Excavation in rock beyond the provisional sum",
+        "found_words": "3/3",
+        "outcome": "right"
+       }
+      ],
+      "addenda_acknowledged": {
+       "expected": [
+        1
+       ],
+       "got": [
+        1
+       ],
+       "to_check": [
+        2
+       ],
+       "raw": [
+        [
+         1,
+         "acknowledged",
+         "rule"
+        ],
+        [
+         2,
+         "to_check",
+         null
+        ]
+       ],
+       "outcome": "right"
+      }
+     }
+    },
+    {
+     "role": "D",
+     "firm": "Northgate Residential Pty Ltd",
+     "submission": "f7bcfec2-2a5b-44eb-9bcd-3f0a1127facc",
+     "status": "unsuccessful",
+     "fields": {
+      "firm": {
+       "expected": "Northgate Residential Pty Ltd",
+       "got": "Northgate Residential Pty Ltd",
+       "outcome": "right"
+      },
+      "total": {
+       "expected": 109555000,
+       "got": 109555000,
+       "source": "tender.tender_sum",
+       "outcome": "right"
+      },
+      "lines": {
+       "preliminaries": {
+        "expected": 10390000,
+        "got": 10390000,
+        "outcome": "right"
+       },
+       "site": {
+        "expected": 8760000,
+        "got": 8760000,
+        "outcome": "right"
+       },
+       "substructure": {
+        "expected": 8230000,
+        "got": 8230000,
+        "outcome": "right"
+       },
+       "structure": {
+        "expected": 15120000,
+        "got": 15120000,
+        "outcome": "right"
+       },
+       "structural_steel": {
+        "expected": 1980000,
+        "got": 1980000,
+        "outcome": "right"
+       },
+       "envelope": {
+        "expected": 21890000,
+        "got": 21890000,
+        "outcome": "right"
+       },
+       "interiors": {
+        "expected": 18640000,
+        "got": 18640000,
+        "outcome": "right"
+       },
+       "joinery": {
+        "expected": 8010000,
+        "got": 8010000,
+        "outcome": "right"
+       },
+       "fire_active": {
+        "expected": 325000,
+        "got": 325000,
+        "outcome": "right"
+       },
+       "mechanical": {
+        "expected": 3620000,
+        "got": 3620000,
+        "outcome": "right"
+       },
+       "hydraulic": {
+        "expected": 7240000,
+        "got": 7240000,
+        "outcome": "right"
+       },
+       "electrical": {
+        "expected": 5350000,
+        "got": 5350000,
+        "outcome": "right"
+       }
+      },
+      "exclusions": [],
+      "addenda_acknowledged": {
+       "expected": [
+        1,
+        2
+       ],
+       "got": [
+        1,
+        2
+       ],
+       "to_check": [],
+       "raw": [
+        [
+         1,
+         "acknowledged",
+         "rule"
+        ],
+        [
+         2,
+         "acknowledged",
+         "rule"
+        ]
+       ],
+       "outcome": "right"
+      }
+     }
+    }
+   ],
+   "superseded": [
+    {
+     "role": "B",
+     "file": "tenders/main-works-marlowhext-1.md",
+     "columns_for_firm": [
+      "unsuccessful"
+     ],
+     "earlier": [
+      "superseded"
+     ]
+    }
+   ]
+  },
+  {
+   "package": "consultant.structural",
+   "firms": [
+    {
+     "role": "A",
+     "firm": "Okoro Structural Pty Ltd",
+     "submission": "5602cbc3-1744-4ad8-b329-a58a148a6474",
+     "status": "awarded",
+     "fields": {
+      "firm": {
+       "expected": "Okoro Structural Pty Ltd",
+       "got": "Okoro Structural Pty Ltd",
+       "outcome": "right"
+      },
+      "total": {
+       "expected": 880000,
+       "got": 880000,
+       "source": "tender.tender_sum",
+       "outcome": "right"
+      },
+      "lines": {
+       "schematic_design": {
+        "expected": 140000,
+        "got": 140000,
+        "outcome": "right"
+       },
+       "planning": {
+        "expected": 60000,
+        "got": 60000,
+        "outcome": "right"
+       },
+       "design_development": {
+        "expected": 210000,
+        "got": 210000,
+        "outcome": "right"
+       },
+       "tender_documentation": {
+        "expected": 320000,
+        "got": 320000,
+        "outcome": "right"
+       },
+       "design_finalisation": {
+        "expected": 150000,
+        "got": 150000,
+        "outcome": "right"
+       }
+      },
+      "exclusions": [],
+      "addenda_acknowledged": {
+       "expected": [
+        1,
+        2
+       ],
+       "got": [
+        1,
+        2
+       ],
+       "to_check": [],
+       "raw": [
+        [
+         1,
+         "acknowledged",
+         "rule"
+        ],
+        [
+         2,
+         "acknowledged",
+         "rule"
+        ]
+       ],
+       "outcome": "right"
+      }
+     }
+    },
+    {
+     "role": "B",
+     "firm": "Lindqvist Engineering Pty Ltd",
+     "submission": "923d64da-b3cd-47b5-8551-c6748a721f28",
+     "status": "unsuccessful",
+     "fields": {
+      "firm": {
+       "expected": "Lindqvist Engineering Pty Ltd",
+       "got": "Lindqvist Engineering Pty Ltd",
+       "outcome": "right"
+      },
+      "total": {
+       "expected": 948000,
+       "got": 948000,
+       "source": "tender.tender_sum",
+       "outcome": "right"
+      },
+      "lines": {
+       "schematic_design": {
+        "expected": 155000,
+        "got": 155000,
+        "outcome": "right"
+       },
+       "planning": {
+        "expected": 65000,
+        "got": 65000,
+        "outcome": "right"
+       },
+       "design_development": {
+        "expected": 230000,
+        "got": 230000,
+        "outcome": "right"
+       },
+       "tender_documentation": {
+        "expected": 333000,
+        "got": 333000,
+        "outcome": "right"
+       },
+       "design_finalisation": {
+        "expected": 165000,
+        "got": 165000,
+        "outcome": "right"
+       }
+      },
+      "exclusions": [],
+      "addenda_acknowledged": {
+       "expected": [
+        1,
+        2
+       ],
+       "got": [
+        1,
+        2
+       ],
+       "to_check": [],
+       "raw": [
+        [
+         1,
+         "acknowledged",
+         "rule"
+        ],
+        [
+         2,
+         "acknowledged",
+         "rule"
+        ]
+       ],
+       "outcome": "right"
+      }
+     }
+    },
+    {
+     "role": "C",
+     "firm": "Castellan Engineers Pty Ltd",
+     "submission": "6301f341-0ed3-4a78-85f3-8e71a18d0e39",
+     "status": "unsuccessful",
+     "fields": {
+      "firm": {
+       "expected": "Castellan Engineers Pty Ltd",
+       "got": "Castellan Engineers Pty Ltd",
+       "outcome": "right"
+      },
+      "total": {
+       "expected": 845000,
+       "got": 845000,
+       "source": "tender.tender_sum",
+       "outcome": "right"
+      },
+      "lines": {
+       "schematic_design": {
+        "expected": 130000,
+        "got": 130000,
+        "outcome": "right"
+       },
+       "planning": {
+        "expected": 70000,
+        "got": 70000,
+        "outcome": "right"
+       },
+       "design_development": {
+        "expected": 200000,
+        "got": 200000,
+        "outcome": "right"
+       },
+       "tender_documentation": {
+        "expected": 305000,
+        "got": 305000,
+        "outcome": "right"
+       },
+       "design_finalisation": {
+        "expected": 140000,
+        "got": 140000,
+        "outcome": "right"
+       }
+      },
+      "exclusions": [
+       {
+        "expected": "Review or certification of the frame and truss supplier's design",
+        "found_words": "6/6",
+        "outcome": "right"
+       }
+      ],
+      "addenda_acknowledged": {
+       "expected": [
+        1
+       ],
+       "got": [
+        1
+       ],
+       "to_check": [
+        2
+       ],
+       "raw": [
+        [
+         1,
+         "acknowledged",
+         "rule"
+        ],
+        [
+         2,
+         "to_check",
+         null
+        ]
+       ],
+       "outcome": "right"
+      }
+     }
+    }
+   ],
+   "superseded": [
+    {
+     "role": "B",
+     "file": "tenders/structural-lindqvist-1.md",
+     "columns_for_firm": [
+      "unsuccessful"
+     ],
+     "earlier": [
+      "superseded"
+     ]
+    }
+   ]
+  }
+ ],
+ "counts": {
+  "addenda_acknowledged:right": 7,
+  "exclusion:right": 3,
+  "firm:right": 7,
+  "line:right": 63,
+  "total:right": 7
+ }
+}

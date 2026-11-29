@@ -1,0 +1,122 @@
+  [00:18:28] start {}
+  [00:18:28] account {}
+  [00:18:28] model_switch {"status": 200, "note": "org model switched on so the tender pass reads lodgements"}
+  [00:18:28] package_created {"package": "trade.main_works", "note": "the PM adds the row, as on the Procurement table"}
+  [00:18:28] invited {"package": "trade.main_works"}
+  [00:18:28] request_created {"package": "trade.main_works"}
+  [00:18:29] tender_assembled {"package": "trade.main_works", "status": 200}
+  [00:18:29] probe_moved_to_tender {"package": "trade.main_works"}
+  [00:18:29] transmittal_printed {"package": "trade.main_works"}
+  [00:18:29] request_fields_typed {"package": "trade.main_works"}
+  [00:18:29] request_issue {"package": "trade.main_works", "status": 422}
+  [00:18:29] workaround {"package": "trade.main_works", "step": "issue", "note": "issue route refused (unreviewed_clauses); draft marked issued in sitewise_synth as e2eserver /__e2e/issue-rft does, with the draft's exported PDF as the issue file"}
+  [00:18:29] invited {"package": "consultant.structural"}
+  [00:18:29] tender_assembled {"package": "consultant.structural", "status": 200}
+  [00:18:29] probe_moved_to_tender {"package": "consultant.structural"}
+  [00:18:30] transmittal_printed {"package": "consultant.structural"}
+  [00:18:30] request_fields_typed {"package": "consultant.structural"}
+  [00:18:30] request_issue {"package": "consultant.structural", "status": 422}
+  [00:18:30] workaround {"package": "consultant.structural", "step": "issue", "note": "issue route refused (unreviewed_clauses); draft marked issued in sitewise_synth as e2eserver /__e2e/issue-rft does, with the draft's exported PDF as the issue file"}
+  [00:18:30] own_created {"package": "own.landscaping", "status": 201}
+  [00:18:30] own_request_uploaded {"package": "own.landscaping", "status": 201}
+  [00:18:30] own_documents_listed {"package": "own.landscaping", "status": 200}
+  [00:18:30] invited {"package": "own.landscaping"}
+    waiting: 1 documents filing, 1 jobs queued
+    waiting: settling
+  [00:18:35] own_check {"package": "own.landscaping", "step": "before-release"}
+  [00:18:35] workaround {"package": "own.landscaping", "step": "own_rft_kind", "note": "the own RFT was filed kind=commercial (Jev), so Release refused it as a fee proposal, quote or tender; the PM corrected its kind to contract in Documents (PUT /documents/{id}/fields/kind)", "status": 200}
+    waiting: settling
+  [00:18:37] own_check {"package": "own.landscaping", "step": "after-kind-correction"}
+  [00:18:38] sweep {"step": "baseline", "note": "127 reads, 0 figure hits, 0 files served"}
+  [00:18:38] plan {"note": "release now, closing 2026-11-29T00:29:00Z; a timeline minute is 60 s"}
+  [00:18:38] closing_set {"package": "trade.main_works", "status": 200}
+  [00:18:38] release {"package": "trade.main_works", "status": 202}
+  [00:18:38] closing_set {"package": "consultant.structural", "status": 200}
+  [00:18:39] release {"package": "consultant.structural", "status": 202}
+  [00:18:39] closing_set {"package": "own.landscaping", "status": 200}
+  [00:18:39] release {"package": "own.landscaping", "status": 202}
+  [00:19:09] open_link {"package": "consultant.structural", "role": "A", "status": [204, 200]}
+  [00:19:10] open_link {"package": "trade.main_works", "role": "A", "status": [204, 200]}
+  [00:19:15] open_link {"package": "own.landscaping", "role": "A", "status": [204, 200]}
+  [00:19:21] download_all {"package": "consultant.structural", "role": "A", "status": 200}
+  [00:19:21] download_all {"package": "trade.main_works", "role": "A", "status": 200}
+  [00:19:28] download_probe {"package": "own.landscaping", "role": "A"}
+  [00:19:39] ask {"package": "consultant.structural", "role": "A", "status": 201}
+  [00:19:39] ask {"package": "trade.main_works", "role": "A", "status": 201}
+  [00:19:51] open_link {"package": "consultant.structural", "role": "E", "status": [204, 200]}
+  [00:19:52] open_link {"package": "trade.main_works", "role": "E", "status": [204, 200]}
+  [00:19:57] open_link {"package": "own.landscaping", "role": "B", "status": [204, 200]}
+  [00:20:04] download_probe {"package": "own.landscaping", "role": "B"}
+  [00:20:09] decline {"package": "consultant.structural", "role": "E", "status": 200}
+  [00:20:10] decline {"package": "trade.main_works", "role": "E", "status": 200}
+  [00:20:15] open_link {"package": "own.landscaping", "role": "C", "status": [204, 200]}
+  [00:20:27] open_link {"package": "consultant.structural", "role": "B", "status": [204, 200]}
+  [00:20:28] open_link {"package": "trade.main_works", "role": "B", "status": [204, 200]}
+  [00:20:39] lodge {"package": "consultant.structural", "role": "B", "status": 201}
+  [00:20:43] sweep {"step": "held-after-consultant.structural-B-1", "note": "215 reads, 0 figure hits, 0 files served"}
+  [00:20:43] lodge {"package": "trade.main_works", "role": "B", "status": 201}
+  [00:20:51] sweep {"step": "held-after-trade.main_works-B-2", "note": "219 reads, 0 figure hits, 0 files served"}
+  [00:20:58] open_link {"package": "consultant.structural", "role": "C", "status": [204, 200]}
+  [00:20:58] open_link {"package": "trade.main_works", "role": "C", "status": [204, 200]}
+  [00:21:10] file_document {"status": 201}
+  [00:21:11] add_after_release {"package": "own.landscaping"}
+  [00:21:11] download_after_release {"package": "own.landscaping", "role": "A", "status": 404}
+  [00:21:40] issue_addendum {"package": "consultant.structural", "step": 1, "status": 202}
+  [00:21:40] issue_addendum {"package": "trade.main_works", "step": 1, "status": 202}
+  [00:22:09] lodge {"package": "own.landscaping", "role": "A", "status": 201}
+  [00:22:25] sweep {"step": "held-after-own.landscaping-A-3", "note": "278 reads, 0 figure hits, 0 files served"}
+  [00:22:39] lodge {"package": "consultant.structural", "role": "C", "status": 201}
+  [00:22:57] sweep {"step": "held-after-consultant.structural-C-4", "note": "282 reads, 0 figure hits, 0 files served"}
+  [00:22:57] lodge {"package": "trade.main_works", "role": "C", "status": 201}
+  [00:23:21] sweep {"step": "held-after-trade.main_works-C-5", "note": "286 reads, 0 figure hits, 0 files served"}
+  [00:23:40] file_document {"status": 201}
+  [00:23:41] issue_addendum {"package": "consultant.structural", "step": 2, "status": 202}
+  [00:23:41] issue_addendum {"package": "trade.main_works", "step": 2, "status": 202}
+  [00:24:40] open_link {"package": "consultant.structural", "role": "D", "status": [204, 200]}
+  [00:24:40] open_link {"package": "trade.main_works", "role": "D", "status": [204, 200]}
+  [00:25:09] lodge {"package": "own.landscaping", "role": "B", "status": 201}
+  [00:25:46] sweep {"step": "held-after-own.landscaping-B-6", "note": "345 reads, 0 figure hits, 0 files served"}
+  [00:25:46] lodge {"package": "consultant.structural", "role": "A", "status": 201}
+  [00:26:24] sweep {"step": "held-after-consultant.structural-A-7", "note": "349 reads, 0 figure hits, 0 files served"}
+  [00:26:24] lodge {"package": "trade.main_works", "role": "A", "status": 201}
+  [00:27:12] sweep {"step": "held-after-trade.main_works-A-8", "note": "353 reads, 0 figure hits, 0 files served"}
+  [00:27:12] download_probe {"package": "own.landscaping", "role": "C"}
+  [00:27:12] lodge {"package": "consultant.structural", "role": "B", "status": 201}
+  [00:28:03] sweep {"step": "held-after-consultant.structural-B-9", "note": "356 reads, 0 figure hits, 0 files served"}
+  [00:28:03] lodge {"package": "trade.main_works", "role": "B", "status": 201}
+  [00:29:01] sweep {"step": "held-after-trade.main_works-B-10", "note": "359 reads, 0 figure hits, 0 files served"}
+  [00:29:59] sweep {"step": "held-before-closing", "note": "359 reads, 0 figure hits, 0 files served"}
+  [00:29:59] waiting_for_closing {"note": "2026-11-29T00:34:00Z"}
+  [00:34:20] lodge {"package": "consultant.structural", "role": "D", "status": 409}
+  [00:34:20] lodge {"package": "own.landscaping", "role": "C", "status": 201}
+  [00:34:20] lodge {"package": "trade.main_works", "role": "D", "status": 201}
+    waiting: 2 documents filing, proposals reading, 2 jobs queued
+    waiting: settling
+  [00:34:24] clarification {"package": "consultant.structural", "role": "C", "status": 202}
+    waiting: settling
+  [00:34:27] clarification {"package": "trade.main_works", "role": "C", "status": 202}
+  [00:34:27] award {"package": "consultant.structural", "role": "A", "status": 201}
+  [00:34:27] award_undo_reaward {"package": "consultant.structural", "role": "A"}
+  [00:34:27] award {"package": "trade.main_works", "role": "A", "status": 201}
+  [00:34:27] award_undo_reaward {"package": "trade.main_works", "role": "A"}
+  [00:34:27] close_out {"package": "consultant.structural", "status": 202}
+  [00:34:27] tender_record {"package": "consultant.structural", "status": 200}
+  [00:34:27] close_out {"package": "trade.main_works", "status": 202}
+  [00:34:27] tender_record {"package": "trade.main_works", "status": 200}
+    waiting: settling
+  [00:34:30] own_check {"package": "own.landscaping", "step": "after-closing"}
+  [00:34:30] own_receipt {"package": "own.landscaping"}
+  [00:35:57] sweep {"step": "after-closing", "note": "417 reads, 735 figure hits, 22 files served"}
+  [00:35:57] own_check {"package": "own.landscaping", "step": "final"}
+  [00:35:57] probe_frozen_addendum {"package": "trade.main_works"}
+  [00:35:57] probe_frozen_addendum {"package": "trade.main_works"}
+  [00:35:57] probe_frozen_closing {"package": "trade.main_works", "status": 409, "note": "closing moved after Release by PATCH"}
+  [00:35:57] probe_frozen_tender_delete {"package": "trade.main_works", "firm": "Northgate Residential Pty Ltd", "status": 409}
+  [00:35:57] probe_frozen_addendum {"package": "consultant.structural"}
+  [00:35:57] probe_frozen_addendum {"package": "consultant.structural"}
+  [00:35:57] probe_frozen_closing {"package": "consultant.structural", "status": 409, "note": "closing moved after Release by PATCH"}
+  [00:35:57] probe_frozen_closing {"package": "own.landscaping", "status": 409, "note": "closing moved after Release by PATCH"}
+  [00:35:57] probe_frozen_tender_delete {"package": "own.landscaping", "firm": "Tallowwood Landscape Co Pty Ltd", "status": 409}
+  [00:35:57] probe_link {"note": "consultant.structural/A cookie with trade.main_works/A share"}
+  [00:36:10] probe_chat {"status": 200}
+  [00:36:10] done {"note": "testing\\synthetic\\runs\\20261129-001728-tender-assembly\\tender"}

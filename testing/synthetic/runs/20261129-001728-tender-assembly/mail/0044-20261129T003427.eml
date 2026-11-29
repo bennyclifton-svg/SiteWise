@@ -1,0 +1,34 @@
+X-Sink-Envelope-From: tenders@harness.example.com.au
+X-Sink-Envelope-To: tenders@halvorsen.example.com.au, owner@sitewise.local
+X-Sink-Received: 2026-11-29T00:34:27Z
+From: "SiteWise" <tenders@harness.example.com.au>
+To: <tenders@halvorsen.example.com.au>
+Cc: <owner@sitewise.local>
+Reply-To: <owner@sitewise.local>, <synthetic_st01_base_20261129_001728_tend@sitewise.au>
+Subject: Your tender for Main Works
+Date: Sun, 29 Nov 2026 11:34:27 +1100
+Message-ID: <71d1726a-3ea2-4130-9176-680332c2e8c0@sitewise.au>
+In-Reply-To: <eb376374-d5c8-461b-8264-c2c2660dfbc7@sitewise.au>
+References: <eb376374-d5c8-461b-8264-c2c2660dfbc7@sitewise.au>
+MIME-Version: 1.0
+X-Auto-Response-Suppress: All
+Content-Type: multipart/mixed; boundary=2aaa5eee05ce43f92a1c660d0a58a732203a0bcc2d64a1bdd0cf1fdacb81
+
+--2aaa5eee05ce43f92a1c660d0a58a732203a0bcc2d64a1bdd0cf1fdacb81
+Content-Transfer-Encoding: quoted-printable
+Content-Type: text/plain; charset=utf-8
+
+Halvorsen Building Group Pty Ltd,
+
+Thank you for your tender for Main Works on Synthetic ST01-base 20261129-00=
+1728-tender-assembly.
+
+We regret to tell you that your tender was not successful on this occasion.
+
+We appreciate the time and care you put into it, and we hope to invite you =
+to tender again.
+
+--
+Sent by owner@sitewise.local of Local dev using SiteWise.
+
+--2aaa5eee05ce43f92a1c660d0a58a732203a0bcc2d64a1bdd0cf1fdacb81--

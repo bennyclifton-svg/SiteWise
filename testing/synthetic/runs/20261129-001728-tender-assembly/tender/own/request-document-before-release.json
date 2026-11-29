@@ -1,0 +1,77 @@
+{
+ "visual_title": "Request for Tender: Landscaping Works",
+ "visual_status": "ready",
+ "id": "a3c94e66-00f8-480a-8d0e-ca6bb57631b6",
+ "project_id": "60a71902-0b12-4342-a5d7-8a24ca7c4bef",
+ "filename": "LS-RFT-01 Request for Tender - Landscaping Works.pdf",
+ "status": "filed",
+ "text_pages": 1,
+ "text_empty_pages": 0,
+ "text_source_version": "source-4",
+ "text_status": "done",
+ "profile_read": "auto",
+ "number": "LS-RFT-01",
+ "revision": "1.",
+ "created_at": "2026-11-29T11:18:30.425888+11:00",
+ "fields": [
+  {
+   "field": "date",
+   "value": "",
+   "band": "blank",
+   "decided_by": "rule"
+  },
+  {
+   "field": "discipline",
+   "value": "consultant.landscape",
+   "band": "amber",
+   "decided_by": "jev",
+   "question_version": "intake-77",
+   "confidence": 0.61
+  },
+  {
+   "field": "kind",
+   "value": "commercial",
+   "band": "amber",
+   "decided_by": "jev",
+   "question_version": "intake-77",
+   "confidence": 0.9
+  },
+  {
+   "field": "lifecycle",
+   "value": "",
+   "band": "blank",
+   "decided_by": "jev",
+   "question_version": "intake-77",
+   "confidence": 0.98
+  },
+  {
+   "field": "number",
+   "value": "LS-RFT-01",
+   "band": "green",
+   "decided_by": "rule"
+  },
+  {
+   "field": "revision",
+   "value": "1.",
+   "band": "green",
+   "decided_by": "rule"
+  },
+  {
+   "field": "title",
+   "value": "",
+   "band": "blank",
+   "decided_by": "jev",
+   "question_version": "intake-77",
+   "confidence": 0.94
+  }
+ ],
+ "_f": {
+  "date": "",
+  "discipline": "consultant.landscape",
+  "kind": "commercial",
+  "lifecycle": "",
+  "number": "LS-RFT-01",
+  "revision": "1.",
+  "title": ""
+ }
+}

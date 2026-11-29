@@ -1,0 +1,50 @@
+{
+ "share": "ff9228a9-51cd-499d-970a-f578a22b88d6",
+ "kind": "package",
+ "title": "Landscaping Works tender",
+ "project": "Synthetic ST01-base 20261129-001728-tender-assembly",
+ "from": "owner@sitewise.local",
+ "to": "grace@tallowwood.example.com.au",
+ "works_until": "2027-05-28",
+ "until_decided": true,
+ "documents": [
+  {
+   "id": "a3c94e66-00f8-480a-8d0e-ca6bb57631b6",
+   "number": "LS-RFT-01",
+   "title": "LS-RFT-01 Request for Tender - Landscaping Works.pdf",
+   "revision": "1.",
+   "tender_document": true
+  },
+  {
+   "id": "c5c55603-50b1-4b1a-96ab-8dcd31eb8e4b",
+   "number": "A-101",
+   "title": "Site plan",
+   "revision": "B"
+  },
+  {
+   "id": "e31280e8-791e-4877-a4a9-057940cfceb3",
+   "number": "A-101",
+   "title": "Site plan",
+   "revision": "A"
+  }
+ ],
+ "issues": [],
+ "addenda": [],
+ "quote": {
+  "received": [
+   {
+    "filename": "landscaping-tallowwood-1.pdf",
+    "received_on": "2026-11-29",
+    "received_at": "2026-11-29T11:34:20.15162+11:00"
+   }
+  ],
+  "released": true,
+  "closes_at": "2026-11-29T11:34:00+11:00",
+  "accept_late": true,
+  "out_to_tender": false,
+  "state": "closed_late_accepted",
+  "takes_tender": true,
+  "questions_close": "2026-11-29",
+  "request": "rft"
+ }
+}

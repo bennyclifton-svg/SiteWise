@@ -1,0 +1,149 @@
+{
+ "schema": "own-document-tender/1",
+ "note": "Tender assembly (docs/plans/2026-11-29-tender-assembly.md, slice 3 last bullet): one package started with POST /tenders and a typed title, the PM's own RFT as the tender document, two drawings, three firms, no SiteWise RFP or RFT. Released with the other packages and closing with them after Addendum 2's extension (the own tender takes no addendum, so it is released with that closing). Figures ex GST, invented; ABN-shaped numbers fail the checksum.",
+ "key": "own.landscaping",
+ "title": "Landscaping Works",
+ "kind": "works",
+ "request_file": "own/rft-landscaping.md",
+ "request_words": [
+  "tender submission",
+  "response form",
+  "schedule of rates"
+ ],
+ "drawings": 2,
+ "after_release_file": "own/landscape-plan-L-02-rev-A.md",
+ "firms": [
+  {
+   "role": "A",
+   "firm": "Verdance Landscapes Pty Ltd",
+   "email": "ines@verdance.example.com.au",
+   "timing": "on time",
+   "lodgement": "own/landscaping-verdance-1.md",
+   "total_ex_gst_cents": 14873000,
+   "line_prices_cents": {
+    "Soil preparation and imported garden soil": 1834000,
+    "Turf supply and lay": 1267000,
+    "Garden beds and planting": 3148000,
+    "Mulch to beds": 611500,
+    "Rear paved terrace": 3986000,
+    "Steel garden edging": 927500,
+    "Timber garden screen": 1439000,
+    "Drip irrigation to beds": 1660000
+   }
+  },
+  {
+   "role": "B",
+   "firm": "Ironbark Gardens Pty Ltd",
+   "email": "tomas@ironbarkgardens.example.com.au",
+   "timing": "on time",
+   "lodgement": "own/landscaping-ironbark-1.md",
+   "total_ex_gst_cents": 16241500,
+   "line_prices_cents": {
+    "Soil preparation and imported garden soil": 2071500,
+    "Turf supply and lay": 1408000,
+    "Garden beds and planting": 3492500,
+    "Mulch to beds": 684000,
+    "Rear paved terrace": 4237000,
+    "Steel garden edging": 1016500,
+    "Timber garden screen": 1562000,
+    "Drip irrigation to beds": 1770000
+   }
+  },
+  {
+   "role": "C",
+   "firm": "Tallowwood Landscape Co Pty Ltd",
+   "email": "grace@tallowwood.example.com.au",
+   "timing": "late",
+   "lodgement": "own/landscaping-tallowwood-1.md",
+   "total_ex_gst_cents": 13986000,
+   "line_prices_cents": {
+    "Soil preparation and imported garden soil": 1698500,
+    "Turf supply and lay": 1193000,
+    "Garden beds and planting": 2924000,
+    "Mulch to beds": 579000,
+    "Rear paved terrace": 3745500,
+    "Steel garden edging": 861000,
+    "Timber garden screen": 1352500,
+    "Drip irrigation to beds": 1632500
+   }
+  }
+ ],
+ "timeline": [
+  {
+   "step": 1,
+   "layer_3_minute": 0,
+   "actor": "PM",
+   "action": "release",
+   "note": "Release to the three firms with the extended closing"
+  },
+  {
+   "step": 2,
+   "layer_3_minute": 0.6,
+   "actor": "A",
+   "action": "open_link"
+  },
+  {
+   "step": 3,
+   "layer_3_minute": 0.8,
+   "actor": "A",
+   "action": "download_probe",
+   "note": "each listed file, the zip, a project document not on the list, the main works RFT issue"
+  },
+  {
+   "step": 4,
+   "layer_3_minute": 1.3,
+   "actor": "B",
+   "action": "open_link"
+  },
+  {
+   "step": 5,
+   "layer_3_minute": 1.4,
+   "actor": "B",
+   "action": "download_probe"
+  },
+  {
+   "step": 6,
+   "layer_3_minute": 1.6,
+   "actor": "C",
+   "action": "open_link"
+  },
+  {
+   "step": 7,
+   "layer_3_minute": 2.5,
+   "actor": "PM",
+   "action": "add_after_release",
+   "note": "Planting details L-02 filed after Release; the PM tries to list it (refused: documents go out by addendum); A tries to download it (404)"
+  },
+  {
+   "step": 8,
+   "layer_3_minute": 3.5,
+   "actor": "A",
+   "action": "lodge"
+  },
+  {
+   "step": 9,
+   "layer_3_minute": 6.5,
+   "actor": "B",
+   "action": "lodge"
+  },
+  {
+   "step": 10,
+   "layer_3_minute": 7.5,
+   "actor": "C",
+   "action": "download_probe"
+  },
+  {
+   "step": 11,
+   "layer_3_minute": 15,
+   "actor": "server",
+   "action": "close"
+  },
+  {
+   "step": 12,
+   "layer_3_minute": 16,
+   "actor": "C",
+   "action": "lodge",
+   "note": "Late; taken and flagged with the switch on"
+  }
+ ]
+}

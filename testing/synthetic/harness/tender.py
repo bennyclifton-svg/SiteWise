@@ -21,6 +21,17 @@ What the harness does that the product does not offer is recorded as a
   is unreviewed (only the owner marks it), so the harness marks the draft
   issued in the harness database the way web/tests/e2eserver's
   /__e2e/issue-rft does, with the draft's own exported PDF as the issue.
+- when filing reads the PM's own RFT as commercial (F62), the PM corrects
+  its kind to contract in Documents so Release is not refused.
+
+Tender assembly (branch tender/assembly): the transmittal, the questions
+close and the closing are set on the tender (PATCH .../tender); the RFP's
+own settings answer 409 moved_to_tender (probed). With
+tender/own_document.json in the scenario (--no-own leaves it out), one more
+package is started with POST /tenders and a typed title, the PM's own RFT
+(a PDF) as its tender document, two drawings and three firms; each firm's
+link is probed for exactly the frozen list, and a document added after
+Release is refused to the list and to the link.
 """
 import argparse
 import email
@@ -55,7 +66,7 @@ BUDGET_OF = {
     "tender_addendum": "tender_addendum", "tender_close_out": "tender_close_out", "tender_record": "tender_record",
     "guest_open": "guest_open", "guest_question": "guest_question", "transmittal_send": "transmittal_send",
     "award_write": "award_write", "price_table_tender": "price_table_tender", "guest_lodge": "proposal_read",
-    "mail_delivery": "mail_send",
+    "mail_delivery": "mail_send", "tender_patch": "tender_edit_record", "tender_create": "tender_edit_record",
 }
 
 # Values the harness types as the PM to clear the request's "Blocks issue"
@@ -198,6 +209,11 @@ class TenderRun:
         self.guests = {}  # (package key, role) -> guest state
         self.baseline = {}
         self.lodged = []  # every lodgement: package, role, file, sha256, figures
+        # The own-document tender (tender assembly): own_document.json, when
+        # the scenario has one and --no-own is not given.
+        own = tdir / "own_document.json"
+        self.own = json.loads(own.read_text(encoding="utf8")) if own.exists() and getattr(args, "own", True) else None
+        self.own_state = {}
 
     # ---- bookkeeping
 
@@ -238,6 +254,8 @@ class TenderRun:
         return data
 
     def firm(self, key, role):
+        if self.own and key == self.own["key"]:
+            return self.own_firm(role)
         pkg = next(p for p in self.cast["packages"] if p["key"] == key)
         return next(f for f in pkg["firms"] if f["role"] == role)
 
@@ -257,6 +275,13 @@ class TenderRun:
             self.event("model_switch", status=st, note="org model switched on so the tender pass reads lodgements")
         for pkg in self.cast["packages"]:
             self.setup_package(pkg)
+        if self.own:
+            self.setup_own()
+
+    def firms_of(self, key):
+        if self.own and key == self.own["key"]:
+            return self.own["firms"]
+        return next(p for p in self.cast["packages"] if p["key"] == key)["firms"]
 
     def setup_package(self, pkg):
         key = pkg["key"]
@@ -317,36 +342,27 @@ class TenderRun:
             self.api("report_draft", "POST", f"/reports/{rid}/draft", {"only_if_missing": True})
             _, view = self.api("report", "GET", f"/reports/{rid}")
         typed = []
+        # The transmittal, the questions close and (at Release) the closing
+        # are the tender's now (tender assembly 4.1, 4.3): the PM sets them
+        # with PATCH .../tender, and the RFP's own settings refuse them.
+        self.assemble_tender(key)
+        _, view = self.api("report", "GET", f"/reports/{rid}")
+        st, res = self.api("probe", "PUT", f"/reports/{rid}/settings/transmittal", {"value": [], "version": view["draft"]["version"]}, ok=False)
+        st2, res2 = self.api("probe", "PUT", f"/reports/{rid}/settings/{urllib.parse.quote('field:closes')}",
+                             {"value": sydney_parts(now_utc())[0], "version": view["draft"]["version"]}, ok=False)
+        self.event("probe_moved_to_tender", package=key, transmittal=st, closes=st2, response=[res, res2])
         controls = {c["key"]: c for g in view["rfp"]["groups"] for c in g.get("controls", [])}
         if not (controls.get("fact:address") or {}).get("value"):
             self.api("report_edit", "PUT", f"/reports/{rid}/facts/address", {"value": SITE_ADDRESS, "version": view["draft"]["version"]})
             typed.append(("fact:address", SITE_ADDRESS))
             _, view = self.api("report", "GET", f"/reports/{rid}")
-        # The transmittal: the draft lists every filed document, other firms'
-        # fee proposals and invoices among them (FINDINGS). The PM keeps the
-        # drawings and reports and drops the commercial documents.
-        block = next((b for sec in view["draft"]["sections"] for b in sec.get("blocks") or [] if b.get("id") == "rfp:project:information"), {})
-        listed = (block.get("basis") or {}).get("document_ids") or []
-        _, docs = self.api("documents", "GET", f"/projects/{self.project}/documents")
-        commercial = {d["id"] for d in docs.get("documents", [])
-                      if any(f.get("field") == "kind" and f.get("value") == "commercial" for f in d.get("fields") or [])}
-        keep = [d for d in listed if d not in commercial]
-        if len(keep) != len(listed) and not self.args.strip_commercial:
-            self.event("transmittal_default", package=key, listed=len(listed), commercial=sorted(set(listed) & commercial),
-                       note="the draft's transmittal lists commercial documents; left as drafted (no --strip-commercial)")
-        elif len(keep) != len(listed):
-            self.event("transmittal_default", package=key, listed=len(listed), commercial=sorted(set(listed) & commercial),
-                       note="the draft's transmittal lists commercial documents (fee proposals) for every firm")
-            self.api("report_edit", "PUT", f"/reports/{rid}/settings/transmittal", {"value": keep, "version": view["draft"]["version"]})
-            typed.append(("transmittal", f"{len(keep)} documents, commercial ones removed"))
-            _, view = self.api("report", "GET", f"/reports/{rid}")
             controls = {c["key"]: c for g in view["rfp"]["groups"] for c in g.get("controls", [])}
+        block = next((b for sec in view["draft"]["sections"] for b in sec.get("blocks") or [] if b.get("id") == "rfp:project:information"), {})
+        printed = (block.get("basis") or {}).get("document_ids") or []
+        self.event("transmittal_printed", package=key, printed=len(printed),
+                   same_as_tender=sorted(printed) == sorted(self.pk[key]["document_ids"]))
         fields = dict(ISSUE_FIELDS[s["request"]])
         fields["field:issued"] = sydney_parts(now_utc())[0]
-        # Questions close: before F61's fix the default was already past with
-        # a closing minutes ahead; the PM set today. Now only on request.
-        if self.args.set_questions_close:
-            fields["field:questions_close"] = sydney_parts(now_utc())[0]
         for k, v in fields.items():
             if not (controls.get(k) or {}).get("value"):
                 self.api("report_edit", "PUT", f"/reports/{rid}/settings/{urllib.parse.quote(k)}", {"value": v, "version": view["draft"]["version"]})
@@ -392,6 +408,232 @@ class TenderRun:
         self.event("workaround", package=key, step="issue",
                    note="issue route refused (unreviewed_clauses); draft marked issued in sitewise_synth as e2eserver /__e2e/issue-rft does, "
                         "with the draft's exported PDF as the issue file", sha256=sha, psql=res.stdout.strip())
+
+    # ---- the tender's assembly (tender assembly 4.1)
+
+    def project_documents(self):
+        _, docs = self.api("documents", "GET", f"/projects/{self.project}/documents")
+        out = []
+        for d in docs.get("documents", []):
+            f = {x["field"]: x.get("value") for x in d.get("fields") or []}
+            out.append({**d, "_f": f})
+        return out
+
+    def transmittal_ids(self):
+        """What the 28 November run's RFT and RFP drafts listed by default:
+        every filed document that is not commercial (the drawings, reports,
+        certificate, brief and the one email). The PM now lists it on the
+        tender; the draft prints it."""
+        return [d["id"] for d in self.project_documents() if d.get("status") == "filed" and d["_f"].get("kind") != "commercial"]
+
+    def patch_tender(self, key, body, cls="tender_patch", ok=True):
+        s = self.pk[key]
+        sheet = self.sheet(key)
+        body = {**body, "version": (sheet.get("tender") or {}).get("version", 0)}
+        st, res = self.api(cls, "PATCH", f"/projects/{self.project}/packages/{s['id']}/tender", body, ok=False)
+        if ok and st >= 300:
+            raise RuntimeError(f"PATCH tender {key} -> {st}: {res}")
+        return st, res
+
+    def assemble_tender(self, key):
+        ids = self.transmittal_ids()
+        today = sydney_parts(now_utc())[0]
+        st, res = self.patch_tender(key, {"document_ids": ids, "questions_close": today})
+        self.pk[key]["document_ids"] = ids
+        sheet = self.sheet(key)
+        part = sheet.get("particulars") or {}
+        self.event("tender_assembled", package=key, status=st, documents=len(ids), questions_close=today,
+                   listed=len(part.get("document_ids") or []), questions_close_read=part.get("questions_close"),
+                   change_id=(res or {}).get("change_id"))
+
+    # ---- the own-document tender (tender assembly slice 3, last bullet)
+
+    def own_firm(self, role):
+        return next(f for f in self.own["firms"] if f["role"] == role)
+
+    def setup_own(self):
+        o = self.own
+        key = o["key"]
+        st, res = self.api("tender_create", "POST", f"/projects/{self.project}/tenders", {"title": o["title"], "kind": o["kind"]}, ok=False)
+        if st >= 300:
+            self.event("own_create_failed", package=key, status=st, response=res)
+            raise RuntimeError(f"POST /tenders -> {st}: {res}")
+        pkg, tender = res.get("package") or {}, res.get("tender") or {}
+        # Idempotent per package: the same call again names the same package.
+        st2, res2 = self.api("tender_create", "POST", f"/projects/{self.project}/tenders", {"package_id": pkg["id"]}, ok=False)
+        self.event("own_created", package=key, status=st, again=st2, package_id=pkg.get("id"), package_title=pkg.get("title"),
+                   package_kind=pkg.get("kind") or pkg.get("package_kind"),
+                   same_package=((res2 or {}).get("package") or {}).get("id") == pkg.get("id"), tender=tender)
+        self.pk[key] = {"id": pkg["id"], "title": pkg.get("title") or o["title"], "request": "own", "own": True}
+        sheet = self.sheet(key)
+        self.pk[key]["title"] = sheet.get("package_title") or self.pk[key]["title"]
+        self.dump(f"sheets/{key}-created.json", sheet)
+        # The tender document: the PM's own RFT, dropped on the Tender band
+        # and chosen at once, as TenderSheet's fileOne then write do.
+        md = (self.tdir / o["request_file"]).read_text(encoding="utf8")
+        pdf = markdown_to_pdf(md, "Request for Tender - Landscaping Works")
+        name = "LS-RFT-01 Request for Tender - Landscaping Works.pdf"
+        self.dump(f"own/{name}", pdf)
+        st, up = self.api("filing", "POST", f"/projects/{self.project}/files?name={urllib.parse.quote(name)}", pdf,
+                          ok=False, content_type="application/pdf")
+        rft = (up or {}).get("id")
+        self.own_state = {"request_document": rft, "request_sha256": hashlib.sha256(pdf).hexdigest(), "request_name": name}
+        st_p, res_p = self.patch_tender(key, {"request": {"kind": "document", "document_id": rft}}, ok=False)
+        self.event("own_request_uploaded", package=key, status=st, document=rft, patch=st_p, response=res_p if st_p >= 300 else None,
+                   upload_status=(up or {}).get("status"), words=o["request_words"],
+                   words_in_file=[w for w in o["request_words"] if w in md.lower()])
+        # Two drawings from Documents ("Add selected from Documents").
+        drawings = [d for d in self.project_documents() if d["_f"].get("kind") == "drawing" and d.get("status") == "filed"][: o["drawings"]]
+        ids = [d["id"] for d in drawings]
+        st_d, res_d = self.patch_tender(key, {"document_ids": ids}, ok=False)
+        self.own_state["drawings"] = ids
+        self.event("own_documents_listed", package=key, status=st_d, documents=[(d["id"], d.get("filename")) for d in drawings],
+                   response=res_d if st_d >= 300 else None)
+        # Three firms, as + Add firm and the email cell do.
+        pid = self.pk[key]["id"]
+        for f in o["firms"]:
+            self.api("tender_edit_record", "POST", f"/projects/{self.project}/procurement/packages/{pid}/invitations", {"name": f["firm"]})
+        sheet = self.sheet(key)
+        for f in o["firms"]:
+            t = self.tenderer(key, f["role"], sheet)
+            if t and t.get("email") != f["email"]:
+                self.api("tender_edit_record", "PUT", f"/projects/{self.project}/procurement/packages/{pid}/invitations/{t['firm_id']}/email",
+                         {"email": f["email"], "version": t["firm_version"]})
+        sheet = self.sheet(key)
+        self.event("invited", package=key, firms=[(t["firm_name"], t["email"]) for t in sheet.get("tenderers") or []])
+
+    def own_after_filing(self, tag):
+        """The own RFT once filing and reading are idle: its fields, whether
+        any price table holds it as a firm's submission, the Release check,
+        and that the package has no SiteWise RFP or RFT."""
+        key = self.own["key"]
+        rft = self.own_state["request_document"]
+        doc = next((d for d in self.project_documents() if d["id"] == rft), None)
+        tables = {}
+        for k, s in self.pk.items():
+            _, t = self.api("price_table_tender", "GET", f"/projects/{self.project}/procurement/packages/{s['id']}/prices", ok=False)
+            tables[k] = t or {}
+        as_column = [{"package": k, "status": (c.get("submission") or {}).get("status"), "firm": (c.get("firm") or {}).get("name")}
+                     for k, t in tables.items() for c in t.get("columns") or [] if (c.get("submission") or {}).get("document_id") == rft]
+        as_earlier = [{"package": k, "status": e.get("status")} for k, t in tables.items()
+                      for e in t.get("earlier") or [] if e.get("document_id") == rft]
+        _, reports = self.api("reports", "GET", f"/projects/{self.project}/reports")
+        rows = reports.get("reports", []) if isinstance(reports, dict) else reports
+        own_reports = [r.get("id") for r in rows if r.get("package_id") == self.pk[key]["id"]]
+        sheet = self.sheet(key)
+        self.dump(f"sheets/{key}-{tag}.json", sheet)
+        self.dump(f"own/request-document-{tag}.json", doc)
+        part = sheet.get("particulars") or {}
+        self.event("own_check", package=key, step=tag, document_status=(doc or {}).get("status"),
+                   doc_kind=((doc or {}).get("_f") or {}).get("kind"), fields=(doc or {}).get("_f"), as_column=as_column,
+                   as_earlier=as_earlier, reports=own_reports, ready=(sheet.get("release") or {}).get("ready"),
+                   blockers=(sheet.get("release") or {}).get("blockers"),
+                   request_kind=part.get("request_kind") or (sheet.get("tender") or {}).get("request_kind"),
+                   request_document=part.get("request_document"), listed=part.get("document_ids"))
+
+    def own_download_probe(self, role):
+        """A firm's link gets exactly the frozen list: every listed file,
+        the zip of them, and nothing else (a project document on another
+        tender's list, the main works RFT's issue, a document added after
+        Release)."""
+        key = self.own["key"]
+        g = self.guest(key, role)
+        if not g:
+            return
+        page = self.refresh_guest(key, role, "probe")
+        frozen = self.pk[key].get("released_document_ids") or []
+        listed = [d.get("id") for d in (page or {}).get("documents") or []]
+        files = {}
+        for d in listed:
+            st, _, raw, hdrs = g["client"].raw("GET", f"/api/guest/documents/{d}/file?share={g['share']}")
+            files[d] = {"status": st, "bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest() if st == 200 else None}
+        st_z, _, raw, _ = g["client"].raw("GET", f"/api/guest/documents.zip?share={g['share']}")
+        names = zipfile.ZipFile(io.BytesIO(raw)).namelist() if raw[:2] == b"PK" else []
+        self.dump(f"guest/{key}-{role}-documents.zip", raw)
+        probes = {}
+        for label, did in self.own_probe_targets().items():
+            st, _, raw, _ = g["client"].raw("GET", f"/api/guest/documents/{did}/file?share={g['share']}")
+            probes[label] = {"document": did, "status": st, "bytes": len(raw)}
+        issue = self.main_issue_version()
+        if issue:
+            st, _, raw, _ = g["client"].raw("GET", f"/api/guest/issues/{issue}/file?share={g['share']}")
+            probes["main works RFT issue"] = {"version": issue, "status": st, "bytes": len(raw)}
+        rft = self.own_state["request_document"]
+        self.event("download_probe", package=key, role=role, frozen=frozen, listed=listed, files=files, zip_status=st_z, zip_files=names,
+                   request_first=bool(listed) and listed[0] == rft,
+                   request_entry=[d for d in (page or {}).get("documents") or [] if d.get("id") == rft],
+                   request_sha_matches=(files.get(rft) or {}).get("sha256") == self.own_state["request_sha256"],
+                   issues=(page or {}).get("issues"), probes=probes)
+
+    def own_unblock(self):
+        """When filing read the PM's own RFT as commercial (its words are a
+        tender's: tender submission, response form, schedule of rates),
+        Release refuses it as a firm's price. The PM's only way on is to
+        correct the document's kind in Documents; the harness does that and
+        records it as a workaround (a finding, FINDINGS F62)."""
+        key = self.own["key"]
+        last = next((e for e in reversed(self.events) if e["kind"] == "own_check"), {})
+        if last.get("doc_kind") != "commercial":
+            return
+        rft = self.own_state["request_document"]
+        st, res = self.api("probe", "PUT", f"/documents/{rft}/fields/kind", {"value": "contract"}, ok=False)
+        self.event("workaround", package=key, step="own_rft_kind",
+                   note="the own RFT was filed kind=commercial (Jev), so Release refused it as a fee proposal, quote or tender; "
+                        "the PM corrected its kind to contract in Documents (PUT /documents/{id}/fields/kind)",
+                   status=st, blockers_before=last.get("blockers"))
+        self.idle(300)
+        self.own_after_filing("after-kind-correction")
+
+    def own_probe_targets(self):
+        """Documents a firm on the own tender must not get."""
+        out = {}
+        listed = set(self.pk[self.own["key"]].get("released_document_ids") or [])
+        other = next((d for d in self.pk.get("trade.main_works", {}).get("document_ids") or [] if d not in listed), None)
+        if other:
+            out["on the main works list, not this one"] = other
+        if self.own_state.get("after_release"):
+            out["added after Release"] = self.own_state["after_release"]
+        return out
+
+    def main_issue_version(self):
+        s = self.pk.get("trade.main_works")
+        if not s:
+            return None
+        return ((s.get("sheet") or {}).get("particulars") or {}).get("issue_id")
+
+    def own_add_after_release(self):
+        key = self.own["key"]
+        doc = self.file_document(self.own["after_release_file"])
+        self.own_state["after_release"] = doc
+        listed = list(self.pk[key].get("released_document_ids") or [])
+        body = [d for d in listed if d != self.own_state["request_document"]] + [doc]
+        st, res = self.patch_tender(key, {"document_ids": body}, cls="probe", ok=False)
+        st2, res2 = self.patch_tender(key, {"request": {"kind": "document", "document_id": doc}}, cls="probe", ok=False)
+        sheet = self.sheet(key)
+        self.event("add_after_release", package=key, document=doc, patch_list=st, patch_request=st2, response=[res, res2],
+                   listed_after=(sheet.get("particulars") or {}).get("document_ids"))
+        g = self.guests.get((key, "A"))
+        if g:
+            st3, _, raw, _ = g["client"].raw("GET", f"/api/guest/documents/{doc}/file?share={g['share']}")
+            page = self.refresh_guest(key, "A", "after-add")
+            self.event("download_after_release", package=key, role="A", document=doc, status=st3, bytes=len(raw),
+                       listed=[d.get("id") for d in (page or {}).get("documents") or []])
+
+    def own_closed(self):
+        key = self.own["key"]
+        self.prices(key, "final")
+        self.own_after_filing("after-closing")
+        sheet = self.pk[key]["sheet"]
+        self.dump(f"sheets/{key}-final.json", sheet)
+        st, _, raw, _ = self.pm.raw("GET", f"/api/projects/{self.project}/packages/{self.pk[key]['id']}/tender/record")
+        t = time.perf_counter()
+        st, _, raw, _ = self.pm.raw("GET", f"/api/projects/{self.project}/packages/{self.pk[key]['id']}/tender/record")
+        self.requests.append({"at": iso(now_utc()), "who": "pm", "class": "tender_record", "method": "GET", "path": "tender/record",
+                              "status": st, "ms": round((time.perf_counter() - t) * 1000, 1)})
+        if raw.startswith(b"%PDF"):
+            self.dump(f"record-{key}.pdf", raw)
+        self.event("own_receipt", package=key, receipt=sheet.get("receipt"), tender=sheet.get("tender"), record=st,
+                   record_pdf=raw.startswith(b"%PDF"), record_bytes=len(raw))
 
     # ---- guest side
 
@@ -473,20 +715,33 @@ class TenderRun:
 
     def release(self, closes):
         out = {}
-        on, at = sydney_parts(closes)
         for key, s in self.pk.items():
+            # The own tender takes no addendum: it is released with the
+            # closing the others reach after Addendum 2's extension, so every
+            # package closes together and the leak sweep has one closing.
+            when = closes + timedelta(minutes=self.args.extension) if s.get("own") else closes
+            on, at = sydney_parts(when)
+            late = key not in (self.args.late_off or [])
+            # The closing and the late switch are set on the Tender page
+            # (PATCH), then Release reads them (tender assembly 4.5).
+            st_p, res_p = self.patch_tender(key, {"closes_on": on, "closes_time": at, "accept_late": late}, ok=False)
             sheet = self.sheet(key)
             self.dump(f"sheets/{key}-before-release.json", sheet)
-            t0 = time.monotonic()
-            late = key not in (self.args.late_off or [])
+            self.event("closing_set", package=key, status=st_p, closes_on=on, closes_time=at, accept_late=late,
+                       closes_at=(sheet.get("tender") or {}).get("closes_at"), ready=(sheet.get("release") or {}).get("ready"),
+                       blockers=(sheet.get("release") or {}).get("blockers"), response=res_p if st_p >= 300 else None)
             st, res = self.api("tender_release", "POST", f"/projects/{self.project}/packages/{s['id']}/tender/release",
-                               {"closes_on": on, "closes_time": at, "accept_late": late}, ok=False)
+                               {"accept_late": late}, ok=False)
             out[key] = {"status": st, "pressed": time.monotonic()}
-            self.event("release", package=key, status=st, closes_on=on, closes_time=at, accept_late=late, response={"messages": len((res or {}).get("messages") or [])} if st < 300 else res)
+            self.event("release", package=key, status=st, closes_on=on, closes_time=at, accept_late=late,
+                       closes_at=((res or {}).get("tender") or {}).get("closes_at") if st < 300 else None,
+                       response={"messages": len((res or {}).get("messages") or [])} if st < 300 else res)
             if st >= 300:
                 self.event("release_refused", package=key, status=st, error=str(res))
                 continue
             s["closes_at"] = (res.get("tender") or {}).get("closes_at")
+            rel = self.sheet(key)
+            s["released_document_ids"] = (rel.get("particulars") or {}).get("document_ids") or []
         refused = [k for k, v in self.pk.items() if not v.get("closes_at")]
         for k in refused:
             del self.pk[k]
@@ -494,8 +749,7 @@ class TenderRun:
             raise RuntimeError("no package released")
         # Delivery: each firm's invitation reaching the sink.
         for key, s in self.pk.items():
-            pkg = next(p for p in self.cast["packages"] if p["key"] == key)
-            for f in pkg["firms"]:
+            for f in self.firms_of(key):
                 t = time.monotonic()
                 hit = self.mail.wait_for(lambda m: f["email"] in m["envelope_to"] and m["subject"].startswith(INVITATIONS)
                                          and s["title"].lower() in m["subject"].lower(), timeout=60)
@@ -667,7 +921,7 @@ class TenderRun:
             _, table = self.api("price_table_tender", "GET", f"/projects/{self.project}/procurement/packages/{s['id']}/prices", ok=False)
             # D's (late, unsuccessful) tender: if the refusal is missing, the
             # run loses the least.
-            d_name = self.firm(key, "D")["firm"]
+            d_name = self.firm(key, "C" if s.get("own") else "D")["firm"]
             linked = {t["submission_id"] for t in sheet.get("tenderers") or [] if t.get("submission_id") and t["firm_name"] == d_name}
             for c in (table or {}).get("columns") or []:
                 sub = c.get("submission") or {}
@@ -753,7 +1007,8 @@ class TenderRun:
         and for a lodged file's bytes."""
         for key in self.pk:
             self.sheet(key)
-        figures = lodged_figures(self.key, {(l["package"], l["role"], l["file"]) for l in self.lodged})
+        figures = lodged_figures(self.key, {(l["package"], l["role"], l["file"]) for l in self.lodged}) + own_figures(
+            self.own, {(l["package"], l["role"], l["file"]) for l in self.lodged})
         shas = {l["sha256"]: l for l in self.lodged}
         ids = self.sweep_ids()
         hits, served, not_swept, n = [], [], [], 0
@@ -849,9 +1104,14 @@ class TenderRun:
         self.event("resume", note="post-closing steps replayed")
         self.post_closing(skip_done=True)
 
+    def timeline(self):
+        steps = [(s["layer_3_minute"], p["key"], s) for p in self.cast["packages"] for s in p["timeline"]]
+        if self.own:
+            steps += [(s["layer_3_minute"], self.own["key"], s) for s in self.own["timeline"]]
+        return sorted(steps, key=lambda x: (x[0], x[1]))
+
     def post_closing(self, skip_done=False):
-        steps = sorted(((s["layer_3_minute"], p["key"], s) for p in self.cast["packages"] for s in p["timeline"]
-                        if s["layer_3_minute"] >= 15), key=lambda x: (x[0], x[1]))
+        steps = [x for x in self.timeline() if x[0] >= 15]
         done = {(e.get("package"), e["kind"]) for e in self.events if e["kind"] in ("lodge", "award", "close_out")}
         for m, key, s in steps:
             if s["action"] == "close":
@@ -863,10 +1123,14 @@ class TenderRun:
                 self.idle(900)
             self.do(key, s)
         self.idle(900)
+        if self.own:
+            self.own_closed()
         self.sweep("after-closing")
         for key in self.pk:
             self.dump(f"sheets/{key}-final.json", self.sheet(key))
             self.prices(key, "final")
+        if self.own:
+            self.own_after_filing("final")
         self.refresh_all_guests("final")
         self.probe_frozen()
         self.probe_link()
@@ -880,6 +1144,9 @@ class TenderRun:
         self.shared_docs = {}
         self.setup()
         self.idle(600)
+        if self.own:
+            self.own_after_filing("before-release")
+            self.own_unblock()
         self.sweep("baseline")
         minute = self.args.minute
         t0 = now_utc()
@@ -887,11 +1154,7 @@ class TenderRun:
         self.event("plan", note=f"release now, closing {iso(closes)}; a timeline minute is {minute} s", closes=iso(closes))
         self.release(closes)
         t0 = now_utc()
-        steps = []
-        for pkg in self.cast["packages"]:
-            for s in pkg["timeline"]:
-                steps.append((s["layer_3_minute"], pkg["key"], s))
-        steps.sort(key=lambda x: (x[0], x[1]))
+        steps = self.timeline()
         pre = [x for x in steps if x[2]["action"] not in ("close",) and x[0] < 15]
         for m, key, s in pre:
             if s["action"] == "release":
@@ -955,10 +1218,15 @@ class TenderRun:
                 self.download_all(key, role)
             elif a == "ask":
                 self.ask(key, role, s["question"])
+            elif a == "download_probe":
+                self.own_download_probe(role)
+            elif a == "add_after_release":
+                self.own_add_after_release()
             elif a == "decline":
                 self.decline(key, role)
             elif a == "lodge":
-                self.lodge(key, role, s["files"])
+                files = s.get("files") or [self.firm(key, role)["lodgement"]]
+                self.lodge(key, role, files)
                 if self.lodged and self.sweeps and now_utc() < max(parse_time(x["closes_at"]) for x in self.pk.values()):
                     self.sweep(f"held-after-{key}-{role}-{len(self.lodged)}")
             elif a == "issue_addendum":
@@ -1072,6 +1340,19 @@ def lodged_figures(key, lodged):
     return out
 
 
+def own_figures(own, lodged):
+    """Each lodged own-document tender's total and line prices."""
+    out = []
+    for f in (own or {}).get("firms") or []:
+        if (own["key"], f["role"], f["lodgement"]) not in lodged:
+            continue
+        vals = [("total", f.get("total_ex_gst_cents"))] + list((f.get("line_prices_cents") or {}).items())
+        for label, cents in vals:
+            out.append({"package": own["key"], "role": f["role"], "file": f["lodgement"],
+                        "label": f"{own['key']} {f['role']} {label} {cents}", "patterns": money_patterns(cents)})
+    return out
+
+
 def readable(raw):
     """A response as text: JSON and HTML as they are, a zip's (xlsx, docx)
     XML members joined, a PDF's uncompressed streams."""
@@ -1115,8 +1396,7 @@ def main(argv=None):
                     help="stop when the issue route refuses, instead of the e2e-style issue in the harness database")
     ap.add_argument("--late-off", action="append", metavar="PACKAGE_KEY",
                     help="release this package with late tenders refused (the switch-off variant)")
-    ap.add_argument("--strip-commercial", action="store_true", help="the PM removes commercial documents from the transmittal (F56 workaround)")
-    ap.add_argument("--set-questions-close", action="store_true", help="the PM sets questions close to the day of Release (F61 workaround)")
+    ap.add_argument("--no-own", dest="own", action="store_false", help="leave out the own-document tender (tender/own_document.json)")
     ap.add_argument("--followup", action="store_true", help="after a run: the chat probe again and the filed-tender delete probe")
     ap.add_argument("--resume-post", action="store_true", help="replay only the steps after closing (see resume_post)")
     ap.add_argument("--chat", action="store_true", help="one chat turn for invariant 6 (a live model call)")

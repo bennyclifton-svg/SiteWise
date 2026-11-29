@@ -1,0 +1,35 @@
+X-Sink-Envelope-From: tenders@harness.example.com.au
+X-Sink-Envelope-To: paolo@castellan.example.com.au, owner@sitewise.local
+X-Sink-Received: 2026-11-29T00:34:27Z
+From: "SiteWise" <tenders@harness.example.com.au>
+To: <paolo@castellan.example.com.au>
+Cc: <owner@sitewise.local>
+Reply-To: <owner@sitewise.local>, <synthetic_st01_base_20261129_001728_tend@sitewise.au>
+Subject: Your proposal for Structural
+Date: Sun, 29 Nov 2026 11:34:27 +1100
+Message-ID: <efcd72aa-ebf9-48ed-8609-83d8f83f8243@sitewise.au>
+In-Reply-To: <454b0e5d-246f-41e2-9ba9-7259a97eaa9a@sitewise.au>
+References: <454b0e5d-246f-41e2-9ba9-7259a97eaa9a@sitewise.au>
+MIME-Version: 1.0
+X-Auto-Response-Suppress: All
+Content-Type: multipart/mixed; boundary=2e008fb8666b4c17ac04ef402a50128c0f406bb90acfbb85100b79fbdc34
+
+--2e008fb8666b4c17ac04ef402a50128c0f406bb90acfbb85100b79fbdc34
+Content-Transfer-Encoding: quoted-printable
+Content-Type: text/plain; charset=utf-8
+
+Castellan Engineers Pty Ltd,
+
+Thank you for your proposal for Structural on Synthetic ST01-base 20261129-=
+001728-tender-assembly.
+
+We regret to tell you that your proposal was not successful on this occasio=
+n.
+
+We appreciate the time and care you put into it, and we hope to invite you =
+to submit a proposal again.
+
+--
+Sent by owner@sitewise.local of Local dev using SiteWise.
+
+--2e008fb8666b4c17ac04ef402a50128c0f406bb90acfbb85100b79fbdc34--

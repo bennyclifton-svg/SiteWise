@@ -1,0 +1,3512 @@
+[
+ {
+  "at": "2026-11-29T00:18:28Z",
+  "who": "pm",
+  "class": "account",
+  "method": "GET",
+  "path": "/api/account",
+  "status": 200,
+  "ms": 3.5
+ },
+ {
+  "at": "2026-11-29T00:18:28Z",
+  "who": "pm",
+  "class": "account",
+  "method": "PUT",
+  "path": "/api/account/model",
+  "status": 200,
+  "ms": 1.8
+ },
+ {
+  "at": "2026-11-29T00:18:28Z",
+  "who": "pm",
+  "class": "packages",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/packages",
+  "status": 200,
+  "ms": 29.9
+ },
+ {
+  "at": "2026-11-29T00:18:28Z",
+  "who": "pm",
+  "class": "procurement_row",
+  "method": "POST",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/procurement/rows",
+  "status": 201,
+  "ms": 5.8
+ },
+ {
+  "at": "2026-11-29T00:18:28Z",
+  "who": "pm",
+  "class": "tender_sheet",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/packages/3fffdecb-7dfd-41eb-8764-ef8deebceca0/tender",
+  "status": 200,
+  "ms": 26.1
+ },
+ {
+  "at": "2026-11-29T00:18:28Z",
+  "who": "pm",
+  "class": "tender_edit_record",
+  "method": "POST",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/procurement/packages/3fffdecb-7dfd-41eb-8764-ef8deebceca0/invitations",
+  "status": 201,
+  "ms": 4.5
+ },
+ {
+  "at": "2026-11-29T00:18:28Z",
+  "who": "pm",
+  "class": "tender_edit_record",
+  "method": "POST",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/procurement/packages/3fffdecb-7dfd-41eb-8764-ef8deebceca0/invitations",
+  "status": 201,
+  "ms": 3.7
+ },
+ {
+  "at": "2026-11-29T00:18:28Z",
+  "who": "pm",
+  "class": "tender_edit_record",
+  "method": "POST",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/procurement/packages/3fffdecb-7dfd-41eb-8764-ef8deebceca0/invitations",
+  "status": 201,
+  "ms": 19.4
+ },
+ {
+  "at": "2026-11-29T00:18:28Z",
+  "who": "pm",
+  "class": "tender_edit_record",
+  "method": "POST",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/procurement/packages/3fffdecb-7dfd-41eb-8764-ef8deebceca0/invitations",
+  "status": 201,
+  "ms": 2.6
+ },
+ {
+  "at": "2026-11-29T00:18:28Z",
+  "who": "pm",
+  "class": "tender_edit_record",
+  "method": "POST",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/procurement/packages/3fffdecb-7dfd-41eb-8764-ef8deebceca0/invitations",
+  "status": 201,
+  "ms": 2.6
+ },
+ {
+  "at": "2026-11-29T00:18:28Z",
+  "who": "pm",
+  "class": "tender_edit_record",
+  "method": "POST",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/procurement/packages/3fffdecb-7dfd-41eb-8764-ef8deebceca0/invitations",
+  "status": 201,
+  "ms": 2.3
+ },
+ {
+  "at": "2026-11-29T00:18:28Z",
+  "who": "pm",
+  "class": "tender_sheet",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/packages/3fffdecb-7dfd-41eb-8764-ef8deebceca0/tender",
+  "status": 200,
+  "ms": 16.5
+ },
+ {
+  "at": "2026-11-29T00:18:28Z",
+  "who": "pm",
+  "class": "tender_edit_record",
+  "method": "PUT",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/procurement/packages/3fffdecb-7dfd-41eb-8764-ef8deebceca0/invitations/d94eba7b-66a0-4fda-bd44-0ba78c010450/email",
+  "status": 200,
+  "ms": 15.4
+ },
+ {
+  "at": "2026-11-29T00:18:28Z",
+  "who": "pm",
+  "class": "tender_edit_record",
+  "method": "PUT",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/procurement/packages/3fffdecb-7dfd-41eb-8764-ef8deebceca0/invitations/b3061036-4caa-41c0-ad9d-a8f97049e258/email",
+  "status": 200,
+  "ms": 19.7
+ },
+ {
+  "at": "2026-11-29T00:18:28Z",
+  "who": "pm",
+  "class": "tender_edit_record",
+  "method": "PUT",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/procurement/packages/3fffdecb-7dfd-41eb-8764-ef8deebceca0/invitations/4143270f-db4b-42eb-a1f1-f9c6e2a24111/email",
+  "status": 200,
+  "ms": 3.3
+ },
+ {
+  "at": "2026-11-29T00:18:28Z",
+  "who": "pm",
+  "class": "tender_edit_record",
+  "method": "PUT",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/procurement/packages/3fffdecb-7dfd-41eb-8764-ef8deebceca0/invitations/a37661b3-c064-4013-85f0-ec3139dd4d29/email",
+  "status": 200,
+  "ms": 29.1
+ },
+ {
+  "at": "2026-11-29T00:18:28Z",
+  "who": "pm",
+  "class": "tender_edit_record",
+  "method": "PUT",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/procurement/packages/3fffdecb-7dfd-41eb-8764-ef8deebceca0/invitations/a41321d0-c970-4283-a1fc-57c016b56f38/email",
+  "status": 200,
+  "ms": 3.3
+ },
+ {
+  "at": "2026-11-29T00:18:28Z",
+  "who": "pm",
+  "class": "tender_edit_record",
+  "method": "PUT",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/procurement/packages/3fffdecb-7dfd-41eb-8764-ef8deebceca0/invitations/715843cd-7fdb-43be-8127-4c824632e4b6/email",
+  "status": 200,
+  "ms": 29.3
+ },
+ {
+  "at": "2026-11-29T00:18:28Z",
+  "who": "pm",
+  "class": "tender_sheet",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/packages/3fffdecb-7dfd-41eb-8764-ef8deebceca0/tender",
+  "status": 200,
+  "ms": 14.0
+ },
+ {
+  "at": "2026-11-29T00:18:28Z",
+  "who": "pm",
+  "class": "reports",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/reports",
+  "status": 200,
+  "ms": 1.5
+ },
+ {
+  "at": "2026-11-29T00:18:28Z",
+  "who": "pm",
+  "class": "report_create",
+  "method": "POST",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/reports",
+  "status": 201,
+  "ms": 23.8
+ },
+ {
+  "at": "2026-11-29T00:18:28Z",
+  "who": "pm",
+  "class": "report",
+  "method": "GET",
+  "path": "/api/reports/416dfb00-2eba-4ed3-9c02-6521d6224550",
+  "status": 200,
+  "ms": 17.9
+ },
+ {
+  "at": "2026-11-29T00:18:29Z",
+  "who": "pm",
+  "class": "report_draft",
+  "method": "POST",
+  "path": "/api/reports/416dfb00-2eba-4ed3-9c02-6521d6224550/draft",
+  "status": 200,
+  "ms": 55.5
+ },
+ {
+  "at": "2026-11-29T00:18:29Z",
+  "who": "pm",
+  "class": "report",
+  "method": "GET",
+  "path": "/api/reports/416dfb00-2eba-4ed3-9c02-6521d6224550",
+  "status": 200,
+  "ms": 38.1
+ },
+ {
+  "at": "2026-11-29T00:18:29Z",
+  "who": "pm",
+  "class": "documents",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/documents",
+  "status": 200,
+  "ms": 3.0
+ },
+ {
+  "at": "2026-11-29T00:18:29Z",
+  "who": "pm",
+  "class": "tender_sheet",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/packages/3fffdecb-7dfd-41eb-8764-ef8deebceca0/tender",
+  "status": 200,
+  "ms": 21.5
+ },
+ {
+  "at": "2026-11-29T00:18:29Z",
+  "who": "pm",
+  "class": "tender_patch",
+  "method": "PATCH",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/packages/3fffdecb-7dfd-41eb-8764-ef8deebceca0/tender",
+  "status": 200,
+  "ms": 39.8
+ },
+ {
+  "at": "2026-11-29T00:18:29Z",
+  "who": "pm",
+  "class": "tender_sheet",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/packages/3fffdecb-7dfd-41eb-8764-ef8deebceca0/tender",
+  "status": 200,
+  "ms": 20.0
+ },
+ {
+  "at": "2026-11-29T00:18:29Z",
+  "who": "pm",
+  "class": "report",
+  "method": "GET",
+  "path": "/api/reports/416dfb00-2eba-4ed3-9c02-6521d6224550",
+  "status": 200,
+  "ms": 29.6
+ },
+ {
+  "at": "2026-11-29T00:18:29Z",
+  "who": "pm",
+  "class": "probe",
+  "method": "PUT",
+  "path": "/api/reports/416dfb00-2eba-4ed3-9c02-6521d6224550/settings/transmittal",
+  "status": 409,
+  "ms": 17.5
+ },
+ {
+  "at": "2026-11-29T00:18:29Z",
+  "who": "pm",
+  "class": "probe",
+  "method": "PUT",
+  "path": "/api/reports/416dfb00-2eba-4ed3-9c02-6521d6224550/settings/field%3Acloses",
+  "status": 409,
+  "ms": 19.7
+ },
+ {
+  "at": "2026-11-29T00:18:29Z",
+  "who": "pm",
+  "class": "report_edit",
+  "method": "PUT",
+  "path": "/api/reports/416dfb00-2eba-4ed3-9c02-6521d6224550/facts/address",
+  "status": 200,
+  "ms": 135.4
+ },
+ {
+  "at": "2026-11-29T00:18:29Z",
+  "who": "pm",
+  "class": "report",
+  "method": "GET",
+  "path": "/api/reports/416dfb00-2eba-4ed3-9c02-6521d6224550",
+  "status": 200,
+  "ms": 41.6
+ },
+ {
+  "at": "2026-11-29T00:18:29Z",
+  "who": "pm",
+  "class": "report_edit",
+  "method": "PUT",
+  "path": "/api/reports/416dfb00-2eba-4ed3-9c02-6521d6224550/settings/field%3Aagreement",
+  "status": 200,
+  "ms": 66.4
+ },
+ {
+  "at": "2026-11-29T00:18:29Z",
+  "who": "pm",
+  "class": "report",
+  "method": "GET",
+  "path": "/api/reports/416dfb00-2eba-4ed3-9c02-6521d6224550",
+  "status": 200,
+  "ms": 25.2
+ },
+ {
+  "at": "2026-11-29T00:18:29Z",
+  "who": "pm",
+  "class": "report_edit",
+  "method": "PUT",
+  "path": "/api/reports/416dfb00-2eba-4ed3-9c02-6521d6224550/settings/field%3Aissued",
+  "status": 200,
+  "ms": 41.1
+ },
+ {
+  "at": "2026-11-29T00:18:29Z",
+  "who": "pm",
+  "class": "report",
+  "method": "GET",
+  "path": "/api/reports/416dfb00-2eba-4ed3-9c02-6521d6224550",
+  "status": 200,
+  "ms": 42.1
+ },
+ {
+  "at": "2026-11-29T00:18:29Z",
+  "who": "pm",
+  "class": "report_issue",
+  "method": "POST",
+  "path": "/api/reports/416dfb00-2eba-4ed3-9c02-6521d6224550/issue",
+  "status": 422,
+  "ms": 32.6
+ },
+ {
+  "at": "2026-11-29T00:18:29Z",
+  "who": "pm",
+  "class": "packages",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/packages",
+  "status": 200,
+  "ms": 5.7
+ },
+ {
+  "at": "2026-11-29T00:18:29Z",
+  "who": "pm",
+  "class": "tender_sheet",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/packages/73d9397e-4cef-49a2-be83-c05d9b7ed47d/tender",
+  "status": 200,
+  "ms": 19.3
+ },
+ {
+  "at": "2026-11-29T00:18:29Z",
+  "who": "pm",
+  "class": "tender_edit_record",
+  "method": "POST",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/procurement/packages/73d9397e-4cef-49a2-be83-c05d9b7ed47d/invitations",
+  "status": 201,
+  "ms": 2.4
+ },
+ {
+  "at": "2026-11-29T00:18:29Z",
+  "who": "pm",
+  "class": "tender_edit_record",
+  "method": "POST",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/procurement/packages/73d9397e-4cef-49a2-be83-c05d9b7ed47d/invitations",
+  "status": 201,
+  "ms": 2.1
+ },
+ {
+  "at": "2026-11-29T00:18:29Z",
+  "who": "pm",
+  "class": "tender_edit_record",
+  "method": "POST",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/procurement/packages/73d9397e-4cef-49a2-be83-c05d9b7ed47d/invitations",
+  "status": 201,
+  "ms": 13.5
+ },
+ {
+  "at": "2026-11-29T00:18:29Z",
+  "who": "pm",
+  "class": "tender_edit_record",
+  "method": "POST",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/procurement/packages/73d9397e-4cef-49a2-be83-c05d9b7ed47d/invitations",
+  "status": 201,
+  "ms": 2.1
+ },
+ {
+  "at": "2026-11-29T00:18:29Z",
+  "who": "pm",
+  "class": "tender_edit_record",
+  "method": "POST",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/procurement/packages/73d9397e-4cef-49a2-be83-c05d9b7ed47d/invitations",
+  "status": 201,
+  "ms": 2.1
+ },
+ {
+  "at": "2026-11-29T00:18:29Z",
+  "who": "pm",
+  "class": "tender_edit_record",
+  "method": "POST",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/procurement/packages/73d9397e-4cef-49a2-be83-c05d9b7ed47d/invitations",
+  "status": 201,
+  "ms": 2.0
+ },
+ {
+  "at": "2026-11-29T00:18:29Z",
+  "who": "pm",
+  "class": "tender_sheet",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/packages/73d9397e-4cef-49a2-be83-c05d9b7ed47d/tender",
+  "status": 200,
+  "ms": 2.7
+ },
+ {
+  "at": "2026-11-29T00:18:29Z",
+  "who": "pm",
+  "class": "tender_edit_record",
+  "method": "PUT",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/procurement/packages/73d9397e-4cef-49a2-be83-c05d9b7ed47d/invitations/947452eb-2df7-4a04-ba0f-c8887f17b182/email",
+  "status": 200,
+  "ms": 19.1
+ },
+ {
+  "at": "2026-11-29T00:18:29Z",
+  "who": "pm",
+  "class": "tender_edit_record",
+  "method": "PUT",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/procurement/packages/73d9397e-4cef-49a2-be83-c05d9b7ed47d/invitations/181deccb-8943-4726-9537-c2374a86e93b/email",
+  "status": 200,
+  "ms": 15.5
+ },
+ {
+  "at": "2026-11-29T00:18:29Z",
+  "who": "pm",
+  "class": "tender_edit_record",
+  "method": "PUT",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/procurement/packages/73d9397e-4cef-49a2-be83-c05d9b7ed47d/invitations/368c2019-2789-4b6c-bf22-0d723e5a9480/email",
+  "status": 200,
+  "ms": 2.7
+ },
+ {
+  "at": "2026-11-29T00:18:29Z",
+  "who": "pm",
+  "class": "tender_edit_record",
+  "method": "PUT",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/procurement/packages/73d9397e-4cef-49a2-be83-c05d9b7ed47d/invitations/029b3670-7cda-4cbf-a02e-1f4fc8a83f5d/email",
+  "status": 200,
+  "ms": 2.8
+ },
+ {
+  "at": "2026-11-29T00:18:29Z",
+  "who": "pm",
+  "class": "tender_edit_record",
+  "method": "PUT",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/procurement/packages/73d9397e-4cef-49a2-be83-c05d9b7ed47d/invitations/3eeb84b6-a9f5-4e70-83d1-992d8e670b7b/email",
+  "status": 200,
+  "ms": 2.7
+ },
+ {
+  "at": "2026-11-29T00:18:29Z",
+  "who": "pm",
+  "class": "tender_edit_record",
+  "method": "PUT",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/procurement/packages/73d9397e-4cef-49a2-be83-c05d9b7ed47d/invitations/919921e5-8fbd-45a1-b9c9-a4fcbfe9964b/email",
+  "status": 200,
+  "ms": 2.5
+ },
+ {
+  "at": "2026-11-29T00:18:29Z",
+  "who": "pm",
+  "class": "tender_sheet",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/packages/73d9397e-4cef-49a2-be83-c05d9b7ed47d/tender",
+  "status": 200,
+  "ms": 2.4
+ },
+ {
+  "at": "2026-11-29T00:18:29Z",
+  "who": "pm",
+  "class": "reports",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/reports",
+  "status": 200,
+  "ms": 1.3
+ },
+ {
+  "at": "2026-11-29T00:18:29Z",
+  "who": "pm",
+  "class": "report",
+  "method": "GET",
+  "path": "/api/reports/dff38d16-67d9-40c4-97c9-8fef046cc6c7",
+  "status": 200,
+  "ms": 27.2
+ },
+ {
+  "at": "2026-11-29T00:18:29Z",
+  "who": "pm",
+  "class": "documents",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/documents",
+  "status": 200,
+  "ms": 18.4
+ },
+ {
+  "at": "2026-11-29T00:18:29Z",
+  "who": "pm",
+  "class": "tender_sheet",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/packages/73d9397e-4cef-49a2-be83-c05d9b7ed47d/tender",
+  "status": 200,
+  "ms": 2.4
+ },
+ {
+  "at": "2026-11-29T00:18:29Z",
+  "who": "pm",
+  "class": "tender_patch",
+  "method": "PATCH",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/packages/73d9397e-4cef-49a2-be83-c05d9b7ed47d/tender",
+  "status": 200,
+  "ms": 19.6
+ },
+ {
+  "at": "2026-11-29T00:18:29Z",
+  "who": "pm",
+  "class": "tender_sheet",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/packages/73d9397e-4cef-49a2-be83-c05d9b7ed47d/tender",
+  "status": 200,
+  "ms": 36.3
+ },
+ {
+  "at": "2026-11-29T00:18:29Z",
+  "who": "pm",
+  "class": "report",
+  "method": "GET",
+  "path": "/api/reports/dff38d16-67d9-40c4-97c9-8fef046cc6c7",
+  "status": 200,
+  "ms": 28.0
+ },
+ {
+  "at": "2026-11-29T00:18:29Z",
+  "who": "pm",
+  "class": "probe",
+  "method": "PUT",
+  "path": "/api/reports/dff38d16-67d9-40c4-97c9-8fef046cc6c7/settings/transmittal",
+  "status": 409,
+  "ms": 17.5
+ },
+ {
+  "at": "2026-11-29T00:18:29Z",
+  "who": "pm",
+  "class": "probe",
+  "method": "PUT",
+  "path": "/api/reports/dff38d16-67d9-40c4-97c9-8fef046cc6c7/settings/field%3Acloses",
+  "status": 409,
+  "ms": 1.1
+ },
+ {
+  "at": "2026-11-29T00:18:30Z",
+  "who": "pm",
+  "class": "report_edit",
+  "method": "PUT",
+  "path": "/api/reports/dff38d16-67d9-40c4-97c9-8fef046cc6c7/facts/address",
+  "status": 200,
+  "ms": 126.0
+ },
+ {
+  "at": "2026-11-29T00:18:30Z",
+  "who": "pm",
+  "class": "report",
+  "method": "GET",
+  "path": "/api/reports/dff38d16-67d9-40c4-97c9-8fef046cc6c7",
+  "status": 200,
+  "ms": 36.0
+ },
+ {
+  "at": "2026-11-29T00:18:30Z",
+  "who": "pm",
+  "class": "report_edit",
+  "method": "PUT",
+  "path": "/api/reports/dff38d16-67d9-40c4-97c9-8fef046cc6c7/settings/field%3Aagreement",
+  "status": 200,
+  "ms": 40.7
+ },
+ {
+  "at": "2026-11-29T00:18:30Z",
+  "who": "pm",
+  "class": "report",
+  "method": "GET",
+  "path": "/api/reports/dff38d16-67d9-40c4-97c9-8fef046cc6c7",
+  "status": 200,
+  "ms": 27.3
+ },
+ {
+  "at": "2026-11-29T00:18:30Z",
+  "who": "pm",
+  "class": "report_edit",
+  "method": "PUT",
+  "path": "/api/reports/dff38d16-67d9-40c4-97c9-8fef046cc6c7/settings/field%3Aissued",
+  "status": 200,
+  "ms": 42.6
+ },
+ {
+  "at": "2026-11-29T00:18:30Z",
+  "who": "pm",
+  "class": "report",
+  "method": "GET",
+  "path": "/api/reports/dff38d16-67d9-40c4-97c9-8fef046cc6c7",
+  "status": 200,
+  "ms": 48.8
+ },
+ {
+  "at": "2026-11-29T00:18:30Z",
+  "who": "pm",
+  "class": "report_issue",
+  "method": "POST",
+  "path": "/api/reports/dff38d16-67d9-40c4-97c9-8fef046cc6c7/issue",
+  "status": 422,
+  "ms": 30.1
+ },
+ {
+  "at": "2026-11-29T00:18:30Z",
+  "who": "pm",
+  "class": "tender_create",
+  "method": "POST",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/tenders",
+  "status": 201,
+  "ms": 6.2
+ },
+ {
+  "at": "2026-11-29T00:18:30Z",
+  "who": "pm",
+  "class": "tender_create",
+  "method": "POST",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/tenders",
+  "status": 200,
+  "ms": 14.5
+ },
+ {
+  "at": "2026-11-29T00:18:30Z",
+  "who": "pm",
+  "class": "tender_sheet",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/packages/4dc925e1-9202-4017-ae79-5f5263878a63/tender",
+  "status": 200,
+  "ms": 15.0
+ },
+ {
+  "at": "2026-11-29T00:18:30Z",
+  "who": "pm",
+  "class": "filing",
+  "method": "POST",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/files?name=LS-RFT-01%20Request%20for%20Tender%20-%20Landscaping%20Works.pdf",
+  "status": 201,
+  "ms": 22.7
+ },
+ {
+  "at": "2026-11-29T00:18:30Z",
+  "who": "pm",
+  "class": "tender_sheet",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/packages/4dc925e1-9202-4017-ae79-5f5263878a63/tender",
+  "status": 200,
+  "ms": 2.3
+ },
+ {
+  "at": "2026-11-29T00:18:30Z",
+  "who": "pm",
+  "class": "tender_patch",
+  "method": "PATCH",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/packages/4dc925e1-9202-4017-ae79-5f5263878a63/tender",
+  "status": 200,
+  "ms": 5.9
+ },
+ {
+  "at": "2026-11-29T00:18:30Z",
+  "who": "pm",
+  "class": "documents",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/documents",
+  "status": 200,
+  "ms": 2.5
+ },
+ {
+  "at": "2026-11-29T00:18:30Z",
+  "who": "pm",
+  "class": "tender_sheet",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/packages/4dc925e1-9202-4017-ae79-5f5263878a63/tender",
+  "status": 200,
+  "ms": 15.9
+ },
+ {
+  "at": "2026-11-29T00:18:30Z",
+  "who": "pm",
+  "class": "tender_patch",
+  "method": "PATCH",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/packages/4dc925e1-9202-4017-ae79-5f5263878a63/tender",
+  "status": 200,
+  "ms": 20.2
+ },
+ {
+  "at": "2026-11-29T00:18:30Z",
+  "who": "pm",
+  "class": "tender_edit_record",
+  "method": "POST",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/procurement/packages/4dc925e1-9202-4017-ae79-5f5263878a63/invitations",
+  "status": 201,
+  "ms": 11.9
+ },
+ {
+  "at": "2026-11-29T00:18:30Z",
+  "who": "pm",
+  "class": "tender_edit_record",
+  "method": "POST",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/procurement/packages/4dc925e1-9202-4017-ae79-5f5263878a63/invitations",
+  "status": 201,
+  "ms": 1.8
+ },
+ {
+  "at": "2026-11-29T00:18:30Z",
+  "who": "pm",
+  "class": "tender_edit_record",
+  "method": "POST",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/procurement/packages/4dc925e1-9202-4017-ae79-5f5263878a63/invitations",
+  "status": 201,
+  "ms": 15.8
+ },
+ {
+  "at": "2026-11-29T00:18:30Z",
+  "who": "pm",
+  "class": "tender_sheet",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/packages/4dc925e1-9202-4017-ae79-5f5263878a63/tender",
+  "status": 200,
+  "ms": 2.5
+ },
+ {
+  "at": "2026-11-29T00:18:30Z",
+  "who": "pm",
+  "class": "tender_edit_record",
+  "method": "PUT",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/procurement/packages/4dc925e1-9202-4017-ae79-5f5263878a63/invitations/9cc6526c-9e05-4ca2-a475-90f11e4e7b8b/email",
+  "status": 200,
+  "ms": 2.9
+ },
+ {
+  "at": "2026-11-29T00:18:30Z",
+  "who": "pm",
+  "class": "tender_edit_record",
+  "method": "PUT",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/procurement/packages/4dc925e1-9202-4017-ae79-5f5263878a63/invitations/deb94c4e-b8d1-4025-b7c5-5fb826756b91/email",
+  "status": 200,
+  "ms": 3.0
+ },
+ {
+  "at": "2026-11-29T00:18:30Z",
+  "who": "pm",
+  "class": "tender_edit_record",
+  "method": "PUT",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/procurement/packages/4dc925e1-9202-4017-ae79-5f5263878a63/invitations/97e703da-2ee9-47bb-8f1c-2ce7f518b656/email",
+  "status": 200,
+  "ms": 15.7
+ },
+ {
+  "at": "2026-11-29T00:18:30Z",
+  "who": "pm",
+  "class": "tender_sheet",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/packages/4dc925e1-9202-4017-ae79-5f5263878a63/tender",
+  "status": 200,
+  "ms": 2.6
+ },
+ {
+  "at": "2026-11-29T00:18:34Z",
+  "who": "pm",
+  "class": "documents",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/documents",
+  "status": 200,
+  "ms": 2.6
+ },
+ {
+  "at": "2026-11-29T00:18:34Z",
+  "who": "pm",
+  "class": "price_table_tender",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/procurement/packages/3fffdecb-7dfd-41eb-8764-ef8deebceca0/prices",
+  "status": 200,
+  "ms": 70.0
+ },
+ {
+  "at": "2026-11-29T00:18:34Z",
+  "who": "pm",
+  "class": "price_table_tender",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/procurement/packages/73d9397e-4cef-49a2-be83-c05d9b7ed47d/prices",
+  "status": 200,
+  "ms": 4.4
+ },
+ {
+  "at": "2026-11-29T00:18:35Z",
+  "who": "pm",
+  "class": "price_table_tender",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/procurement/packages/4dc925e1-9202-4017-ae79-5f5263878a63/prices",
+  "status": 200,
+  "ms": 58.3
+ },
+ {
+  "at": "2026-11-29T00:18:35Z",
+  "who": "pm",
+  "class": "reports",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/reports",
+  "status": 200,
+  "ms": 1.5
+ },
+ {
+  "at": "2026-11-29T00:18:35Z",
+  "who": "pm",
+  "class": "tender_sheet",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/packages/4dc925e1-9202-4017-ae79-5f5263878a63/tender",
+  "status": 200,
+  "ms": 5.6
+ },
+ {
+  "at": "2026-11-29T00:18:35Z",
+  "who": "pm",
+  "class": "probe",
+  "method": "PUT",
+  "path": "/api/documents/a3c94e66-00f8-480a-8d0e-ca6bb57631b6/fields/kind",
+  "status": 200,
+  "ms": 44.1
+ },
+ {
+  "at": "2026-11-29T00:18:37Z",
+  "who": "pm",
+  "class": "documents",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/documents",
+  "status": 200,
+  "ms": 8.8
+ },
+ {
+  "at": "2026-11-29T00:18:37Z",
+  "who": "pm",
+  "class": "price_table_tender",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/procurement/packages/3fffdecb-7dfd-41eb-8764-ef8deebceca0/prices",
+  "status": 200,
+  "ms": 23.3
+ },
+ {
+  "at": "2026-11-29T00:18:37Z",
+  "who": "pm",
+  "class": "price_table_tender",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/procurement/packages/73d9397e-4cef-49a2-be83-c05d9b7ed47d/prices",
+  "status": 200,
+  "ms": 4.8
+ },
+ {
+  "at": "2026-11-29T00:18:37Z",
+  "who": "pm",
+  "class": "price_table_tender",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/procurement/packages/4dc925e1-9202-4017-ae79-5f5263878a63/prices",
+  "status": 200,
+  "ms": 27.1
+ },
+ {
+  "at": "2026-11-29T00:18:37Z",
+  "who": "pm",
+  "class": "reports",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/reports",
+  "status": 200,
+  "ms": 1.5
+ },
+ {
+  "at": "2026-11-29T00:18:37Z",
+  "who": "pm",
+  "class": "tender_sheet",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/packages/4dc925e1-9202-4017-ae79-5f5263878a63/tender",
+  "status": 200,
+  "ms": 7.1
+ },
+ {
+  "at": "2026-11-29T00:18:37Z",
+  "who": "pm",
+  "class": "tender_sheet",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/packages/3fffdecb-7dfd-41eb-8764-ef8deebceca0/tender",
+  "status": 200,
+  "ms": 7.4
+ },
+ {
+  "at": "2026-11-29T00:18:37Z",
+  "who": "pm",
+  "class": "tender_sheet",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/packages/73d9397e-4cef-49a2-be83-c05d9b7ed47d/tender",
+  "status": 200,
+  "ms": 42.7
+ },
+ {
+  "at": "2026-11-29T00:18:37Z",
+  "who": "pm",
+  "class": "tender_sheet",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/packages/4dc925e1-9202-4017-ae79-5f5263878a63/tender",
+  "status": 200,
+  "ms": 6.5
+ },
+ {
+  "at": "2026-11-29T00:18:37Z",
+  "who": "pm",
+  "class": "documents",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/documents",
+  "status": 200,
+  "ms": 4.4
+ },
+ {
+  "at": "2026-11-29T00:18:37Z",
+  "who": "pm",
+  "class": "mail",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/mail",
+  "status": 200,
+  "ms": 20.4
+ },
+ {
+  "at": "2026-11-29T00:18:37Z",
+  "who": "pm",
+  "class": "invoices",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/invoices",
+  "status": 200,
+  "ms": 8.0
+ },
+ {
+  "at": "2026-11-29T00:18:38Z",
+  "who": "pm",
+  "class": "tender_sheet",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/packages/3fffdecb-7dfd-41eb-8764-ef8deebceca0/tender",
+  "status": 200,
+  "ms": 6.0
+ },
+ {
+  "at": "2026-11-29T00:18:38Z",
+  "who": "pm",
+  "class": "tender_patch",
+  "method": "PATCH",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/packages/3fffdecb-7dfd-41eb-8764-ef8deebceca0/tender",
+  "status": 200,
+  "ms": 12.6
+ },
+ {
+  "at": "2026-11-29T00:18:38Z",
+  "who": "pm",
+  "class": "tender_sheet",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/packages/3fffdecb-7dfd-41eb-8764-ef8deebceca0/tender",
+  "status": 200,
+  "ms": 3.6
+ },
+ {
+  "at": "2026-11-29T00:18:38Z",
+  "who": "pm",
+  "class": "tender_release",
+  "method": "POST",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/packages/3fffdecb-7dfd-41eb-8764-ef8deebceca0/tender/release",
+  "status": 202,
+  "ms": 113.8
+ },
+ {
+  "at": "2026-11-29T00:18:38Z",
+  "who": "pm",
+  "class": "tender_sheet",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/packages/3fffdecb-7dfd-41eb-8764-ef8deebceca0/tender",
+  "status": 200,
+  "ms": 32.4
+ },
+ {
+  "at": "2026-11-29T00:18:38Z",
+  "who": "pm",
+  "class": "tender_sheet",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/packages/73d9397e-4cef-49a2-be83-c05d9b7ed47d/tender",
+  "status": 200,
+  "ms": 6.2
+ },
+ {
+  "at": "2026-11-29T00:18:38Z",
+  "who": "pm",
+  "class": "tender_patch",
+  "method": "PATCH",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/packages/73d9397e-4cef-49a2-be83-c05d9b7ed47d/tender",
+  "status": 200,
+  "ms": 29.7
+ },
+ {
+  "at": "2026-11-29T00:18:38Z",
+  "who": "pm",
+  "class": "tender_sheet",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/packages/73d9397e-4cef-49a2-be83-c05d9b7ed47d/tender",
+  "status": 200,
+  "ms": 5.9
+ },
+ {
+  "at": "2026-11-29T00:18:39Z",
+  "who": "pm",
+  "class": "tender_release",
+  "method": "POST",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/packages/73d9397e-4cef-49a2-be83-c05d9b7ed47d/tender/release",
+  "status": 202,
+  "ms": 134.0
+ },
+ {
+  "at": "2026-11-29T00:18:39Z",
+  "who": "pm",
+  "class": "tender_sheet",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/packages/73d9397e-4cef-49a2-be83-c05d9b7ed47d/tender",
+  "status": 200,
+  "ms": 20.4
+ },
+ {
+  "at": "2026-11-29T00:18:39Z",
+  "who": "pm",
+  "class": "tender_sheet",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/packages/4dc925e1-9202-4017-ae79-5f5263878a63/tender",
+  "status": 200,
+  "ms": 5.8
+ },
+ {
+  "at": "2026-11-29T00:18:39Z",
+  "who": "pm",
+  "class": "tender_patch",
+  "method": "PATCH",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/packages/4dc925e1-9202-4017-ae79-5f5263878a63/tender",
+  "status": 200,
+  "ms": 13.2
+ },
+ {
+  "at": "2026-11-29T00:18:39Z",
+  "who": "pm",
+  "class": "tender_sheet",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/packages/4dc925e1-9202-4017-ae79-5f5263878a63/tender",
+  "status": 200,
+  "ms": 23.1
+ },
+ {
+  "at": "2026-11-29T00:18:39Z",
+  "who": "pm",
+  "class": "tender_release",
+  "method": "POST",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/packages/4dc925e1-9202-4017-ae79-5f5263878a63/tender/release",
+  "status": 202,
+  "ms": 50.8
+ },
+ {
+  "at": "2026-11-29T00:18:39Z",
+  "who": "pm",
+  "class": "tender_sheet",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/packages/4dc925e1-9202-4017-ae79-5f5263878a63/tender",
+  "status": 200,
+  "ms": 19.3
+ },
+ {
+  "at": "2026-11-29T00:18:39Z",
+  "who": "sink",
+  "class": "mail_delivery",
+  "method": "SMTP",
+  "path": "release trade.main_works A",
+  "status": 250,
+  "ms": 468.0
+ },
+ {
+  "at": "2026-11-29T00:18:39Z",
+  "who": "sink",
+  "class": "mail_delivery",
+  "method": "SMTP",
+  "path": "release trade.main_works B",
+  "status": 250,
+  "ms": 515.0
+ },
+ {
+  "at": "2026-11-29T00:18:39Z",
+  "who": "sink",
+  "class": "mail_delivery",
+  "method": "SMTP",
+  "path": "release trade.main_works C",
+  "status": 250,
+  "ms": 547.0
+ },
+ {
+  "at": "2026-11-29T00:18:39Z",
+  "who": "sink",
+  "class": "mail_delivery",
+  "method": "SMTP",
+  "path": "release trade.main_works D",
+  "status": 250,
+  "ms": 578.0
+ },
+ {
+  "at": "2026-11-29T00:18:39Z",
+  "who": "sink",
+  "class": "mail_delivery",
+  "method": "SMTP",
+  "path": "release trade.main_works E",
+  "status": 250,
+  "ms": 640.0
+ },
+ {
+  "at": "2026-11-29T00:18:39Z",
+  "who": "sink",
+  "class": "mail_delivery",
+  "method": "SMTP",
+  "path": "release trade.main_works F",
+  "status": 250,
+  "ms": 672.0
+ },
+ {
+  "at": "2026-11-29T00:18:39Z",
+  "who": "pm",
+  "class": "tender_sheet",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/packages/3fffdecb-7dfd-41eb-8764-ef8deebceca0/tender",
+  "status": 200,
+  "ms": 3.6
+ },
+ {
+  "at": "2026-11-29T00:18:39Z",
+  "who": "sink",
+  "class": "mail_delivery",
+  "method": "SMTP",
+  "path": "release consultant.structural A",
+  "status": 250,
+  "ms": 500.0
+ },
+ {
+  "at": "2026-11-29T00:18:39Z",
+  "who": "sink",
+  "class": "mail_delivery",
+  "method": "SMTP",
+  "path": "release consultant.structural B",
+  "status": 250,
+  "ms": 532.0
+ },
+ {
+  "at": "2026-11-29T00:18:39Z",
+  "who": "sink",
+  "class": "mail_delivery",
+  "method": "SMTP",
+  "path": "release consultant.structural C",
+  "status": 250,
+  "ms": 579.0
+ },
+ {
+  "at": "2026-11-29T00:18:39Z",
+  "who": "sink",
+  "class": "mail_delivery",
+  "method": "SMTP",
+  "path": "release consultant.structural D",
+  "status": 250,
+  "ms": 625.0
+ },
+ {
+  "at": "2026-11-29T00:18:39Z",
+  "who": "sink",
+  "class": "mail_delivery",
+  "method": "SMTP",
+  "path": "release consultant.structural E",
+  "status": 250,
+  "ms": 657.0
+ },
+ {
+  "at": "2026-11-29T00:18:39Z",
+  "who": "sink",
+  "class": "mail_delivery",
+  "method": "SMTP",
+  "path": "release consultant.structural F",
+  "status": 250,
+  "ms": 704.0
+ },
+ {
+  "at": "2026-11-29T00:18:39Z",
+  "who": "pm",
+  "class": "tender_sheet",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/packages/73d9397e-4cef-49a2-be83-c05d9b7ed47d/tender",
+  "status": 200,
+  "ms": 3.9
+ },
+ {
+  "at": "2026-11-29T00:18:39Z",
+  "who": "sink",
+  "class": "mail_delivery",
+  "method": "SMTP",
+  "path": "release own.landscaping A",
+  "status": 250,
+  "ms": 625.0
+ },
+ {
+  "at": "2026-11-29T00:18:39Z",
+  "who": "sink",
+  "class": "mail_delivery",
+  "method": "SMTP",
+  "path": "release own.landscaping B",
+  "status": 250,
+  "ms": 672.0
+ },
+ {
+  "at": "2026-11-29T00:18:39Z",
+  "who": "sink",
+  "class": "mail_delivery",
+  "method": "SMTP",
+  "path": "release own.landscaping C",
+  "status": 250,
+  "ms": 703.0
+ },
+ {
+  "at": "2026-11-29T00:18:39Z",
+  "who": "pm",
+  "class": "tender_sheet",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/packages/4dc925e1-9202-4017-ae79-5f5263878a63/tender",
+  "status": 200,
+  "ms": 3.2
+ },
+ {
+  "at": "2026-11-29T00:19:09Z",
+  "who": "consultant.structural/A",
+  "class": "guest_open",
+  "method": "POST",
+  "path": "/api/guest/session",
+  "status": 204,
+  "ms": 15.7
+ },
+ {
+  "at": "2026-11-29T00:19:09Z",
+  "who": "consultant.structural/A",
+  "class": "guest_open",
+  "method": "GET",
+  "path": "/api/guest",
+  "status": 200,
+  "ms": 36.9
+ },
+ {
+  "at": "2026-11-29T00:19:10Z",
+  "who": "trade.main_works/A",
+  "class": "guest_open",
+  "method": "POST",
+  "path": "/api/guest/session",
+  "status": 204,
+  "ms": 1.8
+ },
+ {
+  "at": "2026-11-29T00:19:10Z",
+  "who": "trade.main_works/A",
+  "class": "guest_open",
+  "method": "GET",
+  "path": "/api/guest",
+  "status": 200,
+  "ms": 14.4
+ },
+ {
+  "at": "2026-11-29T00:19:15Z",
+  "who": "own.landscaping/A",
+  "class": "guest_open",
+  "method": "POST",
+  "path": "/api/guest/session",
+  "status": 204,
+  "ms": 18.1
+ },
+ {
+  "at": "2026-11-29T00:19:15Z",
+  "who": "own.landscaping/A",
+  "class": "guest_open",
+  "method": "GET",
+  "path": "/api/guest",
+  "status": 200,
+  "ms": 31.0
+ },
+ {
+  "at": "2026-11-29T00:19:27Z",
+  "who": "own.landscaping/A",
+  "class": "guest_open",
+  "method": "GET",
+  "path": "/api/guest",
+  "status": 200,
+  "ms": 33.6
+ },
+ {
+  "at": "2026-11-29T00:19:39Z",
+  "who": "consultant.structural/A",
+  "class": "guest_question",
+  "method": "POST",
+  "path": "/api/guest/question",
+  "status": 201,
+  "ms": 35.2
+ },
+ {
+  "at": "2026-11-29T00:19:39Z",
+  "who": "trade.main_works/A",
+  "class": "guest_question",
+  "method": "POST",
+  "path": "/api/guest/question",
+  "status": 201,
+  "ms": 32.5
+ },
+ {
+  "at": "2026-11-29T00:19:51Z",
+  "who": "consultant.structural/E",
+  "class": "guest_open",
+  "method": "POST",
+  "path": "/api/guest/session",
+  "status": 204,
+  "ms": 18.3
+ },
+ {
+  "at": "2026-11-29T00:19:51Z",
+  "who": "consultant.structural/E",
+  "class": "guest_open",
+  "method": "GET",
+  "path": "/api/guest",
+  "status": 200,
+  "ms": 36.5
+ },
+ {
+  "at": "2026-11-29T00:19:52Z",
+  "who": "trade.main_works/E",
+  "class": "guest_open",
+  "method": "POST",
+  "path": "/api/guest/session",
+  "status": 204,
+  "ms": 1.8
+ },
+ {
+  "at": "2026-11-29T00:19:52Z",
+  "who": "trade.main_works/E",
+  "class": "guest_open",
+  "method": "GET",
+  "path": "/api/guest",
+  "status": 200,
+  "ms": 26.1
+ },
+ {
+  "at": "2026-11-29T00:19:57Z",
+  "who": "own.landscaping/B",
+  "class": "guest_open",
+  "method": "POST",
+  "path": "/api/guest/session",
+  "status": 204,
+  "ms": 18.8
+ },
+ {
+  "at": "2026-11-29T00:19:57Z",
+  "who": "own.landscaping/B",
+  "class": "guest_open",
+  "method": "GET",
+  "path": "/api/guest",
+  "status": 200,
+  "ms": 34.4
+ },
+ {
+  "at": "2026-11-29T00:20:03Z",
+  "who": "own.landscaping/B",
+  "class": "guest_open",
+  "method": "GET",
+  "path": "/api/guest",
+  "status": 200,
+  "ms": 34.6
+ },
+ {
+  "at": "2026-11-29T00:20:09Z",
+  "who": "pm",
+  "class": "tender_sheet",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/packages/73d9397e-4cef-49a2-be83-c05d9b7ed47d/tender",
+  "status": 200,
+  "ms": 41.3
+ },
+ {
+  "at": "2026-11-29T00:20:09Z",
+  "who": "pm",
+  "class": "tender_edit_record",
+  "method": "PATCH",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/procurement/packages/73d9397e-4cef-49a2-be83-c05d9b7ed47d/invitations/3eeb84b6-a9f5-4e70-83d1-992d8e670b7b",
+  "status": 200,
+  "ms": 36.5
+ },
+ {
+  "at": "2026-11-29T00:20:09Z",
+  "who": "pm",
+  "class": "tender_sheet",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/packages/3fffdecb-7dfd-41eb-8764-ef8deebceca0/tender",
+  "status": 200,
+  "ms": 24.2
+ },
+ {
+  "at": "2026-11-29T00:20:10Z",
+  "who": "pm",
+  "class": "tender_edit_record",
+  "method": "PATCH",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/procurement/packages/3fffdecb-7dfd-41eb-8764-ef8deebceca0/invitations/a41321d0-c970-4283-a1fc-57c016b56f38",
+  "status": 200,
+  "ms": 12.5
+ },
+ {
+  "at": "2026-11-29T00:20:15Z",
+  "who": "own.landscaping/C",
+  "class": "guest_open",
+  "method": "POST",
+  "path": "/api/guest/session",
+  "status": 204,
+  "ms": 2.5
+ },
+ {
+  "at": "2026-11-29T00:20:15Z",
+  "who": "own.landscaping/C",
+  "class": "guest_open",
+  "method": "GET",
+  "path": "/api/guest",
+  "status": 200,
+  "ms": 14.3
+ },
+ {
+  "at": "2026-11-29T00:20:27Z",
+  "who": "consultant.structural/B",
+  "class": "guest_open",
+  "method": "POST",
+  "path": "/api/guest/session",
+  "status": 204,
+  "ms": 23.1
+ },
+ {
+  "at": "2026-11-29T00:20:27Z",
+  "who": "consultant.structural/B",
+  "class": "guest_open",
+  "method": "GET",
+  "path": "/api/guest",
+  "status": 200,
+  "ms": 30.1
+ },
+ {
+  "at": "2026-11-29T00:20:28Z",
+  "who": "trade.main_works/B",
+  "class": "guest_open",
+  "method": "POST",
+  "path": "/api/guest/session",
+  "status": 204,
+  "ms": 23.6
+ },
+ {
+  "at": "2026-11-29T00:20:28Z",
+  "who": "trade.main_works/B",
+  "class": "guest_open",
+  "method": "GET",
+  "path": "/api/guest",
+  "status": 200,
+  "ms": 15.7
+ },
+ {
+  "at": "2026-11-29T00:20:39Z",
+  "who": "consultant.structural/B",
+  "class": "guest_lodge",
+  "method": "POST",
+  "path": "/api/guest/quote?name=structural-lindqvist-1.pdf&share=010b153a-a14e-4033-a97d-248d664afdb6",
+  "status": 201,
+  "ms": 27.2
+ },
+ {
+  "at": "2026-11-29T00:20:39Z",
+  "who": "consultant.structural/B",
+  "class": "guest_open",
+  "method": "GET",
+  "path": "/api/guest",
+  "status": 200,
+  "ms": 36.5
+ },
+ {
+  "at": "2026-11-29T00:20:39Z",
+  "who": "pm",
+  "class": "tender_sheet",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/packages/3fffdecb-7dfd-41eb-8764-ef8deebceca0/tender",
+  "status": 200,
+  "ms": 4.9
+ },
+ {
+  "at": "2026-11-29T00:20:39Z",
+  "who": "pm",
+  "class": "tender_sheet",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/packages/73d9397e-4cef-49a2-be83-c05d9b7ed47d/tender",
+  "status": 200,
+  "ms": 3.7
+ },
+ {
+  "at": "2026-11-29T00:20:39Z",
+  "who": "pm",
+  "class": "tender_sheet",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/packages/4dc925e1-9202-4017-ae79-5f5263878a63/tender",
+  "status": 200,
+  "ms": 2.9
+ },
+ {
+  "at": "2026-11-29T00:20:39Z",
+  "who": "pm",
+  "class": "documents",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/documents",
+  "status": 200,
+  "ms": 5.8
+ },
+ {
+  "at": "2026-11-29T00:20:39Z",
+  "who": "pm",
+  "class": "mail",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/mail",
+  "status": 200,
+  "ms": 3.1
+ },
+ {
+  "at": "2026-11-29T00:20:40Z",
+  "who": "pm",
+  "class": "invoices",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/invoices",
+  "status": 200,
+  "ms": 28.0
+ },
+ {
+  "at": "2026-11-29T00:20:43Z",
+  "who": "trade.main_works/B",
+  "class": "guest_lodge",
+  "method": "POST",
+  "path": "/api/guest/quote?name=main-works-marlowhext-1.pdf&share=6f73d76e-3d3c-47a6-be42-da63c729d19d",
+  "status": 201,
+  "ms": 16.8
+ },
+ {
+  "at": "2026-11-29T00:20:43Z",
+  "who": "trade.main_works/B",
+  "class": "guest_open",
+  "method": "GET",
+  "path": "/api/guest",
+  "status": 200,
+  "ms": 19.5
+ },
+ {
+  "at": "2026-11-29T00:20:43Z",
+  "who": "pm",
+  "class": "tender_sheet",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/packages/3fffdecb-7dfd-41eb-8764-ef8deebceca0/tender",
+  "status": 200,
+  "ms": 3.6
+ },
+ {
+  "at": "2026-11-29T00:20:43Z",
+  "who": "pm",
+  "class": "tender_sheet",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/packages/73d9397e-4cef-49a2-be83-c05d9b7ed47d/tender",
+  "status": 200,
+  "ms": 3.4
+ },
+ {
+  "at": "2026-11-29T00:20:43Z",
+  "who": "pm",
+  "class": "tender_sheet",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/packages/4dc925e1-9202-4017-ae79-5f5263878a63/tender",
+  "status": 200,
+  "ms": 19.1
+ },
+ {
+  "at": "2026-11-29T00:20:43Z",
+  "who": "pm",
+  "class": "documents",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/documents",
+  "status": 200,
+  "ms": 14.9
+ },
+ {
+  "at": "2026-11-29T00:20:43Z",
+  "who": "pm",
+  "class": "mail",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/mail",
+  "status": 200,
+  "ms": 2.6
+ },
+ {
+  "at": "2026-11-29T00:20:43Z",
+  "who": "pm",
+  "class": "invoices",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/invoices",
+  "status": 200,
+  "ms": 22.4
+ },
+ {
+  "at": "2026-11-29T00:20:57Z",
+  "who": "consultant.structural/C",
+  "class": "guest_open",
+  "method": "POST",
+  "path": "/api/guest/session",
+  "status": 204,
+  "ms": 21.2
+ },
+ {
+  "at": "2026-11-29T00:20:58Z",
+  "who": "consultant.structural/C",
+  "class": "guest_open",
+  "method": "GET",
+  "path": "/api/guest",
+  "status": 200,
+  "ms": 43.2
+ },
+ {
+  "at": "2026-11-29T00:20:58Z",
+  "who": "trade.main_works/C",
+  "class": "guest_open",
+  "method": "POST",
+  "path": "/api/guest/session",
+  "status": 204,
+  "ms": 21.9
+ },
+ {
+  "at": "2026-11-29T00:20:58Z",
+  "who": "trade.main_works/C",
+  "class": "guest_open",
+  "method": "GET",
+  "path": "/api/guest",
+  "status": 200,
+  "ms": 26.9
+ },
+ {
+  "at": "2026-11-29T00:21:09Z",
+  "who": "pm",
+  "class": "filing",
+  "method": "POST",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/files?name=landscape-plan-L-02-rev-A.md",
+  "status": 201,
+  "ms": 18.0
+ },
+ {
+  "at": "2026-11-29T00:21:09Z",
+  "who": "pm",
+  "class": "documents",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/documents",
+  "status": 200,
+  "ms": 6.7
+ },
+ {
+  "at": "2026-11-29T00:21:10Z",
+  "who": "pm",
+  "class": "documents",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/documents",
+  "status": 200,
+  "ms": 23.5
+ },
+ {
+  "at": "2026-11-29T00:21:10Z",
+  "who": "pm",
+  "class": "tender_sheet",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/packages/4dc925e1-9202-4017-ae79-5f5263878a63/tender",
+  "status": 200,
+  "ms": 23.4
+ },
+ {
+  "at": "2026-11-29T00:21:10Z",
+  "who": "pm",
+  "class": "probe",
+  "method": "PATCH",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/packages/4dc925e1-9202-4017-ae79-5f5263878a63/tender",
+  "status": 409,
+  "ms": 19.1
+ },
+ {
+  "at": "2026-11-29T00:21:11Z",
+  "who": "pm",
+  "class": "tender_sheet",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/packages/4dc925e1-9202-4017-ae79-5f5263878a63/tender",
+  "status": 200,
+  "ms": 19.3
+ },
+ {
+  "at": "2026-11-29T00:21:11Z",
+  "who": "pm",
+  "class": "probe",
+  "method": "PATCH",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/packages/4dc925e1-9202-4017-ae79-5f5263878a63/tender",
+  "status": 409,
+  "ms": 25.9
+ },
+ {
+  "at": "2026-11-29T00:21:11Z",
+  "who": "pm",
+  "class": "tender_sheet",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/packages/4dc925e1-9202-4017-ae79-5f5263878a63/tender",
+  "status": 200,
+  "ms": 3.6
+ },
+ {
+  "at": "2026-11-29T00:21:11Z",
+  "who": "own.landscaping/A",
+  "class": "guest_open",
+  "method": "GET",
+  "path": "/api/guest",
+  "status": 200,
+  "ms": 8.8
+ },
+ {
+  "at": "2026-11-29T00:21:39Z",
+  "who": "pm",
+  "class": "tender_sheet",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/packages/73d9397e-4cef-49a2-be83-c05d9b7ed47d/tender",
+  "status": 200,
+  "ms": 25.5
+ },
+ {
+  "at": "2026-11-29T00:21:39Z",
+  "who": "pm",
+  "class": "tender_edit_record",
+  "method": "POST",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/packages/73d9397e-4cef-49a2-be83-c05d9b7ed47d/tender/addenda",
+  "status": 200,
+  "ms": 30.6
+ },
+ {
+  "at": "2026-11-29T00:21:40Z",
+  "who": "pm",
+  "class": "tender_addendum",
+  "method": "POST",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/packages/73d9397e-4cef-49a2-be83-c05d9b7ed47d/tender/addenda/b50ff2a7-6434-4c9a-a5c8-607f4bf29181/issue",
+  "status": 202,
+  "ms": 68.1
+ },
+ {
+  "at": "2026-11-29T00:21:40Z",
+  "who": "pm",
+  "class": "tender_sheet",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/packages/73d9397e-4cef-49a2-be83-c05d9b7ed47d/tender",
+  "status": 200,
+  "ms": 23.3
+ },
+ {
+  "at": "2026-11-29T00:21:40Z",
+  "who": "pm",
+  "class": "tender_sheet",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/packages/3fffdecb-7dfd-41eb-8764-ef8deebceca0/tender",
+  "status": 200,
+  "ms": 3.7
+ },
+ {
+  "at": "2026-11-29T00:21:40Z",
+  "who": "pm",
+  "class": "tender_edit_record",
+  "method": "POST",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/packages/3fffdecb-7dfd-41eb-8764-ef8deebceca0/tender/addenda",
+  "status": 200,
+  "ms": 7.3
+ },
+ {
+  "at": "2026-11-29T00:21:40Z",
+  "who": "pm",
+  "class": "tender_addendum",
+  "method": "POST",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/packages/3fffdecb-7dfd-41eb-8764-ef8deebceca0/tender/addenda/23b7950e-3bc7-4dc6-a4d3-2d9ec81f627a/issue",
+  "status": 202,
+  "ms": 74.9
+ },
+ {
+  "at": "2026-11-29T00:21:40Z",
+  "who": "pm",
+  "class": "tender_sheet",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/packages/3fffdecb-7dfd-41eb-8764-ef8deebceca0/tender",
+  "status": 200,
+  "ms": 25.3
+ },
+ {
+  "at": "2026-11-29T00:22:09Z",
+  "who": "own.landscaping/A",
+  "class": "guest_lodge",
+  "method": "POST",
+  "path": "/api/guest/quote?name=landscaping-verdance-1.pdf&share=c44ac758-69a4-4e83-8f29-a3f1ce2cad18",
+  "status": 201,
+  "ms": 34.5
+ },
+ {
+  "at": "2026-11-29T00:22:09Z",
+  "who": "own.landscaping/A",
+  "class": "guest_open",
+  "method": "GET",
+  "path": "/api/guest",
+  "status": 200,
+  "ms": 23.0
+ },
+ {
+  "at": "2026-11-29T00:22:09Z",
+  "who": "pm",
+  "class": "tender_sheet",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/packages/3fffdecb-7dfd-41eb-8764-ef8deebceca0/tender",
+  "status": 200,
+  "ms": 25.0
+ },
+ {
+  "at": "2026-11-29T00:22:09Z",
+  "who": "pm",
+  "class": "tender_sheet",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/packages/73d9397e-4cef-49a2-be83-c05d9b7ed47d/tender",
+  "status": 200,
+  "ms": 3.5
+ },
+ {
+  "at": "2026-11-29T00:22:10Z",
+  "who": "pm",
+  "class": "tender_sheet",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/packages/4dc925e1-9202-4017-ae79-5f5263878a63/tender",
+  "status": 200,
+  "ms": 27.0
+ },
+ {
+  "at": "2026-11-29T00:22:10Z",
+  "who": "pm",
+  "class": "documents",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/documents",
+  "status": 200,
+  "ms": 14.3
+ },
+ {
+  "at": "2026-11-29T00:22:10Z",
+  "who": "pm",
+  "class": "mail",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/mail",
+  "status": 200,
+  "ms": 3.0
+ },
+ {
+  "at": "2026-11-29T00:22:10Z",
+  "who": "pm",
+  "class": "invoices",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/invoices",
+  "status": 200,
+  "ms": 9.0
+ },
+ {
+  "at": "2026-11-29T00:22:39Z",
+  "who": "consultant.structural/C",
+  "class": "guest_lodge",
+  "method": "POST",
+  "path": "/api/guest/quote?name=structural-castellan-1.pdf&share=794fc5e2-28e3-4c0c-b5df-c5b2a45c7166",
+  "status": 201,
+  "ms": 17.0
+ },
+ {
+  "at": "2026-11-29T00:22:39Z",
+  "who": "consultant.structural/C",
+  "class": "guest_open",
+  "method": "GET",
+  "path": "/api/guest",
+  "status": 200,
+  "ms": 12.7
+ },
+ {
+  "at": "2026-11-29T00:22:39Z",
+  "who": "pm",
+  "class": "tender_sheet",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/packages/3fffdecb-7dfd-41eb-8764-ef8deebceca0/tender",
+  "status": 200,
+  "ms": 22.2
+ },
+ {
+  "at": "2026-11-29T00:22:39Z",
+  "who": "pm",
+  "class": "tender_sheet",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/packages/73d9397e-4cef-49a2-be83-c05d9b7ed47d/tender",
+  "status": 200,
+  "ms": 15.8
+ },
+ {
+  "at": "2026-11-29T00:22:39Z",
+  "who": "pm",
+  "class": "tender_sheet",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/packages/4dc925e1-9202-4017-ae79-5f5263878a63/tender",
+  "status": 200,
+  "ms": 2.7
+ },
+ {
+  "at": "2026-11-29T00:22:39Z",
+  "who": "pm",
+  "class": "documents",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/documents",
+  "status": 200,
+  "ms": 20.4
+ },
+ {
+  "at": "2026-11-29T00:22:40Z",
+  "who": "pm",
+  "class": "mail",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/mail",
+  "status": 200,
+  "ms": 13.2
+ },
+ {
+  "at": "2026-11-29T00:22:40Z",
+  "who": "pm",
+  "class": "invoices",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/invoices",
+  "status": 200,
+  "ms": 18.4
+ },
+ {
+  "at": "2026-11-29T00:22:57Z",
+  "who": "trade.main_works/C",
+  "class": "guest_lodge",
+  "method": "POST",
+  "path": "/api/guest/quote?name=main-works-halvorsen-1.pdf&share=ca8f3b79-eaaa-4808-9359-c08df0efc333",
+  "status": 201,
+  "ms": 15.6
+ },
+ {
+  "at": "2026-11-29T00:22:57Z",
+  "who": "trade.main_works/C",
+  "class": "guest_open",
+  "method": "GET",
+  "path": "/api/guest",
+  "status": 200,
+  "ms": 30.6
+ },
+ {
+  "at": "2026-11-29T00:22:57Z",
+  "who": "pm",
+  "class": "tender_sheet",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/packages/3fffdecb-7dfd-41eb-8764-ef8deebceca0/tender",
+  "status": 200,
+  "ms": 4.0
+ },
+ {
+  "at": "2026-11-29T00:22:57Z",
+  "who": "pm",
+  "class": "tender_sheet",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/packages/73d9397e-4cef-49a2-be83-c05d9b7ed47d/tender",
+  "status": 200,
+  "ms": 3.9
+ },
+ {
+  "at": "2026-11-29T00:22:57Z",
+  "who": "pm",
+  "class": "tender_sheet",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/packages/4dc925e1-9202-4017-ae79-5f5263878a63/tender",
+  "status": 200,
+  "ms": 19.3
+ },
+ {
+  "at": "2026-11-29T00:22:57Z",
+  "who": "pm",
+  "class": "documents",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/documents",
+  "status": 200,
+  "ms": 3.8
+ },
+ {
+  "at": "2026-11-29T00:22:57Z",
+  "who": "pm",
+  "class": "mail",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/mail",
+  "status": 200,
+  "ms": 2.7
+ },
+ {
+  "at": "2026-11-29T00:22:58Z",
+  "who": "pm",
+  "class": "invoices",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/invoices",
+  "status": 200,
+  "ms": 29.4
+ },
+ {
+  "at": "2026-11-29T00:23:39Z",
+  "who": "pm",
+  "class": "tender_sheet",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/packages/73d9397e-4cef-49a2-be83-c05d9b7ed47d/tender",
+  "status": 200,
+  "ms": 18.0
+ },
+ {
+  "at": "2026-11-29T00:23:39Z",
+  "who": "pm",
+  "class": "filing",
+  "method": "POST",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/files?name=Site%20plan%20A-101%20Rev%20C.md",
+  "status": 201,
+  "ms": 7.2
+ },
+ {
+  "at": "2026-11-29T00:23:39Z",
+  "who": "pm",
+  "class": "documents",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/documents",
+  "status": 200,
+  "ms": 25.0
+ },
+ {
+  "at": "2026-11-29T00:23:40Z",
+  "who": "pm",
+  "class": "documents",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/documents",
+  "status": 200,
+  "ms": 23.8
+ },
+ {
+  "at": "2026-11-29T00:23:40Z",
+  "who": "pm",
+  "class": "tender_edit_record",
+  "method": "POST",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/packages/73d9397e-4cef-49a2-be83-c05d9b7ed47d/tender/addenda",
+  "status": 200,
+  "ms": 20.4
+ },
+ {
+  "at": "2026-11-29T00:23:41Z",
+  "who": "pm",
+  "class": "tender_addendum",
+  "method": "POST",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/packages/73d9397e-4cef-49a2-be83-c05d9b7ed47d/tender/addenda/51e30554-7006-4c8b-a921-496ee203c016/issue",
+  "status": 202,
+  "ms": 92.1
+ },
+ {
+  "at": "2026-11-29T00:23:41Z",
+  "who": "pm",
+  "class": "tender_sheet",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/packages/73d9397e-4cef-49a2-be83-c05d9b7ed47d/tender",
+  "status": 200,
+  "ms": 27.6
+ },
+ {
+  "at": "2026-11-29T00:23:41Z",
+  "who": "pm",
+  "class": "tender_sheet",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/packages/3fffdecb-7dfd-41eb-8764-ef8deebceca0/tender",
+  "status": 200,
+  "ms": 29.4
+ },
+ {
+  "at": "2026-11-29T00:23:41Z",
+  "who": "pm",
+  "class": "tender_edit_record",
+  "method": "POST",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/packages/3fffdecb-7dfd-41eb-8764-ef8deebceca0/tender/addenda",
+  "status": 200,
+  "ms": 8.8
+ },
+ {
+  "at": "2026-11-29T00:23:41Z",
+  "who": "pm",
+  "class": "tender_addendum",
+  "method": "POST",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/packages/3fffdecb-7dfd-41eb-8764-ef8deebceca0/tender/addenda/e2874cf7-2391-489a-b5ae-51fa96c531cd/issue",
+  "status": 202,
+  "ms": 60.8
+ },
+ {
+  "at": "2026-11-29T00:23:41Z",
+  "who": "pm",
+  "class": "tender_sheet",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/packages/3fffdecb-7dfd-41eb-8764-ef8deebceca0/tender",
+  "status": 200,
+  "ms": 24.7
+ },
+ {
+  "at": "2026-11-29T00:24:40Z",
+  "who": "consultant.structural/D",
+  "class": "guest_open",
+  "method": "POST",
+  "path": "/api/guest/session",
+  "status": 204,
+  "ms": 9.3
+ },
+ {
+  "at": "2026-11-29T00:24:40Z",
+  "who": "consultant.structural/D",
+  "class": "guest_open",
+  "method": "GET",
+  "path": "/api/guest",
+  "status": 200,
+  "ms": 53.4
+ },
+ {
+  "at": "2026-11-29T00:24:40Z",
+  "who": "trade.main_works/D",
+  "class": "guest_open",
+  "method": "POST",
+  "path": "/api/guest/session",
+  "status": 204,
+  "ms": 5.3
+ },
+ {
+  "at": "2026-11-29T00:24:40Z",
+  "who": "trade.main_works/D",
+  "class": "guest_open",
+  "method": "GET",
+  "path": "/api/guest",
+  "status": 200,
+  "ms": 33.2
+ },
+ {
+  "at": "2026-11-29T00:25:09Z",
+  "who": "own.landscaping/B",
+  "class": "guest_lodge",
+  "method": "POST",
+  "path": "/api/guest/quote?name=landscaping-ironbark-1.pdf&share=56f66c1d-3afc-4287-8b30-a6ed6e882190",
+  "status": 201,
+  "ms": 33.8
+ },
+ {
+  "at": "2026-11-29T00:25:09Z",
+  "who": "own.landscaping/B",
+  "class": "guest_open",
+  "method": "GET",
+  "path": "/api/guest",
+  "status": 200,
+  "ms": 14.4
+ },
+ {
+  "at": "2026-11-29T00:25:09Z",
+  "who": "pm",
+  "class": "tender_sheet",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/packages/3fffdecb-7dfd-41eb-8764-ef8deebceca0/tender",
+  "status": 200,
+  "ms": 19.9
+ },
+ {
+  "at": "2026-11-29T00:25:09Z",
+  "who": "pm",
+  "class": "tender_sheet",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/packages/73d9397e-4cef-49a2-be83-c05d9b7ed47d/tender",
+  "status": 200,
+  "ms": 15.7
+ },
+ {
+  "at": "2026-11-29T00:25:09Z",
+  "who": "pm",
+  "class": "tender_sheet",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/packages/4dc925e1-9202-4017-ae79-5f5263878a63/tender",
+  "status": 200,
+  "ms": 3.0
+ },
+ {
+  "at": "2026-11-29T00:25:10Z",
+  "who": "pm",
+  "class": "documents",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/documents",
+  "status": 200,
+  "ms": 6.7
+ },
+ {
+  "at": "2026-11-29T00:25:10Z",
+  "who": "pm",
+  "class": "mail",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/mail",
+  "status": 200,
+  "ms": 5.1
+ },
+ {
+  "at": "2026-11-29T00:25:10Z",
+  "who": "pm",
+  "class": "invoices",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/invoices",
+  "status": 200,
+  "ms": 13.8
+ },
+ {
+  "at": "2026-11-29T00:25:46Z",
+  "who": "consultant.structural/A",
+  "class": "guest_lodge",
+  "method": "POST",
+  "path": "/api/guest/quote?name=structural-okoro-1.pdf&share=947061b0-d731-4924-8f23-322e307c7489",
+  "status": 201,
+  "ms": 20.5
+ },
+ {
+  "at": "2026-11-29T00:25:46Z",
+  "who": "consultant.structural/A",
+  "class": "guest_open",
+  "method": "GET",
+  "path": "/api/guest",
+  "status": 200,
+  "ms": 15.8
+ },
+ {
+  "at": "2026-11-29T00:25:46Z",
+  "who": "pm",
+  "class": "tender_sheet",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/packages/3fffdecb-7dfd-41eb-8764-ef8deebceca0/tender",
+  "status": 200,
+  "ms": 17.0
+ },
+ {
+  "at": "2026-11-29T00:25:46Z",
+  "who": "pm",
+  "class": "tender_sheet",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/packages/73d9397e-4cef-49a2-be83-c05d9b7ed47d/tender",
+  "status": 200,
+  "ms": 4.8
+ },
+ {
+  "at": "2026-11-29T00:25:46Z",
+  "who": "pm",
+  "class": "tender_sheet",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/packages/4dc925e1-9202-4017-ae79-5f5263878a63/tender",
+  "status": 200,
+  "ms": 3.0
+ },
+ {
+  "at": "2026-11-29T00:25:46Z",
+  "who": "pm",
+  "class": "documents",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/documents",
+  "status": 200,
+  "ms": 4.2
+ },
+ {
+  "at": "2026-11-29T00:25:46Z",
+  "who": "pm",
+  "class": "mail",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/mail",
+  "status": 200,
+  "ms": 16.2
+ },
+ {
+  "at": "2026-11-29T00:25:46Z",
+  "who": "pm",
+  "class": "invoices",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/invoices",
+  "status": 200,
+  "ms": 20.0
+ },
+ {
+  "at": "2026-11-29T00:26:24Z",
+  "who": "trade.main_works/A",
+  "class": "guest_lodge",
+  "method": "POST",
+  "path": "/api/guest/quote?name=main-works-kestrel-1.pdf&share=f65c97b5-5c84-4736-8301-e41e977a95eb",
+  "status": 201,
+  "ms": 20.9
+ },
+ {
+  "at": "2026-11-29T00:26:24Z",
+  "who": "trade.main_works/A",
+  "class": "guest_open",
+  "method": "GET",
+  "path": "/api/guest",
+  "status": 200,
+  "ms": 29.5
+ },
+ {
+  "at": "2026-11-29T00:26:24Z",
+  "who": "pm",
+  "class": "tender_sheet",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/packages/3fffdecb-7dfd-41eb-8764-ef8deebceca0/tender",
+  "status": 200,
+  "ms": 25.3
+ },
+ {
+  "at": "2026-11-29T00:26:24Z",
+  "who": "pm",
+  "class": "tender_sheet",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/packages/73d9397e-4cef-49a2-be83-c05d9b7ed47d/tender",
+  "status": 200,
+  "ms": 4.9
+ },
+ {
+  "at": "2026-11-29T00:26:24Z",
+  "who": "pm",
+  "class": "tender_sheet",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/packages/4dc925e1-9202-4017-ae79-5f5263878a63/tender",
+  "status": 200,
+  "ms": 3.3
+ },
+ {
+  "at": "2026-11-29T00:26:25Z",
+  "who": "pm",
+  "class": "documents",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/documents",
+  "status": 200,
+  "ms": 20.4
+ },
+ {
+  "at": "2026-11-29T00:26:25Z",
+  "who": "pm",
+  "class": "mail",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/mail",
+  "status": 200,
+  "ms": 14.9
+ },
+ {
+  "at": "2026-11-29T00:26:25Z",
+  "who": "pm",
+  "class": "invoices",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/invoices",
+  "status": 200,
+  "ms": 21.2
+ },
+ {
+  "at": "2026-11-29T00:27:12Z",
+  "who": "own.landscaping/C",
+  "class": "guest_open",
+  "method": "GET",
+  "path": "/api/guest",
+  "status": 200,
+  "ms": 9.3
+ },
+ {
+  "at": "2026-11-29T00:27:12Z",
+  "who": "consultant.structural/B",
+  "class": "guest_lodge",
+  "method": "POST",
+  "path": "/api/guest/quote?name=structural-lindqvist-2.pdf&share=010b153a-a14e-4033-a97d-248d664afdb6",
+  "status": 201,
+  "ms": 28.7
+ },
+ {
+  "at": "2026-11-29T00:27:12Z",
+  "who": "consultant.structural/B",
+  "class": "guest_open",
+  "method": "GET",
+  "path": "/api/guest",
+  "status": 200,
+  "ms": 13.2
+ },
+ {
+  "at": "2026-11-29T00:27:12Z",
+  "who": "pm",
+  "class": "tender_sheet",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/packages/3fffdecb-7dfd-41eb-8764-ef8deebceca0/tender",
+  "status": 200,
+  "ms": 21.0
+ },
+ {
+  "at": "2026-11-29T00:27:12Z",
+  "who": "pm",
+  "class": "tender_sheet",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/packages/73d9397e-4cef-49a2-be83-c05d9b7ed47d/tender",
+  "status": 200,
+  "ms": 4.8
+ },
+ {
+  "at": "2026-11-29T00:27:12Z",
+  "who": "pm",
+  "class": "tender_sheet",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/packages/4dc925e1-9202-4017-ae79-5f5263878a63/tender",
+  "status": 200,
+  "ms": 3.4
+ },
+ {
+  "at": "2026-11-29T00:27:12Z",
+  "who": "pm",
+  "class": "documents",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/documents",
+  "status": 200,
+  "ms": 23.9
+ },
+ {
+  "at": "2026-11-29T00:27:12Z",
+  "who": "pm",
+  "class": "mail",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/mail",
+  "status": 200,
+  "ms": 14.0
+ },
+ {
+  "at": "2026-11-29T00:27:12Z",
+  "who": "pm",
+  "class": "invoices",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/invoices",
+  "status": 200,
+  "ms": 6.9
+ },
+ {
+  "at": "2026-11-29T00:28:03Z",
+  "who": "trade.main_works/B",
+  "class": "guest_lodge",
+  "method": "POST",
+  "path": "/api/guest/quote?name=main-works-marlowhext-2.pdf&share=6f73d76e-3d3c-47a6-be42-da63c729d19d",
+  "status": 201,
+  "ms": 34.4
+ },
+ {
+  "at": "2026-11-29T00:28:03Z",
+  "who": "trade.main_works/B",
+  "class": "guest_open",
+  "method": "GET",
+  "path": "/api/guest",
+  "status": 200,
+  "ms": 12.4
+ },
+ {
+  "at": "2026-11-29T00:28:03Z",
+  "who": "pm",
+  "class": "tender_sheet",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/packages/3fffdecb-7dfd-41eb-8764-ef8deebceca0/tender",
+  "status": 200,
+  "ms": 4.8
+ },
+ {
+  "at": "2026-11-29T00:28:03Z",
+  "who": "pm",
+  "class": "tender_sheet",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/packages/73d9397e-4cef-49a2-be83-c05d9b7ed47d/tender",
+  "status": 200,
+  "ms": 16.7
+ },
+ {
+  "at": "2026-11-29T00:28:03Z",
+  "who": "pm",
+  "class": "tender_sheet",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/packages/4dc925e1-9202-4017-ae79-5f5263878a63/tender",
+  "status": 200,
+  "ms": 18.6
+ },
+ {
+  "at": "2026-11-29T00:28:03Z",
+  "who": "pm",
+  "class": "documents",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/documents",
+  "status": 200,
+  "ms": 5.1
+ },
+ {
+  "at": "2026-11-29T00:28:03Z",
+  "who": "pm",
+  "class": "mail",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/mail",
+  "status": 200,
+  "ms": 3.6
+ },
+ {
+  "at": "2026-11-29T00:28:03Z",
+  "who": "pm",
+  "class": "invoices",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/invoices",
+  "status": 200,
+  "ms": 8.2
+ },
+ {
+  "at": "2026-11-29T00:29:01Z",
+  "who": "pm",
+  "class": "tender_sheet",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/packages/3fffdecb-7dfd-41eb-8764-ef8deebceca0/tender",
+  "status": 200,
+  "ms": 9.1
+ },
+ {
+  "at": "2026-11-29T00:29:01Z",
+  "who": "pm",
+  "class": "tender_sheet",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/packages/73d9397e-4cef-49a2-be83-c05d9b7ed47d/tender",
+  "status": 200,
+  "ms": 10.4
+ },
+ {
+  "at": "2026-11-29T00:29:01Z",
+  "who": "pm",
+  "class": "tender_sheet",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/packages/4dc925e1-9202-4017-ae79-5f5263878a63/tender",
+  "status": 200,
+  "ms": 6.6
+ },
+ {
+  "at": "2026-11-29T00:29:01Z",
+  "who": "pm",
+  "class": "documents",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/documents",
+  "status": 200,
+  "ms": 8.8
+ },
+ {
+  "at": "2026-11-29T00:29:01Z",
+  "who": "pm",
+  "class": "mail",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/mail",
+  "status": 200,
+  "ms": 5.5
+ },
+ {
+  "at": "2026-11-29T00:29:01Z",
+  "who": "pm",
+  "class": "invoices",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/invoices",
+  "status": 200,
+  "ms": 8.1
+ },
+ {
+  "at": "2026-11-29T00:34:20Z",
+  "who": "pm",
+  "class": "tender_sheet",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/packages/3fffdecb-7dfd-41eb-8764-ef8deebceca0/tender",
+  "status": 200,
+  "ms": 26.6
+ },
+ {
+  "at": "2026-11-29T00:34:20Z",
+  "who": "pm",
+  "class": "tender_sheet",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/packages/73d9397e-4cef-49a2-be83-c05d9b7ed47d/tender",
+  "status": 200,
+  "ms": 23.0
+ },
+ {
+  "at": "2026-11-29T00:34:20Z",
+  "who": "pm",
+  "class": "tender_sheet",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/packages/4dc925e1-9202-4017-ae79-5f5263878a63/tender",
+  "status": 200,
+  "ms": 17.2
+ },
+ {
+  "at": "2026-11-29T00:34:20Z",
+  "who": "consultant.structural/D",
+  "class": "guest_lodge",
+  "method": "POST",
+  "path": "/api/guest/quote?name=structural-varga-1.pdf&share=ceaa7c1b-94d4-4312-99f0-d1d83f76830e",
+  "status": 409,
+  "ms": 18.5
+ },
+ {
+  "at": "2026-11-29T00:34:20Z",
+  "who": "consultant.structural/D",
+  "class": "guest_open",
+  "method": "GET",
+  "path": "/api/guest",
+  "status": 200,
+  "ms": 33.9
+ },
+ {
+  "at": "2026-11-29T00:34:20Z",
+  "who": "own.landscaping/C",
+  "class": "guest_lodge",
+  "method": "POST",
+  "path": "/api/guest/quote?name=landscaping-tallowwood-1.pdf&share=ff9228a9-51cd-499d-970a-f578a22b88d6",
+  "status": 201,
+  "ms": 12.4
+ },
+ {
+  "at": "2026-11-29T00:34:20Z",
+  "who": "own.landscaping/C",
+  "class": "guest_open",
+  "method": "GET",
+  "path": "/api/guest",
+  "status": 200,
+  "ms": 33.3
+ },
+ {
+  "at": "2026-11-29T00:34:20Z",
+  "who": "trade.main_works/D",
+  "class": "guest_lodge",
+  "method": "POST",
+  "path": "/api/guest/quote?name=main-works-northgate-1.pdf&share=f6dd729e-4967-4b5d-896d-25bc9d82533d",
+  "status": 201,
+  "ms": 28.8
+ },
+ {
+  "at": "2026-11-29T00:34:20Z",
+  "who": "trade.main_works/D",
+  "class": "guest_open",
+  "method": "GET",
+  "path": "/api/guest",
+  "status": 200,
+  "ms": 27.0
+ },
+ {
+  "at": "2026-11-29T00:34:24Z",
+  "who": "pm",
+  "class": "tender_sheet",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/packages/73d9397e-4cef-49a2-be83-c05d9b7ed47d/tender",
+  "status": 200,
+  "ms": 4.9
+ },
+ {
+  "at": "2026-11-29T00:34:24Z",
+  "who": "pm",
+  "class": "price_table_tender",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/procurement/packages/73d9397e-4cef-49a2-be83-c05d9b7ed47d/prices",
+  "status": 200,
+  "ms": 17.8
+ },
+ {
+  "at": "2026-11-29T00:34:24Z",
+  "who": "pm",
+  "class": "transmittal_send",
+  "method": "POST",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/transmittals",
+  "status": 202,
+  "ms": 43.0
+ },
+ {
+  "at": "2026-11-29T00:34:26Z",
+  "who": "pm",
+  "class": "tender_sheet",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/packages/3fffdecb-7dfd-41eb-8764-ef8deebceca0/tender",
+  "status": 200,
+  "ms": 18.9
+ },
+ {
+  "at": "2026-11-29T00:34:26Z",
+  "who": "pm",
+  "class": "price_table_tender",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/procurement/packages/3fffdecb-7dfd-41eb-8764-ef8deebceca0/prices",
+  "status": 200,
+  "ms": 28.6
+ },
+ {
+  "at": "2026-11-29T00:34:27Z",
+  "who": "pm",
+  "class": "transmittal_send",
+  "method": "POST",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/transmittals",
+  "status": 202,
+  "ms": 26.4
+ },
+ {
+  "at": "2026-11-29T00:34:27Z",
+  "who": "pm",
+  "class": "price_table_tender",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/procurement/packages/73d9397e-4cef-49a2-be83-c05d9b7ed47d/prices",
+  "status": 200,
+  "ms": 9.1
+ },
+ {
+  "at": "2026-11-29T00:34:27Z",
+  "who": "pm",
+  "class": "cost_plan",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/cost-plan",
+  "status": 200,
+  "ms": 35.8
+ },
+ {
+  "at": "2026-11-29T00:34:27Z",
+  "who": "pm",
+  "class": "award_write",
+  "method": "POST",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/procurement/packages/73d9397e-4cef-49a2-be83-c05d9b7ed47d/award/preview",
+  "status": 200,
+  "ms": 5.9
+ },
+ {
+  "at": "2026-11-29T00:34:27Z",
+  "who": "pm",
+  "class": "award_write",
+  "method": "POST",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/procurement/packages/73d9397e-4cef-49a2-be83-c05d9b7ed47d/award",
+  "status": 201,
+  "ms": 79.2
+ },
+ {
+  "at": "2026-11-29T00:34:27Z",
+  "who": "pm",
+  "class": "cost_plan",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/cost-plan",
+  "status": 200,
+  "ms": 4.8
+ },
+ {
+  "at": "2026-11-29T00:34:27Z",
+  "who": "pm",
+  "class": "award_write",
+  "method": "DELETE",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/procurement/packages/73d9397e-4cef-49a2-be83-c05d9b7ed47d/award",
+  "status": 200,
+  "ms": 44.1
+ },
+ {
+  "at": "2026-11-29T00:34:27Z",
+  "who": "pm",
+  "class": "cost_plan",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/cost-plan",
+  "status": 200,
+  "ms": 3.8
+ },
+ {
+  "at": "2026-11-29T00:34:27Z",
+  "who": "pm",
+  "class": "award_write",
+  "method": "POST",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/procurement/packages/73d9397e-4cef-49a2-be83-c05d9b7ed47d/award",
+  "status": 201,
+  "ms": 57.2
+ },
+ {
+  "at": "2026-11-29T00:34:27Z",
+  "who": "pm",
+  "class": "price_table_tender",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/procurement/packages/3fffdecb-7dfd-41eb-8764-ef8deebceca0/prices",
+  "status": 200,
+  "ms": 26.4
+ },
+ {
+  "at": "2026-11-29T00:34:27Z",
+  "who": "pm",
+  "class": "cost_plan",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/cost-plan",
+  "status": 200,
+  "ms": 15.2
+ },
+ {
+  "at": "2026-11-29T00:34:27Z",
+  "who": "pm",
+  "class": "award_write",
+  "method": "POST",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/procurement/packages/3fffdecb-7dfd-41eb-8764-ef8deebceca0/award/preview",
+  "status": 200,
+  "ms": 4.8
+ },
+ {
+  "at": "2026-11-29T00:34:27Z",
+  "who": "pm",
+  "class": "award_write",
+  "method": "POST",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/procurement/packages/3fffdecb-7dfd-41eb-8764-ef8deebceca0/award",
+  "status": 201,
+  "ms": 82.5
+ },
+ {
+  "at": "2026-11-29T00:34:27Z",
+  "who": "pm",
+  "class": "cost_plan",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/cost-plan",
+  "status": 200,
+  "ms": 18.8
+ },
+ {
+  "at": "2026-11-29T00:34:27Z",
+  "who": "pm",
+  "class": "award_write",
+  "method": "DELETE",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/procurement/packages/3fffdecb-7dfd-41eb-8764-ef8deebceca0/award",
+  "status": 200,
+  "ms": 61.8
+ },
+ {
+  "at": "2026-11-29T00:34:27Z",
+  "who": "pm",
+  "class": "cost_plan",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/cost-plan",
+  "status": 200,
+  "ms": 4.5
+ },
+ {
+  "at": "2026-11-29T00:34:27Z",
+  "who": "pm",
+  "class": "award_write",
+  "method": "POST",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/procurement/packages/3fffdecb-7dfd-41eb-8764-ef8deebceca0/award",
+  "status": 201,
+  "ms": 85.5
+ },
+ {
+  "at": "2026-11-29T00:34:27Z",
+  "who": "pm",
+  "class": "tender_sheet",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/packages/73d9397e-4cef-49a2-be83-c05d9b7ed47d/tender",
+  "status": 200,
+  "ms": 24.1
+ },
+ {
+  "at": "2026-11-29T00:34:27Z",
+  "who": "pm",
+  "class": "tender_close_out",
+  "method": "POST",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/packages/73d9397e-4cef-49a2-be83-c05d9b7ed47d/tender/close-out",
+  "status": 202,
+  "ms": 29.1
+ },
+ {
+  "at": "2026-11-29T00:34:27Z",
+  "who": "pm",
+  "class": "tender_record",
+  "method": "GET",
+  "path": "tender/record",
+  "status": 200,
+  "ms": 29.7
+ },
+ {
+  "at": "2026-11-29T00:34:27Z",
+  "who": "pm",
+  "class": "tender_sheet",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/packages/3fffdecb-7dfd-41eb-8764-ef8deebceca0/tender",
+  "status": 200,
+  "ms": 27.1
+ },
+ {
+  "at": "2026-11-29T00:34:27Z",
+  "who": "pm",
+  "class": "tender_close_out",
+  "method": "POST",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/packages/3fffdecb-7dfd-41eb-8764-ef8deebceca0/tender/close-out",
+  "status": 202,
+  "ms": 19.8
+ },
+ {
+  "at": "2026-11-29T00:34:27Z",
+  "who": "pm",
+  "class": "tender_record",
+  "method": "GET",
+  "path": "tender/record",
+  "status": 200,
+  "ms": 13.7
+ },
+ {
+  "at": "2026-11-29T00:34:30Z",
+  "who": "pm",
+  "class": "price_table_tender",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/procurement/packages/4dc925e1-9202-4017-ae79-5f5263878a63/prices",
+  "status": 200,
+  "ms": 8.3
+ },
+ {
+  "at": "2026-11-29T00:34:30Z",
+  "who": "pm",
+  "class": "documents",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/documents",
+  "status": 200,
+  "ms": 3.9
+ },
+ {
+  "at": "2026-11-29T00:34:30Z",
+  "who": "pm",
+  "class": "price_table_tender",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/procurement/packages/3fffdecb-7dfd-41eb-8764-ef8deebceca0/prices",
+  "status": 200,
+  "ms": 30.0
+ },
+ {
+  "at": "2026-11-29T00:34:30Z",
+  "who": "pm",
+  "class": "price_table_tender",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/procurement/packages/73d9397e-4cef-49a2-be83-c05d9b7ed47d/prices",
+  "status": 200,
+  "ms": 11.2
+ },
+ {
+  "at": "2026-11-29T00:34:30Z",
+  "who": "pm",
+  "class": "price_table_tender",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/procurement/packages/4dc925e1-9202-4017-ae79-5f5263878a63/prices",
+  "status": 200,
+  "ms": 7.4
+ },
+ {
+  "at": "2026-11-29T00:34:30Z",
+  "who": "pm",
+  "class": "reports",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/reports",
+  "status": 200,
+  "ms": 1.2
+ },
+ {
+  "at": "2026-11-29T00:34:30Z",
+  "who": "pm",
+  "class": "tender_sheet",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/packages/4dc925e1-9202-4017-ae79-5f5263878a63/tender",
+  "status": 200,
+  "ms": 3.4
+ },
+ {
+  "at": "2026-11-29T00:34:30Z",
+  "who": "pm",
+  "class": "tender_record",
+  "method": "GET",
+  "path": "tender/record",
+  "status": 200,
+  "ms": 7.2
+ },
+ {
+  "at": "2026-11-29T00:34:30Z",
+  "who": "pm",
+  "class": "tender_sheet",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/packages/3fffdecb-7dfd-41eb-8764-ef8deebceca0/tender",
+  "status": 200,
+  "ms": 5.1
+ },
+ {
+  "at": "2026-11-29T00:34:30Z",
+  "who": "pm",
+  "class": "tender_sheet",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/packages/73d9397e-4cef-49a2-be83-c05d9b7ed47d/tender",
+  "status": 200,
+  "ms": 4.8
+ },
+ {
+  "at": "2026-11-29T00:34:30Z",
+  "who": "pm",
+  "class": "tender_sheet",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/packages/4dc925e1-9202-4017-ae79-5f5263878a63/tender",
+  "status": 200,
+  "ms": 3.2
+ },
+ {
+  "at": "2026-11-29T00:34:30Z",
+  "who": "pm",
+  "class": "documents",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/documents",
+  "status": 200,
+  "ms": 20.0
+ },
+ {
+  "at": "2026-11-29T00:34:30Z",
+  "who": "pm",
+  "class": "mail",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/mail",
+  "status": 200,
+  "ms": 3.3
+ },
+ {
+  "at": "2026-11-29T00:34:30Z",
+  "who": "pm",
+  "class": "invoices",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/invoices",
+  "status": 200,
+  "ms": 20.5
+ },
+ {
+  "at": "2026-11-29T00:35:57Z",
+  "who": "pm",
+  "class": "tender_sheet",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/packages/3fffdecb-7dfd-41eb-8764-ef8deebceca0/tender",
+  "status": 200,
+  "ms": 5.6
+ },
+ {
+  "at": "2026-11-29T00:35:57Z",
+  "who": "pm",
+  "class": "price_table_tender",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/procurement/packages/3fffdecb-7dfd-41eb-8764-ef8deebceca0/prices",
+  "status": 200,
+  "ms": 50.5
+ },
+ {
+  "at": "2026-11-29T00:35:57Z",
+  "who": "pm",
+  "class": "tender_sheet",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/packages/73d9397e-4cef-49a2-be83-c05d9b7ed47d/tender",
+  "status": 200,
+  "ms": 26.1
+ },
+ {
+  "at": "2026-11-29T00:35:57Z",
+  "who": "pm",
+  "class": "price_table_tender",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/procurement/packages/73d9397e-4cef-49a2-be83-c05d9b7ed47d/prices",
+  "status": 200,
+  "ms": 14.3
+ },
+ {
+  "at": "2026-11-29T00:35:57Z",
+  "who": "pm",
+  "class": "tender_sheet",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/packages/4dc925e1-9202-4017-ae79-5f5263878a63/tender",
+  "status": 200,
+  "ms": 25.5
+ },
+ {
+  "at": "2026-11-29T00:35:57Z",
+  "who": "pm",
+  "class": "price_table_tender",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/procurement/packages/4dc925e1-9202-4017-ae79-5f5263878a63/prices",
+  "status": 200,
+  "ms": 8.6
+ },
+ {
+  "at": "2026-11-29T00:35:57Z",
+  "who": "pm",
+  "class": "documents",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/documents",
+  "status": 200,
+  "ms": 5.9
+ },
+ {
+  "at": "2026-11-29T00:35:57Z",
+  "who": "pm",
+  "class": "price_table_tender",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/procurement/packages/3fffdecb-7dfd-41eb-8764-ef8deebceca0/prices",
+  "status": 200,
+  "ms": 28.9
+ },
+ {
+  "at": "2026-11-29T00:35:57Z",
+  "who": "pm",
+  "class": "price_table_tender",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/procurement/packages/73d9397e-4cef-49a2-be83-c05d9b7ed47d/prices",
+  "status": 200,
+  "ms": 10.9
+ },
+ {
+  "at": "2026-11-29T00:35:57Z",
+  "who": "pm",
+  "class": "price_table_tender",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/procurement/packages/4dc925e1-9202-4017-ae79-5f5263878a63/prices",
+  "status": 200,
+  "ms": 23.0
+ },
+ {
+  "at": "2026-11-29T00:35:57Z",
+  "who": "pm",
+  "class": "reports",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/reports",
+  "status": 200,
+  "ms": 12.5
+ },
+ {
+  "at": "2026-11-29T00:35:57Z",
+  "who": "pm",
+  "class": "tender_sheet",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/packages/4dc925e1-9202-4017-ae79-5f5263878a63/tender",
+  "status": 200,
+  "ms": 3.6
+ },
+ {
+  "at": "2026-11-29T00:35:57Z",
+  "who": "consultant.structural/A",
+  "class": "guest_open",
+  "method": "GET",
+  "path": "/api/guest",
+  "status": 200,
+  "ms": 12.5
+ },
+ {
+  "at": "2026-11-29T00:35:57Z",
+  "who": "trade.main_works/A",
+  "class": "guest_open",
+  "method": "GET",
+  "path": "/api/guest",
+  "status": 200,
+  "ms": 11.5
+ },
+ {
+  "at": "2026-11-29T00:35:57Z",
+  "who": "own.landscaping/A",
+  "class": "guest_open",
+  "method": "GET",
+  "path": "/api/guest",
+  "status": 200,
+  "ms": 7.3
+ },
+ {
+  "at": "2026-11-29T00:35:57Z",
+  "who": "consultant.structural/E",
+  "class": "guest_open",
+  "method": "GET",
+  "path": "/api/guest",
+  "status": 200,
+  "ms": 25.3
+ },
+ {
+  "at": "2026-11-29T00:35:57Z",
+  "who": "trade.main_works/E",
+  "class": "guest_open",
+  "method": "GET",
+  "path": "/api/guest",
+  "status": 200,
+  "ms": 19.9
+ },
+ {
+  "at": "2026-11-29T00:35:57Z",
+  "who": "own.landscaping/B",
+  "class": "guest_open",
+  "method": "GET",
+  "path": "/api/guest",
+  "status": 200,
+  "ms": 38.6
+ },
+ {
+  "at": "2026-11-29T00:35:57Z",
+  "who": "own.landscaping/C",
+  "class": "guest_open",
+  "method": "GET",
+  "path": "/api/guest",
+  "status": 200,
+  "ms": 31.1
+ },
+ {
+  "at": "2026-11-29T00:35:57Z",
+  "who": "consultant.structural/B",
+  "class": "guest_open",
+  "method": "GET",
+  "path": "/api/guest",
+  "status": 200,
+  "ms": 11.0
+ },
+ {
+  "at": "2026-11-29T00:35:57Z",
+  "who": "trade.main_works/B",
+  "class": "guest_open",
+  "method": "GET",
+  "path": "/api/guest",
+  "status": 200,
+  "ms": 23.1
+ },
+ {
+  "at": "2026-11-29T00:35:57Z",
+  "who": "consultant.structural/C",
+  "class": "guest_open",
+  "method": "GET",
+  "path": "/api/guest",
+  "status": 200,
+  "ms": 11.0
+ },
+ {
+  "at": "2026-11-29T00:35:57Z",
+  "who": "trade.main_works/C",
+  "class": "guest_open",
+  "method": "GET",
+  "path": "/api/guest",
+  "status": 200,
+  "ms": 11.0
+ },
+ {
+  "at": "2026-11-29T00:35:57Z",
+  "who": "consultant.structural/D",
+  "class": "guest_open",
+  "method": "GET",
+  "path": "/api/guest",
+  "status": 200,
+  "ms": 11.0
+ },
+ {
+  "at": "2026-11-29T00:35:57Z",
+  "who": "trade.main_works/D",
+  "class": "guest_open",
+  "method": "GET",
+  "path": "/api/guest",
+  "status": 200,
+  "ms": 35.9
+ },
+ {
+  "at": "2026-11-29T00:35:57Z",
+  "who": "pm",
+  "class": "tender_sheet",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/packages/3fffdecb-7dfd-41eb-8764-ef8deebceca0/tender",
+  "status": 200,
+  "ms": 6.2
+ },
+ {
+  "at": "2026-11-29T00:35:57Z",
+  "who": "pm",
+  "class": "probe",
+  "method": "DELETE",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/packages/3fffdecb-7dfd-41eb-8764-ef8deebceca0/tender/addenda/23b7950e-3bc7-4dc6-a4d3-2d9ec81f627a",
+  "status": 409,
+  "ms": 1.4
+ },
+ {
+  "at": "2026-11-29T00:35:57Z",
+  "who": "pm",
+  "class": "probe",
+  "method": "PATCH",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/packages/3fffdecb-7dfd-41eb-8764-ef8deebceca0/tender/addenda/23b7950e-3bc7-4dc6-a4d3-2d9ec81f627a",
+  "status": 409,
+  "ms": 1.4
+ },
+ {
+  "at": "2026-11-29T00:35:57Z",
+  "who": "pm",
+  "class": "probe",
+  "method": "DELETE",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/packages/3fffdecb-7dfd-41eb-8764-ef8deebceca0/tender/addenda/e2874cf7-2391-489a-b5ae-51fa96c531cd",
+  "status": 409,
+  "ms": 17.6
+ },
+ {
+  "at": "2026-11-29T00:35:57Z",
+  "who": "pm",
+  "class": "probe",
+  "method": "PATCH",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/packages/3fffdecb-7dfd-41eb-8764-ef8deebceca0/tender/addenda/e2874cf7-2391-489a-b5ae-51fa96c531cd",
+  "status": 409,
+  "ms": 1.3
+ },
+ {
+  "at": "2026-11-29T00:35:57Z",
+  "who": "pm",
+  "class": "probe",
+  "method": "PATCH",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/packages/3fffdecb-7dfd-41eb-8764-ef8deebceca0/tender",
+  "status": 409,
+  "ms": 4.2
+ },
+ {
+  "at": "2026-11-29T00:35:57Z",
+  "who": "pm",
+  "class": "price_table_tender",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/procurement/packages/3fffdecb-7dfd-41eb-8764-ef8deebceca0/prices",
+  "status": 200,
+  "ms": 57.9
+ },
+ {
+  "at": "2026-11-29T00:35:57Z",
+  "who": "pm",
+  "class": "probe",
+  "method": "POST",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/documents/delete",
+  "status": 409,
+  "ms": 2.6
+ },
+ {
+  "at": "2026-11-29T00:35:57Z",
+  "who": "pm",
+  "class": "tender_sheet",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/packages/73d9397e-4cef-49a2-be83-c05d9b7ed47d/tender",
+  "status": 200,
+  "ms": 22.0
+ },
+ {
+  "at": "2026-11-29T00:35:57Z",
+  "who": "pm",
+  "class": "probe",
+  "method": "DELETE",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/packages/73d9397e-4cef-49a2-be83-c05d9b7ed47d/tender/addenda/b50ff2a7-6434-4c9a-a5c8-607f4bf29181",
+  "status": 409,
+  "ms": 17.6
+ },
+ {
+  "at": "2026-11-29T00:35:57Z",
+  "who": "pm",
+  "class": "probe",
+  "method": "PATCH",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/packages/73d9397e-4cef-49a2-be83-c05d9b7ed47d/tender/addenda/b50ff2a7-6434-4c9a-a5c8-607f4bf29181",
+  "status": 409,
+  "ms": 1.2
+ },
+ {
+  "at": "2026-11-29T00:35:57Z",
+  "who": "pm",
+  "class": "probe",
+  "method": "DELETE",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/packages/73d9397e-4cef-49a2-be83-c05d9b7ed47d/tender/addenda/51e30554-7006-4c8b-a921-496ee203c016",
+  "status": 409,
+  "ms": 1.5
+ },
+ {
+  "at": "2026-11-29T00:35:57Z",
+  "who": "pm",
+  "class": "probe",
+  "method": "PATCH",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/packages/73d9397e-4cef-49a2-be83-c05d9b7ed47d/tender/addenda/51e30554-7006-4c8b-a921-496ee203c016",
+  "status": 409,
+  "ms": 1.0
+ },
+ {
+  "at": "2026-11-29T00:35:57Z",
+  "who": "pm",
+  "class": "probe",
+  "method": "PATCH",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/packages/73d9397e-4cef-49a2-be83-c05d9b7ed47d/tender",
+  "status": 409,
+  "ms": 4.2
+ },
+ {
+  "at": "2026-11-29T00:35:57Z",
+  "who": "pm",
+  "class": "price_table_tender",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/procurement/packages/73d9397e-4cef-49a2-be83-c05d9b7ed47d/prices",
+  "status": 200,
+  "ms": 10.7
+ },
+ {
+  "at": "2026-11-29T00:35:57Z",
+  "who": "pm",
+  "class": "tender_sheet",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/packages/4dc925e1-9202-4017-ae79-5f5263878a63/tender",
+  "status": 200,
+  "ms": 3.3
+ },
+ {
+  "at": "2026-11-29T00:35:57Z",
+  "who": "pm",
+  "class": "probe",
+  "method": "PATCH",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/packages/4dc925e1-9202-4017-ae79-5f5263878a63/tender",
+  "status": 409,
+  "ms": 17.0
+ },
+ {
+  "at": "2026-11-29T00:35:57Z",
+  "who": "pm",
+  "class": "price_table_tender",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/procurement/packages/4dc925e1-9202-4017-ae79-5f5263878a63/prices",
+  "status": 200,
+  "ms": 7.4
+ },
+ {
+  "at": "2026-11-29T00:35:57Z",
+  "who": "pm",
+  "class": "probe",
+  "method": "POST",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/documents/delete",
+  "status": 409,
+  "ms": 2.2
+ },
+ {
+  "at": "2026-11-29T00:35:57Z",
+  "who": "consultant.structural/A",
+  "class": "guest_open",
+  "method": "GET",
+  "path": "/api/guest/documents.zip?share=f65c97b5-5c84-4736-8301-e41e977a95eb",
+  "status": 409,
+  "ms": 0.9
+ },
+ {
+  "at": "2026-11-29T00:35:57Z",
+  "who": "consultant.structural/A",
+  "class": "guest_question",
+  "method": "POST",
+  "path": "/api/guest/question",
+  "status": 409,
+  "ms": 0.8
+ },
+ {
+  "at": "2026-11-29T00:35:57Z",
+  "who": "anonymous",
+  "class": "guest_open",
+  "method": "GET",
+  "path": "/api/guest",
+  "status": 401,
+  "ms": 0.6
+ },
+ {
+  "at": "2026-11-29T00:35:57Z",
+  "who": "anonymous",
+  "class": "guest_open",
+  "method": "POST",
+  "path": "/api/guest/session",
+  "status": 401,
+  "ms": 0.7
+ },
+ {
+  "at": "2026-11-29T00:36:10Z",
+  "who": "pm",
+  "class": "tender_sheet",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/packages/3fffdecb-7dfd-41eb-8764-ef8deebceca0/tender",
+  "status": 200,
+  "ms": 8.1
+ },
+ {
+  "at": "2026-11-29T00:36:10Z",
+  "who": "pm",
+  "class": "tender_sheet",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/packages/73d9397e-4cef-49a2-be83-c05d9b7ed47d/tender",
+  "status": 200,
+  "ms": 14.2
+ },
+ {
+  "at": "2026-11-29T00:36:10Z",
+  "who": "pm",
+  "class": "tender_sheet",
+  "method": "GET",
+  "path": "/api/projects/60a71902-0b12-4342-a5d7-8a24ca7c4bef/packages/4dc925e1-9202-4017-ae79-5f5263878a63/tender",
+  "status": 200,
+  "ms": 12.9
+ }
+]

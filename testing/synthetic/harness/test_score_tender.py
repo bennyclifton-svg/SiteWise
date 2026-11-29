@@ -113,5 +113,43 @@ class Helpers(unittest.TestCase):
         self.assertTrue(pdf.rstrip().endswith(b"%%EOF"))
 
 
+OWN = {"key": "own.x", "title": "Landscaping Works", "firms": [
+    {"role": "A", "firm": "Verdance", "email": "a@v.example", "timing": "on time", "lodgement": "own/a.md", "total_ex_gst_cents": 14873000},
+    {"role": "C", "firm": "Tallow", "email": "c@t.example", "timing": "late", "lodgement": "own/c.md", "total_ex_gst_cents": 13986000}]}
+
+
+class OwnDocument(unittest.TestCase):
+    def probe(self, **kw):
+        e = {"kind": "download_probe", "package": "own.x", "role": "A", "frozen": ["r", "d1"], "listed": ["r", "d1"],
+             "files": {"r": {"status": 200}, "d1": {"status": 200}}, "zip_status": 200, "zip_files": ["r.pdf", "d1.md"],
+             "request_first": True, "request_sha_matches": True, "probes": {"other": {"status": 404}}}
+        e.update(kw)
+        return e
+
+    def test_frozen_list(self):
+        self.assertEqual(s.inv_own_frozen_list([self.probe()], OWN)["result"], "pass")
+        self.assertEqual(s.inv_own_frozen_list([self.probe(probes={"other": {"status": 200}})], OWN)["result"], "fail")
+        self.assertEqual(s.inv_own_frozen_list([self.probe(listed=["r", "d1", "d2"])], OWN)["result"], "fail")
+        late = {"kind": "add_after_release", "package": "own.x", "document": "n", "patch_list": 200, "patch_request": 409, "listed_after": ["n"]}
+        self.assertEqual(s.inv_own_frozen_list([self.probe(), late], OWN)["result"], "fail")
+        self.assertEqual(s.inv_own_frozen_list([], OWN)["result"], "not_run")
+
+    def test_not_commercial(self):
+        ok = {"kind": "own_check", "package": "own.x", "step": "before-release", "doc_kind": "contract", "as_column": [], "as_earlier": [], "blockers": []}
+        self.assertEqual(s.inv_own_not_commercial([ok], OWN)["result"], "pass")
+        bad = dict(ok, doc_kind="commercial", blockers=["x.pdf is a fee proposal, quote, tender, invoice or claim. It is never sent"])
+        self.assertEqual(s.inv_own_not_commercial([bad, ok], OWN)["result"], "fail")
+        self.assertEqual(s.inv_own_not_commercial([dict(ok, as_earlier=[{"status": "not_proposal"}])], OWN)["result"], "pass")
+
+    def test_sealed(self):
+        sweeps = [{"tag": "held-x", "hits": [], "served_bytes": []},
+                  {"tag": "after-closing", "hits": [{"figure": "own.x A total 14873000"}], "served_bytes": []}]
+        receipt = [{"firm_name": "Verdance", "late": False, "by_link": True}, {"firm_name": "Tallow", "late": True, "by_link": True}]
+        ev = [{"kind": "own_receipt", "package": "own.x", "receipt": receipt}]
+        self.assertEqual(s.inv_own_sealed(sweeps, ev, OWN, {})["result"], "pass")
+        sweeps[0]["hits"] = [{"figure": "own.x C total 13986000"}]
+        self.assertEqual(s.inv_own_sealed(sweeps, ev, OWN, {})["result"], "fail")
+
+
 if __name__ == "__main__":
     unittest.main()
