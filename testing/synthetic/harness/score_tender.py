@@ -402,16 +402,18 @@ def inv_own_frozen_list(events, own):
 
 def inv_own_not_commercial(events, own):
     """10. The PM's own RFT, whose words read as a tender's, is never a
-    firm's price: no price table holds it as a submission, its filed kind
-    is not commercial, and nothing blocks Release on it as commercial."""
+    firm's price: no price table holds it as a submission, and nothing
+    blocks Release on it as commercial. Filing may still read its kind as
+    commercial (Jev): as the tender's own tender document that reading does
+    not make it commercial (F62 fixed), so the kind alone is not checked."""
     checks = own_events(events, "own_check", own)
     if not checks:
         return {"result": "not_run", "evidence": []}
     ev, ok = [], True
     for e in checks:
-        commercial_blocker = [b for b in e.get("blockers") or [] if "fee proposal, quote, tender" in b]
+        commercial_blocker = [b for b in e.get("blockers") or [] if "fee proposal, quote, tender" in b or "as a quote or tender" in b]
         good = not e.get("as_column") and not [x for x in e.get("as_earlier") or [] if x.get("status") != "not_proposal"] \
-            and e.get("doc_kind") != "commercial" and not commercial_blocker
+            and not commercial_blocker
         ok &= good
         ev.append({"step": e["step"], "document_status": e.get("document_status"), "kind": e.get("doc_kind"),
                    "as_column": e.get("as_column"), "as_earlier": e.get("as_earlier"),

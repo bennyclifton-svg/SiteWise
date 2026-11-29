@@ -573,6 +573,17 @@ longer edits the closing itself; the closing is on the page.
     3 known engine fails; Playwright `tender-assembly tender-sheet
     rfp-editor rfp-issue-blockers tender-journey` 13 passed.
 
+- **F62 fixed, 29 November 2026** (from the layer 3 live run,
+  `docs/evidence/2026-11-29-tender-assembly-live.md`): filing read the
+  PM's own RFT as `kind=commercial` (Jev, amber 0.87) and Release blocked
+  it as a fee proposal. A tender's own tender document is now commercial
+  only on a kind the PM set or a placed submission, inside the one rule
+  (`commercialDocSQL`), so Release, the PATCH, the link page and the
+  download agree. A listed document read as commercial by SiteWise still
+  blocks, with words that say to correct its kind or take it off. The
+  PATCH checks with the row written. Test
+  `TestTenderOwnDocumentReadAsCommercial`; the harness workaround is gone.
+
 ## Deviations
 
 - **`tender_released`** is sent as the `X-Error-Code` header on a plain

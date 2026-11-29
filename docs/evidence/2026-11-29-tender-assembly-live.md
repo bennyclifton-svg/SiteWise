@@ -132,7 +132,23 @@ and the second run reproduced it).
   this as a recorded workaround (`PUT /documents/{id}/fields/kind`
   `contract`), and Release was ready at once. The intake vocabulary
   (`data/intake/kinds.json`) has no kind for a tender or request document.
-- Not fixed (app code is out of this task's scope).
+- **Fixed 29 November 2026 on `tender/assembly`** (after this run; not
+  re-run live). The one commercial rule (`commercialDocSQL`,
+  `commercialDocuments`) now treats a tender's own tender document
+  (`package_tenders.request_document_id`) as commercial only on a kind the
+  PM set or a submission the PM or a firm's link placed; a kind Jev or a
+  rule decided does not count on it. Release, the PATCH check, the link
+  page's list and the download read that one rule. A listed document that
+  is not the tender document keeps the old rule; when only SiteWise's
+  reading of its kind makes it commercial, the words now say how to fix
+  it: "SiteWise read X as a quote or tender; if it isn't, correct its kind
+  in Documents, or take it off the list." The PATCH checks the documents
+  with the row written, so choosing a document already read as commercial
+  as the tender document is taken. Test:
+  `TestTenderOwnDocumentReadAsCommercial`. The harness no longer corrects
+  the kind (`own_unblock` removed), and invariant 10 no longer fails on a
+  commercial kind alone, only on a commercial blocker or a price-table
+  column.
 
 **Still open:** F55 (Finalise refused while the RFP knowledge is draft;
 workaround as on 28 November). F59, F60 and F61 were not re-examined.

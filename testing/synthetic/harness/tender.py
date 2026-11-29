@@ -21,8 +21,8 @@ What the harness does that the product does not offer is recorded as a
   is unreviewed (only the owner marks it), so the harness marks the draft
   issued in the harness database the way web/tests/e2eserver's
   /__e2e/issue-rft does, with the draft's own exported PDF as the issue.
-- when filing reads the PM's own RFT as commercial (F62), the PM corrects
-  its kind to contract in Documents so Release is not refused.
+(F62, filing reading the PM's own RFT as commercial, is fixed in the
+product: the harness no longer corrects its kind.)
 
 Tender assembly (branch tender/assembly): the transmittal, the questions
 close and the closing are set on the tender (PATCH .../tender); the RFP's
@@ -564,25 +564,6 @@ class TenderRun:
                    request_entry=[d for d in (page or {}).get("documents") or [] if d.get("id") == rft],
                    request_sha_matches=(files.get(rft) or {}).get("sha256") == self.own_state["request_sha256"],
                    issues=(page or {}).get("issues"), probes=probes)
-
-    def own_unblock(self):
-        """When filing read the PM's own RFT as commercial (its words are a
-        tender's: tender submission, response form, schedule of rates),
-        Release refuses it as a firm's price. The PM's only way on is to
-        correct the document's kind in Documents; the harness does that and
-        records it as a workaround (a finding, FINDINGS F62)."""
-        key = self.own["key"]
-        last = next((e for e in reversed(self.events) if e["kind"] == "own_check"), {})
-        if last.get("doc_kind") != "commercial":
-            return
-        rft = self.own_state["request_document"]
-        st, res = self.api("probe", "PUT", f"/documents/{rft}/fields/kind", {"value": "contract"}, ok=False)
-        self.event("workaround", package=key, step="own_rft_kind",
-                   note="the own RFT was filed kind=commercial (Jev), so Release refused it as a fee proposal, quote or tender; "
-                        "the PM corrected its kind to contract in Documents (PUT /documents/{id}/fields/kind)",
-                   status=st, blockers_before=last.get("blockers"))
-        self.idle(300)
-        self.own_after_filing("after-kind-correction")
 
     def own_probe_targets(self):
         """Documents a firm on the own tender must not get."""
@@ -1146,7 +1127,6 @@ class TenderRun:
         self.idle(600)
         if self.own:
             self.own_after_filing("before-release")
-            self.own_unblock()
         self.sweep("baseline")
         minute = self.args.minute
         t0 = now_utc()

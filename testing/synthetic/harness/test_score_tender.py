@@ -139,6 +139,10 @@ class OwnDocument(unittest.TestCase):
         self.assertEqual(s.inv_own_not_commercial([ok], OWN)["result"], "pass")
         bad = dict(ok, doc_kind="commercial", blockers=["x.pdf is a fee proposal, quote, tender, invoice or claim. It is never sent"])
         self.assertEqual(s.inv_own_not_commercial([bad, ok], OWN)["result"], "fail")
+        # Jev read it as commercial, but nothing blocks: the tender's own document is not a price (F62).
+        self.assertEqual(s.inv_own_not_commercial([dict(ok, doc_kind="commercial")], OWN)["result"], "pass")
+        read = dict(ok, blockers=["SiteWise read x.pdf as a quote or tender; if it isn't, correct its kind in Documents, or take it off the list."])
+        self.assertEqual(s.inv_own_not_commercial([read], OWN)["result"], "fail")
         self.assertEqual(s.inv_own_not_commercial([dict(ok, as_earlier=[{"status": "not_proposal"}])], OWN)["result"], "pass")
 
     def test_sealed(self):
