@@ -336,7 +336,7 @@ func TestSkeletonFieldGroups(t *testing.T) {
 }
 
 func TestProjectGridMirrorsProfileColumns(t *testing.T) {
-	if strings.Join(ProjectGridColumns, ",") != "The building,Site and planning,Delivery" {
+	if strings.Join(ProjectGridColumns, ",") != "Building,Site,Delivery" {
 		t.Fatalf("columns = %v", ProjectGridColumns)
 	}
 	last := 0

@@ -7,7 +7,7 @@
 // menu work as in the document register and the RFP scope table. No Jev.
 
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
-import { ConflictPop, Sources } from "./ProfileFields";
+import { ConflictPop, originWords, Sources } from "./ProfileFields";
 import { IconBin, IconMore, IconPlus, IconRename, IconSubdivide, IconTag, IconUndo } from "./icons";
 import { profileApi, type Accommodation as Table, type AccommodationEdit, type LineField, type ScheduleLine } from "./profileApi";
 import { RevisionMark } from "./RunMarks";
@@ -226,7 +226,7 @@ export function Accommodation({ projectId, table, markOf, onChange, onJump, onEr
         onCommit={(text, key) => void commit(l.id, field, text, key, edit.many)} onCancel={() => { setEdit(null); refocus(); }} />
     ) : (
       <div className="pf-accom-cell">
-        <span className="pf-accom-value" title={shown || undefined}>{shown}</span>
+        <span className="pf-accom-value" title={[shown, shown ? originWords(c) : ""].filter(Boolean).join(" · ") || undefined}>{shown}</span>
         {why}
       </div>
     );
@@ -245,7 +245,7 @@ export function Accommodation({ projectId, table, markOf, onChange, onJump, onEr
       );
     }
     return (
-      <td key={field} data-field={field} data-band={c.band || undefined} className={numeric ? "num" : undefined} onDoubleClick={start}>
+      <td key={field} data-field={field} data-band={c.band || undefined} className={numeric ? "num" : undefined} title={editing ? undefined : "Double-click to edit"} onDoubleClick={start}>
         {body}
       </td>
     );

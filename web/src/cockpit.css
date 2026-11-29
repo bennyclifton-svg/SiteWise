@@ -553,6 +553,10 @@ body {
 .project-side-panel .reg-table col.reg-prof { width: 1.75rem; }
 .project-side-panel .reg-table col.reg-mark { width: 1.25rem; }
 .project-side-panel .reg-table col.reg-bin { width: 1.75rem; }
+/* Title takes whatever the fixed columns leave. Left auto, Chrome kept the
+   room of the columns the narrow rail hides, and the table ended short of
+   the panel with an empty strip at the right (owner, 29 Nov 2026). */
+.project-side-panel .reg-table col.reg-title { width: 100%; }
 
 /* Narrow rail: drop date and the two classifications together, then Use and
    State. Drawing number, title, revision and the bin stay. */

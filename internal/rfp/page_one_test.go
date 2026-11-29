@@ -32,22 +32,22 @@ func TestGridMirrorsProfileColumns(t *testing.T) {
 	for _, c := range r.Grid {
 		titles = append(titles, c.Title)
 	}
-	if strings.Join(titles, ",") != "The building,Site and planning,Delivery" {
+	if strings.Join(titles, ",") != "Building,Site,Delivery" {
 		t.Fatalf("columns = %v", titles)
 	}
-	if c, ok := gridCell(r, "Site and planning", "Site area"); !ok || c.Text != "31,720 m²" || c.Control != "fact:site_area" {
+	if c, ok := gridCell(r, "Site", "Site area"); !ok || c.Text != "31,720 m²" || c.Control != "fact:site_area" {
 		t.Fatalf("site area = %+v %v", c, ok)
 	}
-	if c, _ := gridCell(r, "The building", "Work type"); c.Text != "New build" || c.Control != "fact:work_type" {
+	if c, _ := gridCell(r, "Building", "Work type"); c.Text != "New build" || c.Control != "fact:work_type" {
 		t.Fatalf("work type = %+v", c)
 	}
-	if c, ok := gridCell(r, "The building", "Storeys"); !ok || !c.Empty {
+	if c, ok := gridCell(r, "Building", "Storeys"); !ok || !c.Empty {
 		t.Fatal("an unknown, non-essential row is kept for the screen but marked empty")
 	}
 	if c, ok := gridCell(r, "Delivery", "Client"); !ok || c.Text != "___" {
 		t.Fatalf("an essential row prints a blank: %+v %v", c, ok)
 	}
-	if c, _ := gridCell(r, "Site and planning", "Site address"); c.Text != "1 Test St" {
+	if c, _ := gridCell(r, "Site", "Site address"); c.Text != "1 Test St" {
 		t.Fatalf("address = %+v", c)
 	}
 }
@@ -142,7 +142,7 @@ func TestPageOnePrintsTheGridAndConditions(t *testing.T) {
 		t.Fatalf("page one blocks = %v", got)
 	}
 	grid := blocks[1].table
-	if strings.Join(grid.Columns, "|") != "The building|Site and planning|Delivery" || grid.Rows[0][0] != "Work type: New build" {
+	if strings.Join(grid.Columns, "|") != "Building|Site|Delivery" || grid.Rows[0][0] != "Work type: New build" {
 		t.Fatalf("grid = %+v", grid)
 	}
 	// Every answer prints, one line per answer.

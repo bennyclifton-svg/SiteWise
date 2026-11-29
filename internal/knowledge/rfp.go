@@ -316,24 +316,24 @@ type GridRow struct {
 	Essential bool // printed even when unknown
 }
 
-var ProjectGridColumns = []string{"The building", "Site and planning", "Delivery"}
+var ProjectGridColumns = []string{"Building", "Site", "Delivery"}
 
 var ProjectGrid = []GridRow{
-	{"work_type", "Work type", "The building", true},
-	{"parts", "Building", "The building", true},
-	{"storeys", "Storeys", "The building", false},
-	{"gfa", "Gross floor area", "The building", false},
+	{"work_type", "Work type", "Building", true},
+	{"parts", "Building", "Building", true},
+	{"storeys", "Storeys", "Building", false},
+	{"gfa", "Gross floor area", "Building", false},
 	// Bedrooms, bathrooms and car parks on one row, as on the Profile card
 	// (owner, 10 Nov 2026).
-	{"counts", "Counts", "The building", false},
-	{"unit_mix", "Unit mix", "The building", false},
-	{"quality", "Quality level", "The building", false},
-	{"address", "Site address", "Site and planning", true},
-	{"lot_dp", "Lot and DP", "Site and planning", false},
-	{"lga", "Local government area", "Site and planning", false},
-	{"zone", "Zone", "Site and planning", false},
-	{"site_area", "Site area", "Site and planning", false},
-	{"pathway", "Planning pathway", "Site and planning", true},
+	{"counts", "Counts", "Building", false},
+	{"unit_mix", "Unit mix", "Building", false},
+	{"quality", "Quality level", "Building", false},
+	{"address", "Site address", "Site", true},
+	{"lot_dp", "Lot and DP", "Site", false},
+	{"lga", "Local government area", "Site", false},
+	{"zone", "Zone", "Site", false},
+	{"site_area", "Site area", "Site", false},
+	{"pathway", "Planning pathway", "Site", true},
 	{"client", "Client", "Delivery", true},
 	{"procurement", "Procurement route", "Delivery", true},
 	{"program", "Program milestones", "Delivery", false},

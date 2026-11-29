@@ -182,12 +182,12 @@
 
 /* The firms get most of the width; RFP / RFT and Prices keep room for
    Create, Review and Prices without crowding (owner, 8 Nov 2026). */
-.procurement-table thead th:nth-child(1) { width: 15%; }
-.procurement-table thead th:nth-child(2),
+.procurement-table thead th:nth-child(1) { width: 14%; }
+.procurement-table thead th:nth-child(2) { width: 9%; }
 .procurement-table thead th:nth-child(3),
-.procurement-table thead th:nth-child(4) { width: 18.5%; }
-.procurement-table thead th:nth-child(5) { width: 10.5%; }
-.procurement-table thead th:nth-child(6) { width: 12%; }
+.procurement-table thead th:nth-child(4),
+.procurement-table thead th:nth-child(5) { width: 18.5%; }
+.procurement-table thead th:nth-child(6) { width: 14.5%; }
 .procurement-table thead th:nth-child(7) { width: 7%; text-align: right; }
 /* Each row is as tall as a firm (name over price) plus its rule, and no
    taller, so the awarded green fills the cell (owner, 8 Nov 2026). */
@@ -338,29 +338,3 @@
 .cost-row-menu button { display: flex; align-items: center; gap: 10px; }
 .cost-row-menu .cost-menu-delete .more-menu-icon { color: inherit; }
 
-/* The Tenders tab (tender assembly 4.4): the Procurement table's grammar,
-   eight columns that read whole at the panel's normal width (about 750 px
-   beside the documents on a 1600 px screen): cells wrap rather than cut
-   words short, and below the table's least width (about 650 px, set by its
-   one-word heads) it scrolls inside its own panel. */
-.procurement-table.tenders-table { table-layout: auto; min-width: 0; }
-.procurement-table.tenders-table thead th:nth-child(n) { width: auto; text-align: left; }
-.procurement-table.tenders-table thead th:nth-child(-n+2) { width: 20%; }
-.cockpit-scroll .procurement-table.tenders-table :is(th, td) { padding-left: 6px; padding-right: 6px; }
-/* Eight one-word heads set the table's least width; tighter tracking, as the
-   cost grid's, keeps them inside the panel. */
-.procurement-table.tenders-table thead th { letter-spacing: .03em !important; }
-.cockpit-scroll .procurement-table.tenders-table :is(thead th, tbody th):first-child { padding-left: 12px; }
-.cockpit-scroll .procurement-table.tenders-table tbody tr :is(th, td) {
-  height: var(--ct-row-h);
-  padding-top: 6px;
-  padding-bottom: 6px;
-  white-space: normal;
-  overflow: visible;
-  text-overflow: clip;
-  overflow-wrap: break-word;
-}
-.procurement-table.tenders-table .cell-link { text-align: left; white-space: normal; }
-.procurement-table.tenders-table .tenders-when { white-space: nowrap; }
-.procurement-table.tenders-table .tenders-days { display: block; color: var(--sw-text-secondary); font-size: var(--fs-sm); }
-.procurement-table.tenders-table tbody tr { cursor: pointer; }

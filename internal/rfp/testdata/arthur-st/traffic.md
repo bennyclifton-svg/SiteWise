@@ -2,7 +2,7 @@
 
 Hale Capital intends to extend Warehouse (Class 7b) and Mezzanine office (Class 5) at 145-151 Arthur St, Homebush West NSW (Strathfield).
 
-| The building | Site and planning | Delivery |
+| Building | Site | Delivery |
 |---|---|---|
 | Work type: Extension / addition | Site address: 145-151 Arthur St, Homebush West NSW | Client: Hale Capital |
 | Building: Warehouse: Class 7b, 2,135 m² GFA; Mezzanine office: Class 5, 215 m² GFA | Local government area: Strathfield | Procurement route: Traditional lump sum |

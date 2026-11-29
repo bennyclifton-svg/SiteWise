@@ -315,8 +315,9 @@ test("site and project details are answered once in Profile", async ({ browser }
   await details.getByLabel("Zone").blur();
   await details.getByLabel("Site address").fill("1 Crystal Street, Petersham");
   await details.getByLabel("Site address").blur();
-  // Zone and the typed address each carry a Reset.
-  await expect(details.getByRole("button", { name: "Reset" })).toHaveCount(2);
+  // The card carries no Reset (owner, 29 Nov 2026); a typed value says so on hover.
+  await expect(details.getByRole("button", { name: "Reset" })).toHaveCount(0);
+  await expect(details.locator(".pf-row").filter({ hasText: "Zone" }).locator(".pf-value")).toHaveAttribute("title", /Set by you/);
   // A site risk sits under the system it affects.
   await page.locator(".sw-entry", { hasText: "Substructure" }).click();
   // Yes/no answers are one click.
@@ -352,16 +353,16 @@ test("a site address read from documents shows until the user types one", async 
   const details = page.locator(".pf-tiers");
   const address = details.getByLabel("Site address");
   await expect(address).toHaveValue("568-572 Parramatta Road Petersham");
-  await expect(details.getByRole("button", { name: "Reset" })).toHaveCount(0);
   await expect(details.locator(".pf-row").filter({ hasText: "Site address" })).toHaveAttribute("data-band", "amber");
 
-  // The user's word wins and survives a reload; Reset returns to the reading.
+  // The user's word wins and survives a reload; clearing it returns to the reading.
   await address.fill("1 Crystal Street, Petersham");
   await address.blur();
-  await expect(details.getByRole("button", { name: "Reset" })).toHaveCount(1);
+  await expect(details.locator(".pf-row").filter({ hasText: "Site address" })).toHaveAttribute("data-band", "user");
   await page.reload();
   await expect(details.getByLabel("Site address")).toHaveValue("1 Crystal Street, Petersham");
-  await details.getByRole("button", { name: "Reset" }).click();
+  await details.getByLabel("Site address").fill("");
+  await details.getByLabel("Site address").blur();
   await expect(details.getByLabel("Site address")).toHaveValue("568-572 Parramatta Road Petersham");
 });
 
@@ -467,7 +468,7 @@ test("an apartment building records its unit mix and the summary reads it", asyn
   // Empty counts fold behind View more; nothing is guessed.
   await expect(card.getByLabel("2-bed units")).toHaveCount(0);
   await page.getByRole("button", { name: "View more" }).click();
-  await card.getByRole("group", { name: "The building" }).getByRole("button", { name: /not yet known/ }).click();
+  await card.getByRole("group", { name: "Building", exact: true }).getByRole("button", { name: /not yet known/ }).click();
   await card.getByLabel("1-bed units").fill("14");
   await card.getByLabel("1-bed units").blur();
   await card.getByLabel("2-bed units").fill("38");

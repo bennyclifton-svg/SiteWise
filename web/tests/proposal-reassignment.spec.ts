@@ -23,7 +23,7 @@ test("a proposal can move, detach and reattach without losing its firm or fee", 
   expect(fee).toBeTruthy();
   expect((await page.request.put(`${base}/submissions/${sub.id}/cells/${encodeURIComponent(fee.key)}`, { headers, data: { state: "priced", amount: "4850", note: "Synthetic fee" } })).ok()).toBeTruthy();
   await page.getByRole("button", { name: "Procurement", exact: true }).click();
-  await page.getByRole("button", { name: "Review Hydraulic", exact: true }).click();
+  await page.getByRole("button", { name: "Evaluation for Hydraulic", exact: true }).click();
   await page.getByRole("button", { name: "Synthetic Flow Consultant", exact: true }).click();
   // Firm details are not a document: they take the right-hand column in place of the register.
   const panel = page.locator('#project-documents section[aria-label="Firm details"]');
@@ -35,7 +35,7 @@ test("a proposal can move, detach and reattach without losing its firm or fee", 
   await page.screenshot({ path: "../.tools/proposal-move-mobile.png", fullPage: true });
   await page.setViewportSize({ width: 1280, height: 900 });
   await panel.getByRole("button", { name: "Move proposal", exact: true }).click();
-  await page.getByRole("button", { name: "Review Civil", exact: true }).click();
+  await page.getByRole("button", { name: "Evaluation for Civil", exact: true }).click();
   await page.getByRole("button", { name: "Synthetic Flow Consultant", exact: true }).click();
   await panel.getByLabel("Package", { exact: true }).selectOption("");
   await panel.getByRole("button", { name: "Detach proposal", exact: true }).click();

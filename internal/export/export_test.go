@@ -26,7 +26,7 @@ func sample() []reports.Section {
 	return []reports.Section{
 		{ID: "project", Title: "1. Project", Blocks: []reports.Block{
 			{ID: "rfp:project:intro", Text: "Hale Capital intends to extend a warehouse."},
-			{ID: "rfp:project:grid", Table: doc([]string{"The building", "Site and planning", "Delivery"},
+			{ID: "rfp:project:grid", Table: doc([]string{"Building", "Site", "Delivery"},
 				[]string{"Work type: Extension / addition", "Site address: 145 Arthur St", "Client: Hale Capital"},
 				[]string{"Gross floor area: 2,350 m²", "", "Procurement route: Traditional lump sum"})},
 		}},

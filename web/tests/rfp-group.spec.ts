@@ -37,8 +37,9 @@ test("a combined engagement has one RFP: each discipline's part edits its own RF
     await page.getByRole("button", { name: "Add row", exact: true }).click();
     await expect(page.getByRole("rowheader", { name: label, exact: true })).toBeVisible();
   }
-  // Rows are selected as in Program: click, then Ctrl-click.
-  await page.getByRole("rowheader", { name: "Structural", exact: true }).click();
+  // Rows are selected with Ctrl-click on the name; a plain click on the
+  // name opens the package's tender (one page, owner 29 Nov 2026).
+  await page.getByRole("rowheader", { name: "Structural", exact: true }).click({ modifiers: ["Control"] });
   await page.getByRole("rowheader", { name: "Civil", exact: true }).click({ modifiers: ["Control"] });
   await page.getByRole("button", { name: "Combine 2", exact: true }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Combine", exact: true }).click();
@@ -113,5 +114,5 @@ test("a combined engagement has one RFP: each discipline's part edits its own RF
 
   // Back on Procurement the group row opens the same report.
   await page.getByRole("button", { name: "Back to Procurement", exact: true }).click();
-  await expect(page.getByRole("button", { name: "View RFP for Civil and Structural", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Open the RFP for Civil and Structural", exact: true })).toBeVisible();
 });

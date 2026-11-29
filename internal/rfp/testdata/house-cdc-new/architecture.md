@@ -2,7 +2,7 @@
 
 Example Owner intends to build a residential building (Class 1a) at 357 Catherine Street Lilyfield NSW 2040 (Inner West).
 
-| The building | Site and planning | Delivery |
+| Building | Site | Delivery |
 |---|---|---|
 | Work type: New build | Site address: 357 Catherine Street Lilyfield NSW 2040 | Client: Example Owner |
 | Building: Whole project: Class 1a, 250 m² GFA | Local government area: Inner West | Procurement route: Traditional lump sum |

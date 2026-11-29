@@ -2,7 +2,7 @@
 
 Example Client intends to refurbish and fit out Housing (Class 2) and Shop (Class 6) at 1 Example St, Example NSW (Example LGA).
 
-| The building | Site and planning | Delivery |
+| Building | Site | Delivery |
 |---|---|---|
 | Work type: Refurbishment / fit-out / upgrade | Site address: 1 Example St, Example NSW | Client: Example Client |
 | Building: Housing: Class 2; Shop: Class 6 | Local government area: Example LGA | Procurement route: Design and construct; A transfer requires agreement/independence review; B separately appointed. |

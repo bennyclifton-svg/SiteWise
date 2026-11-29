@@ -904,6 +904,12 @@ ON CONFLICT (org_id, invoice_id, field) DO UPDATE SET
 	if err := s.applyInvoiceTx(ctx, tx, orgID, projectID, invoiceID); err != nil {
 		return err
 	}
+	// Made a progress claim, or made an invoice again: its claim rows follow.
+	if _, ok := e.Fields[invoices.FieldKind]; ok {
+		if err := s.claimKindEdited(ctx, tx, orgID, projectID, invoiceID); err != nil {
+			return err
+		}
+	}
 	// A user value on the line field is the user's allocation too.
 	if raw, ok := e.Fields[invoices.FieldLine]; ok && raw != nil {
 		if _, err := tx.Exec(ctx, `UPDATE invoice_allocations SET decided_by='user', band='green' WHERE org_id=$1::uuid AND invoice_id=$2::uuid`, orgID, invoiceID); err != nil {

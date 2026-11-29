@@ -2,7 +2,7 @@
 
 Example Client intends to build Housing (Class 1a) at 1 Example St, Example NSW.
 
-| The building | Site and planning | Delivery |
+| Building | Site | Delivery |
 |---|---|---|
 | Work type: New build | Site address: 1 Example St, Example NSW | Client: Example Client |
 | Building: Housing: Class 1a | Planning pathway: Development application (DA) | Procurement route: Traditional lump sum; no automatic later appointment or novation. |

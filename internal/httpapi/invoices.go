@@ -193,8 +193,9 @@ func uploadInvoice(w http.ResponseWriter, r *http.Request, deps Deps) {
 		return
 	}
 	up := store.InvoiceUpload{SHA256: blob.SHA256, Size: blob.Size, MediaType: invoiceMediaType(name), Filename: name, UserID: session.UserID}
-	// A file dropped on a contract on the Variations and claims tab is that
-	// contract's progress claim, decided before the read.
+	// A file sent with a contract's package is that contract's progress
+	// claim, decided before the read. The screen no longer sends one (29
+	// November 2026): a claim on the one table is recognised by rule.
 	if kind := r.URL.Query().Get("kind"); kind != "" {
 		pkg := r.URL.Query().Get("package")
 		if kind != invoices.KindProgressClaim || !uuidPattern.MatchString(pkg) {
@@ -301,7 +302,8 @@ func patchInvoice(w http.ResponseWriter, r *http.Request, deps Deps) {
 		return
 	}
 	if err := deps.Store.EditInvoice(r.Context(), session.OrgID, r.PathValue("id"), r.PathValue("inv"), session.UserID, e, time.Now()); err != nil {
-		invoiceError(w, deps, err)
+		// A claim whose schedule is issued keeps its kind.
+		claimError(w, deps, err)
 		return
 	}
 	invoiceWritten(w, r, deps, session)

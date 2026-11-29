@@ -248,13 +248,3 @@ export function startingClosing(s: TenderSheet): Closing {
   return { closes_on: proposed ? s.particulars.proposed_closes_on || null : null, closes_time: s.particulars.proposed_closes_time || "17:00", accept_late: s.tender.accept_late };
 }
 
-/**
- * "Draft" (a tender row, no tender document yet) / "Release" / "Out to
- * tender · closes in 9 days" / "Closed · 3 tenders" / "Awarded", or "" with
- * no tender row and nothing issued (tender assembly 4.4).
- */
-export function cellWords(t: PackageTender | undefined): string {
-  if (!t) return "";
-  if (t.status === "draft") return t.has_tender ? "Draft" : "";
-  return t.status === "issued" ? "Release" : t.words;
-}

@@ -68,7 +68,7 @@ var viewFilters = map[string]map[string]namedFilter{
 // viewDialogs are the dialogs chat may open, filled in. It opens them; the
 // PM presses the button inside.
 var viewDialogs = map[string]string{"award": "the award dialog", "share": "Share", "report": "the project report", "claim": "the claim's panel",
-	"tenders": "the Tenders tab", "tender": "the Tender sheet", "release": "the Release dialog", "addendum": "the Add addendum dialog",
+	"tenders": "Procurement's tenders", "tender": "the Tender sheet", "release": "the Release dialog", "addendum": "the Add addendum dialog",
 	"clarification": "Send, as a clarification to one firm", "closeout": "the Close-out letters dialog"}
 
 // viewIn is the view tool's input.
@@ -171,7 +171,7 @@ func checkDialog(ctx context.Context, d Deps, who opActor, project string, in vi
 	}
 	what, ok := viewDialogs[in.Dialog]
 	if !ok {
-		return agent.View{}, "The dialogs chat can open are award (fields package and column), share (fields kind, then documents, report, or package and firm; shared_with and days if the PM said them), report (field issue yes to open its issue form), send (documents, to, cc, subject, note, reply_to, issue; or claim to send that claim's issued payment schedule; or rfi with to, cc and subject to open that RFI's sheet), claim (field claim: its id or number), tenders (no fields: shows Procurement's Tenders tab), tender (field package: opens its Tender sheet), release (field package: opens its Release dialog filled in; the PM presses Release), addendum (field package: opens Add addendum with its draft while out to tender; the PM presses Issue), clarification (fields package and firm: opens Send to that firm alone about its own tender, after closing; the PM presses Send) and closeout (field package: opens the Close-out letters dialog after award, the award letter first; the PM presses Send)."
+		return agent.View{}, "The dialogs chat can open are award (fields package and column), share (fields kind, then documents, report, or package and firm; shared_with and days if the PM said them), report (field issue yes to open its issue form), send (documents, to, cc, subject, note, reply_to, issue; or claim to send that claim's issued payment schedule; or rfi with to, cc and subject to open that RFI's sheet), claim (field claim: its id or number), tenders (no fields: shows Procurement's table, where each package's RFP or RFT cell says where its tender stands), tender (field package: opens its Tender sheet), release (field package: opens its Release dialog filled in; the PM presses Release), addendum (field package: opens Add addendum with its draft while out to tender; the PM presses Issue), clarification (fields package and firm: opens Send to that firm alone about its own tender, after closing; the PM presses Send) and closeout (field package: opens the Close-out letters dialog after award, the award letter first; the PM presses Send)."
 	}
 	if in.Dialog == "share" {
 		fields, line, bad := checkShareDialog(ctx, d, who, project, in.Fields)
@@ -193,10 +193,10 @@ func checkDialog(ctx context.Context, d Deps, who opActor, project string, in vi
 	if in.Dialog == "claim" {
 		return checkClaimDialog(ctx, d, who, project, in)
 	}
-	// The Tenders tab lists every tender; it names nothing, so there is
+	// Procurement's table shows every tender; it names nothing, so there is
 	// nothing to check (tender assembly 4.6).
 	if in.Dialog == "tenders" {
-		return agent.View{Do: "open", Dialog: "tenders", Line: "Showed the Tenders tab in Procurement."}, ""
+		return agent.View{Do: "open", Dialog: "tenders", Line: "Showed the tenders in Procurement."}, ""
 	}
 	if in.Dialog == "tender" || in.Dialog == "release" || in.Dialog == "addendum" || in.Dialog == "clarification" || in.Dialog == "closeout" {
 		return checkTenderDialog(ctx, d, who, project, in)

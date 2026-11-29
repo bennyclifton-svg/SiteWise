@@ -48,7 +48,7 @@ for (const d of disciplines) test(`${d.id}: complete unified scope, inputs and s
  expect(saved.draft.sections.flatMap((s:any)=>s.blocks).find((b:any)=>b.id==="rfp:stages").basis.services.find((v:any)=>v.key===service.key).value).toBe("X");
  await page.reload();
  await page.getByRole("button",{name:"Procurement",exact:true}).click();
- await page.getByRole("button",{name:/^View RFP for /}).click();
+ await page.getByRole("button",{name:/^Open the RFP for /}).click();
  await table.getByRole('button',{name:applies.find((s:any)=>s.key===service.stage).name,exact:true}).click();
  await expect(out).toBeChecked();
  await table.getByRole('checkbox',{name:`${service.label}: included`,exact:true}).check();

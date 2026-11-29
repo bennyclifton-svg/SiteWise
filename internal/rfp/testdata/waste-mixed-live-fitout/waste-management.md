@@ -2,7 +2,7 @@
 
 Example Client intends to refurbish and fit out Residential floors (Class 2) and Food retail fit-out (Class 6) at 1 Example St, Example NSW.
 
-| The building | Site and planning | Delivery |
+| Building | Site | Delivery |
 |---|---|---|
 | Work type: Refurbishment / fit-out / upgrade | Site address: 1 Example St, Example NSW | Client: Example Client |
 | Building: Residential floors: Class 2; Food retail fit-out: Class 6 | Planning pathway: Development application (DA) | Procurement route: Design and construct; no automatic later appointment or novation. |

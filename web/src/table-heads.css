@@ -35,7 +35,7 @@ body { --head-tone: var(--tone-blue); }
 .report-view .report-section > h3,
 .report-view .report-section-head h3 { color: color-mix(in oklab, var(--head-tone) 78%, var(--sw-text-primary)); }
 /* Section heads read as a table's top row (owner direction, 8 Nov 2026):
-   the same blue band as the Site and planning / The building / Delivery head,
+   the same blue band as the Site / Building / Delivery head,
    on Profile (Scope and works, Consultant team) and every RFP section. */
 .section-band {
   display: flex;

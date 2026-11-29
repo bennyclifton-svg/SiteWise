@@ -4,7 +4,7 @@
 // quiet text and show their control on hover. Same save call as FieldRow.
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { ConflictPop, Mark, ResetButton, Sources, type Setter } from "./ProfileFields";
+import { ConflictPop, originWords, Sources, type Setter } from "./ProfileFields";
 import type { Profile, ProfileField, ProfileOption } from "./profileApi";
 import "./quick-field.css";
 
@@ -101,12 +101,12 @@ export function QuickField({ field, onSet, onJump, parts }: { field: ProfileFiel
       <label className="qf-label" htmlFor={buttons || field.derived ? undefined : id} title={title}>
         {label}
       </label>
-      <span className="qf-control">{control}</span>
+      <span className="qf-control" title={field.value ? originWords(field) || undefined : undefined}>{control}</span>
       <span className="qf-why">
-        <Mark cell={field} />
+        {/* No mark or reset (owner, 29 Nov 2026): the sources show on hover,
+            "+n" stays, and clearing a value hands it back to the documents. */}
         <Sources cell={field} onJump={onJump} />
         <ConflictPop cell={field} onPick={set} />
-        {!buttons && field.band === "user" && <ResetButton onClick={reset} />}
       </span>
     </div>
   );

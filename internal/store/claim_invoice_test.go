@@ -2,6 +2,7 @@ package store_test
 
 import (
 	"context"
+	"errors"
 	"strings"
 	"testing"
 
@@ -186,4 +187,51 @@ func TestTaxInvoiceLinkRuleCases(t *testing.T) {
 		t.Fatal("tax_invoice took a value that is not yes or no")
 	}
 	_ = strings.TrimSpace
+}
+
+// docs/plans/2026-11-29-claims-invoices-one-table.md: an invoice made its
+// own claim gets its rows from its cost-line mapping, is accepted at what
+// was certified before plus its amount, and loses its rows when it is made
+// an invoice again. An issued schedule keeps its kind.
+func TestInvoiceMadeItsOwnClaim(t *testing.T) {
+	ctx := context.Background()
+	s, _, _ := workStore(t)
+	pkg, lines := contractFixture(t, s, "100000.00", "50000.00")
+	inv := invoiceIn(t, s, pkg, lines[0], "INV-70", 1100000, 100000)
+	if !invoices.Counted(invoiceOf(t, ledgerNow(t, s), inv)) {
+		t.Fatal("an invoice with no schedule counts as before")
+	}
+	kind, yes, back := invoices.KindProgressClaim, "yes", "invoice"
+	asClaim := store.InvoiceEdit{Fields: map[string]*string{invoices.FieldKind: &kind, invoices.FieldTaxInvoice: &yes}}
+	if err := s.EditInvoice(ctx, orgA, projectA, inv, userA, asClaim, invoiceNow); err != nil {
+		t.Fatal(err)
+	}
+	v := ledgerNow(t, s)
+	c := claimOf(t, v, inv)
+	if len(c.Rows) != 1 || c.Rows[0].LineID != lines[0] || c.Rows[0].ThisClaim == nil || *c.Rows[0].ThisClaim != 1000000 {
+		t.Fatalf("rows from the invoice's mapping: %+v", c.Rows)
+	}
+	if !c.TaxInvoice || c.AwaitingInvoice || invoices.Counted(invoiceOf(t, v, inv)) {
+		t.Fatalf("its own tax invoice, not counted until issued: %+v", c)
+	}
+	// Made an invoice again before anything is issued: the rows go.
+	if err := s.EditInvoice(ctx, orgA, projectA, inv, userA, store.InvoiceEdit{Fields: map[string]*string{invoices.FieldKind: &back}}, invoiceNow); err != nil {
+		t.Fatal(err)
+	}
+	v = ledgerNow(t, s)
+	if len(v.Claims) != 0 || !invoices.Counted(invoiceOf(t, v, inv)) {
+		t.Fatalf("back to an invoice: %d claims", len(v.Claims))
+	}
+	if err := s.EditInvoice(ctx, orgA, projectA, inv, userA, asClaim, invoiceNow); err != nil {
+		t.Fatal(err)
+	}
+	issueAsClaimed(t, s, inv)
+	v = ledgerNow(t, s)
+	c = claimOf(t, v, inv)
+	if c.Figures.Gross == nil || *c.Figures.Gross != 1000000 || !invoices.Counted(invoiceOf(t, v, inv)) {
+		t.Fatalf("accepted at certified before plus this claim: %+v", c.Figures)
+	}
+	if err := s.EditInvoice(ctx, orgA, projectA, inv, userA, store.InvoiceEdit{Fields: map[string]*string{invoices.FieldKind: &back}}, invoiceNow); !errors.Is(err, store.ErrClaimIssued) {
+		t.Fatalf("an issued schedule keeps its kind: %v", err)
+	}
 }

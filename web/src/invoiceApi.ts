@@ -22,7 +22,7 @@ export interface LedgerLine { id: string; label: string; section: string; catego
 export interface LedgerSummary { lines: LedgerLine[]; unallocated: LedgerLine; invoiced: Money; budget: Money; budget_unknown: number; remaining: Money; percent_spent: string; counted: number; excluded: number; comparable: boolean; sections: Record<string, Money>; sections_contract_remaining: Record<string, Money>; contract_remaining: Money }
 export interface LedgerPackage { id: string; title: string; kind: string; discipline: string; abn: string }
 export interface Ledger { groups?: Record<string, LedgerLine & { line_ids: string[] }>; project: string; tax_basis: string; summary: LedgerSummary; invoices: Invoice[]; packages: LedgerPackage[]; lines: LedgerLine[]; contracts?: Contract[]; variations?: Variation[]; claims?: Claim[]; sheet?: Sheet }
-/** A live contract (an award) as the Variations and Progress claims tabs show it; every figure is the server's. */
+/** A live contract (an award) as the Variations tab and the payment schedule show it; every figure is the server's. */
 export interface Contract {
   award_id: string; package_id: string; title: string; firm: string; claims: boolean;
   lines: { id: string; label: string; amount: Money }[];

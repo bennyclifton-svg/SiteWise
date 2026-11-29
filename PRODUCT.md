@@ -147,8 +147,8 @@ The workbench, in navigation order:
   contract and the amount claimed. Forecast, variance and remaining are
   computed. An unpriced line stays unknown. Lines are prepared from the
   profile, the work items and the procurement packages. No price is invented.
-  An Invoices tab beside the plan takes dropped invoices into one ledger:
-  each is read in about a second, mapped to a supplier package and an
+  A Claims / Invoices tab beside the plan takes dropped invoices and
+  progress claims into one table: each is read in about a second, mapped to a supplier package and an
   activity line, and checked in code (duplicates, arithmetic, GST, ABN,
   splits). The plan's invoiced to date, budget remaining and % spent come
   from that ledger, with an Unallocated row so the totals always add up.
@@ -157,11 +157,13 @@ The workbench, in navigation order:
   copies or deletes the selection in one save. A Variations tab
   shows each live contract's sum, approved variations, sum to date,
   certified to date and retention held, and its variation register
-  (approve, reject, Undo). A Progress claims tab lists each live
-  contract's payment schedules, a builder's or a consultant's, one row per
-  claim received. A claim dropped on its contract is read in about a
-  second. Create schedule fills every line as claimed and opens the
-  schedule as a sheet in the owner's format: the contract's breakdown (its
+  (approve, reject, Undo). On Claims / Invoices each row on an awarded
+  contract carries one chip, PAY SCH: grey when it has no payment schedule,
+  blue when one is created and green when it is issued. A builder's claim
+  is recognised by its words and the firm's ABN and read with its lines. An
+  invoice is very often the claim: its grey chip makes it its own claim,
+  with its amount on the line it was mapped to. The chip fills every line
+  as claimed and opens the schedule as a sheet in the owner's format: the contract's breakdown (its
   works lines and provisional sums, seeded from the awarded tender and
   editable), variations, the total and retention, the note and the payment
   list. The PM types what is complete as a percent or an amount, gives a
@@ -172,7 +174,7 @@ The workbench, in navigation order:
   contractor and the principal with that PDF, and the day it goes is the
   day served, to confirm. A tax invoice links itself to its claim when its
   figures match; one no rule can place is held out of the totals until the
-  PM places it (for a claim, or not for a claim). Approved and forecast variations
+  PM places it in the row's panel (for a claim, or not for a claim). Approved and forecast variations
   fill two grid columns and the forecast; certified claims fill Claimed to
   Date. Payment schedule and payment dates are worked out in Go from the
   contract's periods and the state's Security of Payment row, marked "to

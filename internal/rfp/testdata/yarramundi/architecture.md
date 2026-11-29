@@ -2,7 +2,7 @@
 
 YMCA NSW intends to extend Accommodation lodges (Class 3) and Conference hall (Class 9b) at Springwood Rd, Yarramundi NSW (Hawkesbury).
 
-| The building | Site and planning | Delivery |
+| Building | Site | Delivery |
 |---|---|---|
 | Work type: Extension / addition | Site address: Springwood Rd, Yarramundi NSW | Client: YMCA NSW |
 | Building: Accommodation lodges: Class 3; Conference hall: Class 9b | Local government area: Hawkesbury | Procurement route: Design and construct; this appointment is novated to the contractor |

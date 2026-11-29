@@ -21,10 +21,10 @@ test("link a filed document by drag without another upload", async ({ page }) =>
   const show = page.getByRole("button", { name: "Show documents", exact: true });
   if (await show.isVisible()) await show.click();
   await source.dragTo(row("Civil"));
-  await expect(row("Civil").getByRole("button", { name: "Review Civil", exact: true })).toBeVisible();
+  await expect(row("Civil").getByRole("button", { name: "Evaluation for Civil", exact: true })).toBeVisible();
   await source.dragTo(row("Hydraulic"));
-  await expect(row("Hydraulic").getByRole("button", { name: "Review Hydraulic", exact: true })).toBeVisible();
-  await expect(row("Civil").getByRole("button", { name: "Prices for Civil", exact: true })).toBeVisible();
+  await expect(row("Hydraulic").getByRole("button", { name: "Evaluation for Hydraulic", exact: true })).toBeVisible();
+  await expect(row("Civil").getByRole("button", { name: "Evaluation for Civil", exact: true })).toHaveCount(0);
   const card = row("Hydraulic").locator(".firm-card");
   await card.hover();
   await expect(card.getByRole("button", { name: /^Detach proposal for / })).toHaveCSS("opacity", "1");

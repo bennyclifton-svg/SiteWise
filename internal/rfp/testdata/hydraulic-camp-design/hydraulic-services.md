@@ -2,7 +2,7 @@
 
 Example Client intends to build Residential camp and commercial kitchen (Class 3, 9b) at 1 Example Street, Example NSW.
 
-| The building | Site and planning | Delivery |
+| Building | Site | Delivery |
 |---|---|---|
 | Work type: New build | Site address: 1 Example Street, Example NSW | Client: Example Client |
 | Building: Residential camp and commercial kitchen: Class 3, 9b | Planning pathway: Development application (DA) | Procurement route: Design and construct; later design/novation separately appointed. |

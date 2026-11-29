@@ -6,7 +6,7 @@ import { emptySelection, selectAll } from "./table/selection";
 import { invoiceApi, type BreakdownLine, type Claim, type Contract, type DueDate, type Ledger, type OpCall, type Sheet, type SheetHeader, type SheetLine, type SheetSection } from "./invoiceApi";
 import { BackButton, MoreMenu, type MenuItem } from "./PageActions";
 import { PanelHead, PrimaryButton } from "./PanelHead";
-import { ALERT, cents, claimStatus, day, nilDash } from "./ProgressClaims";
+import { ALERT, cents, claimStatus, day, nilDash } from "./claimWords";
 import { Band } from "./RegisterSheet";
 import "./payment-schedule.css";
 
@@ -66,7 +66,7 @@ export function PaymentSchedule({ projectId, ledger, claimId, onClose, reload, o
   }, [onClose]);
 
   const number = claim?.display_number || "";
-  const crumbs = <BackButton to="Progress claims" onClick={onClose} title="Back to Progress claims (Esc)" here={`Schedule ${number}`.trim()} />;
+  const crumbs = <BackButton to="Claims / Invoices" onClick={onClose} title="Back to Claims / Invoices (Esc)" here={`Schedule ${number}`.trim()} />;
   if (!ledger) return <section className="ps" aria-label="Payment schedule"><PanelHead crumbs={crumbs} title="Payment schedule" /><p role="status">Opening…</p></section>;
   if (!claim || !contract) return <section className="ps" aria-label="Payment schedule"><PanelHead crumbs={crumbs} title="Payment schedule" /><p className="reg-empty">This claim is no longer on a live contract.</p></section>;
 

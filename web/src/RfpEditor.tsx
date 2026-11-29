@@ -140,7 +140,10 @@ export function ProjectPage({ blocks, controls, busyKey, onWrite, onOpenTender }
   const block = (id: string) => blocks.find(b => b.id === id);
   const budget = block("rfp:budget");
   const sourceColumns = (block("rfp:project:grid")?.basis?.grid ?? []) as GridColumnData[];
-  const columns = ["Site and planning", "The building", "Delivery"].flatMap(title => sourceColumns.filter(c => c.title === title));
+  // A draft saved before the heads were renamed (owner, 29 Nov 2026) still
+  // carries the old titles; it shows under the new ones until refreshed.
+  const renamed: Record<string, string> = { "Site and planning": "Site", "The building": "Building" };
+  const columns = ["Site", "Building", "Delivery"].flatMap(title => sourceColumns.filter(c => (renamed[c.title] ?? c.title) === title).map(c => ({ ...c, title })));
   // Project conditions have one answer for every consultant, so they are set
   // in Project Profile. Only a condition that blocks issue stays here, so the
   // RFP can still be finished in place. The printed RFP lists them all.

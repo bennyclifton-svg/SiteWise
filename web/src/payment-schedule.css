@@ -1,37 +1,8 @@
-/* Progress claims and the payment schedule sheet
+/* The payment schedule sheet
    (docs/plans/2026-11-26-payment-schedules.md, section 6). The cost tables'
    grammar: one row height, faint rules, heads from table-heads.css, states
    from states.css, a field in a cell is the cell (sizing.css). Nothing new
    to look at. */
-
-/* ---------- The list: one table, grouped by contract ---------- */
-.pc { min-width: 0; container: pc / inline-size; }
-.cockpit-scroll .pc-table { width: 100%; font-size: var(--fs-sm); }
-.cockpit-scroll .pc-table :is(th, td) { padding-left: 8px; padding-right: 8px; white-space: nowrap; }
-/* Narrow figure columns keep their width: tighter tracking, as the cost grid. */
-.cockpit-scroll .pc-table thead th { letter-spacing: .03em !important; }
-.cockpit-scroll .pc-table .pc-contract th { background: color-mix(in srgb, var(--sw-text-primary) 8%, var(--trace-sheet)); font-weight: 600; text-align: left; }
-.pc-contract-firm { margin-left: 8px; color: var(--sw-text-secondary); font-weight: 400; }
-.pc-add { float: right; padding: 0; border: 0; background: none; color: var(--sw-text-primary); font: inherit; font-size: var(--fs-sm); font-weight: 400; cursor: pointer; }
-.pc-add:hover { text-decoration: underline; text-underline-offset: 3px; }
-.cockpit-scroll .pc-table .pc-figs td { height: auto; padding-top: 6px; padding-bottom: 6px; color: var(--sw-text-secondary); white-space: normal; }
-.pc-fig { display: inline-block; margin-right: 18px; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.pc-fig b { color: var(--sw-text-primary); font-weight: 500; }
-.cockpit-scroll .pc-table .pc-claim { cursor: pointer; }
-.cockpit-scroll .pc-table .pc-claim:hover > td { background: var(--state-hover); }
-.cockpit-scroll .pc-table .pc-hint td { color: var(--sw-text-tertiary); white-space: normal; }
-.pc-muted { color: var(--sw-text-tertiary); }
-.pc-create { margin-left: 8px; }
-/* A file over a contract wears the one drop look (states.css lists the
-   target); the tint goes on its cells, which have backgrounds of their own. */
-.cockpit-scroll .pc-table .pc-group[data-over] > tr > :is(td, th) { background: var(--drop-tint); }
-/* Beside an open document panel the list keeps what a schedule is decided
-   on: number, claimed, scheduled, payable, due and status. Period, the day
-   received, retention and the invoice are on the sheet, and come back here
-   when the panel has the room. */
-@container pc (max-width: 66rem) {
-  .cockpit-scroll .pc-table :is(thead th, .pc-claim td):is(:nth-child(2), :nth-child(3), :nth-child(6), :nth-child(8)) { display: none; }
-}
 
 /* ---------- The sheet ---------- */
 .ps { display: flex; flex-direction: column; gap: 14px; min-width: 0; padding-bottom: 24px; }
@@ -107,11 +78,5 @@
   .ps-grid { grid-template-columns: minmax(0, 1fr); }
 }
 @media print {
-  .ps-place, .pc-add, .pc-create { display: none !important; }
+  .ps-place { display: none !important; }
 }
-
-/* Invoices to place (slice 6): one line each, the choices as small buttons. */
-.pc-place { margin: 0 0 12px; padding: 8px 12px; border: 1px solid var(--sw-border-subtle); border-left: var(--state-check-width) solid var(--state-check-edge); background: var(--sw-surface); }
-.pc-place-head { margin: 0 0 6px; font-weight: 600; }
-.pc-place ul { margin: 0; padding: 0; list-style: none; }
-.pc-place li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 4px 0; }

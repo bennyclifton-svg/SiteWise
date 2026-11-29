@@ -41,7 +41,7 @@ test("a group's proposal is compared by discipline, awarded under member lines a
   await expect.poll(async () => (await (await page.request.get(prices)).json()).columns[0]?.submission.status, { timeout: 20_000 }).not.toBe("reading");
 
   await page.getByRole("button", { name: "Procurement", exact: true }).click();
-  await page.getByRole("row", { name: new RegExp(`^${group.title}`) }).getByRole("button", { name: `Review ${group.title}`, exact: true }).click();
+  await page.getByRole("row", { name: new RegExp(`^${group.title}`) }).getByRole("button", { name: `Evaluation for ${group.title}`, exact: true }).click();
   const table = page.locator(".prices-table");
   await expect(table.getByRole("rowheader", { name: /^Combined stages/ })).toBeVisible();
   await expect(table.getByRole("rowheader", { name: /^Structural/ }).first()).toBeVisible();

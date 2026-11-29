@@ -10,7 +10,7 @@ import (
 	"sitewise/internal/store"
 )
 
-// read(variations): the Variations and Progress claims tabs as text, every figure
+// read(variations): the Variations tab and the claims on Claims / Invoices as text, every figure
 // Go's and tagged for the model to quote (variations plan, "From chat").
 // For each date, the inputs it was worked out from.
 func readVariationsArea(ctx context.Context, d Deps, who opActor, project string, r *reader) error {

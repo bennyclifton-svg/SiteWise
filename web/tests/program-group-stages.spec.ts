@@ -68,7 +68,7 @@ test("a combined engagement has one set of stage lines; uncombine restores the m
   expect(ops.ok()).toBeTruthy();
   program = await ops.json();
   await page.getByRole("button", { name: "Back to Procurement", exact: true }).click();
-  await page.getByRole("button", { name: "View RFP for Civil and Structural", exact: true }).click();
+  await page.getByRole("button", { name: "Open the RFP for Civil and Structural", exact: true }).click();
   const notice = page.getByRole("status", { name: "Stage changes for RFP draft" });
   await expect(notice).toContainText("Brief and concept renamed Sketch design");
   await expect(notice).toHaveCount(1);

@@ -2,7 +2,7 @@
 
 Example Client intends to extend School extension (Class 9b) at 1 Example St, Example NSW.
 
-| The building | Site and planning | Delivery |
+| Building | Site | Delivery |
 |---|---|---|
 | Work type: Extension / addition | Site address: 1 Example St, Example NSW | Client: Example Client |
 | Building: School extension: Class 9b | Planning pathway: Development application (DA) | Procurement route: Design and construct; later stages and novation require separate appointment. |

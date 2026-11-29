@@ -1,14 +1,16 @@
 import { Pending } from "./Activity";
-import { useEffect, useMemo, useRef, useState, type DragEvent } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState, type DragEvent } from "react";
 import { ApiError } from "./api";
 import { fmt } from "./CostGrid";
 import { IconCheck, IconConfirmed, IconNotChecked, IconNotSet, IconUpload, IconYou } from "./icons";
 import { PageSidePanel } from "./PageActions";
-import { invoiceApi, uploadInvoice, type Invoice, type InvoiceField, type InvoiceFilter, type Ledger } from "./invoiceApi";
+import { showingLine, useChatTable } from "./chatView";
+import { claimStatus } from "./claimWords";
+import { invoiceApi, uploadInvoice, type Claim, type Invoice, type InvoiceField, type InvoiceFilter, type Ledger } from "./invoiceApi";
 
 export const STATUS_WORD: Record<string, string> = { reading: "Reading…", filed: "Filed", needs_review: "Needs review", not_read: "Not read", void: "Void", superseded: "Superseded" };
 const activityLabel = (line: { label: string; category: string }) => line.category && line.category !== line.label ? `${line.category} → ${line.label}` : line.label;
-const KINDS: [string, string][] = [["invoice", "Tax invoice"], ["credit_note", "Credit note"], ["quote", "Quote"], ["statement", "Statement"], ["remittance", "Remittance"], ["receipt", "Receipt"], ["payment_schedule", "Payment schedule"], ["other", "Other"]];
+const KINDS: [string, string][] = [["invoice", "Tax invoice"], ["progress_claim", "Progress claim"], ["credit_note", "Credit note"], ["quote", "Quote"], ["statement", "Statement"], ["remittance", "Remittance"], ["receipt", "Receipt"], ["payment_schedule", "Payment schedule"], ["other", "Other"]];
 const NOT_READ: Record<string, string> = {
   no_text_layer: "This PDF has no selectable text, so it was stored but not read. Type the fields from the PDF.",
   unreadable_text: "This file's text can't be read. It is kept as uploaded; type the fields from the original.",
@@ -65,13 +67,29 @@ function compareMoney(a: string | null | undefined, b: string | null | undefined
   return neg(a) ? -c : c;
 }
 
+// The PAY SCH chip (docs/plans/2026-11-29-claims-invoices-one-table.md): a
+// row on an awarded contract opens its payment schedule. Grey is none yet,
+// blue is created and not issued, green is issued. A tax invoice that
+// followed a claim carries that claim's chip.
+type Schedule = { state: "none" | "draft" | "issued"; claim?: Claim };
+function scheduleOf(inv: Invoice, ledger: Ledger): Schedule | null {
+  if (inv.status === "void" || inv.status === "superseded" || inv.status === "reading") return null;
+  const id = inv.kind === "progress_claim" ? inv.id : inv.settles_claim;
+  const claim = id ? ledger.claims?.find(c => c.invoice_id === id) : undefined;
+  if (claim) return { claim, state: claim.issued.length ? "issued" : claim.rows.some(r => r.assessed_to_date != null) ? "draft" : "none" };
+  if (inv.kind !== "invoice" || inv.held || !ledger.contracts?.some(c => c.package_id === inv.supplier_id)) return null;
+  return { state: "none" };
+}
+const SCHEDULE_WORDS = { none: "No payment schedule yet. Create it", draft: "Payment schedule", issued: "Payment schedule" };
+
 interface Upload { key: string; name: string; progress: number; state: "queued" | "uploading" | "reading" | "already" | "failed"; id?: string; error?: string }
 const PARALLEL = 6;
 
-export function InvoicesTab({ onCostLine, costLineIds, projectId, ledger, filter, onFilter, selected, onSelect, onLedger, onSignedOut, reload, incoming, onIncoming }: {
+export function InvoicesTab({ onCostLine, costLineIds, projectId, ledger, filter, onFilter, selected, onSelect, onLedger, onSignedOut, reload, onOpenClaim, incoming, onIncoming }: {
   projectId: string; ledger: Ledger | null; filter: InvoiceFilter; onFilter: (f: InvoiceFilter) => void;
   selected: string; onSelect: (id: string) => void; onLedger: (l: Ledger) => void; onSignedOut: () => void; reload: () => void;
   onCostLine?: (id: string) => void; costLineIds?: string[];
+  onOpenClaim: (claim: string) => void;
   incoming?: File[] | null; onIncoming?: () => void;
 }) {
   const [uploads, setUploads] = useState<Upload[]>([]);
@@ -98,6 +116,35 @@ export function InvoicesTab({ onCostLine, costLineIds, projectId, ledger, filter
       disciplineSaving.current = false;
       setSavingDiscipline("");
     }
+  }
+  // Chat's "claims" view lands here: the claims are rows of this table.
+  const [chosen, setChosen] = useState<readonly string[]>([]);
+  const [only, setOnly] = useState<ReadonlySet<string> | null>(null), [onlyShown, setOnlyShown] = useState("");
+  const claimIds = (ledger?.claims ?? []).map(c => c.invoice_id);
+  useChatTable("claims", "costs", {
+    select: list => { setOnly(null); setChosen(list.filter(id => claimIds.includes(id))); },
+    only: (list, words) => { setOnly(new Set(list.filter(id => claimIds.includes(id)))); setOnlyShown(words ?? ""); },
+    clear: () => setOnly(null),
+    open: id => { if (claimIds.includes(id)) onOpenClaim(id); },
+  }, chosen, !!ledger);
+
+  // The chip: open the schedule, or create it first. An invoice becomes its
+  // own claim, then every row is taken at its claimed amount, then the sheet.
+  const scheduling = useRef(false);
+  async function openSchedule(inv: Invoice, s: Schedule) {
+    if (s.claim && s.state !== "none") { onOpenClaim(s.claim.invoice_id); return; }
+    if (scheduling.current) return;
+    scheduling.current = true; setSavingDiscipline(inv.id); setDisciplineError("");
+    const claim = s.claim?.invoice_id ?? inv.id;
+    try {
+      if (!s.claim) onLedger(await invoiceApi.edit(projectId, inv.id, { kind: "progress_claim", tax_invoice: "yes" }));
+      await invoiceApi.ops(projectId, "claims", [{ op: "claims.accept_claimed", fields: { claim } }]);
+      reload();
+      onOpenClaim(claim);
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 401) { onSignedOut(); return; }
+      setDisciplineError(e instanceof ApiError && e.message ? e.message : `Could not create the payment schedule for ${inv.number || inv.filename}. Try again.`);
+    } finally { scheduling.current = false; setSavingDiscipline(""); }
   }
   const queue = useRef<{ key: string; file: File }[]>([]);
   const active = useRef(0);
@@ -151,7 +198,7 @@ export function InvoicesTab({ onCostLine, costLineIds, projectId, ledger, filter
   const invoices = ledger?.invoices ?? [];
   const rows = useMemo(() => invoices.flatMap(inv => (inv.rows?.length ? inv.rows : [{ share: 0, shares: 1, line_id: "", line: "Unallocated", ex_gst: inv.ex_gst, gst: inv.gst, total: inv.total, band: "blank" as const, decided_by: "rule" }]).map(r => ({ inv, row: r })))
     .filter(({ inv, row }) => (!filter.supplier || inv.supplier_id === filter.supplier) && (!filter.month || inv.period.startsWith(filter.month)) &&
-      (!filter.line || (filter.line === "unallocated" ? !row.line_id : (row.line_id === filter.line || !!ledger?.groups?.[filter.line]?.line_ids.includes(row.line_id)))) && (!filter.status || inv.status === filter.status)), [invoices, filter, ledger?.groups]);
+      (!filter.line || (filter.line === "unallocated" ? !row.line_id : (row.line_id === filter.line || !!ledger?.groups?.[filter.line]?.line_ids.includes(row.line_id)))) && (!filter.status || inv.status === filter.status) && (!only || only.has(inv.id))), [invoices, filter, ledger?.groups, only]);
   // The table names the discipline in its own column, so the line shows its stage alone.
   const lineLabel = (id: string, fallback: string) => ledger?.lines.find(l => l.id === id)?.label ?? fallback;
   const discipline = (inv: Invoice) => ledger?.packages.find(p => p.id === inv.supplier_id)?.title ?? inv.supplier ?? "";
@@ -185,15 +232,18 @@ export function InvoicesTab({ onCostLine, costLineIds, projectId, ledger, filter
       <span>{u.state === "queued" ? <Pending queued>Queued for upload</Pending> : u.state === "uploading" ? <Pending>{u.progress < 1 ? `Uploading ${Math.round(u.progress * 100)}%` : "Finishing upload…"}</Pending> : u.state === "reading" ? <Pending>Reading invoice…</Pending> : u.state === "already" ? "Already filed" : u.error}</span>
       {(u.state === "already" || u.state === "failed") && <button type="button" className="btn btn-small" onClick={() => setUploads(x => x.filter(y => y.key !== u.key))}>Dismiss</button>}
     </li>)}</ul>}
+    {only && <p className="reg-filter">{showingLine("claims", only.size, onlyShown)} · <button type="button" className="cell-link" onClick={() => setOnly(null)}>Clear</button></p>}
     {disciplineError && <p role="alert" className="inv-error">{disciplineError}</p>}
     <span className="sr-only" role="status">{savingDiscipline && "Saving…"}</span>
     {!ledger ? <p role="status"><Pending delayed>Loading invoices…</Pending></p> :
       <div className="inv-table-scroll"><table className="inv-table" data-empty={invoices.length === 0 || undefined}>
-        <caption className="sr-only">Invoice ledger, newest first, one row per activity line</caption>
-        <thead><tr>{COLUMNS.map(([key, label]) => <th key={key} scope="col" className={key === "ex_gst" ? "num" : undefined} aria-sort={sort?.key === key ? (sort.dir === 1 ? "ascending" : "descending") : undefined}>
-          <button type="button" onClick={() => setSort(sort?.key === key ? (sort.dir === 1 ? { key, dir: -1 } : null) : { key, dir: 1 })}>{label}</button></th>)}</tr></thead>
-        <tbody>{invoices.length === 0 ? <EmptyRows /> : sorted.length === 0 ? <tr><td colSpan={7}>No invoices on {filterName}.</td></tr> : sorted.map(({ inv, row }) => {
-          return <tr key={`${inv.id}:${row.share}`} aria-selected={selected === inv.id} data-status={inv.status}>
+        <caption className="sr-only">Claims and invoices, newest first, one row per activity line</caption>
+        <thead><tr>{COLUMNS.map(([key, label]) => <Fragment key={key}>{key === "status" && <th scope="col" className="inv-sched-head"><abbr title="Payment schedule">Pay Sch</abbr></th>}<th scope="col" className={key === "ex_gst" ? "num" : undefined} aria-sort={sort?.key === key ? (sort.dir === 1 ? "ascending" : "descending") : undefined}>
+          <button type="button" onClick={() => setSort(sort?.key === key ? (sort.dir === 1 ? { key, dir: -1 } : null) : { key, dir: 1 })}>{label}</button></th></Fragment>)}</tr></thead>
+        <tbody>{invoices.length === 0 ? <EmptyRows /> : sorted.length === 0 ? <tr><td colSpan={8}>{only ? "None of those claims is in this view." : `No invoices on ${filterName}.`}</td></tr> : sorted.map(({ inv, row }) => {
+          const sched = row.share === 0 ? scheduleOf(inv, ledger) : null;
+          const schedName = sched ? `${SCHEDULE_WORDS[sched.state]}${sched.claim ? ` ${sched.claim.display_number}` : ""} for ${inv.number || inv.filename}${sched.claim && sched.state !== "none" ? `: ${claimStatus(sched.claim)}` : ""}` : "";
+          return <tr key={`${inv.id}:${row.share}`} aria-selected={selected === inv.id || chosen.includes(inv.id)} data-status={inv.status} data-invoice={inv.id}>
             <td>{day(inv.date)}</td>
             <td><button type="button" className="inv-open" onClick={() => onSelect(inv.id)}>{inv.number || inv.filename}</button>{row.shares > 1 && <span className="inv-share"> · {row.share + 1}/{row.shares}</span>}</td>
             <td><select className="field-plain inv-discipline" aria-label={`Discipline for ${inv.number || inv.filename}${row.shares > 1 ? ` share ${row.share + 1}` : ""}`} value={inv.supplier_id} disabled={!!savingDiscipline} onChange={e => void saveRowField(inv, "supplier", e.target.value)}>
@@ -212,6 +262,7 @@ export function InvoicesTab({ onCostLine, costLineIds, projectId, ledger, filter
               </select>}</td>
             <td>{month(inv.period)}</td>
             <td className="num">{fmt(row.ex_gst)}</td>
+            <td className="inv-sched">{sched && <button type="button" className="inv-sched-chip" data-state={sched.state} title={schedName} aria-label={schedName} disabled={!!savingDiscipline} onClick={() => void openSchedule(inv, sched)}>PAY SCH</button>}</td>
             <td><span className="inv-status" data-status={inv.status} title={inv.flags.map(x => x.reason).join("; ")}>{inv.status === "reading" ? <Pending>Reading invoice…</Pending> : STATUS_WORD[inv.status] ?? inv.status}</span>{inv.settles_claim ? <span className="inv-out"> · for claim {ledger?.claims?.find(c => c.invoice_id === inv.settles_claim)?.display_number ?? ""}{inv.link_note === "waiting" ? ", waiting for its schedule" : ""}</span>
               : inv.held ? <span className="inv-out"> · not counted until placed</span>
               : !inv.counted && inv.status !== "reading" && <span className="inv-out"> · not in totals</span>}</td>
@@ -224,13 +275,13 @@ export function InvoicesTab({ onCostLine, costLineIds, projectId, ledger, filter
 
 // An empty ledger still looks like the table it will become: one grey example
 // row, a drop hint and blank lines, so dropping invoices on it is the obvious move.
-const EXAMPLE_ROW = ["12 Nov 2026", "INV-0001", "Discipline", "Activity line", "Nov 2026", "0.00", "Status"];
+const EXAMPLE_ROW = ["12 Nov 2026", "INV-0001", "Discipline", "Activity line", "Nov 2026", "0.00", "PAY SCH", "Status"];
 const BLANK_LINES = 4;
 function EmptyRows() {
   return <>
     <tr className="inv-example" aria-hidden="true">{EXAMPLE_ROW.map((text, i) => <td key={i} className={i === 5 ? "num" : undefined}>{text}</td>)}</tr>
-    <tr className="inv-hint"><td colSpan={7}><IconUpload /> <strong>No invoices yet.</strong> Drop invoices anywhere on this table, or choose Upload invoices from the ⋯ menu.</td></tr>
-    {Array.from({ length: BLANK_LINES }, (_, i) => <tr key={i} className="inv-blank" aria-hidden="true"><td colSpan={7} /></tr>)}
+    <tr className="inv-hint"><td colSpan={8}><IconUpload /> <strong>No claims or invoices yet.</strong> Drop them anywhere on this table, or choose Upload claims or invoices from the ⋯ menu.</td></tr>
+    {Array.from({ length: BLANK_LINES }, (_, i) => <tr key={i} className="inv-blank" aria-hidden="true"><td colSpan={8} /></tr>)}
   </>;
 }
 
@@ -280,6 +331,8 @@ function InvoicePanel({ onCostLine, costLineIds, projectId, ledger, invoice, onC
         </fieldset>
         <div className="inv-actions">
           {dup && twin && <><button type="button" className="btn" disabled={busy} onClick={() => void run(() => invoiceApi.edit(projectId, invoice.id, {}, "replaces", twin.id))}>Replaces {twin.number || twin.filename}</button><button type="button" className="btn" disabled={busy} onClick={() => void run(() => invoiceApi.edit(projectId, invoice.id, {}, "keep_both"))}>Keep both</button></>}
+          {invoice.held && <>{(ledger.claims ?? []).filter(c => c.package_id === invoice.supplier_id && c.awaiting_invoice).map(c => <button key={c.invoice_id} type="button" className="btn" disabled={busy} onClick={() => void run(() => invoiceApi.edit(projectId, invoice.id, {}, "settles", c.invoice_id))}>For claim {c.display_number}</button>)}
+            <button type="button" className="btn" disabled={busy} onClick={() => void run(() => invoiceApi.edit(projectId, invoice.id, {}, "not_claim"))}>Not for a claim</button></>}
           {invoice.kind === "not_invoice" && <button type="button" className="btn" disabled={busy} onClick={() => save("kind", "invoice")}>Count it as an invoice</button>}
           {invoice.status === "void" ? <button type="button" className="btn" disabled={busy} onClick={() => void run(() => invoiceApi.edit(projectId, invoice.id, {}, "restore"))}>Restore</button> :
             invoice.status !== "superseded" && <button type="button" className="btn" disabled={busy} onClick={() => void run(() => invoiceApi.edit(projectId, invoice.id, {}, "void"))}>Void</button>}

@@ -49,7 +49,7 @@ test("Hydraulic pilot: dates last, scope by stage, one fee per stage and persist
   await expect(tender).toBeChecked();
   await page.reload();
   await page.getByRole("button", { name: "Procurement", exact: true }).click();
-  await page.getByRole("button", { name: "View RFP for Hydraulic", exact: true }).click();
+  await page.getByRole("button", { name: "Open the RFP for Hydraulic", exact: true }).click();
   await expect(tender).toBeChecked();
   await scope.getByRole("button", { name: "S5 Design", exact: true }).click();
   await expect(rainwaterOut).toBeChecked();
@@ -62,7 +62,7 @@ test("Hydraulic pilot: dates last, scope by stage, one fee per stage and persist
   expect(wording.ok(), await wording.text()).toBeTruthy();
   await page.reload();
   await page.getByRole('button', { name: 'Procurement', exact: true }).click();
-  await page.getByRole('button', { name: 'View RFP for Hydraulic', exact: true }).click();
+  await page.getByRole('button', { name: 'Open the RFP for Hydraulic', exact: true }).click();
   await expect(page.getByText('Owner scope note retained.', { exact: true })).toBeVisible();
   await expect(scope).toHaveCount(1);
   await dates.getByLabel("Release date", { exact: true }).fill("2026-10-12");
@@ -70,7 +70,7 @@ test("Hydraulic pilot: dates last, scope by stage, one fee per stage and persist
   await expect(dates.getByLabel("Release date", { exact: true })).toBeEnabled();
   await page.reload();
   await page.getByRole("button", { name: "Procurement", exact: true }).click();
-  await page.getByRole("button", { name: "View RFP for Hydraulic", exact: true }).click();
+  await page.getByRole("button", { name: "Open the RFP for Hydraulic", exact: true }).click();
   await expect(tender).toBeChecked();
   await expect(dates.getByLabel("Release date", { exact: true })).toHaveValue("2026-10-12");
   await expect(page.getByRole("columnheader", { name: "Fee $", exact: true })).toHaveCount(1);

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { blockerAction, closesIn, oneAtATime, retryOnConflict, draftList, listedStateWords, withSheets, listsTender, firmsWords, newTenderBody, queriesWords, summaryItems, withDocuments } from "./tenderAssembly";
-import { cellWords, type PackageTender, type TenderParticulars, type TenderSheet, type Tenderer } from "./tenderPeriodApi";
+import { blockerAction, closesIn, docLine, oneAtATime, retryOnConflict, draftList, listedStateWords, withSheets,  newTenderBody, summaryItems, withDocuments } from "./tenderAssembly";
+import { type PackageTender, type TenderParticulars, type TenderSheet, type Tenderer } from "./tenderPeriodApi";
 
 const tender = (over: Partial<PackageTender> = {}): PackageTender => ({
   package_id: "p", status: "draft", words: "Draft", released_at: null, closes_at: null, accept_late: true, version: 1, firms: 0, tenders: 0,
@@ -116,28 +116,6 @@ describe("summaryItems", () => {
   });
 });
 
-describe("Tenders tab cells", () => {
-  it("lists a package with a tender row or a tender document", () => {
-    expect(listsTender(tender())).toBe(false);
-    expect(listsTender(tender({ has_tender: true }))).toBe(true);
-    expect(listsTender(tender({ request_kind: "report" }))).toBe(true);
-    expect(listsTender(undefined)).toBe(false);
-  });
-  it("words the firms, what they lodged, and queries", () => {
-    expect(firmsWords(tender())).toBe("—");
-    expect(firmsWords(tender({ firms: 2 }))).toBe("2 invited");
-    expect(firmsWords(tender({ released_at: "x", held: true, tenders: 2, firms: 3 }))).toBe("2 of 3 held");
-    expect(firmsWords(tender({ released_at: "x", tenders: 3, firms: 3, late: 1 }))).toBe("3 of 3 lodged · 1 late");
-    expect(queriesWords(tender({ queries: 3, queries_open: 1 }))).toBe("3 · 1 open");
-    expect(queriesWords(tender())).toBe("—");
-  });
-  it("shows Draft on the Procurement cell once a tender row exists", () => {
-    expect(cellWords(tender())).toBe("");
-    expect(cellWords(tender({ has_tender: true }))).toBe("Draft");
-    expect(cellWords(tender({ status: "issued" }))).toBe("Release");
-  });
-});
-
 describe("newTenderBody", () => {
   it("reads the dialog's choice", () => {
     expect(newTenderBody("p:abc", "", "works")).toEqual({ package_id: "abc" });
@@ -145,5 +123,20 @@ describe("newTenderBody", () => {
     expect(newTenderBody("title", "  Fit-out ", "services")).toEqual({ title: "Fit-out", kind: "services" });
     expect(newTenderBody("title", " ", "works")).toBeNull();
     expect(newTenderBody("", "", "works")).toBeNull();
+  });
+});
+
+describe("docLine", () => {
+  it("says only where the tender stands, never a date or a count", () => {
+    expect(docLine(undefined, true)).toBe("");
+    expect(docLine(tender(), false)).toBe("");
+    expect(docLine(tender(), true)).toBe("Draft");
+    expect(docLine(tender({ status: "issued" }), true)).toBe("Not released");
+    // The PM's own document: no RFP or RFT, and the tender still says where it is.
+    expect(docLine(tender({ status: "out_to_tender", released_at: "2026-12-01T00:00:00Z", queries: 2, closes_at: "2026-12-09T06:00:00Z" }), false)).toBe("Released");
+    expect(docLine(tender({ status: "closed", released_at: "2026-12-01T00:00:00Z" }), true)).toBe("Closed");
+    expect(docLine(tender({ status: "awarded", released_at: "2026-12-01T00:00:00Z" }), true)).toBe("Closed");
+    // Awarded before tenders were released through SiteWise: nothing to say.
+    expect(docLine(tender({ status: "awarded" }), true)).toBe("");
   });
 });

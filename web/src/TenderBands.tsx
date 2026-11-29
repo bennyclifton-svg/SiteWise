@@ -176,12 +176,9 @@ export function TenderBand({ sheet, report, documents, uploaded, busy, write, on
           onChange={e => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void onUpload(f).then(id => { if (id) chooseOwn(id); }); }} />
       </Row>}
       <Row label="Release">On Release</Row>
-      <Row label="Questions close" htmlFor="tender-questions-close">
-        <DateField id="tender-questions-close" label="Questions close" value={p.questions_close && !p.questions_close_default ? p.questions_close : ""}
-          onSave={v => void write({ questions_close: v || null }, v ? `Questions close ${shortDate(v)}.` : "Questions close is SiteWise's default again.")} />
-        {p.questions_close_default && p.questions_close ? <span className="register-muted">Default {shortDate(p.questions_close)}, 7 working days before closing</span>
-          : !p.questions_close ? <span className="register-muted">Default: 7 working days before closing</span> : null}
-      </Row>
+      {/* No Questions close row (owner, 29 Nov 2026): the tender keeps
+          SiteWise's default, 7 working days before closing, and chat can
+          still set it. */}
       <Row label="Closes" htmlFor="tender-closes">
         <DateField id="tender-closes" label="Closing date" value={start?.on ?? ""}
           onSave={v => void write({ closes_on: v || null, closes_time: time || "17:00" }, v ? `Closes ${shortDate(v)}.` : "No closing date.")} />
@@ -217,6 +214,10 @@ export function DocumentsBand({ sheet, documents, uploaded, selection, busy, wri
   const [adding, setAdding] = useState<Adding[]>([]);
   const [over, setOver] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
+  // The list can sit below the screen's edge: once documents are added the
+  // table comes into view, so the rows just added are seen.
+  const table = useRef<HTMLDivElement>(null);
+  const reveal = (ok: boolean) => { if (ok) requestAnimationFrame(() => table.current?.scrollIntoView({ block: "nearest", behavior: "smooth" })); };
   const doc = (id: string) => documents.find(d => d.id === id);
   const selected = selection?.selectedIds.filter(id => !list.includes(id)) ?? [];
   const addFiles = async (files: File[]) => {
@@ -241,11 +242,11 @@ export function DocumentsBand({ sheet, documents, uploaded, selection, busy, wri
       {selection && <>
         <button type="button" className="btn btn-small" disabled={busy} title="Select the tender's documents in the repository" onClick={() => selection.onShowDocuments(list)}>Select in Documents</button>
         <button type="button" className="btn btn-small" disabled={busy || selected.length === 0} title={selected.length ? `${selected.length} selected in the repository` : "Select documents in the repository first"}
-          onClick={() => void write(s => ({ document_ids: withDocuments(draftList(s.particulars), selected) }), `Added ${selected.length} ${selected.length === 1 ? "document" : "documents"} from Documents.`)}>
+          onClick={() => void write(s => ({ document_ids: withDocuments(draftList(s.particulars), selected) }), `Added ${selected.length} ${selected.length === 1 ? "document" : "documents"} from Documents.`).then(reveal)}>
           Add selected from Documents{selected.length ? ` (${selected.length})` : ""}</button>
       </>}
     </div>
-    <div className="report-table-scroll"><table className="report-table rfp-transmittal-table tender-documents-table" aria-label="Tender documents">
+    <div className="report-table-scroll" ref={table}><table className="report-table rfp-transmittal-table tender-documents-table" aria-label="Tender documents">
       <thead><tr><th scope="col">Doc number</th><th scope="col">Title</th><th scope="col">Rev</th><th scope="col">Date</th><th scope="col">Discipline</th><th scope="col"><span className="sr-only">Remove</span></th></tr></thead>
       <tbody>{rows.length === 0 ? <tr><td colSpan={6}>No documents yet. Add them from Documents, or drop them below.</td></tr>
         : rows.map(id => { const d = doc(id); const tenderDoc = id === own; const state = listedStateWords(d?.status); return <tr key={id} data-state={d?.status}>

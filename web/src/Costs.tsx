@@ -8,7 +8,6 @@ import { CentsContext, CostGrid, editContent } from "./CostGrid";
 import { onCostSettingsRequest, takeCostSettingsRequest } from "./costSettingsRequest";
 import { InvoicesTab } from "./Invoices";
 import { VariationsTab } from "./Variations";
-import { ProgressClaimsTab } from "./ProgressClaims";
 import { PaymentSchedule } from "./PaymentSchedule";
 import { invoiceApi, type InvoiceFilter, type Ledger } from "./invoiceApi";
 import { MoreMenu } from "./PageActions";
@@ -25,7 +24,7 @@ const words = (s: string) => s.replaceAll("_", " ");
 
 const content = editContent;
 const valueBlank = (): CostValue => ({ amount: null, low: null, high: null, value_state: "unknown", as_of: null, origin: "user", meaning: "allowance", rationale: "" });
-type CostTab = "plan" | "invoices" | "variations" | "claims";
+type CostTab = "plan" | "invoices" | "variations";
 const NO_FILTER: InvoiceFilter = { supplier: "", month: "", line: "", status: "" };
 
 type PlanMenu = { quantities: boolean; onQuantities: () => void; decimals: boolean; onDecimals: () => void; onFreeze?: () => void; canFreeze: boolean; baseline?: { viewing: boolean; onToggle: () => void; disabled: boolean } };
@@ -35,7 +34,7 @@ type PlanMenu = { quantities: boolean; onQuantities: () => void; decimals: boole
 function CostMenu({ projectId, tab, filter, onUpload, plan }: { projectId: string; tab: CostTab; filter: InvoiceFilter; onUpload: () => void; plan: PlanMenu }) {
   const scoped = tab === "invoices" ? filter : NO_FILTER;
   return <MoreMenu label="Cost plan actions" items={[
-    ...(tab === "invoices" ? [{ label: "Upload invoices", icon: <IconUpload />, onSelect: onUpload }] : []),
+    ...(tab === "invoices" ? [{ label: "Upload claims or invoices", icon: <IconUpload />, onSelect: onUpload }] : []),
     ...(tab === "plan" ? [
       { label: "Quantities", icon: <IconQuantity />, checked: plan.quantities, onSelect: plan.onQuantities },
       { label: "Decimals", icon: <IconDecimals />, checked: plan.decimals, onSelect: plan.onDecimals },
@@ -52,7 +51,7 @@ function CostMenu({ projectId, tab, filter, onUpload, plan }: { projectId: strin
 }
 
 export function Costs({ projectId, tick, invoiceTick = 0, onSignedOut }: { projectId: string; tick: number; invoiceTick?: number; onSignedOut: () => void }) {
-  const [tab, setActiveTab] = useState(() => readLocationChoice<CostTab>("costTab", ["plan", "invoices", "variations", "claims"], "plan"));
+  const [tab, setActiveTab] = useState(() => readLocationChoice<CostTab>("costTab", ["plan", "invoices", "variations"], "plan"));
   function setTab(next: CostTab) {
     writeLocationChoice("costTab", next);
     setActiveTab(next);
@@ -64,7 +63,7 @@ export function Costs({ projectId, tick, invoiceTick = 0, onSignedOut }: { proje
   // The claim whose payment schedule is open as a sheet. Chat opens it filled
   // in; the PM presses Issue there (variations plan, decision 9).
   const [openClaim, setOpenClaim] = useState("");
-  const sheetClaim = tab === "claims" ? openClaim : "";
+  const sheetClaim = openClaim;
   // One ledger feeds every tab, so a change in one shows in the others. With
   // a schedule open, the same read carries its sheet.
   useEffect(() => {
@@ -86,9 +85,9 @@ export function Costs({ projectId, tick, invoiceTick = 0, onSignedOut }: { proje
   // Chat naming cost lines brings the grid's tab forward first.
   useEffect(() => registerHost("cost_lines", () => setTab("plan")));
   useEffect(() => registerHost("variations", () => setTab("variations")));
-  useEffect(() => registerHost("claims", () => setTab("claims")));
-  useEffect(() => registerHost("claim_rows", () => setTab("claims")));
-  useEffect(() => registerDialog("claim", { open: f => { if (f.claim) { setTab("claims"); setOpenClaim(f.claim); } } }), []);
+  useEffect(() => registerHost("claims", () => setTab("invoices")));
+  useEffect(() => registerHost("claim_rows", () => setTab("invoices")));
+  useEffect(() => registerDialog("claim", { open: f => { if (f.claim) { setTab("invoices"); setOpenClaim(f.claim); } } }), []);
   function showInvoices(line: string) { setFilter({ ...NO_FILTER, line }); setInvoice(""); setTab("invoices"); }
   // Files dropped anywhere on the cost plan are invoices for the ledger.
   const dropFiles = {
@@ -203,9 +202,8 @@ export function Costs({ projectId, tick, invoiceTick = 0, onSignedOut }: { proje
       title="Cost Plan"
       tabs={{ label: "Cost plan views", idPrefix: "cost", value: tab, onChange: setTab, items: [
         { id: "plan", label: "Cost Plan" },
-        { id: "invoices", label: "Invoices" },
+        { id: "invoices", label: <>Claims / Invoices{overdue.length + due.length > 0 && <span className="nav-count" data-alert={overdue.length ? "overdue" : "due"}>{overdue.length + due.length}</span>}</>, name: "Claims / Invoices" },
         { id: "variations", label: "Variations" },
-        { id: "claims", label: <>Progress claims{overdue.length + due.length > 0 && <span className="nav-count" data-alert={overdue.length ? "overdue" : "due"}>{overdue.length + due.length}</span>}</>, name: "Progress claims" },
       ] }}
       more={<CostMenu projectId={projectId} tab={tab} filter={filter} onUpload={() => uploadInput.current?.click()} plan={{
           quantities, onQuantities: () => { const on = !quantities; setQuantities(on); try { localStorage.setItem("sitewise.costs.quantities", String(on)); } catch { /* Storage is optional. */ } },
@@ -219,17 +217,16 @@ export function Costs({ projectId, tick, invoiceTick = 0, onSignedOut }: { proje
     </PanelHead>
     {(overdue.length > 0 || due.length > 0) && <p className="claim-banner" role="alert" data-alert={overdue.length ? "overdue" : "due"}>
       {overdue.length > 0 ? `${overdue.map(c => `Claim ${c.number || ""} (${contractTitle(c.package_id)})`).join(", ")}: payment schedule past due and not served${overdue.some(c => c.late) ? "; the claimed amount counts" : ""}.` : `${due.length} payment ${due.length === 1 ? "schedule is" : "schedules are"} due within two business days or ${due.length === 1 ? "has a date" : "have dates"} to check.`}
-      {" "}<button type="button" className="cell-link" onClick={() => { setTab("claims"); setOpenClaim((overdue[0] ?? due[0]).invoice_id); }}>Open</button></p>}
+      {" "}<button type="button" className="cell-link" onClick={() => { setTab("invoices"); setOpenClaim((overdue[0] ?? due[0]).invoice_id); }}>Open</button></p>}
     <input ref={uploadInput} type="file" multiple accept=".pdf,.docx,.xlsx,.md,.markdown,application/pdf" hidden data-testid="invoice-input" onChange={e => { if (e.target.files?.length) { setIncoming(Array.from(e.target.files)); setTab("invoices"); } e.target.value = ""; }} />
     {baseline && plan && <div className="report-notice"><p>Freeze this revision and continue in a new editable draft?</p><button className="btn" disabled={busy} onClick={() => { void save(async () => { const p = await costApi.baseline(projectId, plan); setBaseline(false); return p; }); }}>Confirm baseline</button><button className="btn" onClick={() => setBaseline(false)}>Cancel baseline</button></div>}
     {error && <div className="banner" role="alert"><p>{error}</p><button className="btn" disabled={busy} onClick={() => { setError(""); setReload(n => n + 1); }}>Reload cost plan</button></div>}
-    <p className="print-only">{ledger?.project ?? ""} · {tab === "invoices" ? "Invoices" : tab === "variations" ? "Variations" : tab === "claims" ? "Progress claims" : "Cost plan"} · printed {new Date().toLocaleString("en-AU", { timeZone: "Australia/Sydney", dateStyle: "long", timeStyle: "short" })} · filters: {tab === "invoices" && (filter.supplier || filter.month || filter.line || filter.status) ? [filter.supplier && `supplier ${ledger?.packages.find(p => p.id === filter.supplier)?.title ?? ""}`, filter.month && `month ${filter.month}`, filter.line && `line ${filter.line === "unallocated" ? "Unallocated" : ledger?.lines.find(l => l.id === filter.line)?.label ?? ""}`, filter.status && `status ${filter.status.replace("_", " ")}`].filter(Boolean).join("; ") : "none"}</p>
+    <p className="print-only">{ledger?.project ?? ""} · {tab === "invoices" ? "Claims / Invoices" : tab === "variations" ? "Variations" : "Cost plan"} · printed {new Date().toLocaleString("en-AU", { timeZone: "Australia/Sydney", dateStyle: "long", timeStyle: "short" })} · filters: {tab === "invoices" && (filter.supplier || filter.month || filter.line || filter.status) ? [filter.supplier && `supplier ${ledger?.packages.find(p => p.id === filter.supplier)?.title ?? ""}`, filter.month && `month ${filter.month}`, filter.line && `line ${filter.line === "unallocated" ? "Unallocated" : ledger?.lines.find(l => l.id === filter.line)?.label ?? ""}`, filter.status && `status ${filter.status.replace("_", " ")}`].filter(Boolean).join("; ") : "none"}</p>
     {ledgerError && <div className="banner" role="alert"><p>Could not load the invoice ledger. The cost plan is unaffected.</p><button className="btn" onClick={() => setLedgerReload(n => n + 1)}>Reload invoices</button></div>}
     <div role="tabpanel" id="cost-panel-invoices" aria-labelledby="cost-tab-invoices" hidden={tab !== "invoices"}>
-      {tab === "invoices" && <InvoicesTab onCostLine={showCostLine} costLineIds={plan?.items.map(i => i.cost_item_id)} projectId={projectId} ledger={ledger} filter={filter} onFilter={setFilter} selected={invoice} onSelect={setInvoice} onLedger={setLedger} onSignedOut={onSignedOut} reload={() => setLedgerReload(n => n + 1)} incoming={incoming} onIncoming={() => setIncoming(null)} />}
+      {tab === "invoices" && <InvoicesTab onCostLine={showCostLine} costLineIds={plan?.items.map(i => i.cost_item_id)} projectId={projectId} ledger={ledger} filter={filter} onFilter={setFilter} selected={invoice} onSelect={setInvoice} onLedger={setLedger} onSignedOut={onSignedOut} reload={() => setLedgerReload(n => n + 1)} onOpenClaim={setOpenClaim} incoming={incoming} onIncoming={() => setIncoming(null)} />}
     </div>
     <div role="tabpanel" id="cost-panel-variations" aria-labelledby="cost-tab-variations" hidden={tab !== "variations"}>{tab === "variations" && <VariationsTab projectId={projectId} ledger={ledger} reload={() => setLedgerReload(n => n + 1)} onSignedOut={onSignedOut} />}</div>
-    <div role="tabpanel" id="cost-panel-claims" aria-labelledby="cost-tab-claims" hidden={tab !== "claims"}>{tab === "claims" && <ProgressClaimsTab projectId={projectId} ledger={ledger} reload={() => setLedgerReload(n => n + 1)} onSignedOut={onSignedOut} onOpen={setOpenClaim} />}</div>
     <div role="tabpanel" id="cost-panel-plan" aria-labelledby="cost-tab-plan" hidden={tab !== "plan"}>
     {!plan ? !error && <p role="status"><Pending delayed>Loading cost plan…</Pending></p> : <CentsContext value={decimals}><CostGrid key={projectId} projectId={projectId} reveal={reveal} plan={plan} totals={totals} packages={packages} editable={!frozen && !editing} busy={busy} quantities={quantities} onOpen={choose} onValue={saveAmount}
         onSubdivide={item => { choose(item.cost_item_id); setSplit({ base: plan, item, names: ["", ""], amounts: ["", ""], metric: "budget", residual: "explicit" }); }}

@@ -23,7 +23,7 @@ Fixed professional fee: **$3,000 excluding GST**, staged as follows:
   };
   await upload("First Architecture Pty Ltd", 1);
   await page.getByRole("button", { name: "Procurement", exact: true }).click();
-  await page.getByRole("button", { name: "Review Architect", exact: true }).click();
+  await page.getByRole("button", { name: "Evaluation for Architect", exact: true }).click();
   const comparison = page.locator(".consultant-comparison");
   const total = comparison.locator("tr.prices-total");
   await expect(total).toContainText("$3,000.00", { timeout: 20000 });
@@ -67,7 +67,7 @@ Fixed professional fee: **$3,000 excluding GST**, staged as follows:
   await award.getByRole("button", { name: "Cancel", exact: true }).click();
   await upload("Second Architecture Pty Ltd", 2);
   await page.getByRole("button", { name: "Back to Procurement", exact: true }).click();
-  await page.getByRole("button", { name: "Compare Architect", exact: true }).click();
+  await page.getByRole("button", { name: "Evaluation for Architect", exact: true }).click();
   await expect(comparison.locator("thead")).toContainText("Second Architecture Pty Ltd", { timeout: 20000 });
   await expect(total.locator("td").first()).toContainText("$3,500.00");
   await expect(total.locator("td:not(.comparison-placeholder)").last()).toContainText("Not confirmed");
@@ -105,7 +105,7 @@ Payment within 30 days.
 `;
   expect((await page.request.post(`${base}/procurement/packages/${pkg.id}/submissions?name=Structural-fee.md`, { headers, data: Buffer.from(source) })).ok()).toBeTruthy();
   await page.getByRole("button", { name: "Procurement", exact: true }).click();
-  await page.getByRole("button", { name: /Review Structural/ }).click();
+  await page.getByRole("button", { name: "Evaluation for Structural" }).click();
   const comparison = page.locator(".consultant-comparison");
   const total = comparison.locator(".prices-total");
   await expect(total).toContainText("$41,800.00", { timeout: 20000 });
@@ -134,7 +134,7 @@ Payment within 30 days.
   await expect(total).toContainText("$33,440.00");
   await page.reload();
   await page.getByRole("button", { name: "Procurement", exact: true }).click();
-  await page.getByRole("button", { name: /Review Structural/ }).click();
+  await page.getByRole("button", { name: "Evaluation for Structural" }).click();
   await expect(total).toContainText("$33,440.00");
   await expect(comparison.getByRole("button", { name: `Include ${excludedLabel}, Scope Engineers Pty Ltd`, exact: true })).toBeVisible();
   await page.screenshot({ path: "../.tools/appointment-scope-desktop.png" });

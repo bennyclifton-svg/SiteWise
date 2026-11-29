@@ -14,14 +14,15 @@
   min-width: 760px;
   font-size: 14px;
 }
+/* Name, RFP or RFT, Firm 1 to 3, Evaluation, the bin (owner, 29 Nov 2026). */
 .procurement-table col,
-.procurement-table thead th:nth-child(1) { width: 15%; }
-.procurement-table thead th:nth-child(2),
+.procurement-table thead th:nth-child(1) { width: 14%; }
+.procurement-table thead th:nth-child(2) { width: 9%; }
 .procurement-table thead th:nth-child(3),
-.procurement-table thead th:nth-child(4) { width: 21%; }
-.procurement-table thead th:nth-child(5) { width: 9%; }
-.procurement-table thead th:nth-child(6) { width: 10%; }
-.procurement-table thead th:nth-child(7) { width: 3.5%; }
+.procurement-table thead th:nth-child(4),
+.procurement-table thead th:nth-child(5) { width: 18.5%; }
+.procurement-table thead th:nth-child(6) { width: 14.5%; }
+.procurement-table thead th:nth-child(7) { width: 7%; }
 
 .cockpit-scroll .procurement-table thead th {
   height: 34px;
@@ -117,6 +118,13 @@
 .procurement-pmp { display: flex; align-items: center; gap: 10px; margin: 22px 0 0; color: var(--sw-text-secondary); font-size: 13.5px; }
 
 .firm-chip-name { white-space: normal; text-overflow: clip; line-height: 1.3; }
-.procurement-table thead th:nth-child(5) { width: 8%; }
-.procurement-table thead th:nth-child(6) { width: 11%; }
+/* The one page: Consultants, then Trades, a little apart. The line under
+   an RFP or RFT says only where its tender stands. A table's last row adds
+   a row to it, quietly, as the Cost Plan's ghost line does. */
+.procurement-tables { display: grid; gap: 22px; }
+.procurement-doc { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; }
+.procurement-doc-state { color: var(--sw-text-tertiary); font-size: 12px; line-height: 1.3; }
+.cockpit-scroll .procurement-table tbody tr.procurement-ghost td { height: 36px; }
+.procurement-ghost-add { padding: 0; border: 0; background: none; color: var(--sw-text-tertiary); font: inherit; font-size: 13.5px; cursor: pointer; }
+.procurement-ghost-add:hover, .procurement-ghost-add:focus-visible { color: var(--sw-text-primary); }
 .cockpit-scroll .procurement-table .table-action { white-space: nowrap; }

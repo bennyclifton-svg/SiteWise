@@ -89,7 +89,7 @@ test("ten invoices dropped at once land in the ledger, re-map moves the summary,
 
   // Drop ten invoices at once; every row appears as it is read.
   await page.getByRole("tab", { name: /Invoices/ }).click();
-  await expect(page.getByText("No invoices yet.")).toBeVisible();
+  await expect(page.getByText("No claims or invoices yet.")).toBeVisible();
   const started = Date.now();
   await dropInvoices(page, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
   const table = page.getByRole("table");
@@ -97,7 +97,7 @@ test("ten invoices dropped at once land in the ledger, re-map moves the summary,
   await expect(table.getByText("Reading invoice…")).toHaveCount(0, { timeout: 15_000 });
   testInfo.annotations.push({ type: "batch of 10, last row read", description: `${Date.now() - started} ms in the browser` });
   for (const n of [1, 5, 10]) await expect(table.getByRole("button", { name: `INV-${String(n).padStart(5, "0")}`, exact: true })).toBeVisible();
-  await expect(table.getByRole("columnheader")).toHaveText(["Invoice date", "Invoice no.", "Discipline", "Activity line", "Month", "Ex GST (AUD)", "Status"]);
+  await expect(table.getByRole("columnheader")).toHaveText(["Invoice date", "Invoice no.", "Discipline", "Activity line", "Month", "Ex GST (AUD)", "Pay Sch", "Status"]);
   await expect(table.locator(".inv-chip")).toHaveCount(0);
   const discipline = table.getByLabel("Discipline for INV-00004", { exact: true });
   const originalDiscipline = await discipline.inputValue();

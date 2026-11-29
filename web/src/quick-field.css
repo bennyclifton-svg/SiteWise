@@ -112,3 +112,13 @@ select.qf-quiet:is(:hover, :focus) { padding-right: 22px; appearance: auto; }
 .qf-row:has(.pf-sources[open]) { position: relative; z-index: 30; }
 .qf-why .pf-mark[data-band="user"],
 .qf-why .pf-mark[data-band="green"] { display: none; }
+
+/* As on the Profile card (owner, 29 Nov 2026): the source count shows only
+   while the row is hovered or focused. */
+.qf-row .pf-sources:not([open]) { visibility: hidden; }
+.qf-row:is(:hover, :focus-within) .pf-sources { visibility: visible; }
+/* The page-level Sources section shares the class and pads itself 14px top
+   and bottom; here it must not grow the row on hover. */
+.qf-why details.pf-sources { padding: 0; border: 0; }
+/* Hover tints the row, as a system line above does. */
+.qf-row:hover { background: color-mix(in oklab, var(--sw-surface-elevated) 60%, transparent); }

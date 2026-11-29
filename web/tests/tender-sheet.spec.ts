@@ -35,7 +35,7 @@ test("Release from the Tender sheet: no email blocks it, the email cell writes t
   const { pkg } = await issuedPackage(page, "c");
   await page.getByRole("button", { name: "Procurement", exact: true }).click();
   const planner = page.getByRole("row", { name: /^Town Planner/ });
-  await planner.getByRole("button", { name: /^Tender for Town Planner: Release$/ }).click();
+  await planner.getByRole("button", { name: "Town Planner", exact: true }).click();
 
   const sheet = page.getByRole("region", { name: /Town Planner tender/ });
   await expect(page.getByRole("navigation", { name: "Breadcrumb" })).toContainText("Procurement");
@@ -124,9 +124,9 @@ test("Release from the Tender sheet: no email blocks it, the email cell writes t
   await expect(bayside).toContainText(/Sent \d/);
   await expect(bayside).not.toHaveAttribute("data-declined", "");
 
-  // Back on Procurement, the cell reads the tender and the chips say Sent.
+  // Back on Procurement, the line under the RFP says Released and the chips say Sent.
   await page.getByRole("navigation", { name: "Breadcrumb" }).getByRole("button", { name: "Procurement" }).click();
-  await expect(planner.getByRole("button", { name: /^Tender for Town Planner: Out to tender/ })).toBeVisible();
+  await expect(planner.locator(".procurement-doc-state")).toHaveText("Released");
   await expect(planner.locator("td.firm-slot").first()).toContainText(/Sent \d/);
 
   // The firm's link page, opened on the link Release sent Acme: the closing
@@ -168,7 +168,7 @@ test("Release from the Tender sheet: no email blocks it, the email cell writes t
   await expect(acmeCell).not.toContainText("$");
   // Its document is sealed: listed with when it came, nothing to open.
   await expect(page.locator('tbody.reg-doc[data-filename="acme-tender.pdf"]')).toContainText(/Tender received \d{1,2}:\d{2} [ap]m, held until closing/);
-  await planner.getByRole("button", { name: /^Tender for Town Planner: Out to tender/ }).click();
+  await planner.getByRole("button", { name: "Town Planner", exact: true }).click();
   await expect(sheet.getByRole("row", { name: /^Acme Planning/ })).toContainText("· held");
   await expect(sheet.getByRole("row", { name: /^Acme Planning/ })).not.toContainText("$");
   await expect(sheet.getByText("Held until closing", { exact: true })).toBeVisible();
@@ -195,7 +195,7 @@ test("Add addendum from the Tender sheet reaches the firm's link page", async ({
   await page.reload();
   await page.getByRole("button", { name: "Procurement", exact: true }).click();
   const planner = page.getByRole("row", { name: /^Town Planner/ });
-  await planner.getByRole("button", { name: /^Tender for Town Planner: Out to tender/ }).click();
+  await planner.getByRole("button", { name: "Town Planner", exact: true }).click();
   const sheet = page.getByRole("region", { name: /Town Planner tender/ });
   await expect(sheet.getByText("No addenda issued")).toBeVisible();
 
@@ -244,7 +244,7 @@ test("Add addendum from the Tender sheet reaches the firm's link page", async ({
 
   await page.reload();
   await page.getByRole("button", { name: "Procurement", exact: true }).click();
-  await planner.getByRole("button", { name: /^Tender for Town Planner: Out to tender/ }).click();
+  await planner.getByRole("button", { name: "Town Planner", exact: true }).click();
   await expect(sheet.getByRole("table", { name: "Addenda" }).getByRole("row", { name: /^1 / })).toContainText("1 of 2");
   await expect(sheet.getByRole("row", { name: /^Acme Planning/ })).toContainText("A1 opened");
 });
@@ -296,7 +296,7 @@ test("A firm's question on its link page is answered in an addendum", async ({ p
   await page.reload();
   await page.getByRole("button", { name: "Procurement", exact: true }).click();
   const planner = page.getByRole("row", { name: /^Town Planner/ });
-  await planner.getByRole("button", { name: /^Tender for Town Planner: Out to tender/ }).click();
+  await planner.getByRole("button", { name: "Town Planner", exact: true }).click();
   const sheet = page.getByRole("region", { name: /Town Planner tender/ });
   const queries = sheet.getByRole("table", { name: "Queries" });
   const tq1 = queries.getByRole("row", { name: /TQ-1/ });
@@ -387,7 +387,7 @@ test("Close out: a clarification to one firm, the close-out letters, the tender 
   await page.reload();
   await page.getByRole("button", { name: "Procurement", exact: true }).click();
   const planner = page.getByRole("row", { name: /^Town Planner/ });
-  await planner.getByRole("button", { name: /^Tender for Town Planner: Closed/ }).click();
+  await planner.getByRole("button", { name: "Town Planner", exact: true }).click();
   const sheet = page.getByRole("region", { name: /Town Planner tender/ });
   await expect(sheet.locator(".register-status")).toHaveText("Closed");
 
@@ -408,7 +408,7 @@ test("Close out: a clarification to one firm, the close-out letters, the tender 
   expect((await clarified).status()).toBe(202);
   await page.reload();
   await page.getByRole("button", { name: "Procurement", exact: true }).click();
-  await planner.getByRole("button", { name: /^Tender for Town Planner: Closed/ }).click();
+  await planner.getByRole("button", { name: "Town Planner", exact: true }).click();
   await expect(sheet.getByLabel("History")).toContainText(/Clarification sent to Bayside Planning, TR-\d{3}/);
 
   // Awarded to Acme: Close-out letters is the primary action.
@@ -416,7 +416,7 @@ test("Close out: a clarification to one firm, the close-out letters, the tender 
   expect((await page.request.post(`/__e2e/award?pkg=${pkg}&firm=${encodeURIComponent("Acme Planning")}`)).status()).toBe(204);
   await page.reload();
   await page.getByRole("button", { name: "Procurement", exact: true }).click();
-  await planner.getByRole("button", { name: /^Tender for Town Planner: Awarded/ }).click();
+  await planner.getByRole("button", { name: "Town Planner", exact: true }).click();
   await expect(sheet.locator(".register-status")).toHaveText("Awarded");
   await sheet.getByRole("button", { name: "Close-out letters" }).click();
   dialog = page.getByRole("dialog");

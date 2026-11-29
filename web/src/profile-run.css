@@ -52,17 +52,12 @@
   padding: 0 6px;
 }
 .pf-titleblock.pf-paired .pf-col-more .pf-row { height: 30px; }
-/* A disagreement keeps its to-check edge and shows its mark as an icon; the words stay for screen readers. */
-.pf-titleblock.pf-paired .pf-mark[data-band="red"] svg { display: inline-block; width: 12px; height: 12px; }
-.pf-titleblock.pf-paired .pf-mark[data-band="red"] .pf-mark-text {
-  position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
-}
-
-/* A value the user set says so with its rust square; the pencil icon stays
-   for screen readers, so the value keeps the room. */
-.pf-titleblock.pf-paired .pf-pair-why:has(.pf-sources) .pf-mark[data-band="user"] {
-  position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
-}
+/* The card's rows carry no marks (owner, 29 Nov 2026): a disagreement keeps
+   only its to-check edge and "+n". The source count shows while the row is
+   hovered or focused, so the passages stay one click away; at rest the value
+   has the room. */
+.pf-titleblock.pf-paired .pf-row .pf-sources:not([open]) { display: none; }
+.pf-titleblock.pf-paired .pf-row:is(:hover, :focus-within) .pf-sources { display: block; }
 
 /* Counts: "2 bed · 3 bath · 1 car", each number its own input, how it was
    decided drawn under it with the summary's pencils. */

@@ -63,6 +63,11 @@ func seedContract(ctx context.Context, st *store.Store, dsn, project string) (st
 		}
 		lines = append(lines, id)
 	}
+	// The firm's ABN is known, so its claim dropped on the one table is
+	// recognised by the words-plus-ABN rule.
+	if _, err := conn.Exec(ctx, `UPDATE packages SET supplier_abn='51824753556' WHERE org_id=$1 AND id=$2`, org, pkg.ID); err != nil {
+		return "", err
+	}
 	sub, award := uuid(), uuid()
 	if _, err := conn.Exec(ctx, `INSERT INTO submissions(org_id,id,project_id,package_id,filename,status,received_on) VALUES($1,$2,$3,$4,'tender.md','awarded','2026-09-01')`, org, sub, project, pkg.ID); err != nil {
 		return "", err
@@ -87,6 +92,7 @@ func uuid() string {
 
 // claimMarkdown is a synthetic progress claim on that contract.
 const claimMarkdown = `HARBOURSIDE BUILDING PTY LTD
+ABN 51 824 753 556
 
 # PROGRESS CLAIM
 

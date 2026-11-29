@@ -87,7 +87,6 @@
 .file-drop[data-over="true"],
 .drop[data-over="true"],
 .invoices[data-over] .inv-table-scroll,
-.pc-group[data-over],
 .tender-drop[data-over],
 .program.is-dropping .pg-body {
   outline: var(--drop-line);

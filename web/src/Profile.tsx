@@ -723,7 +723,7 @@ function ProfileFeedback({ target, children }: { target?: HTMLDivElement | null;
 // a key no column claims falls to Delivery.
 const COLUMNS: { title: string; key: string[]; keys: string[]; tiers: Tier[] }[] = [
   {
-    title: "Site and planning",
+    title: "Site",
     key: ["site.address", "site.lot", "proj.lga", "proj.zone", "hdr.scale.site_sqm", "hdr.cond.planning"],
     keys: [
       "det.state", "fact.consent_number", "fact.consent_date", "fact.consent_lapse_date",
@@ -732,7 +732,7 @@ const COLUMNS: { title: string; key: string[]; keys: string[]; tiers: Tier[] }[]
     tiers: ["place"],
   },
   {
-    title: "The building",
+    title: "Building",
     key: [
       "hdr.work_type", "hdr.building_class", "hdr.subclass",
       "hdr.scale.storeys", "hdr.scale.total_storeys", "hdr.scale.levels", "hdr.scale.gfa_sqm", "hdr.scale.total_gfa_sqm",
@@ -783,10 +783,10 @@ function ProjectCard({ card, parts, onSet, onJump, markOf, pendingOf }: {
   // A mix count shows up front once known; the empty ones fold away.
   const always = (f: ProfileField) => (KEY_FIELDS.has(f.key) && !(UNIT_MIX.includes(f.key) && unanswered(f))) || f.band === "red";
   const rest = all.filter((f) => !always(f));
-  // Parts sit in The building, after the class they divide. Bedrooms,
+  // Parts sit in Building, after the class they divide. Bedrooms,
   // bathrooms and car parks share one Counts row where the first of them sat.
   const withParts = (fields: ProfileField[], col: number) => {
-    if (COLUMNS[col].title !== "The building") return fields.map(row);
+    if (COLUMNS[col].title !== "Building") return fields.map(row);
     const counts = fields.filter((f) => COUNT_KEYS.includes(f.key));
     const out: ReactNode[] = [];
     for (const f of fields) {
@@ -933,7 +933,7 @@ function AddPart({ projectId, onDone, onCancel, onError }: { projectId: string; 
   );
 }
 
-/** The project's parts, as a row of The building column. */
+/** The project's parts, as a row of the Building column. */
 function PartsRow({ parts }: { parts: ProfileData["parts"] }) {
   return (
     <div className="pf-row pf-pair pf-parts-row">

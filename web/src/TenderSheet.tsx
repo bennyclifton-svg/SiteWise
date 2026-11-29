@@ -302,7 +302,6 @@ export function TenderSheet({ projectId, pkg, label, tick, documents, onBack, on
     {assembling && <>
       <ProjectBand projectId={projectId} project={project} onOpenProfile={onOpenProfile} onSignedOut={onSignedOut} />
       <TenderBand sheet={sheet} report={report} documents={documents} uploaded={uploaded} busy={busy} write={write} onUpload={file => fileOne(file, () => undefined)} onOpenReport={onOpenReport} />
-      <DocumentsBand sheet={sheet} documents={documents} uploaded={uploaded} selection={transmittal} busy={busy} write={write} upload={addFile} onOpenDocument={onOpenDocument} />
     </>}
 
     {!assembling && <Band title="Particulars"><div className="pf-grid register-grid">
@@ -320,7 +319,6 @@ export function TenderSheet({ projectId, pkg, label, tick, documents, onBack, on
       <Row label="Validity to">{p.valid_until ? shortDate(p.valid_until) : p.validity_days ? `${p.validity_days} days from closing` : "Not stated"}</Row>
       <Row label="Contact">{p.contact || "Not stated"}</Row>
       <Row label="Prices">{t.held ? "Held until closing" : released && t.closes_at ? "Open since closing" : "Open"}</Row>
-      <Row label="Questions close">{p.questions_close ? <>{shortDate(p.questions_close)}{p.questions_close_default && <span className="register-muted"> (default)</span>}</> : "Not set"}</Row>
     </div></Band>}
 
     <Band title="Tenderers">
@@ -343,6 +341,9 @@ export function TenderSheet({ projectId, pkg, label, tick, documents, onBack, on
         </table></div>}
       {assembling && <AddFirm exclude={sheet.tenderers.map(f => f.firm_id)} busy={busy} opened={addingFirm} onOpened={setAddingFirm} onAdd={invite} />}
     </Band>
+
+    {/* Tender, Tenderers, then Documents (owner, 29 Nov 2026). */}
+    {assembling && <DocumentsBand sheet={sheet} documents={documents} uploaded={uploaded} selection={transmittal} busy={busy} write={write} upload={addFile} onOpenDocument={onOpenDocument} />}
 
     {assembling && <ReleaseCheck sheet={sheet} report={report} onAction={blockerGo} />}
 

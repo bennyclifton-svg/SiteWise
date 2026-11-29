@@ -49,7 +49,7 @@ test("one RFP report: page one edited where it prints, checks beside their value
   await expect(page.getByRole("region", { name: "Decide before issue" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Edit 1. Project", exact: true })).toHaveCount(0);
   const pageOne = page.locator(".rfp-page-one");
-  for (const column of ["The building", "Site and planning", "Delivery"]) await expect(pageOne.getByRole("group", { name: column, exact: true })).toBeVisible();
+  for (const column of ["Building", "Site", "Delivery"]) await expect(pageOne.getByRole("group", { name: column, exact: true })).toBeVisible();
   // Project conditions are set in Profile; only one that blocks issue stays here.
   await expect(pageOne.locator('.rfp-conditions [data-control^="fact:flag."]:not([data-blocked])')).toHaveCount(0);
 
@@ -86,7 +86,7 @@ test("one RFP report: page one edited where it prints, checks beside their value
   await expect(pageOne.getByLabel("Client", { exact: true })).toHaveValue("Inner West Council");
   await expect(pageOne.locator('[data-control="fact:client"][data-blocked]')).toHaveCount(0);
   // An unset row waits behind "more", as on the Profile card.
-  const site = pageOne.getByRole("group", { name: "Site and planning", exact: true });
+  const site = pageOne.getByRole("group", { name: "Site", exact: true });
   await expect(site.getByRole("button", { name: /^\+ \d+ more$/ })).toHaveCount(0);
   await site.getByLabel("Zone", { exact: true }).fill("R2");
   await site.getByLabel("Zone", { exact: true }).press("Enter");
@@ -228,7 +228,7 @@ test("the RFP prints the tender's transmittal, read-only, and its writes stay in
   await expect(transmittal.getByRole('button', {name:'Change on the tender', exact:true})).toBeVisible();
   await expect(page.locator('.rfp-release-dates + .rfp-markers')).toHaveCount(0);
   await expect(page.locator('.report-head')).not.toContainText('Draft — not for issue');
-  await expect(page.locator('.rfp-grid .pf-tb-head')).toHaveText(['Site and planning', 'The building', 'Delivery']);
+  await expect(page.locator('.rfp-grid .pf-tb-head')).toHaveText(['Site', 'Building', 'Delivery']);
   await expect(page.locator('.rfp-page-one .rfp-source')).toHaveCount(0);
 
   // The tender's list, set on the tender, prints here.
@@ -240,7 +240,7 @@ test("the RFP prints the tender's transmittal, read-only, and its writes stay in
   await page.reload();
   await page.getByRole('button', {name:'Procurement', exact:true}).click();
   // With a tender row the package's cell opens its tender; the RFP opens from there.
-  await page.getByRole('button', {name:'Tender for Architect: Draft', exact:true}).click();
+  await page.getByRole('table', {name:'Consultants'}).getByRole('button', {name:'Architect', exact:true}).click();
   await page.getByRole('region', {name:'Architect tender'}).locator('#tender-document-row').getByRole('button', {name:'Open', exact:true}).click();
   await expect(transmittal.locator('tbody tr')).toHaveCount(2);
   await expect(transmittal).toContainText('2026-10-28');

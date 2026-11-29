@@ -108,3 +108,17 @@ td.num .pf-accom-cell { justify-content: flex-end; }
 @media (max-width: 760px) {
   .pf-accom-table { min-width: 620px; }
 }
+
+/* As on the Profile card (owner, 29 Nov 2026): the source count shows only
+   while the line is hovered or focused; how a value was decided is in its
+   tooltip. */
+.pf-accom-table tbody tr .pf-sources:not([open]) { display: none; }
+.pf-accom-table tbody tr:is(:hover, :focus-within) .pf-sources { display: block; }
+
+/* Cells read as cells (owner, 29 Nov 2026): faint column rules between
+   Space, Level, Area and Comment, and a hovered value cell outlines itself
+   so double-clicking it to type is the obvious move. */
+.pf-accom-table tr > :is(th, td):nth-child(n+2):nth-child(-n+4) { border-left: 1px solid var(--trace-rule); }
+.pf-accom-table tr > :is(th, td):nth-child(4) { border-right: 1px solid var(--trace-rule); }
+.pf-accom-table tbody td[data-field] { cursor: text; }
+.pf-accom-table tbody td[data-field]:not(:has(.inline-cell-editor)):hover { box-shadow: inset 0 0 0 1px var(--sw-border-default); background: var(--sw-surface-elevated); }

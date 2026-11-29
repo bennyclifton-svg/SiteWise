@@ -2,7 +2,7 @@
 
 Example Client intends to build Office (Class 5) at 1 Example Street, Example NSW.
 
-| The building | Site and planning | Delivery |
+| Building | Site | Delivery |
 |---|---|---|
 | Work type: New build | Site address: 1 Example Street, Example NSW | Client: Example Client |
 | Building: Office: Class 5 | Planning pathway: Development application (DA) | Procurement route: Traditional lump sum; continuation/novation separately appointed. |

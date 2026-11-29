@@ -99,10 +99,10 @@ async function moveScreen(v: View, onShow: (view: WorkbenchView) => void, onShow
     return "";
   }
   if (v.dialog === "tenders") {
-    // Procurement's Tenders tab: every tender, its status, closing and firms.
+    // Procurement's table: every package, where its tender stands, its firms.
     onShow("procurement");
     const tab = await whenReady(() => dialogOf("tenders"));
-    if (!tab) return "The Tenders tab could not be opened. Open Procurement and choose Tenders.";
+    if (!tab) return "Procurement could not be opened. Open it from the left.";
     return tab.open({}) || "";
   }
   if (v.dialog === "tender" || v.dialog === "release" || v.dialog === "addendum" || v.dialog === "clarification" || v.dialog === "closeout") {
@@ -163,7 +163,7 @@ async function moveScreen(v: View, onShow: (view: WorkbenchView) => void, onShow
     // A claim's panel opens filled in; the PM presses Issue there. Chat never issues.
     onShow("costs");
     const dialog = await whenReady(() => dialogOf("claim"));
-    if (!dialog) return "The claim could not be opened. Open it on the Progress claims tab.";
+    if (!dialog) return "The claim could not be opened. Open it from its PAY SCH chip on the Claims / Invoices tab.";
     dialog.open(v.fields ?? {});
     return "";
   }

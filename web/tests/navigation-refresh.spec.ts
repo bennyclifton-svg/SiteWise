@@ -45,7 +45,7 @@ test("panel actions align with the workspace and documents stay visible across t
   // Download. The card has no "Project" title (owner, 8 Nov 2026).
   const more = page.getByRole("button", { name: "Profile actions", exact: true });
   await expect(page.getByRole("heading", { name: "Project", exact: true })).toHaveCount(0);
-  const cardHead = (await page.getByRole("heading", { name: "Site and planning", exact: true }).boundingBox())!;
+  const cardHead = (await page.getByRole("heading", { name: "Site", exact: true }).boundingBox())!;
   const up = (await update.boundingBox())!;
   const dots = (await more.boundingBox())!;
   expect(up.y + up.height).toBeLessThanOrEqual(cardHead.y + 1);

@@ -76,10 +76,27 @@ export function Mark({ cell }: { cell: Cell }) {
   }
 }
 
-export function Sources({ cell, onJump }: { cell: Cell; onJump: (id: string) => void }) {
+/** How a value was decided, in words: a card row's tooltip now that its marks are gone. */
+export function originWords(cell: Cell): string {
+  const said: Record<string, string> = {
+    user: "Set by you",
+    green: "From the documents",
+    amber: "Picked by Jev from the documents",
+    red: cell.tenders === "differ" ? "Tenderers differ" : "Sources differ",
+    suggested: "Typical for this building",
+    unchecked: "Not checked: Jev didn't answer in time",
+    blank: "Read, but not sure enough to fill in",
+  };
+  const how = said[cell.band] ?? "";
+  const n = cell.sources.length;
+  const count = n > 0 ? `${n} source${n === 1 ? "" : "s"}` : "";
+  return [how, count].filter(Boolean).join(" · ");
+}
+
+/** A popup in a <details>: clicking anywhere outside it, or Escape, closes it. */
+function useDismiss() {
   const ref = useRef<HTMLDetailsElement>(null);
   const [open, setOpen] = useState(false);
-  // Clicking anywhere outside the popup, or Escape, closes it.
   useEffect(() => {
     if (!open) return;
     const close = () => {
@@ -98,9 +115,14 @@ export function Sources({ cell, onJump }: { cell: Cell; onJump: (id: string) => 
       document.removeEventListener("keydown", onKey);
     };
   }, [open]);
+  return { ref, onToggle: (e: { currentTarget: HTMLDetailsElement }) => setOpen(e.currentTarget.open) };
+}
+
+export function Sources({ cell, onJump }: { cell: Cell; onJump: (id: string) => void }) {
+  const { ref, onToggle } = useDismiss();
   if (cell.sources.length === 0) return null;
   return (
-    <details className="pf-sources" ref={ref} onToggle={(e) => setOpen(e.currentTarget.open)}>
+    <details className="pf-sources" ref={ref} onToggle={onToggle}>
       <summary title={`${cell.sources.length} source passage${cell.sources.length === 1 ? "" : "s"}`} aria-label={`${cell.sources.length} source${cell.sources.length === 1 ? "" : "s"}`}>
         {cell.sources.length}
       </summary>
@@ -135,14 +157,15 @@ export function Conflict({ cell, onPick }: { cell: Cell; onPick: (v: string) => 
 
 /**
  * The same picks folded behind a small "+n" beside the sources, so a card row
- * keeps one height (owner direction, 7 Nov 2026).
+ * keeps one height (owner direction, 7 Nov 2026). A click anywhere else
+ * closes it (owner, 29 Nov 2026).
  */
 export function ConflictPop({ cell, onPick }: { cell: Cell; onPick: (v: string) => void }) {
-  const ref = useRef<HTMLDetailsElement>(null);
+  const { ref, onToggle } = useDismiss();
   if ((cell.band !== "red" && cell.band !== "amber") || cell.alternatives.length === 0) return null;
   const n = cell.alternatives.length;
   return (
-    <details className="pf-alts-pop" ref={ref}>
+    <details className="pf-alts-pop" ref={ref} onToggle={onToggle}>
       <summary title={`${n} other reading${n === 1 ? "" : "s"}`} aria-label={`${n} other reading${n === 1 ? "" : "s"}`}>+{n}</summary>
       <span className="pf-alts">
         {cell.alternatives.map((a) => (
@@ -266,8 +289,13 @@ export function FieldRow({
   const rev = changed ? <RevisionMark text={changed} /> : null;
 
   if (paired) {
-    // A value cut short on one line reads in full on hover.
+    // A value cut short on one line reads in full on hover, with how it was
+    // decided. The card shows no mark, pencil or reset (owner, 29 Nov 2026):
+    // only "+n" stays in view, and the sources appear on hover. Clearing the
+    // value hands it back to the documents.
     const shown = field.value ? `${field.options?.find((o) => o.id === field.value)?.label ?? field.value}${field.unit ? ` ${field.unit === "m2" ? "m²" : field.unit}` : ""}` : undefined;
+    const origin = field.value ? originWords(field) : "";
+    const tip = [shown, origin].filter(Boolean).join("\n") || undefined;
     return (
       <div className="pf-row pf-pair" data-band={field.band || undefined} {...tag}>
         {rev}
@@ -276,11 +304,19 @@ export function FieldRow({
             {label}
           </label>
           <span className="pf-pair-why">
-            {why}
+            <span className="pf-why">
+              {field.assertion && ASSERTIONS[field.assertion] && (
+                <span className="pf-assert" data-assertion={field.assertion}>
+                  {ASSERTIONS[field.assertion]}
+                </span>
+              )}
+              <Sources cell={field} onJump={onJump} />
+              {pending ? <PendingCount n={pending} /> : null}
+            </span>
             <ConflictPop cell={field} onPick={pick} />
           </span>
         </div>
-        <div className="pf-value" title={shown}>
+        <div className="pf-value" title={tip}>
           {control}
         </div>
       </div>

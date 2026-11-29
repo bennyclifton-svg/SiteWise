@@ -412,7 +412,6 @@ summary.sw-evmark:focus-visible { outline: 2px solid var(--sw-action-focus); out
 .sw-evpanel ul { margin: 0 0 8px; padding: 0; list-style: none; }
 .sw-evpanel li + li { margin-top: 6px; }
 .sw-evpanel p { margin: 0 0 6px; }
-.sw-evreset { display: flex; align-items: center; gap: 6px; color: var(--sw-text-secondary); }
 .sw-evfields { display: grid; gap: 6px; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--trace-rule); }
 .sw-evfields label { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr); align-items: center; gap: 8px; }
 .sw-evfields label > span:first-child { color: var(--sw-text-tertiary); font-size: 12.5px; }
@@ -565,7 +564,9 @@ summary.sw-evmark:focus-visible { outline: 2px solid var(--sw-action-focus); out
   position: absolute;
   z-index: 10;
   top: 100%;
-  left: 0;
+  /* "+n" ends its row, so the choices open leftwards and stay inside the
+     card, never under the document panel (owner, 29 Nov 2026). */
+  right: 0;
   display: flex;
   flex-direction: column;
   align-items: stretch;
@@ -606,3 +607,11 @@ summary.sw-evmark:focus-visible { outline: 2px solid var(--sw-action-focus); out
 .sw-matrow .sw-line > .sw-row[aria-selected="true"],
 .sw-matrow .sw-line > .sw-row[aria-selected="true"]:hover { background: var(--state-selected); box-shadow: inset var(--state-edge) 0 0 var(--state-selected-edge); }
 .reg-menu-group { padding-top: 6px; font-weight: 600; }
+
+/* Scope rows carry no count or warning at rest (owner, 29 Nov 2026): the
+   source count shows while the row is hovered or focused, and a row to check
+   keeps the card's to-check edge. */
+.sw-matrow .sw-line .sw-evmark .pf-scope-count { display: none; }
+.sw-matrow .sw-line:is(:hover, :focus-within) .sw-evmark .pf-scope-count,
+.sw-matrow .sw-evpop[open] .pf-scope-count { display: inline-block; }
+.sw-matrow .sw-line[data-check] > .sw-row { box-shadow: inset var(--state-check-width) 0 0 var(--state-check-edge); }

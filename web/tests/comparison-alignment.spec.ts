@@ -15,7 +15,7 @@ test("comparison grouping persists, undoes and separates unit rates", async ({pa
  const rows=table.items.filter((i:{base:boolean})=>i.base);
  for(const r of rows) await page.request.put(`/api/projects/${project}/submissions/${sub}/cells/${encodeURIComponent(r.key)}`,{headers,data:{state:"priced",amount:"100.00"}});
  await page.getByRole("button",{name:"Procurement",exact:true}).click();
- await page.getByRole("row",{name:/^Town Planner/}).getByRole("button",{name:/Review Town Planner/}).click();
+ await page.getByRole("row",{name:/^Town Planner/}).getByRole("button",{name:"Evaluation for Town Planner"}).click();
  await expect(page.getByText("Arrange comparison",{exact:true})).toHaveCount(0);
  await page.getByRole("button",{name:`Move ${rows[0].label} to options`,exact:true}).click();
  await expect(page.getByRole("button",{name:`Move ${rows[0].label} to base fee`,exact:true})).toBeVisible();

@@ -222,6 +222,44 @@ button.register-chip.tender-ack[aria-pressed="true"] { color: var(--sw-text-prim
    summary strip after Release, and the tender document's mark. */
 .tender-assembly-grid .pf-value { gap: 8px; align-items: center; }
 .tender-assembly-grid .pf-value select.input { width: auto; max-width: 100%; }
+
+/* The Tender page's fields edit as the Profile card's do (owner, 29 Nov
+   2026; trace-profile.css "Value cells edit as Cost Plan cells do"): ruled
+   rows, the value reads as text, hover colours the whole value cell, and
+   editing draws a square 1px line round it. The field shows no box of its
+   own. */
+.tender-assembly-grid .pf-row { align-items: stretch; min-height: 34px; padding: 0 0 0 4px; border-bottom: 1px solid var(--trace-rule, var(--sw-border-subtle)); }
+.tender-assembly-grid .pf-label { align-self: center; }
+.tender-assembly-grid .pf-value { align-self: stretch; padding: 0 8px; }
+.tender-assembly-grid .pf-value:has(.input):hover { background: var(--state-hover); }
+/* focus-within: a date reached by Tab focuses a part inside the field. */
+.tender-assembly-grid .pf-value:has(.input):focus-within { background: var(--state-edit-bg); box-shadow: inset 0 0 0 1px var(--state-edit-ring); }
+.tender-assembly-grid .pf-value .input,
+.tender-assembly-grid .pf-value .input:hover,
+.tender-assembly-grid .pf-value .input:focus,
+.tender-assembly-grid .pf-value .input:focus-visible {
+  height: 32px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  outline: none;
+  box-shadow: none;
+  background-color: transparent;
+  color: var(--sw-text-primary);
+  font-size: 14px;
+  font-weight: 500;
+}
+.tender-assembly-grid .pf-value .input::placeholder { color: var(--sw-text-tertiary); font-weight: 400; }
+.tender-assembly-grid .pf-value .input:disabled { color: var(--sw-text-tertiary); }
+/* A choice reads as text; its arrow shows on hover and focus, as on the Profile. */
+.tender-assembly-grid .pf-value select.input { -webkit-appearance: none; appearance: none; padding-right: 18px; background-image: none; text-overflow: ellipsis; cursor: pointer; }
+.tender-assembly-grid .pf-value:hover select.input,
+.tender-assembly-grid .pf-value select.input:focus {
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 16 16' fill='none' stroke='%239A9188' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><path d='M4 6l4 4 4-4'/></svg>");
+  background-position: right 2px center;
+  background-repeat: no-repeat;
+}
 .tender-documents-actions { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
 .tender-drop { margin: 8px 0 0; padding: 10px 12px; border: 1px dashed var(--sw-border-default); border-radius: var(--radius-sm, 8px); color: var(--sw-text-secondary); }
 .tender-drop p { margin: 0; }
@@ -237,8 +275,6 @@ button.register-chip.tender-ack[aria-pressed="true"] { color: var(--sw-text-prim
 .tender-strip-item:first-child { border-left: 0; }
 .tender-strip dt { color: var(--sw-text-tertiary); font-size: var(--fs-xs); }
 .tender-strip dd { margin: 2px 0 0; font-size: var(--fs-sm); color: var(--sw-text-primary); }
-.tenders-empty { padding: 16px 15px; max-width: 46rem; color: var(--sw-text-secondary); }
-.tenders-empty p { margin: 0 0 10px; }
 .tender-release-check > .rfp-status, .tender-release-check > .rfp-blockers { margin: 6px 12px; }
 
 /* Tender assembly slice 3, narrow screens. A field's note wraps under its

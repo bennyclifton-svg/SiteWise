@@ -64,8 +64,8 @@ test("firms named before their quotes are invited, and a quote fills its firm's 
   await row.getByLabel("Firm 3 for Town Planner", { exact: true }).press("Escape");
   await expect(row.getByLabel("Firm 3 for Town Planner", { exact: true })).toHaveCount(0);
   await expect(row.getByRole("button", { name: "Name firm 3 for Town Planner" })).toBeAttached();
-  // Nothing to price yet: the row still offers Prices, not Review.
-  await expect(row.getByRole("button", { name: "Prices for Town Planner" })).toBeVisible();
+  // Nothing to price yet: no Evaluation to open.
+  await expect(row.getByRole("button", { name: "Evaluation for Town Planner" })).toHaveCount(0);
 
   await page.reload();
   await page.getByRole("button", { name: "Procurement", exact: true }).click();
@@ -85,7 +85,7 @@ test("firms named before their quotes are invited, and a quote fills its firm's 
   await expect(slots.nth(1).locator('button.firm-chip:not([data-status="invited"])')).toContainText("Beta Planning Pty Ltd", { timeout: 20_000 });
   await expect(slots.nth(1)).not.toContainText("Invited");
   await expect(slots.nth(0)).toContainText("Invited");
-  await expect(row.getByRole("button", { name: "Review Town Planner" })).toBeVisible({ timeout: 20_000 });
+  await expect(row.getByRole("button", { name: "Evaluation for Town Planner" })).toBeVisible({ timeout: 20_000 });
 
   // Removing Alpha's invitation leaves Beta's quote, now in Firm 1.
   await row.getByRole("button", { name: "Remove invitation for Alpha Planning" }).click();

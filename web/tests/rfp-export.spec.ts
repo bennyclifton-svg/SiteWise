@@ -31,7 +31,7 @@ test("the three-dot menu downloads the draft as PDF and Word", async ({ page }, 
   expect(deleted.ok(), await deleted.text()).toBeTruthy();
   await page.reload();
   await page.getByRole("button", { name: "Procurement", exact: true }).click();
-  await page.getByRole("button", { name: /^View RFP for / }).click();
+  await page.getByRole("button", { name: /^Open the RFP for / }).click();
   await expect(page.locator(".rfp-stage-scope")).toHaveCount(1);
 
   const probe = await page.request.get(`/api/reports/${report}/export?format=pdf`);

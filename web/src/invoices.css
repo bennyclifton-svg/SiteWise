@@ -151,3 +151,13 @@
 .claim-banner { margin: 0 0 0 12px; padding: 4px 10px; border-radius: 4px; font-size: var(--fs-sm, .875rem); }
 .claim-banner[data-alert="overdue"], .nav-count[data-alert="overdue"], .cost-tag[data-alert="overdue"] { background: var(--sw-danger-bg); color: var(--sw-danger-text); box-shadow: inset 0 0 0 1px var(--sw-danger-border); }
 .claim-banner[data-alert="due"], .nav-count[data-alert="due"], .cost-tag[data-alert="soon"], .cost-tag[data-alert="check"] { background: var(--sw-warning-bg); color: var(--sw-warning-text); box-shadow: inset 0 0 0 1px var(--sw-warning-border); }
+
+/* The PAY SCH chip: grey none yet, blue created, green issued. Its title and
+   name say the state in words. */
+.inv-table :is(th.inv-sched-head, td.inv-sched) { text-align: center; }
+.inv-sched-head abbr { text-decoration: none; }
+.inv-sched-chip { padding: 1px 8px; border: 1px solid var(--line-strong); border-radius: 4px; background: var(--paper); color: var(--ink-muted); font: inherit; font-size: var(--fs-xs); font-weight: 500; letter-spacing: .04em; white-space: nowrap; cursor: pointer; }
+.inv-sched-chip:hover { border-color: var(--ink-muted); }
+.inv-sched-chip:disabled { cursor: default; opacity: .6; }
+.inv-sched-chip[data-state="draft"] { border-color: var(--azure); background: var(--azure-soft); color: var(--azure); }
+.inv-sched-chip[data-state="issued"] { border-color: var(--ok); background: color-mix(in srgb, var(--ok) 12%, var(--paper)); color: var(--ok); }

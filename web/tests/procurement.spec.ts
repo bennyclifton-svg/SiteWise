@@ -15,15 +15,13 @@ test("procurement creates proposed and chosen disciplines, removes rows", async 
   await expect(page.getByText("Procurement route not answered.", { exact: true })).toHaveCount(0);
   await expect(page.getByText(/Rooftop chiller \(nobody designs it\)/)).toHaveCount(0);
   // Main Works is a trade: it sits on the Trades tab (owner, 8 Nov 2026).
-  await page.getByRole("tab", { name: /^Trades/ }).click();
   await page.getByRole("button", { name: "Create RFT for Main Works", exact: true }).click();
   // The RFT opens in the RFP format: same title line, Scope of works.
   await expect(page.getByRole("heading", { name: "RFT Head contract", exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Scope of works", exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Back to Procurement", exact: true }).click();
-  await expect(page.getByRole("button", { name: "View RFT for Main Works", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Open the RFT for Main Works", exact: true })).toBeVisible();
   await expect(page.getByText("Every accepted work item is covered.", { exact: true })).toHaveCount(0);
-  await page.getByRole("tab", { name: /^Consultants/ }).click();
   await page.getByRole("button", { name: "New discipline", exact: true }).click();
   await page.getByLabel("Discipline", { exact: true }).selectOption("consultant.structural");
   await page.getByRole("button", { name: "Add row", exact: true }).click();
@@ -34,7 +32,7 @@ test("procurement creates proposed and chosen disciplines, removes rows", async 
   await expect(page.getByLabel("Discipline", { exact: true }).locator('option[value="consultant.structural"]')).toHaveCount(0);
   await page.getByRole("button", { name: "Cancel", exact: true }).click();
   // Three firm slots wait for proposals; nobody asks who engages the firm.
-  await expect(page.getByRole("columnheader", { name: "Firm 3", exact: true })).toBeVisible();
+  await expect(page.getByRole("table", { name: "Consultants" }).getByRole("columnheader", { name: "Firm 3", exact: true })).toBeVisible();
   await expect(page.locator("tr").filter({ has: page.getByRole("rowheader", { name: "Structural", exact: true }) }).getByRole("img", { name: "Drop a proposal", exact: true })).toHaveCount(3);
   await expect(page.getByLabel("Who engages Structural", { exact: true })).toHaveCount(0);
   await expect(page.getByText("suggested", { exact: true })).toHaveCount(0);

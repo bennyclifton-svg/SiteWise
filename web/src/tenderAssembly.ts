@@ -1,8 +1,21 @@
 // Tender assembly (docs/plans/2026-11-29-tender-assembly.md, 4.4 and 4.5):
-// the pure parts of the Tenders tab and the Tender page. Every status, date
+// the pure parts of Procurement's tender line and the Tender page. Every status, date
 // and count is Go's; these only choose which of Go's words to show where.
 
 import { shortDate, type PackageTender, type TenderParticulars, type TenderSheet } from "./tenderPeriodApi";
+
+/**
+ * The line under a package's RFP or RFT on Procurement (owner, 29 Nov 2026):
+ * where the tender stands and nothing more. No dates or counts: those are
+ * on the Tender page. "" when there is nothing to say (no tender, or a
+ * draft with no RFP or RFT made yet).
+ */
+export function docLine(t: PackageTender | undefined, hasRequest: boolean): string {
+  if (!t) return "";
+  if (t.released_at) return t.status === "out_to_tender" ? "Released" : "Closed";
+  if (t.status === "issued") return "Not released";
+  return t.status === "draft" && hasRequest ? "Draft" : "";
+}
 
 /** The status word alone, as the Tender page's chip reads it. */
 export const STATUS_WORD: Record<PackageTender["status"], string> = { draft: "Draft", issued: "Ready", out_to_tender: "Out to tender", closed: "Closed", awarded: "Awarded" };
@@ -91,28 +104,6 @@ export function summaryItems(s: TenderSheet): SummaryItem[] {
     { label: "Queries", value: `${t.queries}${t.queries_open ? ` · ${t.queries_open} to answer` : ""}` },
     { label: "Addenda", value: `${t.addenda}${pairs.length ? ` · acknowledged ${acknowledged} of ${pairs.length}` : ""}` },
   ];
-}
-
-/**
- * The Tenders tab's Firms cell, the firms and what they lodged in one
- * column so the table reads whole at a laptop's panel width: "2 invited"
- * before Release, "1 of 3 held" while held, "3 of 3 lodged · 1 late" after.
- */
-export function firmsWords(t: PackageTender): string {
-  if (!t.released_at) return t.firms ? `${t.firms} invited` : "—";
-  if (t.held) return `${t.tenders} of ${t.firms} held`;
-  return `${t.tenders} of ${t.firms} lodged${t.late ? ` · ${t.late} late` : ""}`;
-}
-
-/** The Tenders tab's Queries cell: "3 · 1 open", "2", or "—" with none. */
-export function queriesWords(t: PackageTender): string {
-  if (!t.queries) return "—";
-  return `${t.queries}${t.queries_open ? ` · ${t.queries_open} open` : ""}`;
-}
-
-/** A package the Tenders tab lists: it has a tender row or a tender document. */
-export function listsTender(t: PackageTender | undefined): t is PackageTender {
-  return !!t && (t.has_tender || t.request_kind !== "");
 }
 
 /** The New tender dialog's choice: an existing package, a catalogue discipline, or the PM's own title. */

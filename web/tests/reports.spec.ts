@@ -69,7 +69,7 @@ test("saved report creation, citations, protected edit, refresh and mobile readi
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBeTruthy();
   await page.reload();
   await page.getByRole("button", { name: "Procurement", exact: true }).click();
-  await page.getByRole("button", { name: "View RFP for Revised fire engineering", exact: true }).click();
+  await page.getByRole("button", { name: "Open the RFP for Revised fire engineering", exact: true }).click();
   await expect(page.getByText("My unsaved reconciliation.", { exact: true })).toBeVisible();
 	const restoredBlock = page.locator(".report-block").filter({ has: page.getByRole("heading", { name: "Package", exact: true }) });
 	await restoredBlock.getByRole("button", { name: "Restore saved source wording", exact: true }).click();

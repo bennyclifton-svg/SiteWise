@@ -16,7 +16,7 @@ test("a proposal attached to an existing firm keeps one column and appears in Do
   const lines = initial.items.filter((i: { base: boolean }) => i.base).map((i: { label: string }) => `${i.label}~100000`).join(",");
   const pdf = await (await page.request.get(`/__e2e/proposal.pdf?firm=Printed%20Planning&abn=1&lines=${encodeURIComponent(lines)}`)).body();
   await page.getByRole("button", { name: "Procurement", exact: true }).click();
-  await page.getByRole("row", { name: /^Town Planner/ }).getByRole("button", { name: /(?:Compare|Review) Town Planner/ }).click();
+  await page.getByRole("row", { name: /^Town Planner/ }).getByRole("button", { name: "Evaluation for Town Planner" }).click();
   await expect(page.locator(".prices-total")).toContainText("Unknown");
   await page.getByLabel("Upload proposal for Chosen Planning").setInputFiles({ name: "Fee proposal.pdf", mimeType: "application/pdf", buffer: pdf });
   await expect(page.getByLabel("Upload proposal for Chosen Planning")).toHaveCount(0);
@@ -71,8 +71,8 @@ test("quoted fees stay separate from scope, a confirmed appointment awards and u
   const row = page.getByRole("row", { name: /^Town Planner/ });
   await expect(row.locator(".firm-chip")).toHaveCount(3, { timeout: 20_000 });
   await page.screenshot({ path: "../.tools/procurement-firms.png", fullPage: true });
-  await expect(row.getByRole("button", { name: "Compare Town Planner" })).toBeEnabled({ timeout: 20_000 });
-  await row.getByRole("button", { name: "Compare Town Planner" }).click();
+  await expect(row.getByRole("button", { name: "Evaluation for Town Planner" })).toBeEnabled({ timeout: 20_000 });
+  await row.getByRole("button", { name: "Evaluation for Town Planner" }).click();
 
   // The source offers are visible before any RFP allocation or confirmation.
   const table = page.locator(".consultant-comparison .prices-table");

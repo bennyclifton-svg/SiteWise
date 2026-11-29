@@ -19,7 +19,7 @@
 
 import { Chevron } from "./Chevron";
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent } from "react";
-import { Conflict, ResetButton, unanswered, type Setter } from "./ProfileFields";
+import { Conflict, unanswered, type Setter } from "./ProfileFields";
 import { QuickField } from "./QuickField";
 import { WORK_ACTIONS, WorkItemDetail, patchWorkRow, workError } from "./WorkItem";
 import { workApi, type WorkRecord } from "./workApi";
@@ -583,7 +583,7 @@ function SystemLine({ projectId, row: r, items, parts, inScope, open, picked, on
           {exceptions.length > 0 && <span className="sw-except">{exceptions.join(" · ")}</span>}
         </span>
         <span role="cell" className="sw-ev">
-          <SystemPop row={r} check={check} own={own} items={items} inScope={inScope} busy={busy} open={open} onOpen={onOpen} onAction={setAction} onSet={onSet} onJump={onJump} />
+          <SystemPop row={r} own={own} items={items} inScope={inScope} busy={busy} open={open} onOpen={onOpen} onAction={setAction} onSet={onSet} onJump={onJump} />
         </span>
       </div>
       {saysOut(r) && inScope && (
@@ -608,8 +608,8 @@ function SystemLine({ projectId, row: r, items, parts, inScope, open, picked, on
 // came from (each passage with a link to its document, disagreeing readings
 // to pick from, a reset when the choice is yours), then the exceptions:
 // works, who supplies it, and the work item's parts and split.
-function SystemPop({ row: r, check, own, items, inScope, busy, open: workOpen, onOpen, onAction, onSet, onJump }: {
-  row: SystemRow; check: boolean; own: WorkRecord | undefined; items: WorkRecord[]; inScope: boolean; busy: boolean;
+function SystemPop({ row: r, own, items, inScope, busy, open: workOpen, onOpen, onAction, onSet, onJump }: {
+  row: SystemRow; own: WorkRecord | undefined; items: WorkRecord[]; inScope: boolean; busy: boolean;
   open: boolean; onOpen: () => void; onAction: (w: WorkRecord, action: string) => void; onSet: Setter; onJump: (id: string) => void;
 }) {
   const ref = useRef<HTMLDetailsElement>(null);
@@ -638,7 +638,6 @@ function SystemPop({ row: r, check, own, items, inScope, busy, open: workOpen, o
   const ev = evidence(r);
   const n = r.presence.sources.length;
   const picks = (r.presence.band === "red" || r.presence.band === "amber") && r.presence.alternatives.length > 0;
-  const mine = r.presence.band === "user";
   return (
     <details className="sw-evpop" ref={ref} onToggle={(e) => setOpen(e.currentTarget.open)}>
       <summary
@@ -648,7 +647,6 @@ function SystemPop({ row: r, check, own, items, inScope, busy, open: workOpen, o
       >
         <span className="pf-ev" data-ev={ev.state} />
         {n > 0 && <span className="pf-scope-count">{n}</span>}
-        {check && <span className="sw-check">⚠</span>}
       </summary>
       <div className="sw-evpanel" role="group" aria-label={`Details for ${r.label}`}>
         <p className="sw-evtitle">{ev.label}</p>
@@ -665,11 +663,6 @@ function SystemPop({ row: r, check, own, items, inScope, busy, open: workOpen, o
           </ul>
         )}
         {picks && <Conflict cell={r.presence} onPick={(v) => onSet(`${base}.presence`, { part_id: r.part_id, value: v })} />}
-        {mine && (
-          <p className="sw-evreset">
-            Set by you <ResetButton onClick={() => onSet(`${base}.presence`, { part_id: r.part_id, reset: true })} />
-          </p>
-        )}
 
         <div className="sw-evfields">
           <label>

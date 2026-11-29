@@ -77,17 +77,18 @@ test("Tender journey: Release to the tender record, the PM and four firms in the
   const procurement = page.getByRole("group", { name: "Project views" }).getByRole("button", { name: "Procurement", exact: true });
   const planner = page.getByRole("row", { name: /^Town Planner/ });
   const sheet = page.getByRole("region", { name: /Town Planner tender/ });
-  const openSheet = async (status: RegExp) => {
+  // The package's name opens its Tender page (one page, no tabs, owner 29 Nov 2026).
+  const openSheet = async () => {
     await page.reload();
     await procurement.click();
-    await planner.getByRole("button", { name: status }).click();
+    await planner.getByRole("button", { name: "Town Planner", exact: true }).click();
     await expect(sheet.getByRole("heading", { level: 1 })).toContainText("Town Planner");
   };
 
   // 1. The Tender sheet: issued, the firms with no email yet. The PM types each.
   await page.reload();
   await procurement.click();
-  await planner.getByRole("button", { name: /^Tender for Town Planner: Release$/ }).click();
+  await planner.getByRole("button", { name: "Town Planner", exact: true }).click();
   await expect(sheet.locator(".register-status")).toHaveText("Ready");
   await expect(sheet.getByText(`Add an email for ${firm("A").name}, or remove it.`)).toBeVisible();
   for (const f of firms) {
@@ -163,7 +164,7 @@ test("Tender journey: Release to the tender record, the PM and four firms in the
   await shot(guests.A, "firm-a-asks");
 
   // 5. The PM answers TQ-1 in Addendum 1, to every firm; A is never named.
-  await openSheet(/^Tender for Town Planner: Out to tender/);
+  await openSheet();
   const tq1 = sheet.getByRole("table", { name: "Queries" }).getByRole("row", { name: /TQ-1/ });
   await expect(tq1).toContainText(firm("A").name);
   await expect(tq1.locator(".register-chip")).toHaveText("Open");
@@ -213,7 +214,7 @@ test("Tender journey: Release to the tender record, the PM and four firms in the
   // tender's weeks in one run). Addendum 2: a revised drawing and a later closing.
   expect((await page.request.post("/__e2e/next-mail-day?org=g")).status()).toBe(204);
   expect((await page.request.post(`/__e2e/file-document?project=${project}&title=${encodeURIComponent("Site plan rev C")}&kind=drawing`, { data: "Site plan, sheet A-101 rev C." })).ok()).toBeTruthy();
-  await openSheet(/^Tender for Town Planner: Out to tender/);
+  await openSheet();
   await expect(sheet.getByRole("row", { name: new RegExp(`^${firm("B").name}`) })).toContainText("· held");
   await sheet.getByRole("button", { name: "Add addendum" }).click();
   dialog = page.getByRole("dialog");
@@ -246,7 +247,7 @@ test("Tender journey: Release to the tender record, the PM and four firms in the
   await lodge("C", "Cremorne proposal.pdf", fees.C, "Addendum No.1 is allowed for.", 1);
   await shot(guests.C, "firm-c-lodges");
 
-  await openSheet(/^Tender for Town Planner: Out to tender/);
+  await openSheet();
   for (const r of ["A", "B", "C"] as const) await expect(sheet.getByRole("row", { name: new RegExp(`^${firm(r).name}`) })).toContainText("· held");
   await expect(sheet).not.toContainText("$");
   await expect(sheet.getByText("Held until closing", { exact: true })).toBeVisible();
@@ -261,7 +262,7 @@ test("Tender journey: Release to the tender record, the PM and four firms in the
   await shot(guests.D, "firm-d-late");
 
   // 11. Received at closing: three on time, D late.
-  await openSheet(/^Tender for Town Planner: Closed/);
+  await openSheet();
   await expect(sheet.locator(".register-status")).toHaveText("Closed");
   const receipt = sheet.getByRole("table", { name: "Received at closing" });
   for (const r of ["A", "B", "C"] as const) await expect(receipt.getByRole("row", { name: new RegExp(`^${firm(r).name}`) })).toContainText("On time");
@@ -283,7 +284,7 @@ test("Tender journey: Release to the tender record, the PM and four firms in the
   await shot(page, "board-prices-open", cell("C"));
 
   // 13. A clarification to C alone, from the sheet's three dots.
-  await planner.getByRole("button", { name: /^Tender for Town Planner: Closed/ }).click();
+  await planner.getByRole("button", { name: "Town Planner", exact: true }).click();
   await sheet.getByRole("button", { name: "Town Planner tender actions" }).click();
   await page.getByRole("menuitem", { name: "Send a clarification…" }).click();
   dialog = page.getByRole("dialog");
@@ -304,7 +305,7 @@ test("Tender journey: Release to the tender record, the PM and four firms in the
     .toEqual([[firm("C").email]]);
 
   // 14. Award to A from the prices: the dialog's lines, then the review.
-  await openSheet(/^Tender for Town Planner: Closed/);
+  await openSheet();
   await expect(sheet.getByLabel("History")).toContainText(new RegExp(`Clarification sent to ${firm("C").name}, TR-\\d{3}`));
   await sheet.getByRole("button", { name: "Town Planner tender actions" }).click();
   await page.getByRole("menuitem", { name: "Open prices" }).click();
@@ -328,7 +329,7 @@ test("Tender journey: Release to the tender record, the PM and four firms in the
   await expect(page.getByRole("button", { name: "Undo award", exact: true })).toBeVisible({ timeout: 20_000 });
 
   // 15. Close-out letters: the award letter first, a notice to B, C and D.
-  await openSheet(/^Tender for Town Planner: Awarded/);
+  await openSheet();
   await expect(sheet.locator(".register-status")).toHaveText("Awarded");
   await sheet.getByRole("button", { name: "Close-out letters" }).click();
   dialog = page.getByRole("dialog");

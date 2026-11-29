@@ -2,7 +2,7 @@
 
 Example Client intends to extend Industrial extend (Class 7b) at 1 Example St, Example NSW.
 
-| The building | Site and planning | Delivery |
+| Building | Site | Delivery |
 |---|---|---|
 | Work type: Extension / addition | Site address: 1 Example St, Example NSW | Client: Example Client |
 | Building: Industrial extend: Class 7b | Planning pathway: Development application (DA) | Procurement route: Design and construct; no automatic novation or continuing builder support. |

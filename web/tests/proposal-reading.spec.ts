@@ -22,7 +22,7 @@ test("Markdown proposal shows its package, stage breakdown and source qualificat
   expect(table.columns[0].quote.fees.filter((f: any) => f.role.startsWith("Breakdown"))).toHaveLength(2);
   expect(table.columns[0].cells["comparison:appointment"]?.amount ?? null).toBeNull();
   await page.getByRole("button", { name: "Procurement", exact: true }).click();
-  await page.getByRole("button", { name: "Review Architect", exact: true }).click();
+  await page.getByRole("button", { name: "Evaluation for Architect", exact: true }).click();
   const comparison = page.locator(".consultant-comparison");
   await expect(comparison.getByRole("rowheader", { name: /^Exclusions and qualifications/ })).toBeVisible();
   await expect(comparison.getByText("Exclusions unless separately agreed: legal advice and landscape design.", { exact: true })).toBeVisible();

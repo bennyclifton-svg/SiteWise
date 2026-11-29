@@ -88,14 +88,17 @@ contract values only from the firm's priced cells. When the package's budget
 is blank or unknown, award adopts that contract sum as the budget (undo
 restores it); a budget the PM set is never changed.
 Tenders (`docs/plans/2026-11-26-tender-management.md`,
-`docs/plans/2026-11-29-tender-assembly.md`): Procurement's third tab,
-Tenders, lists every package with a tender, and New tender starts one on a
-package, a catalogue discipline or the PM's own title. The Tender page
-assembles the tender and releases it: the Profile's own name, site and
-client; the tender document (the package's RFP or RFT, finalised, or the
-PM's own document); the questions close, the closing and the late switch;
-the documents it sends (the transmittal lives on the tender, not the RFP);
-and the firms. The RFP or RFT keeps its words and prints the tender's list.
+`docs/plans/2026-11-29-tender-assembly.md`): Procurement is one page, a
+Consultants table and a Trades table (Name, RFP or RFT, Firm 1 to 3,
+Evaluation); a package's name opens its Tender page, and the line under
+its RFP or RFT says only where the tender stands (owner, 29 Nov 2026).
+New tender, in the three dots, starts one on a package, a catalogue
+discipline or the PM's own title. The Tender page assembles the tender
+and releases it: the Profile's own name, site and client; the tender
+document (the package's RFP or RFT, finalised, or the PM's own
+document); the closing and the late switch (the questions close keeps
+its default unless chat sets it); the firms; and the documents it sends
+(the transmittal lives on the tender, not the RFP). The RFP or RFT keeps its words and prints the tender's list.
 The tab, New tender, every assembly write, the sheet and its release check
 call neither Jev nor the LLM; every date and status is Go's. Release, an
 addendum's issue and the close-out letters send mail and are the PM's press;
@@ -137,12 +140,19 @@ payment schedule date still counts at the claimed amount under a verified
 Security of Payment row. Outside organisations, partners and notification
 mail are not built.
 
-Variations sit on the Cost Plan's Variations tab and progress claims on its
-Progress claims tab (`docs/plans/2026-11-17-variations-progress-claims.md`,
-`docs/plans/2026-11-26-payment-schedules.md`). Every live contract takes
+Variations sit on the Cost Plan's Variations tab. Progress claims and
+invoices share its Claims / Invoices tab, one table (29 November 2026,
+`docs/plans/2026-11-29-claims-invoices-one-table.md`; earlier plans
+`docs/plans/2026-11-17-variations-progress-claims.md`,
+`docs/plans/2026-11-26-payment-schedules.md`). A row on a live contract
+carries one chip, PAY SCH: grey with no schedule, blue once created, green
+once issued. The grey chip on an invoice makes it its own claim
+(`store.EditInvoice` with the kind: rows from the invoice's own cost-line
+mapping, no read) and takes every row as claimed; until its schedule is
+issued it is out of the totals, as any claim is. Every live contract takes
 claims, consultants included; a services contract's claim is its own tax
-invoice unless the PM says otherwise. A claim's payment schedule opens there
-as a sheet in the owner's format: the contract's breakdown
+invoice unless the PM says otherwise. A claim's payment schedule opens from
+its chip as a sheet in the owner's format: the contract's breakdown
 (`contract_breakdown_lines`: works lines and provisional sums, seeded at
 award from the awarded tender's lines where they add up, else one per cost
 line, and the PM's to edit), variations, the total and retention, the note
@@ -152,9 +162,9 @@ amount, and retention as a percent of the contract's base or dollars; Go
 works out the dollars and refuses a hold past the limit. The contract's date
 and retention terms are on its award; the parties a schedule names are the
 project's terms, with fall-backs in one place (`DeliveryTerms.Parties`).
-Variation writes, assessments, Accept claimed, a contract's periods and
-terms, the breakdown, both tabs' read (it rides on `GET /invoices`), the
-sheet and Issue call neither Jev nor the LLM; every figure and date is Go's
+Variation writes, assessments, Accept claimed, making an invoice a claim, a
+contract's periods and terms, the breakdown, both tabs' read (it rides on
+`GET /invoices`), the sheet and Issue call neither Jev nor the LLM; every figure and date is Go's
 (`invoices.ClaimLedger`, `invoices.ScheduleDue`), and each contract's header
 figures come from the one rollup the tab, chat and the report read
 (`store.ContractSummaries`). Issue prints the sheet in the owner's layout
@@ -165,9 +175,9 @@ the message goes is the day served, by rule, for the PM to confirm. A tax
 invoice links itself to the one claim whose payable, net or printed total
 it matches; on a contract with a claim waiting for its invoice, an invoice
 no rule placed is held out of the totals until the PM places it.
-A progress claim is an invoice of kind `progress_claim`; dropped on a
-contract it is read with one interactive fan-out (`claim-1`) for the rows
-rules leave open, and those picks stay blank until a claim answer key is
+A progress claim is an invoice of kind `progress_claim`; recognised at
+upload (its words, and the firm's ABN matching a works contract) it is read
+with one interactive fan-out (`claim-1`) for the rows rules leave open, and those picks stay blank until a claim answer key is
 fitted. Security of Payment periods come from
 `knowledge/contracts/security_of_payment.yaml`; the owner read the NSW Act
 and marked that row verified on 20 November 2026, and every other row is
@@ -308,6 +318,9 @@ Before changing one of these surfaces, read its current note:
   `docs/evidence/2026-11-19-mail.md`. Nothing has run against real
   Mailgun; the notice key (`data/eval/notice/`) is empty until the owner
   supplies about 50 messages.
+- Claims and invoices in one table (29 November 2026, not committed):
+  `docs/plans/2026-11-29-claims-invoices-one-table.md` (read "Progress" and
+  "Open question").
 - Variations and claims (Cost Plan; built 19 November 2026 on branch
   `wave/claims`): `docs/plans/2026-11-17-variations-progress-claims.md`,
   evidence in `docs/evidence/2026-11-19-variations-progress-claims.md`. The

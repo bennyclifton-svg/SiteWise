@@ -1,11 +1,12 @@
 import { expect, test } from "@playwright/test";
 import { writeFile } from "node:fs/promises";
 
-// The Cost Plan's Progress claims tab and the payment schedule sheet
-// (docs/plans/2026-11-26-payment-schedules.md, slice 2): drop the
-// contractor's claim on its contract, create the schedule as claimed, cut
-// one line by percent with its reason, see the totals, issue. Every figure
-// is the server's.
+// The Cost Plan's Claims / Invoices tab and the payment schedule sheet
+// (docs/plans/2026-11-26-payment-schedules.md, slice 2;
+// docs/plans/2026-11-29-claims-invoices-one-table.md): drop the contractor's
+// claim on the one table, create the schedule from its PAY SCH chip, cut one
+// line by percent with its reason, see the totals, issue. Every figure is
+// the server's.
 test("a dropped claim becomes a payment schedule the PM cuts and issues", async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 1600, height: 1000 });
   const { token } = await (await page.request.post("/__e2e/invite?org=a")).json();
@@ -17,21 +18,20 @@ test("a dropped claim becomes a payment schedule the PM cuts and issues", async 
   await page.request.post(`/__e2e/contract?project=${project}`);
 
   await page.getByRole("button", { name: "Costs", exact: true }).click();
-  await expect(page.getByRole("tab")).toHaveText(["Cost Plan", "Invoices", "Variations", "Progress claims"]);
-  await page.getByRole("tab", { name: "Progress claims" }).click();
-  const list = page.getByRole("region", { name: "Progress claims" });
-  await expect(list.getByLabel("Main Works figures")).toContainText("150,000.00");
-  await expect(list).toContainText("No claims yet");
+  await expect(page.getByRole("tab")).toHaveText(["Cost Plan", "Claims / Invoices", "Variations"]);
+  await page.getByRole("tab", { name: "Claims / Invoices" }).click();
+  const list = page.getByRole("region", { name: "Invoices", exact: true });
+  await expect(list).toContainText("No claims or invoices yet");
 
-  // Drop the claim on its contract: read, listed, nothing assessed yet.
+  // Drop the claim on the table: read as a claim on its contract, nothing assessed yet.
   const claim = await (await page.request.get("/__e2e/claim.md")).body();
-  await page.getByTestId("claim-input").setInputFiles({ name: "PC-04.md", mimeType: "text/markdown", buffer: claim });
-  const row = list.locator("tr.pc-claim");
-  await expect(row).toContainText("PC-04", { timeout: 20_000 });
-  await expect(row).toContainText("Draft");
+  await page.getByTestId("invoice-input").setInputFiles({ name: "PC-04.md", mimeType: "text/markdown", buffer: claim });
+  const row = list.locator("tbody tr", { hasText: "PC-04" });
+  const chip = row.locator(".inv-sched-chip");
+  await expect(chip).toHaveAttribute("data-state", "none", { timeout: 20_000 });
 
-  // Create schedule: every line as claimed, and the sheet opens.
-  await row.getByRole("button", { name: "Create schedule" }).click();
+  // The grey chip creates the schedule: every line as claimed, and the sheet opens.
+  await chip.click();
   const sheet = page.getByRole("region", { name: "Payment schedule PC-04" });
   await expect(sheet.getByRole("heading", { level: 1 })).toContainText("Payment schedule PC-04 · Main Works");
   const dollars = sheet.getByLabel("Substructure: completed to date, dollars");
@@ -71,13 +71,10 @@ test("a dropped claim becomes a payment schedule the PM cuts and issues", async 
   // Served, then back to the list: the row says so and the banner is gone.
   await sheet.getByLabel("Schedule served on").fill("2026-10-20");
   await sheet.getByLabel("Schedule served on").blur();
-  await page.getByRole("button", { name: "Back to Progress claims" }).click();
-  // Beside the open document panel the list keeps number, claimed,
-  // scheduled, payable, due and status; the rest is on the sheet.
-  await expect(row.getByText("Served")).toBeVisible();
-  await expect(row.getByText("81,070.00")).toBeVisible();
-  await expect(row.getByText("Awaiting invoice")).toBeHidden();
-  await expect(list.getByLabel("Main Works figures")).toContainText("73,700.00");
+  await page.getByRole("button", { name: "Back to Claims / Invoices" }).click();
+  // The chip is green once issued, and its name says where the schedule stands.
+  await expect(chip).toHaveAttribute("data-state", "issued");
+  await expect(chip).toHaveAccessibleName(/Served$/);
   await expect(page.locator(".claim-banner")).toHaveCount(0);
   await page.screenshot({ path: testInfo.outputPath("claims-list.png"), fullPage: true });
 });
@@ -96,12 +93,12 @@ test("the PM adds a provisional sum to a contract's breakdown and marks it final
   await page.request.post(`/__e2e/contract?project=${project}`);
 
   await page.getByRole("button", { name: "Costs", exact: true }).click();
-  await page.getByRole("tab", { name: "Progress claims" }).click();
+  await page.getByRole("tab", { name: "Claims / Invoices" }).click();
   const claim = await (await page.request.get("/__e2e/claim.md")).body();
-  await page.getByTestId("claim-input").setInputFiles({ name: "PC-04.md", mimeType: "text/markdown", buffer: claim });
-  const row = page.getByRole("region", { name: "Progress claims" }).locator("tr.pc-claim");
-  await expect(row).toContainText("PC-04", { timeout: 20_000 });
-  await row.getByRole("button", { name: "Create schedule" }).click();
+  await page.getByTestId("invoice-input").setInputFiles({ name: "PC-04.md", mimeType: "text/markdown", buffer: claim });
+  const row = page.getByRole("region", { name: "Invoices", exact: true }).locator("tbody tr", { hasText: "PC-04" });
+  await expect(row.locator(".inv-sched-chip")).toHaveAttribute("data-state", "none", { timeout: 20_000 });
+  await row.locator(".inv-sched-chip").click();
   const sheet = page.getByRole("region", { name: "Payment schedule PC-04" });
   await expect(sheet.getByLabel("Substructure: completed to date, dollars")).toHaveValue("60,000.00");
   await expect(sheet.getByRole("table").filter({ hasText: "Provisional sum adjustment" })).toHaveCount(0);
@@ -155,12 +152,12 @@ test("the PM types the contract's terms, holds retention by percent and adds a n
   await page.request.post(`/__e2e/contract?project=${project}`);
 
   await page.getByRole("button", { name: "Costs", exact: true }).click();
-  await page.getByRole("tab", { name: "Progress claims" }).click();
+  await page.getByRole("tab", { name: "Claims / Invoices" }).click();
   const claim = await (await page.request.get("/__e2e/claim.md")).body();
-  await page.getByTestId("claim-input").setInputFiles({ name: "PC-04.md", mimeType: "text/markdown", buffer: claim });
-  const row = page.getByRole("region", { name: "Progress claims" }).locator("tr.pc-claim");
-  await expect(row).toContainText("PC-04", { timeout: 20_000 });
-  await row.getByRole("button", { name: "Create schedule" }).click();
+  await page.getByTestId("invoice-input").setInputFiles({ name: "PC-04.md", mimeType: "text/markdown", buffer: claim });
+  const row = page.getByRole("region", { name: "Invoices", exact: true }).locator("tbody tr", { hasText: "PC-04" });
+  await expect(row.locator(".inv-sched-chip")).toHaveAttribute("data-state", "none", { timeout: 20_000 });
+  await row.locator(".inv-sched-chip").click();
   const sheet = page.getByRole("region", { name: "Payment schedule PC-04" });
   await expect(sheet.getByLabel("Substructure: completed to date, dollars")).toHaveValue("60,000.00");
   // With no terms, retention is the dollars held to date, as the claim says.
@@ -245,12 +242,12 @@ test("an issued schedule is sent from the sheet and its served date is confirmed
   await page.request.post(`/__e2e/contract?project=${project}`);
 
   await page.getByRole("button", { name: "Costs", exact: true }).click();
-  await page.getByRole("tab", { name: "Progress claims" }).click();
+  await page.getByRole("tab", { name: "Claims / Invoices" }).click();
   const claim = await (await page.request.get("/__e2e/claim.md")).body();
-  await page.getByTestId("claim-input").setInputFiles({ name: "PC-04.md", mimeType: "text/markdown", buffer: claim });
-  const row = page.getByRole("region", { name: "Progress claims" }).locator("tr.pc-claim");
-  await expect(row).toContainText("PC-04", { timeout: 20_000 });
-  await row.getByRole("button", { name: "Create schedule" }).click();
+  await page.getByTestId("invoice-input").setInputFiles({ name: "PC-04.md", mimeType: "text/markdown", buffer: claim });
+  const row = page.getByRole("region", { name: "Invoices", exact: true }).locator("tbody tr", { hasText: "PC-04" });
+  await expect(row.locator(".inv-sched-chip")).toHaveAttribute("data-state", "none", { timeout: 20_000 });
+  await row.locator(".inv-sched-chip").click();
   const sheet = page.getByRole("region", { name: "Payment schedule PC-04" });
   await expect(sheet.getByLabel("Substructure: completed to date, dollars")).toHaveValue("60,000.00");
 
@@ -312,11 +309,11 @@ test("an invoice the rule cannot place is held until the PM places it", async ({
   await page.request.post(`/__e2e/contract?project=${project}`);
 
   await page.getByRole("button", { name: "Costs", exact: true }).click();
-  await page.getByRole("tab", { name: "Progress claims" }).click();
+  await page.getByRole("tab", { name: "Claims / Invoices" }).click();
   const claim = await (await page.request.get("/__e2e/claim.md")).body();
-  await page.getByTestId("claim-input").setInputFiles({ name: "PC-04.md", mimeType: "text/markdown", buffer: claim });
-  const list = page.getByRole("region", { name: "Progress claims" });
-  await expect(list.locator("tr.pc-claim")).toContainText("PC-04", { timeout: 20_000 });
+  await page.getByTestId("invoice-input").setInputFiles({ name: "PC-04.md", mimeType: "text/markdown", buffer: claim });
+  const list = page.getByRole("region", { name: "Invoices", exact: true });
+  await expect(list.locator("tbody tr", { hasText: "PC-04" }).locator(".inv-sched-chip")).toHaveAttribute("data-state", "none", { timeout: 20_000 });
 
   // An invoice for an amount no claim figure matches: held, with two choices.
   const seeded = await page.request.post(`/__e2e/contract-invoice?project=${project}&number=INV-77&total=1234500&gst=112227`);
@@ -326,19 +323,55 @@ test("an invoice the rule cannot place is held until the PM places it", async ({
   expect(before.invoices.find(i => i.number === "INV-77")?.held, JSON.stringify(before.invoices)).toBe(true);
   // The seed writes no event, so the page is opened again to read it.
   await page.reload();
-  const place = list.getByRole("region", { name: "Invoices to place" });
-  await expect(place).toContainText("1 invoice to place", { timeout: 10_000 });
-  await expect(place).toContainText("Invoice INV-77");
-  await place.getByRole("button", { name: "For claim PC-04" }).click();
-  await expect(place).toHaveCount(0);
-  await expect(list.locator("tr.pc-claim")).toContainText("INV-77");
+  // The held invoice has no chip; its two choices are in its panel.
+  const held = list.locator("tbody tr", { hasText: "INV-77" });
+  await expect(held).toContainText("not counted until placed", { timeout: 10_000 });
+  await expect(held.locator(".inv-sched-chip")).toHaveCount(0);
+  await held.getByRole("button", { name: "INV-77" }).click();
+  const panel = page.getByRole("complementary", { name: "Invoice INV-77" });
+  await expect(panel.getByRole("button", { name: "Not for a claim" })).toBeVisible();
+  await panel.getByRole("button", { name: "For claim PC-04" }).click();
+  // Placed, it carries its claim's chip.
+  await expect(held.locator(".inv-sched-chip")).toHaveAttribute("data-state", "none");
   const ledger = await (await page.request.get(`/api/projects/${project}/invoices`)).json() as { invoices: { number: string; settles_claim?: string; counted: boolean }[]; claims: { invoice_id: string; awaiting_invoice: boolean }[] };
   const placed = ledger.invoices.find(i => i.number === "INV-77")!;
   expect(placed.settles_claim).toBe(ledger.claims[0].invoice_id);
   expect(placed.counted).toBe(false);
   expect(ledger.claims[0].awaiting_invoice).toBe(false);
 
-  // The Invoices tab says which claim it is for.
-  await page.getByRole("tab", { name: "Invoices" }).click();
+  // The row says which claim it is for.
   await expect(page.getByText("· for claim PC-04")).toBeVisible();
+});
+
+// docs/plans/2026-11-29-claims-invoices-one-table.md: an invoice is very
+// often the claim. Its grey chip makes it its own claim, with its amount on
+// the line it was mapped to, and opens the schedule; the chip turns blue.
+test("an invoice's chip creates its payment schedule from its own mapping", async ({ page }) => {
+  await page.setViewportSize({ width: 1600, height: 1000 });
+  const { token } = await (await page.request.post("/__e2e/invite?org=a")).json();
+  await page.goto(`/#token=${token}`);
+  await page.getByLabel("New project").fill("Invoice as claim");
+  await page.getByRole("button", { name: "Create project", exact: true }).click();
+  await page.waitForURL(/\/projects\/[0-9a-f-]{36}$/);
+  const project = new URL(page.url()).pathname.split("/").pop()!;
+  await page.request.post(`/__e2e/contract?project=${project}`);
+  const seeded = await page.request.post(`/__e2e/contract-invoice?project=${project}&number=INV-88&total=1100000&gst=100000`);
+  expect(seeded.status(), await seeded.text()).toBe(200);
+
+  await page.getByRole("button", { name: "Costs", exact: true }).click();
+  await page.getByRole("tab", { name: "Claims / Invoices" }).click();
+  const row = page.getByRole("region", { name: "Invoices", exact: true }).locator("tbody tr", { hasText: "INV-88" });
+  const chip = row.locator(".inv-sched-chip");
+  await expect(chip).toHaveAttribute("data-state", "none");
+  await expect(chip).toHaveAccessibleName(/No payment schedule yet/);
+  await chip.click();
+  const sheet = page.getByRole("region", { name: /Payment schedule/ });
+  await expect(sheet.getByLabel("Substructure: completed to date, dollars")).toHaveValue("10,000.00");
+  await expect(sheet.getByRole("row", { name: /Total claim inc retention/ })).toContainText("10,000.00");
+  await page.getByRole("button", { name: "Back to Claims / Invoices" }).click();
+  await expect(chip).toHaveAttribute("data-state", "draft");
+  // Until it is issued the invoice is out of the totals, by the claim rule.
+  const ledger = await (await page.request.get(`/api/projects/${project}/invoices`)).json() as { invoices: { number: string; kind: string; counted: boolean }[]; claims: { tax_invoice: boolean; awaiting_invoice: boolean }[] };
+  expect(ledger.invoices.find(i => i.number === "INV-88")).toMatchObject({ kind: "progress_claim", counted: false });
+  expect(ledger.claims[0]).toMatchObject({ tax_invoice: true, awaiting_invoice: false });
 });

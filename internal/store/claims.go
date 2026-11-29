@@ -554,11 +554,34 @@ WHERE r.org_id=$1::uuid AND r.kind='payment_schedule' AND r.invoice_id=$2::uuid)
 		taken[on(r)] = true
 	}
 	if in.AcceptClaimed {
+		// A row with only a this-claim amount (an invoice made its own claim)
+		// is accepted at what was certified before plus that amount, on the
+		// ledger the screen reads. A row the PM has already assessed stands.
+		var figures []invoices.RowFigures
 		for _, r := range rows[invoiceID] {
-			if r.ToDate == nil {
+			if r.ToDate == nil && r.ThisClaim != nil && r.Assessed == nil && r.Kind != invoices.RowRetention {
+				v, err := s.invoiceLedgerTx(ctx, tx, org, project, time.Now().In(invoices.Sydney).Format("2006-01-02"))
+				if err != nil {
+					return err
+				}
+				for _, inv := range v.Invoices {
+					if inv.ID == invoiceID && inv.Claim != nil {
+						figures = inv.Claim.Rows
+					}
+				}
+				break
+			}
+		}
+		for i, r := range rows[invoiceID] {
+			var a int64
+			switch {
+			case r.ToDate != nil:
+				a = *r.ToDate
+			case r.ThisClaim != nil && r.Assessed == nil && r.Kind != invoices.RowRetention && i < len(figures):
+				a = figures[i].CertifiedBefore + *r.ThisClaim
+			default:
 				continue
 			}
-			a := *r.ToDate
 			if r.Kind == invoices.RowRetention && a < 0 {
 				a = -a
 			}
@@ -1001,4 +1024,85 @@ func AttentionClaims(v LedgerView) []reports.AttentionClaim {
 		out = append(out, reports.AttentionClaim{ID: c.InvoiceID, Number: c.Number, Alert: c.Alert, Due: c.Schedule.Date})
 	}
 	return out
+}
+
+// claimKindEdited keeps a claim's rows in step with the PM's edit of the
+// document kind (docs/plans/2026-11-29-claims-invoices-one-table.md). An
+// invoice made a progress claim on a live contract gets its rows from its
+// own cost-line mapping: one per allocation, this claim at the allocation's
+// ex GST. Made an invoice again, its rows go; a claim
+// whose schedule is issued keeps its kind. Nothing is read.
+func (s *Store) claimKindEdited(ctx context.Context, tx pgx.Tx, org, project, invoiceID string) error {
+	var kind, pkg string
+	var ex *int64
+	var n int
+	var issued bool
+	if err := tx.QueryRow(ctx, `SELECT COALESCE(i.kind,''), COALESCE(i.package_id::text,''), i.ex_gst_cents,
+ (SELECT count(*) FROM progress_claim_lines l WHERE l.org_id=i.org_id AND l.invoice_id=i.id),
+ EXISTS(SELECT 1 FROM reports r JOIN report_versions v ON v.org_id=r.org_id AND v.report_id=r.id AND v.status='issued'
+  WHERE r.org_id=i.org_id AND r.kind='payment_schedule' AND r.invoice_id=i.id)
+FROM invoices i WHERE i.org_id=$1::uuid AND i.project_id=$2::uuid AND i.id=$3::uuid`, org, project, invoiceID).Scan(&kind, &pkg, &ex, &n, &issued); err != nil {
+		return err
+	}
+	if kind != invoices.KindProgressClaim {
+		if issued {
+			return ErrClaimIssued
+		}
+		if n == 0 {
+			return nil
+		}
+		_, err := tx.Exec(ctx, `DELETE FROM progress_claim_lines WHERE org_id=$1::uuid AND invoice_id=$2::uuid`, org, invoiceID)
+		return claimWriteError(err)
+	}
+	if n > 0 || pkg == "" {
+		return nil
+	}
+	contracts, err := claimContexts(ctx, tx, org, project)
+	if err != nil {
+		return err
+	}
+	c, ok := contracts[pkg]
+	if !ok {
+		return nil
+	}
+	onContract := map[string]bool{}
+	for _, l := range c.Lines {
+		if cost, ok := c.CostLine[l.ID]; ok {
+			onContract[cost] = true
+		} else {
+			onContract[l.ID] = true
+		}
+	}
+	shares, err := tx.Query(ctx, `SELECT COALESCE(cost_item_id::text,''), amount_cents, line_label FROM invoice_allocations
+WHERE org_id=$1::uuid AND invoice_id=$2::uuid ORDER BY ordinal, id`, org, invoiceID)
+	if err != nil {
+		return err
+	}
+	var rows []invoices.ClaimRow
+	for shares.Next() {
+		r := invoices.ClaimRow{Ordinal: len(rows), Kind: invoices.RowContract, MappedBy: invoices.DecidedByRule, Band: invoices.BandBlank}
+		var line string
+		if err := shares.Scan(&line, &r.ThisClaim, &r.Label); err != nil {
+			shares.Close()
+			return err
+		}
+		if onContract[line] {
+			r.LineID, r.Band = line, invoices.BandGreen
+		}
+		if r.Label == "" {
+			r.Label = "Invoice amount"
+		}
+		rows = append(rows, r)
+	}
+	shares.Close()
+	if err := shares.Err(); err != nil {
+		return err
+	}
+	// An invoice that is not split is one share with no amount of its own.
+	if len(rows) == 1 && rows[0].ThisClaim == nil {
+		rows[0].ThisClaim = ex
+	}
+	// No retention row: an invoice prints none, and the sheet adds one when
+	// the PM says what this claim holds.
+	return writeClaimRows(ctx, tx, org, project, invoiceID, invoices.Outcome{Claim: &invoices.ClaimReading{Rows: rows}}, contracts)
 }

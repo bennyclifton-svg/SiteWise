@@ -664,3 +664,23 @@ longer edits the closing itself; the closing is on the page.
 - **An addendum still sends filed documents only** (review I1): a file
   stored but not filed goes with Release's list, and the addendum picker
   lists filed documents.
+- **Procurement is one page; the Tenders tab is gone** (owner, 29 Nov
+  2026, after reviewing the built page). Procurement shows a Consultants
+  table and a Trades table on one page, each Name | RFP or RFT | Firm 1 to
+  3 | Evaluation | bin. The name opens the package's Tender page (any
+  package: the sheet reads with no tender row, and the first write makes
+  it). The RFP or RFT cell opens the document and carries one muted line,
+  only where the tender stands (Draft, Not released, Released, Closed;
+  `docLine`), with no dates or counts. Prices / Compare / Review is
+  renamed Evaluation, shown once a quote is in, and stays after award;
+  the awarded firm keeps its green tick. New tender moved to the three
+  dots (it still starts a tender on the PM's own title). Chat's "tenders"
+  dialog shows the table. The Tenders tab's cell helpers (`firmsWords`,
+  `queriesWords`, `listsTender`, `cellWords`) went with it.
+- **The Tender page reads Tender, Tenderers, then Documents, with no
+  Questions close row** (owner, 29 Nov 2026). The tender keeps SiteWise's
+  default (7 working days before closing) and chat can still set it. Its
+  fields edit as the Profile card's do: ruled rows, no box of their own,
+  the whole value cell outlined square while edited. After "Add selected
+  from Documents" the list scrolls into view; it had been adding the
+  documents below the screen's edge, so it looked as if nothing happened.
