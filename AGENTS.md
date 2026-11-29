@@ -229,7 +229,7 @@ form filled in, but never presses Issue
 
 Mail (`docs/plans/2026-11-14-email-intake.md`,
 `docs/decisions.md` (`2026-11-17-correspondence-transmittals`); built 19 November
-2026 on branch `wave/mail` against stand-ins, Mailgun's Task 0 not run).
+2026 against stand-ins, Mailgun's Task 0 not run).
 The mail webhook, the held-mail list, accept, discard, rotating the address,
 the record's read and its two edits (package, the pick), Send and the sheet
 do not call Jev or the LLM; each filed document is filed as a dropped one

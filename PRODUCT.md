@@ -52,12 +52,13 @@ Opening a document is independent of bulk selection. Corrections retain user
 provenance and a failed save leaves the draft available to retry.
 
 Every project has its own private email address (random, never the
-project's name), shown at the repository's head when email intake is on.
+project's name), shown at the head of Correspondence's Messages tab when
+email intake is on.
 Mail a team member sends to it files like dropped files: the message as one
 document, each attachment as another. Mail from outside the team is held for
 the PM to accept or discard, unless it replies to something SiteWise sent or
-comes from a firm already on the project. Once the project has a message, a
-Documents | Messages toggle shows the correspondence record: In and Out,
+comes from a firm already on the project. Messages is the correspondence
+record: In and Out,
 transmittal numbers (TR-001), threads, Replied, the package, and Jev's
 suggestion when a message may be an RFI, a claim or a notice (one button,
 only past an approved cut-off). Send… on documents, and Reply on a message,
@@ -78,70 +79,6 @@ The workbench, in navigation order:
   name with their levels, areas, capacities and requirements, and the
   card's counts. It is edited like the document register (select, right-
   click, add, copy, split, delete, drag) and the user's word is final.
-- **Register.** One table of what is owed on the project: RFIs, notices,
-  consent conditions and the older delivery kinds (actions, risks, issues, decisions, approvals,
-  accepted hold points). It is Correspondence's first tab, in the middle
-  panel (Messages, the project's mail, is the second; the right-hand panel
-  is the documents only), in columns Type, No., Subject, Raised by, With,
-  Issued, Due and Status: a click on a heading sorts by it, a drag moves it,
-  and the order is kept per viewer; System is a filter. A row drills in to
-  one sheet, with a breadcrumb back to the list, laid out in an RFP's
-  bands: particulars, the message, responses and history. An RFI's sheet holds
-  To, Cc, Subject and Raised, its question, its transmittal and its history
-  (raised, each status change, what went out and each reply in its thread,
-  the answer), and one Send that goes through the same route and checks as
-  the Send dialog; To, Cc and Subject are saved on the RFI.
-  An RFI typed in the grey row is numbered (RFI-007) and due five working
-  days on (the Program's calendar; the PM sets the project's own in the
-  three-dot menu's Project terms). The grey row also records an EOT claim,
-  a notice of delay or a letter as it arrives, or as the host raises it with
-  another party (a builder lodging an EOT claim with the principal: it is
-  with them until their result is recorded), each numbered in its own run
-  (EOT-4, NOD-2, LTR-1). An EOT claim is due 28 calendar days after it was
-  received and a letter five working days, shown as SiteWise's default,
-  never as the contract's, until the PM sets the project's own. On an EOT
-  claim's sheet the PM records the result: granted, granted in part,
-  rejected or more information needed, the days granted and the reasons
-  (needed when fewer days than claimed). A late claim is flagged, never
-  refused, and silence warns only. The agreed completion date is an
-  optional project term, separate from the Profile's target completion;
-  the register shows the days granted and, when the date is set, the date
-  after them, computed at read. A delay pick on a message records an EOT
-  claim or a notice of delay in one click. With is who holds it now: the firm, or You once it is
-  answered. A filed reply that cites the RFI shows "Possible answer"; Accept
-  makes it Answered, with Undo. A System filter adds what else is open on
-  that part of the building. Its reads and writes call neither Jev nor the
-  model; chat reads it, changes it with Undo, and leaves accepting an answer
-  to the PM's click. A notice of determination filed as a Statutory
-  Instrument (or chosen in Read conditions) becomes its numbered conditions,
-  grouped by gate (Before CC, Before work starts, Before OC…), each with the
-  council's own words and page, who acts, the system and whether evidence is
-  needed; what SiteWise read stays amber "to check" until the PM edits it.
-  A later document that cites "Condition 13" shows as possible evidence;
-  Link makes it Evidence filed, and only the PM marks a condition Satisfied.
-  Add to RFP puts one line on the package's RFP draft, and the Program
-  offers one gate hold point per gate through its review. Reading a notice
-  is a background Jev read; the screen's own reads and writes call neither
-  Jev nor the model.
-- **Report.** The project report, on the left nav, in the owner's own
-  format: a cover, quality information and contents, then 01 site and
-  project context, 02 executive summary, 03 statutory approvals, 04
-  programme review, 05 cost planning, 06 design management, 07 site
-  activity, 08 variation and change control, 09 insurances, and the
-  attachments (each contract's latest payment schedule). Where SiteWise
-  holds a record the row is filled from it (contract sums and variations
-  from the one contract rollup, EOT claims and the adjusted completion
-  date from the register, approvals, who is engaged); where it holds none
-  the template's row is there, grey, "Nil to report" or "TBD". Every table
-  is edited row by row: type over a cell, add a row, move, hide, give a row
-  back, drop in a PNG or JPEG. The PM's words stay through Update; when the
-  value under them moves the row says so and issue waits for Keep mine or
-  Use SiteWise's. The period is proposed and typed over; the earlier
-  sections (cost by section, Program, procurement, registers, attention,
-  what moved) stay on screen as review lists and are not issued. Issue
-  freezes an A4 PDF with no page limit. It calls neither Jev nor the model;
-  chat updates it, types over cells and adds rows with Undo, prepares the
-  period for a click, and opens Issue filled in but never presses it.
 - **Cost Plan.** Four sections: fees and charges, consultants, construction,
   contingency. Budget is the planning figure. The user enters the approved
   contract and the amount claimed. Forecast, variance and remaining are
@@ -190,8 +127,10 @@ The workbench, in navigation order:
   use. Changes made elsewhere arrive as a review to adopt or keep. Program
   files, R7 returnables and hold-point evidence are read in the background
   as proposals. Exports to Excel and CSV and prints A3 landscape.
-- **Procurement.** One table of consultant and trade packages, under two
-  tabs: Consultants and Trades, and a third, Tenders. Choosing a discipline saves the package.
+- **Procurement.** One page with two tables, Consultants and Trades (Name,
+  RFP or RFT, Firm 1 to 3, Evaluation). A package's name opens its Tender
+  page, and the line under its RFP or RFT says where the tender stands.
+  Choosing a discipline saves the package.
   Create writes an RFP for a consultant and an RFT for a trade or a supply,
   both in the one format: page one is the project, section 2 the scope
   (stages for a consultant, the parts of the building for a trade), then
@@ -222,9 +161,8 @@ The workbench, in navigation order:
   invoice is allocated. A one-page comparison report holds price, non-price
   ratings the user sets, a recommendation and sign-off, and prints A4.
   An existing project management plan stays reachable.
-  **Tenders** lists every tender: its document, status, release and
-  closing, firms and what they lodged, queries and addenda. New tender
-  starts one on a package, a discipline or a title of the PM's own. Its
+  **Tenders.** New tender, in the three dots, starts one on a package, a
+  discipline or a title of the PM's own. Its
   Tender page assembles it in one place: the project's name, site and
   client (the Profile's own fields), the tender document (the RFP or RFT,
   finalised, or the PM's own file), the questions close, the closing and
@@ -234,7 +172,72 @@ The workbench, in navigation order:
   link; after it the page shows a summary strip and the issued documents,
   and anything new goes out by addendum. The RFP or RFT keeps its words
   and prints the tender's list; Finalise freezes a revision for it.
-- **Specifications.** An editable six-column schedule of materials, products,
+- **Correspondence.** Two tabs: Register (the default) and Messages, the
+  project's mail. The Register is one table of what is owed on the project: RFIs, notices,
+  consent conditions and the older delivery kinds (actions, risks, issues, decisions, approvals,
+  accepted hold points). It sits in the middle panel (the right-hand panel
+  is the documents only), in columns Type, No., Subject, Raised by, With,
+  Issued, Due and Status: a click on a heading sorts by it, a drag moves it,
+  and the order is kept per viewer; System is a filter. A row drills in to
+  one sheet, with a breadcrumb back to the list, laid out in an RFP's
+  bands: particulars, the message, responses and history. An RFI's sheet holds
+  To, Cc, Subject and Raised, its question, its transmittal and its history
+  (raised, each status change, what went out and each reply in its thread,
+  the answer), and one Send that goes through the same route and checks as
+  the Send dialog; To, Cc and Subject are saved on the RFI.
+  An RFI typed in the grey row is numbered (RFI-007) and due five working
+  days on (the Program's calendar; the PM sets the project's own in the
+  three-dot menu's Project terms). The grey row also records an EOT claim,
+  a notice of delay or a letter as it arrives, or as the host raises it with
+  another party (a builder lodging an EOT claim with the principal: it is
+  with them until their result is recorded), each numbered in its own run
+  (EOT-4, NOD-2, LTR-1). An EOT claim is due 28 calendar days after it was
+  received and a letter five working days, shown as SiteWise's default,
+  never as the contract's, until the PM sets the project's own. On an EOT
+  claim's sheet the PM records the result: granted, granted in part,
+  rejected or more information needed, the days granted and the reasons
+  (needed when fewer days than claimed). A late claim is flagged, never
+  refused, and silence warns only. The agreed completion date is an
+  optional project term, separate from the Profile's target completion;
+  the register shows the days granted and, when the date is set, the date
+  after them, computed at read. A delay pick on a message records an EOT
+  claim or a notice of delay in one click. With is who holds it now: the firm, or You once it is
+  answered. A filed reply that cites the RFI shows "Possible answer"; Accept
+  makes it Answered, with Undo. A System filter adds what else is open on
+  that part of the building. Its reads and writes call neither Jev nor the
+  model; chat reads it, changes it with Undo, and leaves accepting an answer
+  to the PM's click. A notice of determination filed as a Statutory
+  Instrument (or chosen in Read conditions) becomes its numbered conditions,
+  grouped by gate (Before CC, Before work starts, Before OC…), each with the
+  council's own words and page, who acts, the system and whether evidence is
+  needed; what SiteWise read stays amber "to check" until the PM edits it.
+  A later document that cites "Condition 13" shows as possible evidence;
+  Link makes it Evidence filed, and only the PM marks a condition Satisfied.
+  Add to RFP puts one line on the package's RFP draft, and the Program
+  offers one gate hold point per gate through its review. Reading a notice
+  is a background Jev read; the screen's own reads and writes call neither
+  Jev nor the model.
+- **Report.** The project report, in the owner's own
+  format: a cover, quality information and contents, then 01 site and
+  project context, 02 executive summary, 03 statutory approvals, 04
+  programme review, 05 cost planning, 06 design management, 07 site
+  activity, 08 variation and change control, 09 insurances, and the
+  attachments (each contract's latest payment schedule). Where SiteWise
+  holds a record the row is filled from it (contract sums and variations
+  from the one contract rollup, EOT claims and the adjusted completion
+  date from the register, approvals, who is engaged); where it holds none
+  the template's row is there, grey, "Nil to report" or "TBD". Every table
+  is edited row by row: type over a cell, add a row, move, hide, give a row
+  back, drop in a PNG or JPEG. The PM's words stay through Update; when the
+  value under them moves the row says so and issue waits for Keep mine or
+  Use SiteWise's. The period is proposed and typed over; the earlier
+  sections (cost by section, Program, procurement, registers, attention,
+  what moved) stay on screen as review lists and are not issued. Issue
+  freezes an A4 PDF with no page limit. It calls neither Jev nor the model;
+  chat updates it, types over cells and adds rows with Undo, prepares the
+  period for a click, and opens Issue filled in but never presses it.
+- **Specifications** (off the left nav until it is ready; its screen stays
+  reachable from links). An editable six-column schedule of materials, products,
   finishes, assemblies and equipment, organised by the Profiler's building
   hierarchy. Scope, work action and provider read through from Profiler; the
   schedule owns detailed requirements and choices. The user edits cells, adds
@@ -245,12 +248,14 @@ The workbench, in navigation order:
   designed PDF tables, images and automatic application assignment remain ahead.
   The document repository stays beside every view.
 
-- **Chat** (built on branch `chat/agent`, not merged or deployed). A strip
+- **Chat.** A strip
   at the foot of the middle panel, for an org whose owner has switched the
   model on. The user types an instruction and SiteWise carries it out at
   once, showing what changed with Undo: cost lines and amounts, profile
-  values, Program rows, durations and links, and adds and subs on a tender
-  comparison. Or the user asks a question and gets an answer from the
+  values, scope and accommodation, Program rows, durations and links,
+  packages and invited firms, variations and claim assessments, register
+  rows, the project report's rows and comments, a tender's assembly, and
+  adds and subs on a tender comparison. Or the user asks a question and gets an answer from the
   project's records and filed documents, with each quotation checked
   against the page and linked to it, every figure printed by SiteWise from
   its own row, and a line saying what was searched. A change that follows
@@ -263,9 +268,12 @@ The workbench, in navigation order:
   basement, found by their titles, text and labels), and opens a document.
   A move changes nothing, so it has no Undo. "Undo that" undoes the last
   change without asking the model. Chat opens the award dialog on the firm
-  the user names, and the user presses Award. Chat cannot yet change scope,
-  accommodation, packages, awards, specifications, reports or documents,
-  and there is no inbox. It never signs in, bills, deletes a project or issues a document.
+  the user names, and the user presses Award. It opens Send, Release and
+  Issue filled in the same way and never presses them. A question may first
+  go to Jev once, to pick which records Go reads ahead of the model; the
+  pick sees only the user's message, the screen and the last question, is
+  never shown and changes nothing, and is off until the server names the
+  org. Chat never signs in, bills or deletes a project.
 
 Implication proposals stay on the project. They are not in the left nav;
 accepted approvals and hold points land on the Register. Consultant suggestions still appear on Procurement.
@@ -277,9 +285,11 @@ into fields, and it only picks. It is used where
 a document must be read: filing, profile evidence, invoices, proposals (one
 fan-out after filing), and the background specification import (one fan-out
 per candidate). One model, which each org switches on, lists the lines of a
-tender in the background. It supplies no amount of its own: every figure is
-checked in Go against the words on the page, and nothing it proposes counts
-until the manager has checked the column. Code parses, harvests
+tender in the background, and in chat answers the user's question from the
+project's records and turns a typed instruction into the operations a
+screen would send. It supplies no amount of its own: every figure is
+checked in Go against the words on the page, and nothing it proposes
+outside chat counts until the manager has accepted it. Code parses, harvests
 candidates, computes, orders revisions and controls flow. Cost arithmetic,
 package suggestions, procurement creates and specification acceptance are code
 and user acts. Typing and navigation do not call Jev.
