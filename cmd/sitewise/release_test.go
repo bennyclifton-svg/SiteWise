@@ -31,7 +31,7 @@ func TestReleaseRuntimeAssets(t *testing.T) {
 			t.Fatal(err)
 		}
 		for _, item := range []struct{ source, target string }{
-			{"data/intake", "share/intake"}, {"data/profile", "share/profile"}, {"knowledge", "share/knowledge"},
+			{"data/intake", "share/intake"}, {"data/profile", "share/profile"}, {"data/chat", "share/chat"}, {"knowledge", "share/knowledge"},
 		} {
 			declaration := fmt.Sprintf("cp -r %s \"$stage/%s\"", item.source, item.target)
 			if !strings.Contains(string(script), declaration) {
@@ -51,7 +51,7 @@ func TestReleaseRuntimeAssets(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, entry := range entries {
-		if entry.Name() != "intake" && entry.Name() != "profile" && entry.Name() != "knowledge" {
+		if entry.Name() != "intake" && entry.Name() != "profile" && entry.Name() != "chat" && entry.Name() != "knowledge" {
 			t.Fatalf("unexpected release payload: share/%s", entry.Name())
 		}
 	}
