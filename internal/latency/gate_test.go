@@ -219,6 +219,7 @@ func TestCommittedBudgets(t *testing.T) {
 		"chat_screen_command":       {1_500_000, 3_000_000},
 		"chat_document_answer":      {8_000_000, 20_000_000},
 		"chat_tool_read":            {100_000, 250_000},
+		"chat_pick":                 {350_000, 500_000},
 		"price_table_tender":        {150_000, 300_000},
 		"tender_edit":               {100_000, 250_000},
 		"procurement_invite":        {100000, 250000},
@@ -261,7 +262,10 @@ func TestCommittedBudgets(t *testing.T) {
 			t.Fatalf("unexpected path %s", pathBudget.Name)
 		}
 		component := map[string]bool{"identity_text_extraction": true, "candidate_harvesting": true,
-			"deterministic_field_rules": true, "jev_admission_request": true, "commit_sse_enqueue": true}
+			"deterministic_field_rules": true, "jev_admission_request": true, "commit_sse_enqueue": true,
+			// The one Jev call inside a chat question turn: a component of
+			// chat_first_response, as jev_admission_request is of filing.
+			"chat_pick": true}
 		if (pathBudget.Where == WhereRelease) != component[pathBudget.Name] {
 			t.Fatalf("%s where=%q: only component budgets are release-only (D-37)", pathBudget.Name, pathBudget.Where)
 		}

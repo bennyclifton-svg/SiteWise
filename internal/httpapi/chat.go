@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"sitewise/internal/agent"
+	"sitewise/internal/chatpick"
 	"sitewise/internal/llm"
 	"sitewise/internal/store"
 )
@@ -37,7 +38,10 @@ type Chat struct {
 	Think       bool
 	Synonyms    map[string][]string
 	SystemTerms map[string][]string
-	warmed      sync.Map // user id to the time of its last warming call
+	// Pick is Jev's pick of what to read ahead of the model for a question
+	// (chat_pick.go). Nil leaves the keyword list alone to choose.
+	Pick   *ChatPick
+	warmed sync.Map // user id to the time of its last warming call
 }
 
 // LoadChatPrompt reads knowledge/chat: system.md, then each area guide in
@@ -207,6 +211,9 @@ func postChat(w http.ResponseWriter, r *http.Request, d Deps) {
 	w.Header().Set("X-Accel-Buffering", "no")
 	flusher, _ := w.(http.Flusher)
 	var events []agent.Event
+	// How this turn's read-ahead was chosen, and the places it read.
+	var ahead picked
+	var readAheadPlaces []string
 	firstOut := time.Duration(0)
 	send := func(v any) {
 		raw, _ := json.Marshal(v)
@@ -231,7 +238,17 @@ func postChat(w http.ResponseWriter, r *http.Request, d Deps) {
 		}
 		turn.InTokens, turn.OutTokens, turn.CacheRead, turn.CacheWrite = res.InTokens, res.OutTokens, res.CacheRead, res.CacheWrite
 		turn.FirstMS, turn.LatencyMS = int(firstOut.Milliseconds()), int(time.Since(began).Milliseconds())
-		turn.Answer, _ = json.Marshal(map[string]any{"events": events})
+		// What the turn read, ahead or by the model's own calls, is kept for
+		// the next turn's pick; it is place ids only.
+		read := chatpick.Read(res.Messages)
+		stored := map[string]any{"events": events}
+		if len(read) > 0 {
+			stored["read"] = read
+		}
+		if ahead.How != "" || ahead.Jev != "" {
+			stored["pick"] = ahead
+		}
+		turn.Answer, _ = json.Marshal(stored)
 		turn.Declined = declined(answerText(events))
 		// The turn is stored even if the PM has gone: the changes it made are real.
 		save, cancel := context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second)
@@ -240,9 +257,9 @@ func postChat(w http.ResponseWriter, r *http.Request, d Deps) {
 			d.Log.Printf("chat: storing the turn failed: %v", err)
 		}
 		// One line per turn, without content.
-		d.Log.Printf("chat turn status=%s rounds=%d tools=%d cards=%d outside=%t in_tokens=%d out_tokens=%d cache_read=%d cache_write=%d first_ms=%d model_ms=%d total_ms=%d",
+		d.Log.Printf("chat turn status=%s rounds=%d tools=%d cards=%d outside=%t in_tokens=%d out_tokens=%d cache_read=%d cache_write=%d first_ms=%d model_ms=%d total_ms=%d ahead=%s jev=%s pick_ms=%d places=%d",
 			status, res.Rounds, len(res.Tools), len(res.Cards), res.Outside, res.InTokens, res.OutTokens, res.CacheRead, res.CacheWrite,
-			turn.FirstMS, res.ModelTime.Milliseconds(), turn.LatencyMS)
+			turn.FirstMS, res.ModelTime.Milliseconds(), turn.LatencyMS, ahead.How, ahead.Jev, ahead.MS, len(readAheadPlaces))
 		if d.Speed != nil && status == "done" {
 			d.Speed.Observe("chat_first_response", firstOut)
 			switch {
@@ -287,7 +304,18 @@ func postChat(w http.ResponseWriter, r *http.Request, d Deps) {
 		}
 	}
 	req.Typed = append(req.Typed, in.Text)
-	req.Prefetch = prefetchFor(in.Text)
+	view := ""
+	if in.Screen != nil {
+		view = in.Screen.View
+	}
+	// The one Jev call of a turn, and only for a question (chat_pick.go).
+	req.Prefetch, ahead = readAhead(ctx, d.Chat.Pick, s.OrgID, in.Text, view, earlier)
+	if d.Speed != nil && ahead.Jev != "" {
+		d.Speed.Observe("chat_pick", time.Duration(ahead.MS)*time.Millisecond)
+	}
+	for _, p := range req.Prefetch {
+		readAheadPlaces = append(readAheadPlaces, p.Area)
+	}
 	var sel *screenSel
 	req.Screen, sel = readScreen(ctx, d, who, project, in.Screen)
 	box := &chatBox{d: d, who: who, project: project, turn: turn.ID, screen: sel}

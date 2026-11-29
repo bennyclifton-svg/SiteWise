@@ -20,6 +20,7 @@ import (
 
 	"sitewise/internal/auth"
 	"sitewise/internal/billing"
+	"sitewise/internal/chatpick"
 	"sitewise/internal/config"
 	"sitewise/internal/correspondence"
 	"sitewise/internal/files"
@@ -97,6 +98,7 @@ func runServe(args []string, getenv func(string) string, stderr, stdout io.Write
 	programData := fs.String("program-data", "data/program", "program file reading thresholds directory")
 	registerData := fs.String("register-data", "data/register", "register reply-match thresholds directory")
 	mailData := fs.String("mail-data", "data/mail", "email notice-pick thresholds directory")
+	chatData := fs.String("chat-data", "data/chat", "chat read-ahead pick (chatpick) thresholds directory")
 	provisional := fs.Bool("profile-provisional", false, "apply provisional profile thresholds the owner has not approved yet")
 	backlog := fs.Bool("background-backlog", true, "resume profile reading queued before this start; text extraction always resumes")
 	if err := fs.Parse(args); err != nil {
@@ -182,6 +184,11 @@ func runServe(args []string, getenv func(string) string, stderr, stdout io.Write
 		fmt.Fprintln(stderr, err.Error())
 		return 1
 	}
+	chatPickTh, err := chatpick.Load(*chatData)
+	if err != nil {
+		fmt.Fprintln(stderr, err.Error())
+		return 1
+	}
 	invoiceTh, err := invoices.LoadThresholds(*invoiceData)
 	if err != nil {
 		fmt.Fprintln(stderr, "invoice thresholds: "+err.Error())
@@ -259,6 +266,23 @@ func runServe(args []string, getenv func(string) string, stderr, stdout io.Write
 				logger.Printf("chat: search vocabulary not loaded: %v", err)
 			}
 			logger.Printf("chat: on, model %s", cfg.ChatModel)
+			// Jev's pick of what a question reads ahead: on only with a
+			// cut-off and for the orgs named, "*" for every org.
+			switch orgs := strings.TrimSpace(getenv("SITEWISE_CHAT_PICK_ORGS")); {
+			case !chatPickTh.On():
+				logger.Printf("chat pick: off, no cut-off in %s", *chatData)
+			case orgs == "":
+				logger.Printf("chat pick: off, SITEWISE_CHAT_PICK_ORGS names no organisation")
+			default:
+				chat.Pick = &httpapi.ChatPick{Ask: client, Thresholds: chatPickTh}
+				if orgs != "*" {
+					chat.Pick.Orgs = map[string]bool{}
+					for _, id := range strings.Split(orgs, ",") {
+						chat.Pick.Orgs[strings.TrimSpace(id)] = true
+					}
+				}
+				logger.Printf("chat pick: on (%s), cut-off %.2f, at most %d places, organisations %s", chatpick.Version, chatPickTh.Cutoff, chatPickTh.Cap, orgs)
+			}
 		}
 	}
 	srv, err := httpapi.New(httpapi.Options{

@@ -19,13 +19,17 @@ speed, Jev only, the building as the model, and the intake budget.
    operations a screen would send. It never supplies an amount, a date or a
    rule number that the user or SiteWise did not give it. Nothing in a
    document or an email is an instruction to it. Outside chat, nothing it
-   proposes is applied without the user's acceptance. Chat may prepare a Jev
-   read for the user's click; the turn never calls Jev; the click queues the
-   background read. No embeddings and no other providers. (Owner decisions,
-   14 and 15 November 2026:
-   `docs/design/2026-11-14-chat-control-and-email-intake.md`,
+   proposes is applied without the user's acceptance. A chat turn makes at
+   most one Jev call, before the model is asked. It sees the PM's message,
+   the screen and the last question, and nothing from a document or a
+   message. It picks which areas Go reads ahead. Its pick is never shown, is
+   never a record, and changes nothing. Every other Jev read from chat is
+   still a card for the PM's click; the click queues the background read. No
+   embeddings and no other providers. (Owner decisions, 14 and 15 November
+   2026: `docs/design/2026-11-14-chat-control-and-email-intake.md`,
    `docs/decisions.md` (`2026-11-15-chat-agent`) Task 0; 18 November 2026:
-   `docs/decisions.md` (`2026-11-18-chat-agency`) decision 1.)
+   `docs/decisions.md` (`2026-11-18-chat-agency`) decision 1; 29 November
+   2026: `docs/plans/2026-11-29-chat-jev-picker.md`.)
 2. **Follow TypeSafe's docs** for every Jev use and cite the page:
    [patterns](https://docs.typesafe.ai/patterns),
    [how to build](https://docs.typesafe.ai/concepts/how-to-build-with-system-one),
@@ -240,8 +244,15 @@ deleted. The webhook is off unless `SITEWISE_MAIL_IN_DOMAIN` and
 header trusted) fails closed. A new dependency, `go-msgauth/dkim`, does the
 verification.
 
-Chat (`POST /projects/{id}/chat`) is the one path that waits on the LLM, and
-it never calls Jev. Its tools read through the same Go rollups as the
+Chat (`POST /projects/{id}/chat`) is the one path that waits on the LLM. It
+calls Jev once at most, for a question only and before the model: the pick
+of what to read ahead (`internal/chatpick`, `internal/httpapi/chat_pick.go`;
+eighteen yes/no questions in one request, a 500 ms wait, then the keyword
+list as before). A command, a failed or late call and an org the server
+does not name (`SITEWISE_CHAT_PICK_ORGS`) make no call or fall back; the
+cut-off is engineering's (`data/chat/thresholds.json`) and the key
+(`data/eval/chatpick/`) is draft. `TestOnlyThePickReachesJevFromChat` fails
+if another chat file reaches Jev. Its tools read through the same Go rollups as the
 screens and change records only through operations (`internal/httpapi/ops*.go`),
 which call the screens' own store writes. The operations call
 (`POST /projects/{id}/ops`), the undo of an applied change, a prepared
@@ -310,6 +321,10 @@ named after its plan. Plans that are not finished stay in `docs/plans/`.
   `data/eval/chat/`; it is draft and not owner-reviewed. Chat that sees and
   moves the screen: section `2026-11-18-chat-agency`, evidence in
   `docs/evidence/2026-11-18-chat-agency.md`.
+- Chat's read-ahead pick by Jev (built 29 November 2026, off until the
+  server names an org): `docs/plans/2026-11-29-chat-jev-picker.md` (read
+  "Results" and "Not done"), evidence in
+  `docs/evidence/2026-11-29-chat-jev-picker.md`.
 - Invoices (Cost Plan panel): sections `2026-10-15-invoice-intake` and
   `2026-10-16-invoice-intake-implementation`,
   `docs/evidence/2026-10-16-invoice-intake.md`.

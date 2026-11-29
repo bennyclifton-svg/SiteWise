@@ -1,0 +1,8 @@
+{
+  "question_version": "chatpick-3",
+  "cutoff": 0.3,
+  "within": 0.25,
+  "cap": 3,
+  "status": "provisional",
+  "note": "Chat's read-ahead pick (internal/chatpick). A place is read ahead of the model when its probability is at least cutoff and no more than within below the strongest place's, strongest first, at most cap places. Chosen on 29 November 2026 from cmd/chatpick-eval -fit over data/eval/chatpick/questions.json (docs/evidence/2026-11-29-chat-jev-picker.md). That key is a draft the agent wrote, so these are provisional: round numbers, not a close fit. An engineering cut-off, not an owner-approved band: the pick is never shown and changes no record."
+}

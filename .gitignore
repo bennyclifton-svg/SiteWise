@@ -54,3 +54,5 @@ data/eval/claim/private/
 # from them and the wireframe carry a real client's contract figures. Never published.
 docs/paysch-report-golden/
 docs/design/mockups/2026-11-26-payment-schedule/
+# Mined chat questions are real messages of the owner's org; recordings of earlier wordings.
+data/eval/chatpick/private/

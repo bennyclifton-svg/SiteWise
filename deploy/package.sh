@@ -45,6 +45,7 @@ CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags='-s -w' \
 
 cp -r data/intake "$stage/share/intake"
 cp -r data/profile "$stage/share/profile"
+cp -r data/chat "$stage/share/chat"
 cp -r knowledge "$stage/share/knowledge"
 cp deploy/sitewise.service deploy/sitewise-backup.service deploy/sitewise-backup.timer \
 	deploy/Caddyfile deploy/sitewise.env.example deploy/pgbackrest.conf \
