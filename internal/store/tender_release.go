@@ -290,7 +290,7 @@ type tenderState struct {
 	draft   *Addendum
 	acks    map[string]map[string]acknowledgement
 	missing map[string][]int
-	// commercial are the filenames of commercial documents the tender
+	// commercial are the refusals (CommercialDocumentError words) of the commercial documents the tender
 	// lists (tender_probity.go): each one blocks Release.
 	commercial []string
 	// The tender row's assembly (migration 095): the package's kind, the
@@ -474,8 +474,8 @@ ORDER BY r.package_id, r.created_at, r.id, v.number DESC`, org, project, pkg)
 	}
 	for _, st := range out {
 		for _, id := range st.report.DocumentIDs {
-			if name, ok := commercial[strings.ToLower(id)]; ok {
-				st.commercial = append(st.commercial, name)
+			if e, ok := commercial[strings.ToLower(id)]; ok {
+				st.commercial = append(st.commercial, e.Error())
 			}
 		}
 		if st.requestDoc != "" {
@@ -1082,6 +1082,17 @@ func (s *Store) SetTender(ctx context.Context, org, project, pkg string, in Tend
 	}
 	// Each listed id is a document of this project and org, never a
 	// commercial document or a sealed tender (Release refuses them too).
+	if _, err := tx.Exec(ctx, `INSERT INTO package_tenders (org_id,project_id,package_id,closes_at,accept_late,updated_at,closes_set,document_ids,request_document_id,questions_close)
+VALUES ($1::uuid,$2::uuid,$3::uuid,$4,$5,$6,$7,$8::text[]::uuid[],NULLIF($9,'')::uuid,NULLIF($10,'')::date)
+ON CONFLICT (org_id,package_id) DO UPDATE SET closes_at=EXCLUDED.closes_at, accept_late=EXCLUDED.accept_late, closes_set=EXCLUDED.closes_set,
+ document_ids=EXCLUDED.document_ids, request_document_id=EXCLUDED.request_document_id, questions_close=EXCLUDED.questions_close,
+ version=package_tenders.version+1, updated_at=EXCLUDED.updated_at`,
+		org, project, pkg, closes, late, now, named, docs, request, questions); err != nil {
+		return PackageTender{}, err
+	}
+	// Checked with the row written (the transaction is dropped on a
+	// refusal): the commercial rule reads the tender's own tender document
+	// from it (F62).
 	if in.SetDocuments {
 		if err := checkTenderDocuments(ctx, tx, org, project, docs, now); err != nil {
 			return PackageTender{}, err
@@ -1091,14 +1102,6 @@ func (s *Store) SetTender(ctx context.Context, org, project, pkg string, in Tend
 		if err := checkTenderDocuments(ctx, tx, org, project, []string{request}, now); err != nil {
 			return PackageTender{}, err
 		}
-	}
-	if _, err := tx.Exec(ctx, `INSERT INTO package_tenders (org_id,project_id,package_id,closes_at,accept_late,updated_at,closes_set,document_ids,request_document_id,questions_close)
-VALUES ($1::uuid,$2::uuid,$3::uuid,$4,$5,$6,$7,$8::text[]::uuid[],NULLIF($9,'')::uuid,NULLIF($10,'')::date)
-ON CONFLICT (org_id,package_id) DO UPDATE SET closes_at=EXCLUDED.closes_at, accept_late=EXCLUDED.accept_late, closes_set=EXCLUDED.closes_set,
- document_ids=EXCLUDED.document_ids, request_document_id=EXCLUDED.request_document_id, questions_close=EXCLUDED.questions_close,
- version=package_tenders.version+1, updated_at=EXCLUDED.updated_at`,
-		org, project, pkg, closes, late, now, named, docs, request, questions); err != nil {
-		return PackageTender{}, err
 	}
 	// The RFP or RFT prints the tender's list: its draft is rebuilt in this
 	// transaction, so the document and the tender never disagree.

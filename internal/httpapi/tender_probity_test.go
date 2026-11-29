@@ -48,7 +48,8 @@ func TestReleaseRefusesACommercialDocument(t *testing.T) {
 		t.Fatalf("release check %+v", s.Release)
 	}
 	code, text := f.release(t, map[string]any{"closes_on": "2099-12-11", "closes_time": "17:00"})
-	if code != http.StatusConflict || !strings.Contains(text, "Geotech fee proposal.pdf") || !strings.Contains(text, "never sent to tenderers") {
+	// Filed commercial by a rule, so the words say how to fix a wrong reading (F62).
+	if code != http.StatusConflict || !strings.Contains(text, "SiteWise read Geotech fee proposal.pdf as a quote or tender") || !strings.Contains(text, "correct its kind in Documents") {
 		t.Fatalf("release = %d %s", code, text)
 	}
 	f.nothingReleased(t, "a commercial document on the transmittal")

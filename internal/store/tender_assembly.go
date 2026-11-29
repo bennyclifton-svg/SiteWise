@@ -187,9 +187,7 @@ func (st *tenderState) documentBlockers() []string {
 	case removed > 1:
 		out = append(out, fmt.Sprintf("%d listed documents were removed from Documents. Take them off the list.", removed))
 	}
-	for _, name := range st.commercial {
-		out = append(out, CommercialDocumentError{Filename: name}.Error())
-	}
+	out = append(out, st.commercial...)
 	return out
 }
 

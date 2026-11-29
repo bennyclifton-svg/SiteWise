@@ -369,3 +369,78 @@ func TestTenderQuestionsCloseBounds(t *testing.T) {
 	// The closing cannot then move before it.
 	f.patchTender(t, map[string]any{"closes_on": "2099-12-10"}, http.StatusUnprocessableEntity)
 }
+
+// F62: filing reads the PM's own RFT as commercial (Jev, amber). As the
+// tender's own tender document, a kind Jev or a rule decided does not make
+// it commercial: the PATCH takes it, Release is ready, the link page lists
+// it and it downloads. A kind the PM set, or a submission placed on it,
+// still does. A listed document (not the tender document) with Jev's
+// commercial kind still blocks, with words that say how to fix it.
+func TestTenderOwnDocumentReadAsCommercial(t *testing.T) {
+	ctx := context.Background()
+	f := newTenderFixture(t, 1)
+	rft := f.doc(t, f.m, f.project, "LS-RFT-01 Request for Tender.pdf", "LS-RFT-01", "A", []byte("%PDF tender submission, response form, schedule of rates"))
+	kind := func(doc, by string) {
+		t.Helper()
+		if _, err := f.conn.Exec(ctx, `INSERT INTO decisions (org_id,id,document_id,field,value,band,decided_by,confidence) VALUES ($1::uuid,$2::uuid,$3::uuid,'kind','commercial','amber',$4,0.87)
+ON CONFLICT (org_id,document_id,field) DO UPDATE SET decided_by=EXCLUDED.decided_by`, f.m.orgID, newUUID(t), doc, by); err != nil {
+			t.Fatal(err)
+		}
+	}
+	kind(rft, "jev")
+	f.patchTender(t, map[string]any{"request": map[string]string{"kind": "document", "document_id": rft}, "document_ids": []string{rft, f.docs[0]}}, http.StatusOK)
+	if s := f.sheet(t); !s.Release.Ready {
+		t.Fatalf("the own RFT read as commercial blocks Release: %v", s.Release.Blockers)
+	}
+
+	// A listed document with Jev's commercial kind still blocks, and says how to fix it.
+	quote := f.doc(t, f.m, f.project, "Pricing schedule.pdf", "", "", []byte("%PDF pricing"))
+	kind(quote, "jev")
+	raw, _ := json.Marshal(map[string]any{"document_ids": []string{rft, f.docs[0], quote}})
+	resp := f.m.do(t, http.MethodPatch, f.base(), raw)
+	text, _ := io.ReadAll(resp.Body)
+	resp.Body.Close()
+	if resp.StatusCode != http.StatusConflict || !strings.Contains(string(text), "SiteWise read Pricing schedule.pdf as a quote or tender; if it isn't, correct its kind in Documents, or take it off the list.") {
+		t.Fatalf("a listed Jev-commercial document = %d %s", resp.StatusCode, text)
+	}
+
+	// The PM's own commercial kind on the tender document refuses it.
+	kind(rft, "user")
+	if s := f.sheet(t); s.Release.Ready || !blocked(s, "LS-RFT-01 Request for Tender.pdf is a fee proposal") {
+		t.Fatalf("a PM-set commercial kind does not block: %v", s.Release.Blockers)
+	}
+	f.patchTender(t, map[string]any{"request": map[string]string{"kind": "document", "document_id": rft}}, http.StatusConflict)
+	kind(rft, "jev")
+
+	// A submission placed on it (a firm's cell) still refuses it.
+	sub := newUUID(t)
+	if _, err := f.conn.Exec(ctx, `INSERT INTO submissions (org_id,id,project_id,package_id,firm_id,filename,status,received_on,document_id) VALUES ($1::uuid,$2::uuid,$3::uuid,$4::uuid,$5::uuid,'x.pdf','received',current_date,$6::uuid)`,
+		f.m.orgID, sub, f.project, f.pkg, f.firms[0], rft); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.conn.Exec(ctx, `INSERT INTO submission_decisions (org_id,project_id,submission_id,field,value,band,decided_by,question_version) VALUES ($1::uuid,$2::uuid,$3::uuid,'firm_name','Firm','green','user','')`, f.m.orgID, f.project, sub); err != nil {
+		t.Fatal(err)
+	}
+	if s := f.sheet(t); s.Release.Ready {
+		t.Fatal("a placed submission on the tender document does not block")
+	}
+	if _, err := f.conn.Exec(ctx, `DELETE FROM submission_decisions WHERE org_id=$1::uuid AND submission_id=$2::uuid`, f.m.orgID, sub); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.conn.Exec(ctx, `DELETE FROM submissions WHERE org_id=$1::uuid AND id=$2::uuid`, f.m.orgID, sub); err != nil {
+		t.Fatal(err)
+	}
+
+	// Released: the link page lists it first and it downloads.
+	if code, text := f.release(t, map[string]any{"closes_on": "2099-12-11"}); code != http.StatusAccepted {
+		t.Fatalf("release = %d %s", code, text)
+	}
+	g := f.firmGuest(t, 0)
+	p, _ := guestPage(t, g)
+	if len(p.Documents) == 0 || p.Documents[0].ID != rft || !p.Documents[0].TenderDocument {
+		t.Fatalf("link page %+v", p.Documents)
+	}
+	if got := guestDownload(t, g, rft); got != http.StatusOK {
+		t.Fatalf("download = %d", got)
+	}
+}
