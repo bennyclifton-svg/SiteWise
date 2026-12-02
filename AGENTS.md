@@ -345,6 +345,17 @@ for the user's click. A new write route must be classed in
 `internal/httpapi/ops_routes.go` or the build fails, and
 `TestOnlyChatReachesTheModel` fails if a screen handler reaches the LLM.
 
+"Brief me" on a project, and the chat strip on the Projects page
+(`POST /chat`), are Go with no model call (`docs/decisions.md`
+(`2026-12-02-chat-press-voice`), Slice 4). The brief is at most seven lines
+from the screens' own rollups (the register's With and days late, the
+claims' schedule dates, the tenders, the mail, `reports.Attention`); every
+date and count is Go's. The Projects page answers the brief across the
+org's projects, "open X", and "in X, …", which opens X and sends the rest,
+the PM's own words, to that project's chat. It reads only the session's
+organisation and the projects the Projects list shows; `chat_home.go`
+imports neither the agent loop nor the model client.
+
 Voice (Slice 3 of `docs/plans/2026-12-02-chat-press-voice.md`, built 3
 December 2026, lane B with a lane C check) is the browser's only: its own
 recogniser (`SpeechRecognition`; in Chrome and Edge the browser maker's

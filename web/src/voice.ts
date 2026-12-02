@@ -208,7 +208,8 @@ const end = (s: string) => (/[.!?]$/.test(s) ? s : `${s}.`);
 
 /** What a turn came to, as the read-back sees it. */
 export interface TurnHeard {
-  answer?: { text: string; question?: boolean };
+  /** say is Go's own words for the ear, on an answer Go wrote (the brief). */
+  answer?: { text: string; question?: boolean; say?: string };
   /** Cards in the order they came: changes made and changes or presses waiting. */
   cards: { kind: "change" | "prepared"; lines: string[] | null; undo?: string; act?: string; head?: string; words?: string }[];
   /** A plan's own words, as Go sends them. */
@@ -229,7 +230,8 @@ function recipients(lines: string[]): string {
 }
 
 /**
- * readBack is what a spoken turn hears: a plan's own words; a press's head,
+ * readBack is what a spoken turn hears: a plan's own words; an answer's own
+ * words for the ear when Go wrote them (the brief); a press's head,
  * who it goes to and its first sentence, then "Say send it, or cancel."; a
  * waiting change, then "Say apply, or cancel."; changes made, then "Say undo
  * to take it back." when they have Undo; otherwise the answer, capped.
@@ -238,6 +240,8 @@ export function readBack(t: TurnHeard, today = new Date()): ReadBack {
   const ear = (s: string) => speakable(s, today);
   if (t.error) return { text: capped(ear(t.error)), asks: false };
   if (t.plan?.say) return { text: ear(t.plan.say), asks: /\bsay\b|\?$/i.test(t.plan.say.trim()) };
+  // An answer Go wrote for the ear (the brief) is read as it is, uncapped.
+  if (t.answer?.say && !t.cards.length) return { text: ear(t.answer.say), asks: !!t.answer.question };
   const press = t.cards.find(c => c.kind === "prepared" && c.act);
   if (press) {
     const who = recipients(press.lines ?? []);

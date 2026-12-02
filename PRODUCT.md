@@ -293,7 +293,11 @@ The workbench, in navigation order:
   it sends; a spoken message is answered aloud in a sentence or two, and
   after a card the mic stays open a few seconds for "send it", "cancel" or
   "undo that". Only the words reach SiteWise. On a phone the strip sits at
-  the foot of the screen with the mic as its largest control. A question may first
+  the foot of the screen with the mic as its largest control. "Brief me" is
+  answered by SiteWise itself, no model: at most seven lines of what is owed,
+  most urgent first, each a link that moves the screen. The Projects page has
+  the strip too: "brief me" across every project, "open Petersham", or "in
+  Petersham, …", which opens it and sends the rest to its chat. A question may first
   go to Jev once, to pick which records Go reads ahead of the model; the
   pick sees only the user's message, the screen and the last question, is
   never shown and changes nothing, and is off until the server names the

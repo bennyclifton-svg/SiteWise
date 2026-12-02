@@ -297,6 +297,24 @@ func postChat(w http.ResponseWriter, r *http.Request, d Deps) {
 		finish(agent.Result{}, "done")
 		return
 	}
+	// "Brief me": Go's, from the screens' rollups, with no model call
+	// (chat_brief.go).
+	if briefAsked(in.Text) {
+		since, sinceTurn := briefSince(earlier, time.Now())
+		b, err := projectBrief(ctx, d, who, project, briefFull, since, sinceTurn)
+		if err != nil {
+			d.Log.Printf("chat brief failed: %v", err)
+			emit(agent.Event{Type: "error", Text: "The brief could not be read. Nothing was changed."})
+			finish(agent.Result{}, "failed")
+			return
+		}
+		emit(agent.Event{Type: "answer", Answer: b.Answer()})
+		if d.Speed != nil {
+			d.Speed.Observe("chat_brief", time.Since(began))
+		}
+		finish(agent.Result{}, "done")
+		return
+	}
 	// "Send it" or "cancel" while the last turn's one press card waits:
 	// Go's, with no model call (chat_press.go).
 	if word := confirmation(in.Text); word != "" && pressByWords(context.WithoutCancel(ctx), r, d, who, project, earlier, word == "press", emit) {
@@ -409,6 +427,9 @@ func getChat(w http.ResponseWriter, r *http.Request, d Deps) {
 	if !ok {
 		return
 	}
+	// The placeholder's count (chat_brief.go), read beside the turns.
+	needs := make(chan int, 1)
+	go func() { needs <- briefNeeds(r.Context(), d, opActor{s.OrgID, s.UserID}, r.PathValue("id")) }()
 	turns, err := d.Store.ChatTurns(r.Context(), s.OrgID, r.PathValue("id"), s.UserID, "", 30)
 	if err != nil {
 		http.Error(w, "chat failed", http.StatusInternalServerError)
@@ -436,7 +457,8 @@ func getChat(w http.ResponseWriter, r *http.Request, d Deps) {
 		}
 	}
 	why := chatUnavailable(r.Context(), d, s.OrgID)
-	writeJSON(w, http.StatusOK, map[string]any{"available": why == "", "unavailable": why, "turns": turns})
+	// needs is what is the PM's when something is overdue with them, else 0.
+	writeJSON(w, http.StatusOK, map[string]any{"available": why == "", "unavailable": why, "turns": turns, "needs": <-needs})
 }
 
 // postChatWarm is POST /projects/{id}/chat/warm: the strip was focused, so

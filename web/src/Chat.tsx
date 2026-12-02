@@ -4,6 +4,7 @@ import type { WorkbenchView } from "./LeftNav";
 import { REPORT_PLACE, dialogOf, hostOf, screenSelection, tableOf, whenReady, type ChatPlace } from "./chatView";
 import { eventStatus, openSteps, planHead, stepViews, storedStatus, type Plan, type StepEvent, type StepStatus } from "./chatPlan";
 import { mayReopen, readBack, type TurnHeard } from "./voice";
+import { needsPlaceholder, takeHandOff } from "./chatBrief";
 import { useVoice, type HeardHow } from "./useVoice";
 import { VoiceNote, MicButton, HeardWords, RepliesSwitch, useVoiceReplies, voiceFirstUse } from "./ChatVoice";
 import "./chat.css";
@@ -15,7 +16,9 @@ import "./chat.css";
 // nothing for it.
 
 interface Mark { start: number; end: number; kind: "fact" | "quote" | "source" | "seen" | "check" | "verdict"; note?: string; document_id?: string; page?: number }
-interface Answer { text: string; marks?: Mark[]; question?: boolean; coverage?: string; unchecked?: number }
+/** A line of an answer Go wrote (the brief): a click moves the screen. */
+interface AnswerLine { text: string; view?: View; go?: string }
+interface Answer { text: string; marks?: Mark[]; question?: boolean; coverage?: string; unchecked?: number; lines?: AnswerLine[]; say?: string }
 interface Card {
   kind: "change" | "prepared"; area: string; lines: string[] | null; change_id?: string; undo?: string; prepared_id?: string; why?: string; refs?: string[]; program_version?: number;
   /** A press (an act that leaves the building): its button's verb, its head, the exact words that go, and that it cannot be undone. */
@@ -370,6 +373,8 @@ export default function Chat({ projectId, view, openDocument, openRegister = nul
   const [busy, setBusy] = useState(false);
   const [open, setOpen] = useState(false);
   const [unavailable, setUnavailable] = useState("");
+  // What is the PM's when something is overdue with them (Go's count), for the placeholder.
+  const [needs, setNeeds] = useState(0);
   const conversation = useRef("");
   const warmed = useRef(false);
   const log = useRef<HTMLDivElement>(null);
@@ -405,16 +410,24 @@ export default function Chat({ projectId, view, openDocument, openRegister = nul
   useEffect(() => {
     let live = true;
     conversation.current = "";
-    request<{ available: boolean; unavailable: string; turns: (StoredTurn & { conversation_id: string })[] }>("GET", `${base}/chat`).then(v => {
+    request<{ available: boolean; unavailable: string; needs?: number; turns: (StoredTurn & { conversation_id: string })[] }>("GET", `${base}/chat`).then(v => {
       if (!live) return;
       setUnavailable(v.available ? "" : v.unavailable);
+      setNeeds(v.needs ?? 0);
       let shown = v.turns.map(fromStored);
       // A step's state came with its turn; later turns' marks are for the cards.
       for (const t of v.turns) for (const e of t.answer?.events ?? []) if (e.type !== "step") shown = decided(shown, e);
       setTurns(shown);
       conversation.current = v.turns.at(-1)?.conversation_id ?? "";
+      // Words the Projects page handed to this project are sent as if typed
+      // here; with chat off they wait in the input.
+      const handed = takeHandOff(projectId);
+      if (handed && v.available) void submit(handed.text, handed.spoken);
+      else if (handed) setText(handed.text);
     }, () => { if (live) setUnavailable("Chat can't be reached right now."); });
     return () => { live = false; };
+    // submit is this render's; the hand-off is taken once, as the strip opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [base]);
 
   useEffect(() => { log.current?.scrollTo({ top: log.current.scrollHeight }); }, [turns, open]);
@@ -558,6 +571,17 @@ export default function Chat({ projectId, view, openDocument, openRegister = nul
     }
   }
 
+  // follow makes a brief line's move: its view, or the area it names. A
+  // move changes no record.
+  function follow(key: string, l: AnswerLine) {
+    if (l.view) {
+      void moveScreen(l.view, onShow, onShowDocuments, onShowRegister, onShowMessages).then(note => { if (note) patch(key, t => ({ ...t, error: note })); });
+    } else if (l.go === "documents") onShowDocuments();
+    else if (l.go === "correspondence" || l.go === "register") onShowRegister();
+    else if (l.go && VIEW[l.go]) onShow(VIEW[l.go]);
+    setOpen(false);
+  }
+
   const patchStep = (prepared: string, status: StepStatus) => setTurns(all => setStep(all, prepared, status));
   const said = (err: unknown) => { try { return (JSON.parse((err as ApiError).message) as { message?: string }).message ?? ""; } catch { return ""; } };
 
@@ -643,7 +667,11 @@ export default function Chat({ projectId, view, openDocument, openRegister = nul
               {t.moved.map((line, i) => <p key={`moved-${i}`} className="chat-answer">{line}</p>)}
               {t.doing && <p className="chat-doing">{t.doing}</p>}
               {t.streamed && !t.answer && <p className="chat-answer">{t.streamed}</p>}
-              {t.answer?.text && <Marked answer={t.answer} onOpenDocument={onOpenDocument} />}
+              {t.answer?.lines?.length ? (
+                <ul className="chat-brief">
+                  {t.answer.lines.map((l, i) => <li key={i}>{l.view || l.go ? <button type="button" className="chat-quote" onClick={() => follow(t.key, l)}>{l.text}</button> : l.text}</li>)}
+                </ul>
+              ) : t.answer?.text && <Marked answer={t.answer} onOpenDocument={onOpenDocument} />}
               {t.answer?.coverage && <p className="chat-coverage">{t.answer.coverage}</p>}
               {!!t.answer?.unchecked && <p className="chat-coverage">Highlighted words are the assistant's own, not from your records. Check them.</p>}
               {t.error && <p className="chat-note" role="alert">{t.error}</p>}
@@ -659,7 +687,7 @@ export default function Chat({ projectId, view, openDocument, openRegister = nul
             className={voice.listening && voice.words.length ? "chat-input-hearing" : undefined}
             onChange={e => { voice.hush(); if (voice.listening) voice.stop("keep"); if (!e.target.value) dictated.current = false; setText(e.target.value); }}
             onFocus={warm} onKeyDown={onKey} onKeyUp={onKeyUp}
-            placeholder={unavailable || (voice.listening ? "Listening…" : "Tell SiteWise what to change, or ask about this project")} />
+            placeholder={unavailable || (voice.listening ? "Listening…" : needsPlaceholder(needs) || "Tell SiteWise what to change, or ask about this project")} />
           {voice.listening && <HeardWords words={voice.words} />}
           {voice.supported && !unavailable && <span className="chat-ground" aria-hidden="true" />}
         </div>

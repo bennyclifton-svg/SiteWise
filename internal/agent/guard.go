@@ -25,6 +25,19 @@ type Answer struct {
 	// does not draw.
 	Verdicts int      `json:"verdicts,omitempty"`
 	Cited    []string `json:"cited,omitempty"` // titles of documents whose quotations checked out
+	// Lines and Say are set only on an answer Go wrote itself, the brief
+	// (internal/httpapi/chat_brief.go): each line with the screen move it
+	// makes when clicked, and a sentence or two for reading aloud.
+	Lines []Line `json:"lines,omitempty"`
+	Say   string `json:"say,omitempty"`
+}
+
+// Line is one line of an answer Go wrote. A click moves the screen: View,
+// or Go (a workbench area to open). Neither changes a record.
+type Line struct {
+	Text string `json:"text"`
+	View *View  `json:"view,omitempty"`
+	Go   string `json:"go,omitempty"`
 }
 
 // Mark is one span of the answer's text and what Go knows about it.

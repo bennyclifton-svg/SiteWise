@@ -16,5 +16,7 @@ func chatRoutes() map[string]func(http.ResponseWriter, *http.Request, Deps) {
 		"POST /projects/{id}/chat/prepared/{prepared}/dismiss": postChatPrepared,
 		"POST /projects/{id}/chat/plans/{turn}/apply":          postChatPlan,
 		"POST /projects/{id}/chat/plans/{turn}/dismiss":        postChatPlan,
+		// The Projects page's strip: Go only, no model (chat_home.go).
+		"POST /chat": postHomeChat,
 	}
 }

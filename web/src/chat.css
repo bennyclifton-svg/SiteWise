@@ -53,6 +53,29 @@
   white-space: pre-wrap;
 }
 
+/* The brief: Go's lines, most urgent first; each moves the screen. */
+.chat-brief {
+  margin: 0.5rem 0 0;
+  padding: 0;
+  max-width: 68ch;
+  list-style: none;
+  color: var(--sw-text-primary);
+  font-size: 0.875rem;
+  line-height: 1.55;
+}
+
+.chat-brief li + li {
+  margin-top: 0.125rem;
+}
+
+/* On the Projects page the strip sits at the foot of the list. */
+.projects-chat {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  margin-top: 1.5rem;
+}
+
 .chat-doing,
 .chat-coverage,
 .chat-muted,

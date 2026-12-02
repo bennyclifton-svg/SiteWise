@@ -135,33 +135,39 @@ func loadAttention(ctx context.Context, d Deps, who opActor, project string, par
 		if err != nil {
 			return err
 		}
-		// A consent condition's gate takes its date from the Program's gate
-		// hold point, computed in Go; no Program, no date.
-		var gates map[string]string
-		for _, it := range items {
-			if it.Kind == "condition" {
-				if gates, err = d.Store.ConsentGateDates(ctx, who.OrgID, project); err != nil {
-					return err
-				}
-				break
-			}
-		}
-		for _, it := range items {
-			if it.RetiredAt != nil {
-				continue
-			}
-			target := ""
-			if it.TargetDate != nil {
-				target = *it.TargetDate
-			}
-			rec := attentionRecord(it, target)
-			rec.GateDate = gates[rec.Gate]
-			in.Delivery = append(in.Delivery, rec)
-		}
-		return nil
+		in.Delivery, err = deliveryRecords(ctx, d, who, project, items)
+		return err
 	})
 	wg.Wait()
 	return in, first
+}
+
+// deliveryRecords are the live register rows as the attention rules read
+// them. The brief (chat_brief.go) reads the rows itself and converts here,
+// so the register is read once.
+func deliveryRecords(ctx context.Context, d Deps, who opActor, project string, items []delivery.Item) ([]reports.AttentionRecord, error) {
+	// A consent condition's gate takes its date from the Program's gate
+	// hold point, computed in Go; no Program, no date.
+	var gates map[string]string
+	for _, it := range items {
+		if it.Kind == "condition" {
+			var err error
+			if gates, err = d.Store.ConsentGateDates(ctx, who.OrgID, project); err != nil {
+				return nil, err
+			}
+			break
+		}
+	}
+	var out []reports.AttentionRecord
+	for _, it := range items {
+		if it.RetiredAt != nil {
+			continue
+		}
+		rec := attentionRecord(it, "")
+		rec.GateDate = gates[rec.Gate]
+		out = append(out, rec)
+	}
+	return out, nil
 }
 
 // readPackageBoard reads the packages and the procurement board at the

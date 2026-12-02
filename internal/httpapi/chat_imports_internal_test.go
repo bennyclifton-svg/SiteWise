@@ -55,7 +55,10 @@ func TestOnlyChatReachesTheModel(t *testing.T) {
 		})
 	}
 	// Inside this package.
-	agentFiles := map[string]bool{"chat.go": true, "chat_tools.go": true, "chat_read.go": true, "chat_docs.go": true, "chat_calc.go": true, "chat_prefetch.go": true, "chat_view.go": true, "chat_undo.go": true, "chat_mail.go": true, "chat_press.go": true, "chat_plan.go": true}
+	// chat_brief.go uses the agent package's event types only (the brief is
+	// Go's answer). chat_home.go, the Projects page's strip, is in none of
+	// these lists on purpose: it must never reach the model.
+	agentFiles := map[string]bool{"chat.go": true, "chat_tools.go": true, "chat_read.go": true, "chat_docs.go": true, "chat_calc.go": true, "chat_prefetch.go": true, "chat_view.go": true, "chat_undo.go": true, "chat_mail.go": true, "chat_press.go": true, "chat_plan.go": true, "chat_brief.go": true}
 	llmFiles := map[string]bool{"chat.go": true, "chat_tools.go": true, "chat_prefetch.go": true, "server.go": true, "tender_reader.go": true}
 	chatFiles := map[string]bool{"chat.go": true, "chat_docs.go": true, "projects.go": true, "server.go": true, "tender_reader.go": true}
 	files, err := filepath.Glob("*.go")
@@ -83,7 +86,8 @@ func TestOnlyChatReachesTheModel(t *testing.T) {
 		}
 	}
 	// The operations call is a screen-side write: it must not reach chat.
-	for _, name := range []string{"ops.go", "ops_costs.go", "ops_profile.go", "ops_program.go", "ops_tender.go"} {
+	// So is the Projects page's strip (chat_home.go): Go answers it.
+	for _, name := range []string{"ops.go", "ops_costs.go", "ops_profile.go", "ops_program.go", "ops_tender.go", "chat_home.go"} {
 		if im := imports(name); im[agentPath] || im[llmPath] {
 			t.Errorf("%s reaches the model path", name)
 		}

@@ -16,6 +16,7 @@ package httpapi
 // exactly what goes, confirmed by the PM's click or "send it".
 var noOperation = map[string]string{
 	"POST /projects/{id}/chat":                                     "the chat route itself",
+	"POST /chat":                                                   "the Projects page's chat strip; Go answers it (the brief, open a project, a hand-off to the project's chat) and changes nothing",
 	"POST /projects/{id}/chat/warm":                                "warms the model's cache; changes nothing",
 	"POST /projects/{id}/chat/prepared/{prepared}/apply":           "the PM's click on a prepared chat change; it applies operations",
 	"POST /projects/{id}/chat/prepared/{prepared}/dismiss":         "the PM's click dismissing a prepared chat change",

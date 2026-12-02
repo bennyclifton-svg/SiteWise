@@ -203,6 +203,9 @@ type AttentionLedger struct {
 // (invoices.ScheduleAlert, worked out with the ledger).
 type AttentionClaim struct {
 	ID, Number, Alert, Due string
+	// Waiting: no payment schedule has been issued or served for it yet.
+	// The brief reads it; no rule here does.
+	Waiting bool
 }
 
 // ScheduleDue is the one definition of a claim with its schedule due, shared

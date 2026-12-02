@@ -1020,7 +1020,8 @@ WHERE org_id=$1::uuid AND project_id=$2::uuid AND package_id::text=$3 AND undone
 func AttentionClaims(v LedgerView) []reports.AttentionClaim {
 	var out []reports.AttentionClaim
 	for _, c := range v.Claims {
-		out = append(out, reports.AttentionClaim{ID: c.InvoiceID, Number: c.Number, Alert: c.Alert, Due: c.Schedule.Date})
+		out = append(out, reports.AttentionClaim{ID: c.InvoiceID, Number: c.Number, Alert: c.Alert, Due: c.Schedule.Date,
+			Waiting: c.ScheduleServed == "" && len(c.Issued) == 0})
 	}
 	return out
 }

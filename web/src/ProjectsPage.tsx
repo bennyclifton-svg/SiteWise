@@ -4,7 +4,7 @@
 // filing so live jobs sit on top. Archive puts a project away without
 // touching it; delete stays behind its confirmation.
 
-import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import { lazy, Suspense, useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { Pending } from "./Activity";
 import { api, ApiError, request, type Project } from "./api";
 import { ConfirmDialog } from "./ConfirmDialog";
@@ -21,6 +21,9 @@ type Props = {
   onDeleted: (id: string) => void;
   onSignedOut: () => void;
 };
+
+// The chat strip at the page's foot is its own chunk, loaded after the list.
+const ProjectsChat = lazy(() => import("./ProjectsChat"));
 
 const DAY = 86_400_000;
 
@@ -202,6 +205,7 @@ export function ProjectsPage({ projects, loadError, onRetry, onOpen, onCreated, 
             )}
           </>
         )}
+        {!!projects?.length && <Suspense fallback={null}><ProjectsChat onOpen={onOpen} onSignedOut={onSignedOut} /></Suspense>}
       </div>
 
       {confirm && (
