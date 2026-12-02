@@ -82,6 +82,37 @@ func TestComposeBrief(t *testing.T) {
 	if say := b.Say(); say != "Four things need you. Two items are overdue with you; LTR-3 is five working days late. LTR-4 is due with you tomorrow." {
 		t.Fatalf("say: %q", say)
 	}
+	// Reminders: the PM's own open actions due today or before are a line
+	// right after "overdue with you"; one due within seven days joins "due
+	// this week"; another person's, and a done one, never show.
+	action := func(id, title, owner, status, due string) delivery.Item {
+		it := item(id, "action", 0, title, "", status, 0, due)
+		it.Number, it.OwnerUserID = nil, owner
+		return it
+	}
+	in.Items = append(in.Items,
+		action("a1", "Chase Axis on RFI-001", "u1", "not_started", "2026-11-30"),
+		action("a2", "Call the council", "u1", "in_progress", today),
+		action("a3", "Book the crane", "u1", "not_started", "2026-12-06"),
+		action("a4", "Their chase", "u2", "not_started", "2026-11-20"),
+		action("a5", "Done already", "u1", "complete", "2026-11-25"))
+	b = composeBrief(in)
+	if got := b.Lines[1].Text; got != `2 reminders: "Chase Axis on RFI-001" (3 days ago), "Call the council" (due today).` {
+		t.Fatalf("reminders line: %q\n%s", got, b.Text())
+	}
+	if v := b.Lines[1].View; v == nil || v.Table != "register" || strings.Join(v.IDs, ",") != "a1,a2" {
+		t.Fatalf("reminders' move: %+v", v)
+	}
+	if got := b.Lines[2].Text; got != "2 items are due with you this week; the first, LTR-4 Slab, tomorrow." || strings.Contains(b.Text(), "Their chase") || strings.Contains(b.Text(), "Done already") {
+		t.Fatalf("due this week, or someone else's: %s", b.Text())
+	}
+	if b.Needs != 7 || b.Reminders != 2 || !strings.Contains(b.Say(), "Seven things need you.") {
+		t.Fatalf("needs %d, reminders %d, say %q", b.Needs, b.Reminders, b.Say())
+	}
+	one := composeBrief(briefInput{Today: today, User: "u1", Items: []delivery.Item{action("a2", "Call the council", "u1", "not_started", today)}})
+	if one.Text() != `Reminder: "Call the council" (due today).` || one.Say() != `One thing needs you. Reminder: "Call the council" (due today).` || one.Needs != 1 {
+		t.Fatalf("one reminder: %q / %q / %d", one.Text(), one.Say(), one.Needs)
+	}
 	if got := composeBrief(briefInput{Today: today, Tenders: true, WithAttention: true}); got.Text() != "Nothing is owed today." || got.Say() != "Nothing is owed today." {
 		t.Fatalf("empty: %q / %q", got.Text(), got.Say())
 	}

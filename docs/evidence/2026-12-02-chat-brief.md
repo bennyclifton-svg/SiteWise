@@ -106,9 +106,15 @@ likely date-dependent, not investigated). The Playwright spec passes.
 
 - The Projects page keeps no history; its turns are not stored.
 - No Playwright walk of a brief line's screen move.
-- "Due this week" is the next seven days, not the calendar week. An action
-  past its target date is not overdue (`reports.Overdue` has no rule for
-  it), so it does not show.
+- "Due this week" is the next seven days, not the calendar week.
+- Reminders (follow-up, 3 December 2026): the PM's own open actions due
+  today or before ("remind me in five days") are a brief line of their own
+  right after "overdue with you" (`Reminder: "<title>" (due today)` or
+  `(3 days ago)`, linking to the rows), counted in `Needs`, the placeholder
+  and `say`; one due within seven days joins "due this week". Other
+  people's actions do not show. `reports.Overdue` and the project report's
+  attention list are unchanged, so an action past its date is still not
+  "overdue" there.
 - "Closed and unopened" tenders: SiteWise keeps no record of the PM opening
   a closed tender, so the line is "closed in the last seven days and not
   awarded".

@@ -1173,7 +1173,7 @@ Status: Slice 1 (the press) and Slice 2 (one instruction, several steps: the pla
 
 **Not built:**
 
-- Slice 4: no Playwright walk of a brief line's screen move (the walk covers the Projects page's hand-off); the Projects page's turns are not stored; the brief's "due this week" is the next seven days, not the calendar week; an action past its target date is not "overdue" (`reports.Overdue` has no rule for it), so it does not show.
+- Slice 4: no Playwright walk of a brief line's screen move (the walk covers the Projects page's hand-off); the Projects page's turns are not stored; the brief's "due this week" is the next seven days, not the calendar week. The PM's own open actions due today or before (reminders) are the brief's own line after "overdue with you", counted in its count and the placeholder; `reports.Overdue` and the report's attention list still have no rule for an action past its date.
 - Voice: no chat eval key case for a spoken turn (the eval runner sends no `spoken`); no live check on a real phone or with a real microphone (the browser walk stubs both); dates said in words ("the seventh of December") rely on the existing date reader, which takes "7 December" but not ordinal words.
 - Slice 2: no browser walk of the plan card; no live run of the new key cases (`pp6` to `pp8`).
 - A Playwright walk of the RFI-003 story; the web side is type-checked, built and unit-tested only.

@@ -76,9 +76,10 @@ type briefLine struct {
 // brief is a project's brief.
 type brief struct {
 	Lines []briefLine
-	// Needs counts what is the PM's: rows overdue with them, rows due with
-	// them this week, and claims waiting for a payment schedule.
-	Needs, OverdueMine int
+	// Needs counts what is the PM's: rows overdue with them, their
+	// reminders due, rows due with them this week, and claims waiting for a
+	// payment schedule.
+	Needs, OverdueMine, Reminders int
 	// rank orders projects worst first on the Projects page.
 	rank [5]int
 }
@@ -209,10 +210,17 @@ func composeBrief(in briefInput) brief {
 			b.Lines = append(b.Lines, l)
 		}
 	}
-	var overdueMine, dueWeek, overdueOthers []delivery.Item
+	var overdueMine, reminders, dueWeek, overdueOthers []delivery.Item
 	weekEnd := addDays(in.Today, 6)
 	for _, it := range in.Items {
 		if it.RetiredAt != nil {
+			continue
+		}
+		// A reminder ("remind me in five days" is an action the PM owns) due
+		// today or before. reports.Overdue has no rule for actions, and the
+		// report's attention list is left as it is; only the brief says it.
+		if reminderDue(it, in.User, in.Today) {
+			reminders = append(reminders, it)
 			continue
 		}
 		mine := it.With == "You" || (it.OwnerUserID != "" && it.OwnerUserID == in.User)
@@ -233,8 +241,12 @@ func composeBrief(in briefInput) brief {
 	sort.SliceStable(overdueOthers, func(i, j int) bool { return lateOf(overdueOthers[i]) > lateOf(overdueOthers[j]) })
 	sort.SliceStable(dueWeek, func(i, j int) bool { return *dueWeek[i].TargetDate < *dueWeek[j].TargetDate })
 
+	sort.SliceStable(reminders, func(i, j int) bool { return *reminders[i].TargetDate < *reminders[j].TargetDate })
 	if len(overdueMine) > 0 {
 		add(overdueMineLine(overdueMine))
+	}
+	if len(reminders) > 0 {
+		add(remindersLine(reminders, in.Today))
 	}
 	if len(dueWeek) > 0 {
 		add(dueWeekLine(dueWeek, in.Today))
@@ -274,13 +286,13 @@ func composeBrief(in briefInput) brief {
 			add(l)
 		}
 	}
-	b.OverdueMine = len(overdueMine)
-	b.Needs = len(overdueMine) + len(dueWeek) + len(waiting)
+	b.OverdueMine, b.Reminders = len(overdueMine), len(reminders)
+	b.Needs = len(overdueMine) + len(reminders) + len(dueWeek) + len(waiting)
 	worst := 0
 	if len(overdueMine) > 0 {
 		worst = lateOf(overdueMine[0])
 	}
-	b.rank = [5]int{len(overdueMine), schedulesOverdue, worst, len(dueWeek) + len(waiting), len(overdueOthers)*100 + len(b.Lines)}
+	b.rank = [5]int{len(overdueMine) + len(reminders), schedulesOverdue, worst, len(dueWeek) + len(waiting), len(overdueOthers)*100 + len(b.Lines)}
 	return b
 }
 
@@ -327,6 +339,52 @@ func overdueMineLine(items []delivery.Item) briefLine {
 	return briefLine{Line: agent.Line{Text: fmt.Sprintf("%d items are overdue with you; the worst, %s, is %s.", len(items), itemWords(w), lateWords(w)), View: view},
 		short: fmt.Sprintf("%d overdue with you", len(items)),
 		say:   fmt.Sprintf("%s items are overdue with you; %s is %s late.", capital(numberWord(len(items))), itemName(w), lateSaid(w))}
+}
+
+// reminderDue is an open action the signed-in PM owns whose target date is
+// today or before.
+func reminderDue(it delivery.Item, user, today string) bool {
+	return it.Kind == "action" && user != "" && it.OwnerUserID == user && delivery.Open(it.Kind, it.Status) &&
+		it.TargetDate != nil && *it.TargetDate <= today
+}
+
+// agoWords is "due today", "1 day ago" or "3 days ago", in calendar days.
+func agoWords(date, today string) string {
+	d, err := time.Parse("2006-01-02", date)
+	t, err2 := time.Parse("2006-01-02", today)
+	if err != nil || err2 != nil {
+		return "due " + date
+	}
+	switch n := int(t.Sub(d).Hours() / 24); {
+	case n <= 0:
+		return "due today"
+	case n == 1:
+		return "1 day ago"
+	default:
+		return fmt.Sprintf("%d days ago", n)
+	}
+}
+
+// remindersLine is the PM's own reminders due today or before, the oldest
+// first, linking to their register rows.
+func remindersLine(items []delivery.Item, today string) briefLine {
+	ids := rowIDs(items)
+	view := &agent.View{Do: "only", Table: "register", IDs: ids, Shown: "your reminders due", Line: "Showing " + countOf(len(ids), "reminder") + " due."}
+	var parts []string
+	for i, it := range items {
+		if i == 3 {
+			parts = append(parts, fmt.Sprintf("and %d more", len(items)-3))
+			break
+		}
+		parts = append(parts, fmt.Sprintf("%s (%s)", quoted(it.Title), agoWords(*it.TargetDate, today)))
+	}
+	if len(items) == 1 {
+		text := "Reminder: " + parts[0] + "."
+		return briefLine{Line: agent.Line{Text: text, View: view}, short: "1 reminder due", say: text}
+	}
+	text := fmt.Sprintf("%d reminders: %s.", len(items), strings.Join(parts, ", "))
+	return briefLine{Line: agent.Line{Text: text, View: view}, short: fmt.Sprintf("%d reminders due", len(items)),
+		say: fmt.Sprintf("%s reminders are due; the first, %s.", capital(numberWord(len(items))), parts[0])}
 }
 
 func dueWeekLine(items []delivery.Item, today string) briefLine {
@@ -629,7 +687,7 @@ func briefSince(earlier []store.ChatTurn, now time.Time) (time.Time, bool) {
 // register and the ledger only.
 func briefNeeds(ctx context.Context, d Deps, who opActor, project string) int {
 	b, err := projectBrief(ctx, d, who, project, briefCount, time.Time{}, false)
-	if err != nil || b.OverdueMine == 0 {
+	if err != nil || b.OverdueMine+b.Reminders == 0 {
 		return 0
 	}
 	return b.Needs
