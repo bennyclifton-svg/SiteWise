@@ -63,20 +63,160 @@
 .landing-open, .landing-stage, .landing-price { padding-inline: clamp(18px, 4vw, 56px); }
 
 /* ---------- the headline and the one action, under the perspex ---------- */
+/* The words on the left, the project being told what to do on the right;
+   on a phone the picture comes straight after the headline. */
 .landing-open {
   display: grid;
-  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
-  gap: 18px clamp(24px, 4vw, 64px);
-  align-items: end;
-  padding-block: clamp(24px, 2.6vw, 36px) clamp(20px, 2.2vw, 28px);
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  grid-template-rows: 1fr auto auto 1fr;
+  grid-template-areas: ". told" "head told" "side told" ". told";
+  gap: 0 clamp(28px, 4.4vw, 72px);
+  padding-block: clamp(28px, 3.4vw, 48px) clamp(28px, 3.4vw, 48px);
   position: relative;
 }
+.landing-open h1 { grid-area: head; }
+.landing-open .told { grid-area: told; }
+.landing-open-side { grid-area: side; margin-top: 22px; }
 .landing .perspex::after { box-shadow: 0 1px 0 rgba(60, 64, 67, .12), 0 10px 20px -12px rgba(60, 64, 67, .32); }
-.landing-open h1 { margin: 0; font-weight: 600; font-size: clamp(34px, 3.7vw, 54px); line-height: 1; letter-spacing: -.032em; text-wrap: balance; }
+.landing-open h1 { margin: 0; font-weight: 600; font-size: clamp(36px, 3.9vw, 58px); line-height: 1; letter-spacing: -.034em; text-wrap: balance; }
+.landing-lede.landing-lede-2 { margin-top: 10px; color: var(--l-ink-3); font-size: 15.5px; }
 /* The title-block pencil rule, as under a project's name. */
 .landing-open h1::after { content: ""; display: block; width: min(100%, 480px); height: 6px; margin-top: 14px; background: url("../assets/marks/pencil-graphite.svg") left center / 480px 6px repeat-x; opacity: .75; }
 .landing-lede { max-width: 30em; margin: 0; color: var(--l-ink-2); font-size: clamp(16px, 1.25vw, 18px); line-height: 1.5; text-wrap: pretty; }
 .landing-act { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin-top: 16px; font-size: 14.5px; color: var(--l-ink-3); }
+
+/* ---------- told what to do: the chat, as the workbench draws it ----------
+   A white panel with the chat's own parts: the log above, ruled cards (dashed
+   while waiting for the press), and the strip at the foot where the
+   instruction is typed or heard. Every scene is laid in one cell and hidden,
+   so the panel is always as tall as the tallest and nothing moves around it. */
+.told { min-width: 0; }
+.told-pane {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--l-rule-strong);
+  border-radius: 12px;
+  background: var(--l-white);
+  box-shadow: 0 1px 2px rgba(60, 64, 67, .06), 0 26px 50px -36px rgba(60, 64, 67, .6);
+}
+.told-head { display: flex; align-items: baseline; gap: 10px; padding: 11px 18px; border-bottom: 1px solid var(--l-rule); color: var(--l-ink-3); font-size: 13px; }
+.told-head b { color: var(--l-ink); font-weight: 600; font-size: 14px; }
+.told-log { display: grid; min-width: 0; padding: 18px 18px 16px; }
+.told-log > .told-turn { grid-area: 1 / 1; }
+.told-reserve { visibility: hidden; }
+.told-turn { display: grid; align-content: start; gap: 12px; min-width: 0; transition: opacity 380ms var(--l-ease); }
+/* A finished turn steps back to a faint record while the next is given. */
+.told-turn[data-out], .told-past { opacity: .2; transition-duration: 300ms; }
+.told-past, .told-past * { animation: none !important; }
+
+/* The PM's instruction, risen from the strip. */
+.told-bubble {
+  justify-self: end;
+  display: flex;
+  gap: 8px;
+  max-width: 88%;
+  margin: 0 0 4px;
+  padding: 10px 15px 11px;
+  border: 1px solid var(--l-rule);
+  border-radius: 16px 16px 4px 16px;
+  background: var(--l-butter);
+  color: var(--l-ink);
+  font-size: 16.5px;
+  line-height: 1.42;
+  letter-spacing: -.004em;
+  text-wrap: pretty;
+}
+.told-bubble .told-mic-mark { flex: none; width: 17px; height: 17px; margin-top: 3px; color: var(--l-ink-3); }
+.told-turn:not(.told-reserve) .told-bubble { animation: told-rise 460ms var(--l-ease) both; }
+@keyframes told-rise { from { opacity: 0; transform: translateY(22px) scale(.985); transform-origin: right bottom; } }
+
+/* What SiteWise did: each step ticked as it lands. */
+.told-steps { display: grid; gap: 7px; margin: 0; padding: 0; list-style: none; color: var(--l-ink-2); font-size: 15px; line-height: 1.45; }
+.told-steps li { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; gap: 8px; align-items: start; }
+.told-steps li[data-kind="lead"] { grid-template-columns: minmax(0, 1fr); color: var(--l-ink); font-weight: 600; }
+.told-steps li[data-kind="point"] > span:last-child { color: var(--l-band-ink); text-decoration: underline; text-decoration-color: color-mix(in oklab, var(--l-band-ink) 35%, transparent); text-underline-offset: 3px; }
+.told-turn:not(.told-reserve) .told-steps li { animation: told-in 280ms var(--l-ease) both; }
+.told-tick { width: 16px; height: 16px; margin-top: 2px; fill: none; stroke: var(--l-doc); stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; }
+.told-turn:not(.told-reserve) .told-tick path { animation: told-draw 340ms 80ms ease-out both; }
+@keyframes told-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+.told-point { width: 5px; height: 5px; margin: 9px 0 0 5px; border-radius: 50%; background: var(--l-ink-3); }
+.told-undo { color: var(--l-ink-3); font-size: 13px; text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
+.told-answer { margin: 0; color: var(--l-ink); font-size: 15px; line-height: 1.5; }
+.told-turn:not(.told-reserve) .told-answer { animation: told-in 320ms var(--l-ease) both; }
+
+/* The one card that waits for the press: dashed until it is done. */
+.told-card { display: grid; gap: 3px; padding-top: 10px; border-top: 1px dashed var(--l-rule-strong); font-size: 15px; line-height: 1.45; }
+.told-turn:not(.told-reserve) .told-card { animation: told-in 360ms var(--l-ease) both; }
+.told-card[data-done] { border-top-style: solid; }
+.told-card p { margin: 0; }
+.told-card-head { margin-bottom: 2px !important; color: var(--l-ink-3); font-size: 12.5px; font-weight: 600; letter-spacing: .01em; }
+.told-card[data-done] .told-card-head { color: var(--l-doc); }
+.told-card-line { color: var(--l-ink); }
+.told-quote { margin-top: 3px !important; color: var(--l-ink-2); font-style: italic; text-wrap: pretty; }
+.told-then { color: var(--l-ink-3); font-size: 14px; }
+.told-actions { display: grid; margin-top: 10px; }
+.told-actions > span { grid-area: 1 / 1; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; min-height: 32px; transition: opacity 200ms ease-out; }
+.told-actions > [data-off] { visibility: hidden; opacity: 0; }
+.told-actions .ground-btn { pointer-events: none; }
+.told-final { color: var(--l-ink-3); font-size: 12.5px; }
+.told-actions > .told-sent { flex-wrap: nowrap; align-items: start; gap: 8px; padding-top: 5px; color: var(--l-doc); font-size: 14px; line-height: 1.45; }
+.told-sent .told-tick { flex: none; margin-top: 2px; }
+/* The press lands: the button goes down as under a finger. */
+.told-card[data-pressed] .ground-btn { background: var(--sw-pressed-bg); transform: translateY(1.5px); }
+.told-card[data-pressed] .ground-hatch { opacity: 1; }
+
+@keyframes told-in { from { opacity: 0; transform: translateY(6px); } }
+
+/* The strip at the foot: the instruction is typed here, or heard. */
+.told-strip { display: flex; align-items: center; gap: 12px; padding: 12px 12px 14px 18px; border-top: 1px solid var(--l-rule); }
+.told-input { position: relative; flex: 1; min-width: 0; padding-bottom: 7px; color: var(--l-ink); font-size: 15px; line-height: 1.45; }
+/* The text is at least as wide as the field, so short text sits left and long
+   text overflows to the left, as a scrolled input shows its end. */
+.told-now { display: flex; justify-content: flex-end; overflow: hidden; white-space: nowrap; }
+.told-now > span { flex: none; min-width: 100%; }
+/* Typing has the input's focus rule; hearing has the pen's ground line instead. */
+.told-input::after { content: ""; position: absolute; inset: auto 0 0; height: 1px; background: var(--l-rule); transition: background-color 200ms; }
+.told-strip[data-mode="typing"] .told-input::after { background: var(--l-ink); }
+.told-strip[data-mode="hearing"] .told-input::after { background: transparent; }
+.told-placeholder { color: var(--l-ink-3); }
+.told-caret { display: inline-block; width: 0; height: 1.15em; margin-right: -1.5px; border-left: 1.5px solid var(--l-ink); vertical-align: -.2em; animation: told-blink 1s steps(1) infinite; }
+@keyframes told-blink { 50% { opacity: 0; } }
+/* Heard words arrive soft and settle into ink. */
+.told-heard > span { animation: told-ink 520ms var(--l-ease) both; }
+@keyframes told-ink {
+  from { color: var(--l-ink-3); opacity: 0; filter: blur(3px); }
+  45% { color: var(--l-ink-3); opacity: .85; filter: blur(.6px); }
+  to { color: var(--l-ink); opacity: 1; filter: none; }
+}
+.told-ground {
+  position: absolute;
+  inset: auto 0 -2px;
+  height: 5px;
+  background: var(--l-ink);
+  -webkit-mask: url("../assets/marks/pen-ground.svg") left center / 100% 5px no-repeat;
+  mask: url("../assets/marks/pen-ground.svg") left center / 100% 5px no-repeat;
+  opacity: 0;
+  transition: clip-path 420ms var(--l-ease), opacity 260ms;
+}
+.told-strip[data-mode="hearing"] .told-ground { opacity: 1; }
+.told-mic { display: grid; flex: none; place-items: center; width: 36px; height: 36px; border: 1px solid var(--l-rule-strong); border-radius: 50%; color: var(--l-ink-3); transition: color 200ms, border-color 200ms, background-color 200ms; }
+.told-mic .told-mic-mark { width: 18px; height: 18px; }
+.told-strip[data-mode="hearing"] .told-mic { border-color: var(--l-ink); background: var(--l-butter); color: var(--l-ink); }
+.told-mic-mark { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
+
+/* Quiet dots under the panel: each shows its instruction, finished. */
+.told-dots { display: flex; flex-wrap: wrap; gap: 0; margin: 10px 0 0 6px; }
+.told-dots button { display: grid; place-items: center; width: 24px; height: 24px; padding: 0; border: 0; background: none; cursor: pointer; }
+.told-dots i { display: block; width: 6px; height: 6px; border-radius: 3px; background: var(--l-rule-strong); transition: transform 300ms var(--l-ease), background-color 200ms; }
+.told-dots button:hover i { background: var(--l-ink-3); }
+.told-dots button[aria-current] i { transform: scaleX(2.6); background: var(--l-ink); }
+
+/* Still: three finished turns, ruled apart as the chat log does. */
+.told-still { gap: 18px; }
+.told-still > .told-turn { grid-area: auto; }
+.told-still > .told-turn + .told-turn { padding-top: 18px; border-top: 1px solid var(--l-rule); }
 
 /* ---------- the stage: four steps beside one screen ---------- */
 .landing-stage {
@@ -206,7 +346,8 @@
 
 @media (max-width: 940px) {
   .landing-open, .landing-stage { grid-template-columns: minmax(0, 1fr); }
-  .landing-open { align-items: start; }
+  .landing-open { grid-template-rows: none; grid-template-areas: "head" "told" "side"; }
+  .landing-open .told { margin-top: 24px; }
   .stage-side { position: static; padding-top: 0; }
   /* The steps become a row; the open one is underlined. */
   .stage-steps { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 12px; }
@@ -230,6 +371,12 @@
   .lp-doc { width: 24px; }
   .lp-doc-name { display: none; }
   .lp-strip { font-size: 12px; }
+  .told-log { padding: 14px 14px 12px; }
+  .told-head, .told-strip { padding-inline: 14px; }
+  .told-bubble { max-width: 94%; font-size: 15.5px; }
+  .told-steps, .told-card, .told-answer { font-size: 14px; }
+  .told-steps li { grid-template-columns: 16px minmax(0, 1fr); }
+  .told-undo { grid-column: 2; margin-top: -4px; }
 }
 @media (max-width: 560px) {
   .landing-price .landing-wide { display: none; }
@@ -240,4 +387,6 @@
 @media (prefers-reduced-motion: reduce) {
   .stage-view, .stage-view[data-on] { transition: none; }
   .lp-find { animation: none; }
+  /* Told.tsx shows its still stack; nothing in it rises or draws. */
+  .told * { animation: none !important; transition: none !important; }
 }

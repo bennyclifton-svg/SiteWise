@@ -1,5 +1,6 @@
-// The public front door: one headline, then the sample project being built
-// in front of the visitor (Stage.tsx): the profile filling in as a real Update
+// The public front door: one headline beside the project being told what to
+// do (Told.tsx), then the sample project being built in front of the visitor
+// (Stage.tsx): the profile filling in as a real Update
 // does, then the cost plan, the program and the tenders. Shown to a
 // signed-out visitor at "/", and to anyone at "/welcome". It reads nothing
 // from the server. The screens are a sample project (T05 from
@@ -9,12 +10,13 @@ import { useEffect } from "react";
 import { GroundButton } from "../GroundButton";
 import { Wordmark } from "../Wordmark";
 import { Stage } from "./Stage";
+import { Told } from "./Told";
 import "./landing.css";
 
 export default function Landing({ onStart, onSignIn }: { onStart: () => void; onSignIn: () => void }) {
   useEffect(() => {
     const title = document.title;
-    document.title = "SiteWise: files your documents in about a second";
+    document.title = "SiteWise: run your project by telling it what to do";
     return () => { document.title = title; };
   }, []);
 
@@ -35,9 +37,11 @@ export default function Landing({ onStart, onSignIn }: { onStart: () => void; on
       <main id="main" className="landing-wrap">
         <div className="landing-sheet">
           <section className="landing-open perspex" aria-labelledby="landing-title">
-            <h1 id="landing-title">Files your documents in about a second.</h1>
+            <h1 id="landing-title">Run your project by telling it what to do.</h1>
+            <Told />
             <div className="landing-open-side">
-              <p className="landing-lede">Drop in the folder you already have. SiteWise files every drawing, report and quote, then builds the job from them.</p>
+              <p className="landing-lede">Type it or say it. SiteWise does the steps it can take back, then shows you exactly what will go out, for one press.</p>
+              <p className="landing-lede landing-lede-2">Drop in the folder you already have: it files every drawing, report and quote in about a second, and builds the job from them.</p>
               <div className="landing-act">
                 <GroundButton primary className="landing-cta" onClick={onStart}>Start a project free</GroundButton>
                 <span>Your first project is free.</span>

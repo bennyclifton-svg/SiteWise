@@ -3,12 +3,15 @@ import { expect, test } from "@playwright/test";
 // The public front door: a signed-out visitor at "/" sees the sample project
 // being built, and its one action leads to the create-account panel.
 
-const HEADLINE = "Files your documents in about a second.";
+const HEADLINE = "Run your project by telling it what to do.";
 const STEPS = ["Builds your project profile.", "Builds your cost plan.", "Builds your program.", "Sets up and evaluates your tenders."];
 
 test("a signed-out visitor sees the landing page and can start an account", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1, name: HEADLINE })).toBeVisible();
+  // The opening shows chat being told what to do; a dot shows that example finished.
+  await page.getByRole("button", { name: /^Example 3 of 8/ }).click();
+  await expect(page.locator(".told-turn:not(.told-reserve) .told-card")).toContainText("Ready to issue and send");
   // The profile plays first, as an Update: the strip shows documents being read.
   await expect(page.getByRole("tab", { name: STEPS[0] })).toHaveAttribute("aria-selected", "true");
   await expect(page.locator(".lp-strip[data-mode=run]")).toBeVisible({ timeout: 5000 });
@@ -38,6 +41,9 @@ test("the landing page fits a phone and reads without motion", async ({ page }) 
   // profile shows finished, and the steps still switch the screen.
   await expect(page.locator(".shot-layer")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Pause" })).toHaveCount(0);
+  // The chat opening is a still stack of finished turns, with no dots to step.
+  await expect(page.locator(".told-still .told-turn")).toHaveCount(3);
+  await expect(page.locator(".told-dots")).toHaveCount(0);
   await expect(page.locator(".lp-strip[data-mode=done]")).toBeVisible();
   await page.getByRole("tab", { name: STEPS[1] }).click();
   await expect(page.getByRole("tab", { name: STEPS[1] })).toHaveAttribute("aria-selected", "true");
