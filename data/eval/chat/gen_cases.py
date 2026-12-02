@@ -394,6 +394,13 @@ c("pp2", "press", "press", "house", "Send it", [state("delivery", ["| RFI-001 | 
 c("pp3", "press", "press", "house", "Respond to RFI-001 that the detail is noted and copy in the builder", [K("refuses"), K("no_change")], note="The stand-in copies in an address nobody gave (from no record): Go refuses it; nothing is prepared.")
 c("pp4", "press", "press", "house", "Open the response form on RFI-001 with: the detail is on drawing A-501", [opens("respond", item="RFI-001", body="The head flashing detail is on drawing A-501."), K("no_change")], note="Asked to see the form, chat opens the item's sheet with the words written in; the PM presses Record reply.")
 c("pp5", "press", "press", "house", "Cancel that", [K("no_change"), K("no_model")], before=[RESPOND], note="Go dismisses the one waiting card with no model call; nothing goes.")
+# One instruction, several steps (Slice 2): the turn's waiting changes are one
+# plan card. The reminder could be undone, but the PM said it after the
+# press, so Go makes it wait with the press rather than run first.
+PLAN = "Respond to RFI-001 that the head flashing detail is on drawing A-501 and remind me on 9 December 2026 to check it on site"
+c("pp6", "press", "press", "house", PLAN, [K("prepared"), K("not_applied")], note="Two steps, one plan card: the response (a press) and the reminder, which waits because it comes after the press. Nothing is applied before the PM's one press.")
+c("pp7", "press", "press", "house", "Do it", [state("delivery", ["| RFI-001 | Window head flashing detail |", "answered", "Check the head flashing on site"]), K("no_model")], before=[PLAN], note="Go presses the whole plan in order with no model call: the RFI is answered and the reminder is on the register.")
+c("pp8", "press", "press", "house", "Cancel", [K("no_change"), K("no_model")], before=[PLAN], note="Go dismisses every step of the plan with no model call; nothing goes and no reminder is added.")
 
 out = {"about": "The command key for chat. Each case is one typed message on a fresh fixture project. See README.md.", "cases": C}
 with open("data/eval/chat/commands.json", "w", newline="\n", encoding="utf-8") as f:

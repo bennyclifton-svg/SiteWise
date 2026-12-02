@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNod
 import { ApiError, request } from "./api";
 import type { WorkbenchView } from "./LeftNav";
 import { REPORT_PLACE, dialogOf, hostOf, screenSelection, tableOf, whenReady, type ChatPlace } from "./chatView";
+import { eventStatus, openSteps, planHead, stepViews, storedStatus, type Plan, type StepEvent, type StepStatus } from "./chatPlan";
 import "./chat.css";
 
 // The chat strip: one input at the foot of the middle panel. A typed
@@ -19,11 +20,14 @@ interface Card {
 }
 /** A screen move from the view tool: ids are full ids Go checked against the project. */
 interface View { do: "show" | "open" | "select" | "only" | "clear"; table?: string; ids?: string[]; dialog?: string; fields?: Record<string, string>; line: string; shown?: string }
-interface ChatEvent { type: string; text?: string; tool?: string; card?: Card; answer?: Answer; view?: View }
-interface StoredTurn { id: string; text: string; status: string; answer?: { events?: ChatEvent[] } }
+interface ChatEvent { type: string; text?: string; tool?: string; card?: Card; answer?: Answer; view?: View; plan?: Plan; step?: StepEvent; turn_id?: string; conversation_id?: string }
+interface StoredPrepared { id: string; state: string; result?: { card?: Card; refused?: string } }
+interface StoredTurn { id: string; text: string; status: string; answer?: { events?: ChatEvent[] }; prepared?: StoredPrepared[] }
 
 interface Turn {
   key: string;
+  /** The stored turn's id, once Go has said it (a plan is pressed by it). */
+  id?: string;
   text: string;
   status: "running" | "done" | "failed";
   doing: string;
@@ -33,6 +37,11 @@ interface Turn {
   /** What each screen move did, in Go's words. */
   moved: string[];
   error?: string;
+  /** Two or more waiting changes are one plan card; steps say where each stands. */
+  plan?: Plan;
+  steps: Record<string, StepStatus>;
+  planBusy?: boolean;
+  planNote?: string;
 }
 interface CardState { card: Card; state: "" | "busy" | "undone" | "dismissed" | "pressed"; note?: string }
 
@@ -54,10 +63,15 @@ const markUndone = (turns: Turn[], key: string): Turn[] => turns.map(t => ({ ...
 /** A press card decided by the PM's words ("send it", "cancel") in a later turn. */
 const markDecided = (turns: Turn[], prepared: string, state: "pressed" | "dismissed"): Turn[] =>
   turns.map(t => ({ ...t, cards: t.cards.map(c => c.card.kind === "prepared" && c.card.prepared_id === prepared ? { ...c, state } : c) }));
+/** Sets one plan step's status, in whichever turn's plan holds it. */
+const setStep = (turns: Turn[], prepared: string, status: StepStatus): Turn[] =>
+  turns.map(t => t.plan?.steps.some(s => s.prepared_id === prepared) ? { ...t, steps: { ...t.steps, [prepared]: status } } : t);
 /** Applies a stored or streamed event that decides an earlier card. */
 function decided(turns: Turn[], e: ChatEvent): Turn[] {
   if (e.type === "undone" && e.text) return markUndone(turns, e.text);
-  if ((e.type === "pressed" || e.type === "dismissed") && e.text) return markDecided(turns, e.text, e.type);
+  if (e.type === "dismissed" && e.text) return setStep(markDecided(turns, e.text, "dismissed"), e.text, { state: "dismissed", open: false });
+  if (e.type === "pressed" && e.text) return markDecided(turns, e.text, e.type);
+  if (e.type === "step" && e.step) return setStep(turns, e.step.prepared_id, { ...eventStatus(e.step), fresh: true });
   return turns;
 }
 
@@ -80,15 +94,43 @@ function cardHead(card: Card, state: CardState["state"]): string {
 }
 
 function fromStored(t: StoredTurn): Turn {
-  const turn: Turn = { key: t.id, text: t.text, status: t.status === "failed" ? "failed" : "done", doing: "", streamed: "", cards: [], moved: [] };
+  const turn: Turn = { key: t.id, id: t.id, text: t.text, status: t.status === "failed" ? "failed" : "done", doing: "", streamed: "", cards: [], moved: [], steps: {} };
   for (const e of t.answer?.events ?? []) {
     // A stored move is shown, never made again: the screen is the PM's now.
     if (e.type === "view" && e.view) turn.moved.push(e.view.line);
     if (e.card) turn.cards.push({ card: e.card, state: "" });
     if (e.type === "answer" && e.answer) turn.answer = e.answer;
     if (e.type === "error") turn.error = e.text;
+    if (e.type === "plan" && e.plan) turn.plan = e.plan;
+  }
+  // Where each prepared change stands now: a plan's steps, or a single
+  // card done or dismissed since the turn.
+  for (const p of t.prepared ?? []) {
+    if (turn.plan?.steps.some(s => s.prepared_id === p.id)) {
+      turn.steps[p.id] = storedStatus(p.state, p.result);
+      continue;
+    }
+    turn.cards = turn.cards.map(c => {
+      if (c.card.prepared_id !== p.id) return c;
+      if (p.state === "applied" && p.result?.card) return { card: p.result.card, state: "" };
+      return p.state === "dismissed" ? { ...c, state: "dismissed", note: p.result?.refused } : c;
+    });
   }
   return turn;
+}
+
+/** readEvents reads a stream of chat events, calling on for each. */
+async function readEvents(res: Response, on: (ev: ChatEvent) => void) {
+  const reader = res.body!.pipeThrough(new TextDecoderStream()).getReader();
+  let pending = "";
+  for (;;) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    pending += value;
+    const frames = pending.split("\n\n");
+    pending = frames.pop() ?? "";
+    for (const frame of frames) if (frame.startsWith("data: ")) on(JSON.parse(frame.slice(6)) as ChatEvent);
+  }
 }
 
 // Marked renders the checked answer: Go's figures, quotations that link to
@@ -236,6 +278,84 @@ async function moveScreen(v: View, onShow: (view: WorkbenchView) => void, onShow
   return "";
 }
 
+/** Whether a card is a step of its turn's plan, shown on the plan card. */
+const inPlan = (t: Turn, card: Card) => !!card.prepared_id && !!t.plan?.steps.some(s => s.prepared_id === card.prepared_id);
+
+const STEP_WORD: Record<string, string> = { waiting: "Waiting", done: "Done", refused: "Refused", dismissed: "Dismissed", not_run: "Did not run" };
+
+// PlanCard is one instruction's waiting steps as one card: numbered, each in
+// Go's words, a press's full words behind its own expand, one press for all.
+// Each step ticks as Go says it is done.
+function PlanCard({ turn, plan, onDoAll, onDismiss, onStep, onUndo }: {
+  turn: Turn; plan: Plan; onDoAll: () => void; onDismiss: () => void; onStep: (prepared: string) => void; onUndo: (prepared: string, status: StepStatus) => void;
+}) {
+  const views = stepViews(plan, turn.steps);
+  const open = openSteps(views);
+  const busy = !!turn.planBusy;
+  const running = busy ? open[0]?.step.prepared_id : undefined;
+  const stopped = views.some(v => v.shown === "refused" || v.shown === "done");
+  const card = (id: string) => turn.cards.find(c => c.card.prepared_id === id)?.card;
+  const spent = open.length === 0;
+  const label = open.length === 1 ? open[0].step.act ?? "Apply" : `Do all ${open.length}`;
+  return (
+    <div className={`chat-card chat-card-prepared chat-plan${spent ? " chat-plan-spent" : ""}`}>
+      <p className="chat-card-head">{planHead(views, busy)}</p>
+      <ol className="chat-steps">
+        {views.map(v => {
+          const id = v.step.prepared_id, c = card(id), s = v.status;
+          const here = id === running;
+          return (
+            <li key={id} className={`chat-step chat-step-${v.shown}${here ? " chat-step-running" : ""}${s.fresh ? " chat-step-fresh" : ""}`}>
+              <span className="chat-step-mark" aria-hidden="true">
+                {v.shown === "done" ? <svg viewBox="0 0 16 16" width="12" height="12"><path className="chat-tick" d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" /></svg> : v.n}
+              </span>
+              <div className="chat-step-body">
+                <p className="chat-step-line">
+                  <span className="sr-only">Step {v.n}, {here ? "working" : STEP_WORD[v.shown]}: </span>
+                  {v.shown === "done" && s.lines?.length ? s.lines.join(" ") : v.step.line}
+                  {s.undone && " Undone."}
+                </p>
+                {c?.act && v.shown !== "done" && v.shown !== "dismissed" && <StepDetails card={c} />}
+                {v.shown === "refused" && s.note && <p className="chat-note" role="alert">{s.note}</p>}
+                {v.shown === "not_run" && <p className="chat-muted">Did not run.</p>}
+                {v.shown === "done" && s.note && <p className="chat-note" role="alert">{s.note}</p>}
+                {((stopped && s.open && !busy) || (v.shown === "done" && s.undo === "change" && !s.undone)) && (
+                  <div className="chat-card-actions">
+                    {stopped && s.open && !busy && <button type="button" className="btn btn-small" onClick={() => onStep(id)}>{v.step.act ?? "Apply"}</button>}
+                    {v.shown === "done" && s.undo === "change" && !s.undone && <button type="button" className="btn btn-small" onClick={() => onUndo(id, s)}>Undo</button>}
+                  </div>
+                )}
+              </div>
+            </li>
+          );
+        })}
+      </ol>
+      {!spent && views.some(v => v.step.final && v.status.open) && <p className="chat-muted">This cannot be undone.</p>}
+      {turn.planNote && <p className="chat-note" role="alert">{turn.planNote}</p>}
+      {!spent && (
+        <div className="chat-card-actions">
+          <button type="button" className="btn btn-small btn-primary" disabled={busy || !turn.id} onClick={onDoAll}>{busy ? "Working…" : label}</button>
+          <button type="button" className="btn btn-small" disabled={busy || !turn.id} onClick={onDismiss}>Dismiss</button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// StepDetails holds a press step's full card (who, what, the exact words)
+// behind one expand, so the plan reads as its steps first.
+function StepDetails({ card }: { card: Card }) {
+  const [shown, setShown] = useState(false);
+  return <div className="chat-step-details">
+    <button type="button" className="chat-more chat-more-flush" aria-expanded={shown} onClick={() => setShown(s => !s)}>{shown ? "Hide what goes" : "Show what goes"}</button>
+    {shown && <>
+      <ul>{(card.lines ?? []).map((line, n) => <li key={n}>{line}</li>)}</ul>
+      {card.words && <Words text={card.words} />}
+      {card.why && <p className="chat-why">{card.why}</p>}
+    </>}
+  </div>;
+}
+
 export default function Chat({ projectId, view, openDocument, openRegister = null, onShow, onShowDocuments, onShowRegister, onShowMessages, onOpenDocument }: {
   projectId: string; view: WorkbenchView; openDocument: string | null;
   /** The register row open as a sheet in the middle panel. */
@@ -260,7 +380,8 @@ export default function Chat({ projectId, view, openDocument, openRegister = nul
       if (!live) return;
       setUnavailable(v.available ? "" : v.unavailable);
       let shown = v.turns.map(fromStored);
-      for (const t of v.turns) for (const e of t.answer?.events ?? []) shown = decided(shown, e);
+      // A step's state came with its turn; later turns' marks are for the cards.
+      for (const t of v.turns) for (const e of t.answer?.events ?? []) if (e.type !== "step") shown = decided(shown, e);
       setTurns(shown);
       conversation.current = v.turns.at(-1)?.conversation_id ?? "";
     }, () => { if (live) setUnavailable("Chat can't be reached right now."); });
@@ -286,7 +407,7 @@ export default function Chat({ projectId, view, openDocument, openRegister = nul
     const key = `new-${Date.now()}`;
     setText("");
     setBusy(true);
-    setTurns(all => [...all, { key, text: typed, status: "running", doing: "Thinking…", streamed: "", cards: [], moved: [] }]);
+    setTurns(all => [...all, { key, text: typed, status: "running", doing: "Thinking…", streamed: "", cards: [], moved: [], steps: {} }]);
     const fail = (message: string) => patch(key, t => ({ ...t, status: "failed", doing: "", error: message }));
     // What is on screen as Enter is pressed: ids and counts only, never titles.
     const screen = { view, open: openDocument ? { kind: "document", id: openDocument } : openRegister ? { kind: "register", id: openRegister } : undefined, selected: screenSelection(view) };
@@ -299,32 +420,23 @@ export default function Chat({ projectId, view, openDocument, openRegister = nul
         fail(res.status === 404 ? "This conversation is no longer available. Nothing was changed." : "Chat is unavailable. Nothing was changed.");
         return;
       }
-      const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
-      let pending = "";
-      for (;;) {
-        const { value, done } = await reader.read();
-        if (done) break;
-        pending += value;
-        const frames = pending.split("\n\n");
-        pending = frames.pop() ?? "";
-        for (const frame of frames) {
-          if (!frame.startsWith("data: ")) continue;
-          const ev = JSON.parse(frame.slice(6)) as ChatEvent & { conversation_id?: string };
-          if (ev.type === "text") patch(key, t => ({ ...t, doing: "", streamed: t.streamed + (ev.text ?? "") }));
-          else if (ev.type === "tool") patch(key, t => ({ ...t, doing: DOING[ev.tool ?? ""] ?? "Working…", streamed: "" }));
-          else if (ev.card) patch(key, t => ({ ...t, doing: "", cards: [...t.cards, { card: ev.card!, state: "" }] }));
-          else if (ev.type === "answer") patch(key, t => ({ ...t, doing: "", streamed: "", answer: ev.answer }));
-          else if (ev.type === "view" && ev.view) {
-            const v = ev.view;
-            patch(key, t => ({ ...t, doing: "", moved: [...t.moved, v.line] }));
-            void moveScreen(v, onShow, onShowDocuments, onShowRegister, onShowMessages).then(note => { if (note) patch(key, t => ({ ...t, error: note })); });
-          }
-          else if ((ev.type === "undone" || ev.type === "pressed" || ev.type === "dismissed") && ev.text) setTurns(all => decided(all, ev));
-          else if (ev.type === "go") { const view = VIEW[ev.text ?? ""]; if (view) onShow(view); patch(key, t => ({ ...t, doing: "", answer: { text: `Opened ${AREA[ev.text ?? ""] ?? ev.text}.` } })); }
-          else if (ev.type === "error") fail(ev.text ?? "Chat is unavailable. Nothing was changed.");
-          else if (ev.type === "done") { conversation.current = ev.conversation_id ?? conversation.current; patch(key, t => t.status === "running" ? { ...t, status: "done", doing: "" } : t); }
+      await readEvents(res, ev => {
+        if (ev.type === "text") patch(key, t => ({ ...t, doing: "", streamed: t.streamed + (ev.text ?? "") }));
+        else if (ev.type === "tool") patch(key, t => ({ ...t, doing: DOING[ev.tool ?? ""] ?? "Working…", streamed: "" }));
+        else if (ev.card) patch(key, t => ({ ...t, doing: "", cards: [...t.cards, { card: ev.card!, state: "" }] }));
+        else if (ev.type === "answer") patch(key, t => ({ ...t, doing: "", streamed: "", answer: ev.answer }));
+        else if (ev.type === "plan" && ev.plan) { const plan = ev.plan; patch(key, t => ({ ...t, plan })); }
+        else if (ev.type === "view" && ev.view) {
+          const v = ev.view;
+          patch(key, t => ({ ...t, doing: "", moved: [...t.moved, v.line] }));
+          void moveScreen(v, onShow, onShowDocuments, onShowRegister, onShowMessages).then(note => { if (note) patch(key, t => ({ ...t, error: note })); });
         }
-      }
+        else if ((ev.type === "undone" || ev.type === "pressed" || ev.type === "dismissed") && ev.text) setTurns(all => decided(all, ev));
+        else if (ev.type === "step" && ev.step) setTurns(all => decided(all, ev));
+        else if (ev.type === "go") { const view = VIEW[ev.text ?? ""]; if (view) onShow(view); patch(key, t => ({ ...t, doing: "", answer: { text: `Opened ${AREA[ev.text ?? ""] ?? ev.text}.` } })); }
+        else if (ev.type === "error") fail(ev.text ?? "Chat is unavailable. Nothing was changed.");
+        else if (ev.type === "done") { conversation.current = ev.conversation_id ?? conversation.current; patch(key, t => t.status === "running" ? { ...t, id: ev.turn_id, status: "done", doing: "" } : { ...t, id: ev.turn_id }); }
+      });
       patch(key, t => t.status === "running" ? { ...t, status: "failed", doing: "", error: "The connection dropped. Check the screen before trying again." } : t);
     } catch {
       fail("Can't reach SiteWise. Check the screen before trying again.");
@@ -369,6 +481,60 @@ export default function Chat({ projectId, view, openDocument, openRegister = nul
     }
   }
 
+  const patchStep = (prepared: string, status: StepStatus) => setTurns(all => setStep(all, prepared, status));
+  const said = (err: unknown) => { try { return (JSON.parse((err as ApiError).message) as { message?: string }).message ?? ""; } catch { return ""; } };
+
+  // Do all: Go presses the plan's steps in order, one at a time, and says
+  // each as it is done; each step ticks as its word arrives.
+  async function doAll(t: Turn) {
+    if (!t.id || !t.plan || t.planBusy) return;
+    patch(t.key, x => ({ ...x, planBusy: true, planNote: "" }));
+    try {
+      const res = await fetch(`/api${base}/chat/plans/${t.id}/apply`, { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: "{}" });
+      if (!res.ok || !res.body) throw new Error(String(res.status));
+      await readEvents(res, ev => { if (ev.type === "step" && ev.step) setTurns(all => decided(all, ev)); });
+      patch(t.key, x => ({ ...x, planBusy: false }));
+    } catch {
+      patch(t.key, x => ({ ...x, planBusy: false, planNote: "That didn't go through. Check the steps before trying again." }));
+    }
+  }
+
+  async function dismissPlan(t: Turn) {
+    if (!t.id || !t.plan) return;
+    patch(t.key, x => ({ ...x, planBusy: true, planNote: "" }));
+    try {
+      await request("POST", `${base}/chat/plans/${t.id}/dismiss`, {});
+      const views = stepViews(t.plan, t.steps);
+      patch(t.key, x => ({ ...x, planBusy: false, steps: { ...x.steps, ...Object.fromEntries(openSteps(views).map(v => [v.step.prepared_id, { state: "dismissed", open: false }])) } }));
+    } catch {
+      patch(t.key, x => ({ ...x, planBusy: false, planNote: "That didn't go through. Try again." }));
+    }
+  }
+
+  // One step pressed on its own, after a plan stopped: its card's own route.
+  async function pressStep(t: Turn, prepared: string) {
+    patch(t.key, x => ({ ...x, planBusy: true, planNote: "" }));
+    try {
+      const done = await request<Card>("POST", `${base}/chat/prepared/${prepared}/apply`, {});
+      patchStep(prepared, { state: "done", open: false, lines: done.lines ?? undefined, change_id: done.change_id, undo: done.undo, fresh: true });
+    } catch (err) {
+      const status = err instanceof ApiError ? err.status : 0;
+      patchStep(prepared, { state: "refused", open: status !== 409, note: said(err) || "That didn't go through. Try again." });
+    } finally {
+      patch(t.key, x => ({ ...x, planBusy: false }));
+    }
+  }
+
+  async function undoStep(prepared: string, status: StepStatus) {
+    try {
+      await request("POST", `${base}/changes/${status.change_id}/undo`, {});
+      patchStep(prepared, { ...status, undone: true });
+    } catch (err) {
+      const changed = err instanceof ApiError && (err.status === 422 || err.status === 409);
+      patchStep(prepared, { ...status, note: changed ? "Can't undo: this has changed since." : "Undo didn't go through. Try again." });
+    }
+  }
+
   const shown = open ? turns : turns.slice(-1);
   return (
     <section className={`chat${open ? " chat-open" : ""}`} aria-label="Chat">
@@ -377,7 +543,7 @@ export default function Chat({ projectId, view, openDocument, openRegister = nul
           {shown.map(t => (
             <article key={t.key} className="chat-turn">
               <p className="chat-typed">{t.text}</p>
-              {t.cards.map(({ card, state, note }, i) => (
+              {t.cards.map(({ card, state, note }, i) => inPlan(t, card) ? null : (
                 <div key={i} className={`chat-card chat-card-${card.kind}${state === "undone" || state === "dismissed" || state === "pressed" ? " chat-card-spent" : ""}`}>
                   <p className="chat-card-head">{cardHead(card, state)} · {AREA[card.area] ?? card.area}</p>
                   <ul>{(card.lines ?? []).map((line, n) => <li key={n}>{line}</li>)}</ul>
@@ -396,6 +562,7 @@ export default function Chat({ projectId, view, openDocument, openRegister = nul
                   </div>
                 </div>
               ))}
+              {t.plan && <PlanCard turn={t} plan={t.plan} onDoAll={() => doAll(t)} onDismiss={() => dismissPlan(t)} onStep={id => pressStep(t, id)} onUndo={undoStep} />}
               {t.moved.map((line, i) => <p key={`moved-${i}`} className="chat-answer">{line}</p>)}
               {t.doing && <p className="chat-doing">{t.doing}</p>}
               {t.streamed && !t.answer && <p className="chat-answer">{t.streamed}</p>}

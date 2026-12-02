@@ -9,6 +9,7 @@ import (
 	"regexp"
 	"strings"
 	"testing"
+	"time"
 
 	"sitewise/internal/chatfix"
 	"sitewise/internal/httpapi"
@@ -225,6 +226,15 @@ func TestChatReadsCalcAndFind(t *testing.T) {
 		if !strings.Contains(ta.results[i], want) {
 			t.Errorf("calc %d: %s", i, ta.results[i])
 		}
+	}
+	// "Remind me in five days": calendar days from today, SiteWise's clock;
+	// any other date must have been given.
+	today := time.Now()
+	ta.run(t, "Remind me in five days",
+		tool("calc", map[string]any{"op": "add_days", "date": today.Format("2006-01-02"), "span": "five days"}),
+		tool("calc", map[string]any{"op": "add_days", "date": "2026-01-05", "span": "five days"}))
+	if want := "= " + today.AddDate(0, 0, 5).Format("2006-01-02") + " [f"; !strings.Contains(ta.results[0], want) || !strings.Contains(ta.results[1], "Give date") {
+		t.Errorf("add_days: %q", ta.results)
 	}
 	// find looks across the records.
 	ta.run(t, "Find mechanical", tool("find", map[string]any{"words": "mechanical"}))

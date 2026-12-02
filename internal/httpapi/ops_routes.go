@@ -19,6 +19,8 @@ var noOperation = map[string]string{
 	"POST /projects/{id}/chat/warm":                                "warms the model's cache; changes nothing",
 	"POST /projects/{id}/chat/prepared/{prepared}/apply":           "the PM's click on a prepared chat change; it applies operations",
 	"POST /projects/{id}/chat/prepared/{prepared}/dismiss":         "the PM's click dismissing a prepared chat change",
+	"POST /projects/{id}/chat/plans/{turn}/apply":                  "the PM's one press on a plan card; it presses each prepared change in turn",
+	"POST /projects/{id}/chat/plans/{turn}/dismiss":                "the PM's click dismissing a plan card's waiting changes",
 	"DELETE /projects/{id}":                                        "deleting or archiving a project is never done from chat",
 	"POST /projects/{id}/delivery/{item}/variation":                "puts a variation claim on the Cost Plan through the variation add; chat adds one with variations.add",
 	"POST /projects/{id}/delivery/{item}/approve":                  "recording the principal's approval is an owner's press, never chat's",

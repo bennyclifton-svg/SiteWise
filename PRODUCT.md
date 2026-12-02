@@ -283,7 +283,10 @@ The workbench, in navigation order:
   card that shows exactly what will go, who receives it and what is
   attached, with one button: Respond, Send, Release, Issue or Lodge. The
   user presses it, or types "send it" while it is the one card waiting;
-  "cancel" dismisses it. Asked to see or check first, chat opens the dialog
+  "cancel" dismisses it. An instruction of several steps ("answer RFI-003,
+  send it to Axis and remind me in five days") is one card: the steps in
+  order, one line each, and one button, "Do all 3", that runs them in order,
+  ticking each as it is done, and stops at the first one refused. Asked to see or check first, chat opens the dialog
   filled in instead. Chat opens the award dialog on the firm the user names,
   and the user presses Award there. A question may first
   go to Jev once, to pick which records Go reads ahead of the model; the

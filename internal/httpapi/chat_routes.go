@@ -14,5 +14,7 @@ func chatRoutes() map[string]func(http.ResponseWriter, *http.Request, Deps) {
 		"POST /projects/{id}/chat/warm":                        postChatWarm,
 		"POST /projects/{id}/chat/prepared/{prepared}/apply":   postChatPrepared,
 		"POST /projects/{id}/chat/prepared/{prepared}/dismiss": postChatPrepared,
+		"POST /projects/{id}/chat/plans/{turn}/apply":          postChatPlan,
+		"POST /projects/{id}/chat/plans/{turn}/dismiss":        postChatPlan,
 	}
 }

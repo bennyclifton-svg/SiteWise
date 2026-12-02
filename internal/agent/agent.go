@@ -129,6 +129,37 @@ type Card struct {
 	Head  string `json:"head,omitempty"`
 	Words string `json:"words,omitempty"`
 	Final bool   `json:"final,omitempty"`
+	// Step is the card's one line as a step of a plan, in plain words, with
+	// a press's recipients ("Send \"RFI-003 answer\" to info@axis.example").
+	Step string `json:"step,omitempty"`
+}
+
+// Plan is the one card a turn's waiting changes make when there are two or
+// more: its steps, in the order the turn prepared them, run in that order
+// by one press. Say is the plan in Go's words, for reading aloud.
+type Plan struct {
+	Steps []PlanStep `json:"steps"`
+	Say   string     `json:"say"`
+}
+
+// PlanStep is one waiting change of a plan.
+type PlanStep struct {
+	Prepared string `json:"prepared_id"`
+	Line     string `json:"line"`
+	Act      string `json:"act,omitempty"`   // a press's verb, or ""
+	Final    bool   `json:"final,omitempty"` // it cannot be undone
+}
+
+// Step is what happened to one step when it was pressed: done, with the
+// done card in Go's words, or refused, with the route's own words.
+type Step struct {
+	Prepared string `json:"prepared_id"`
+	State    string `json:"state"` // done | refused
+	Card     *Card  `json:"card,omitempty"`
+	Note     string `json:"note,omitempty"`
+	// Open: a refused step still waits and can be pressed again (the route
+	// refused it); false when its card no longer stands and was dismissed.
+	Open bool `json:"open,omitempty"`
 }
 
 // View is one move of the screen: show a table, select or show only some of
@@ -186,13 +217,17 @@ type Prefetch struct {
 
 // Event is one thing sent to the strip while a turn runs.
 type Event struct {
-	Type string `json:"type"` // text | tool | change | prepared | view | answer | done | error
+	Type string `json:"type"` // text | tool | change | prepared | plan | step | view | answer | done | error
 	Text string `json:"text,omitempty"`
 	Tool string `json:"tool,omitempty"`
 	Card *Card  `json:"card,omitempty"`
 	View *View  `json:"view,omitempty"`
 	// On an answer: the checked text and whether it is a question.
 	Answer *Answer `json:"answer,omitempty"`
+	// A plan groups the turn's waiting cards; a step reports one of them
+	// pressed (chat_plan.go in internal/httpapi).
+	Plan *Plan `json:"plan,omitempty"`
+	Step *Step `json:"step,omitempty"`
 }
 
 // Result is how a turn ended.

@@ -78,8 +78,8 @@ func TestChatRespondIsAPress(t *testing.T) {
 	}
 }
 
-// The confirmation in words: two cards waiting are asked about; a card
-// older than the latest turn is never pressed by words; a message with more
+// The confirmation in words: two cards of one turn are a plan, pressed
+// whole; a card older than the latest turn is never pressed by words; a message with more
 // than the confirmation goes to the model; "cancel" dismisses.
 func TestChatSendItAsksAndKeepsToTheLatestTurn(t *testing.T) {
 	var next [][]map[string]any
@@ -105,11 +105,13 @@ func TestChatSendItAsksAndKeepsToTheLatestTurn(t *testing.T) {
 	conversation := events[len(events)-1].ConversationID
 	next = nil
 	calls := model.calls()
+	// Two cards of one turn are one plan (Slice 2): "send it" presses both.
 	events = m.chat(t, project, conversation, "send it")
-	if a := events[len(events)-2].Answer; model.calls() != calls || a == nil || !strings.Contains(a.Text, "2 cards are waiting") {
+	if a := events[len(events)-2].Answer; model.calls() != calls || a == nil || a.Text != "Done: all 2 steps." {
 		t.Fatalf("two cards: calls %d→%d, %s", calls, model.calls(), eventKinds(events))
 	}
-	// The cards are now older than the latest turn: words never press them.
+	// Nothing waits, and the turn before is no longer the latest: the
+	// words go to the model.
 	events = m.chat(t, project, conversation, "send it")
 	if model.calls() != calls+1 {
 		t.Fatalf("an older card was answered by Go: %s", eventKinds(events))

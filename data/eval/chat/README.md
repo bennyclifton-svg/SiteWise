@@ -178,6 +178,14 @@ five with the stand-in model. Whether the live model prepares the press
 when asked for the act, and opens the form when asked to see it, is not yet
 measured.
 
+`pp6` to `pp8` are Slice 2, one instruction of several steps: a response
+and a reminder said after it make one plan card, the reminder waiting with
+the press although it could be undone (`pp6`); "Do it" presses the plan in
+order with no model call, leaving the RFI answered and the reminder on the
+register (`pp7`); "Cancel" dismisses the whole plan (`pp8`). Scored offline
+with the stand-in; whether the live model sends every step in one round is
+the live run's to measure.
+
 ## The three fixtures
 
 Built by `cmd/chat-eval` from `cmd/chat-eval/fixtures.go`. Stage names are the seven common stages (Brief and concept, Schematic design, Planning, Design development, Tender documentation, Design finalisation, Delivery); "Design" alone names three of them, so a case that means one says which.

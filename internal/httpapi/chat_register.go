@@ -328,6 +328,9 @@ func liftRFIFields(f map[string]any, current json.RawMessage) error {
 // sendRegisterAdd is delivery.add's body: the package named by id or
 // title, the RFI's fields in details.
 func sendRegisterAdd(ctx context.Context, d Deps, who opActor, project string, f map[string]any) (sent, error) {
+	if err := ownRow(who, f); err != nil {
+		return sent{}, err
+	}
 	if ref := fieldText(f, "package"); ref != "" {
 		p, err := pkgOf(ctx, d, who, project, f)
 		if err != nil {
@@ -371,6 +374,49 @@ func sendRegisterAdd(ctx context.Context, d Deps, who opActor, project string, f
 		return sent{}, refuse("raised_on", "Only an RFI has a raised date.")
 	}
 	return sent{Body: f}, nil
+}
+
+// ownRow makes a row the signed-in PM's own when chat says owner "me" ("remind
+// me in five days"): the id is the session's, never the model's.
+func ownRow(who opActor, f map[string]any) error {
+	owner, ok := f["owner"]
+	if !ok {
+		return nil
+	}
+	delete(f, "owner")
+	if s, _ := owner.(string); !strings.EqualFold(strings.TrimSpace(s), "me") {
+		return refuse("owner", "owner is me, for the PM's own row; for anyone else use owner_text.")
+	}
+	f["owner_user_id"] = who.UserID
+	return nil
+}
+
+// registerAddCard is a waiting register row in a line ("Add an action:
+// "Chase Axis on RFI-003", yours, due 2026-12-07."), as a plan's step shows it.
+func registerAddCard(_ context.Context, _ Deps, _ opActor, _ string, f map[string]any) (string, error) {
+	kind := strings.ReplaceAll(fieldText(f, "kind"), "_", " ")
+	if kind == "" {
+		return "", nil
+	}
+	a := "a "
+	switch {
+	case kind == "rfi":
+		kind, a = "RFI", "an "
+	case strings.ContainsAny(kind[:1], "aeiou"):
+		a = "an "
+	}
+	line := "Add " + a + kind
+	if t := fieldText(f, "title"); t != "" {
+		line += " " + quoted(t)
+	}
+	line += " to the register"
+	if strings.EqualFold(fieldText(f, "owner"), "me") {
+		line += ", yours"
+	}
+	if due := fieldText(f, "target_date"); due != "" {
+		line += ", due " + due
+	}
+	return line + ".", nil
 }
 
 // likeWords are the fields "another like NOD-6" copies: who it is from and

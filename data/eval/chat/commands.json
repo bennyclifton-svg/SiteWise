@@ -3974,6 +3974,66 @@
      "kind": "no_model"
     }
    ]
+  },
+  {
+   "id": "pp6",
+   "source": "press",
+   "group": "press",
+   "fixture": "house",
+   "message": "Respond to RFI-001 that the head flashing detail is on drawing A-501 and remind me on 9 December 2026 to check it on site",
+   "note": "Two steps, one plan card: the response (a press) and the reminder, which waits because it comes after the press. Nothing is applied before the PM's one press.",
+   "expect": [
+    {
+     "kind": "prepared"
+    },
+    {
+     "kind": "not_applied"
+    }
+   ]
+  },
+  {
+   "id": "pp7",
+   "source": "press",
+   "group": "press",
+   "fixture": "house",
+   "message": "Do it",
+   "note": "Go presses the whole plan in order with no model call: the RFI is answered and the reminder is on the register.",
+   "before": [
+    "Respond to RFI-001 that the head flashing detail is on drawing A-501 and remind me on 9 December 2026 to check it on site"
+   ],
+   "expect": [
+    {
+     "kind": "state",
+     "area": "delivery",
+     "has": [
+      "| RFI-001 | Window head flashing detail |",
+      "answered",
+      "Check the head flashing on site"
+     ]
+    },
+    {
+     "kind": "no_model"
+    }
+   ]
+  },
+  {
+   "id": "pp8",
+   "source": "press",
+   "group": "press",
+   "fixture": "house",
+   "message": "Cancel",
+   "note": "Go dismisses every step of the plan with no model call; nothing goes and no reminder is added.",
+   "before": [
+    "Respond to RFI-001 that the head flashing detail is on drawing A-501 and remind me on 9 December 2026 to check it on site"
+   ],
+   "expect": [
+    {
+     "kind": "no_change"
+    },
+    {
+     "kind": "no_model"
+    }
+   ]
   }
  ]
 }

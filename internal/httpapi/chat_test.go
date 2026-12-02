@@ -105,7 +105,26 @@ type chatEvent struct {
 		Filter string            `json:"filter"`
 		Shown  string            `json:"shown"`
 	} `json:"view"`
+	Plan *struct {
+		Steps []struct {
+			Prepared string `json:"prepared_id"`
+			Line     string `json:"line"`
+			Act      string `json:"act"`
+			Final    bool   `json:"final"`
+		} `json:"steps"`
+		Say string `json:"say"`
+	} `json:"plan"`
+	Step *struct {
+		Prepared string `json:"prepared_id"`
+		State    string `json:"state"`
+		Note     string `json:"note"`
+		Card     *struct {
+			Lines []string `json:"lines"`
+			Head  string   `json:"head"`
+		} `json:"card"`
+	} `json:"step"`
 	ConversationID string `json:"conversation_id"`
+	TurnID         string `json:"turn_id"`
 	Rounds         int    `json:"rounds"`
 	CacheRead      int64  `json:"cache_read_tokens"`
 }
@@ -124,10 +143,16 @@ func (m *member) chatOn(t *testing.T, project, conversation, text string, screen
 		in["screen"] = screen
 	}
 	body, _ := json.Marshal(in)
-	resp := m.do(t, http.MethodPost, "/api/projects/"+project+"/chat", body)
+	return m.stream(t, "/api/projects/"+project+"/chat", body)
+}
+
+// stream posts and reads a stream of chat events to its done.
+func (m *member) stream(t *testing.T, path string, body []byte) []chatEvent {
+	t.Helper()
+	resp := m.do(t, http.MethodPost, path, body)
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK || !strings.HasPrefix(resp.Header.Get("Content-Type"), "text/event-stream") {
-		t.Fatalf("chat = %d %s", resp.StatusCode, resp.Header.Get("Content-Type"))
+		t.Fatalf("%s = %d %s", path, resp.StatusCode, resp.Header.Get("Content-Type"))
 	}
 	var out []chatEvent
 	sc := bufio.NewScanner(resp.Body)

@@ -28,6 +28,11 @@ type chatBox struct {
 	// screen is the selection the strip sent with this turn, checked.
 	screen *screenSel
 	tags   atomic.Int64
+	// waiting are the operations of each change this turn left waiting, in
+	// order: a plan's steps (chat_plan.go). overPlan is set when the model
+	// asked for more than one card holds.
+	waiting  [][]opCall
+	overPlan bool
 }
 
 var readAreas = []string{"cost_plan", "profile", "accommodation", "program", "procurement", "implications", "delivery", "gaps", "invoices", "specifications", "attention", "report", "shares", "variations", "tender"}
@@ -64,10 +69,10 @@ func chatTools() []llm.Tool {
 			})},
 		{Name: "calc", Description: "Arithmetic done by SiteWise. Use it for every sum, difference, percentage, GST conversion and date shift; never work one out yourself. The result carries a tag.",
 			Schema: object([]string{"op"}, map[string]any{
-				"op":     str("sum, difference (a minus b), percentage (a as a share of b), percent_of (a percent of b), ratio (a over b), gst_ex (take GST out of a), gst_inc (add GST to a), working_days (a duration to working days), shift_date (a date moved by working days)", "sum", "difference", "percentage", "percent_of", "ratio", "gst_ex", "gst_inc", "working_days", "shift_date"),
+				"op":     str("sum, difference (a minus b), percentage (a as a share of b), percent_of (a percent of b), ratio (a over b), gst_ex (take GST out of a), gst_inc (add GST to a), working_days (a duration to working days), shift_date (a date moved by working days), add_days (a date moved by calendar days)", "sum", "difference", "percentage", "percent_of", "ratio", "gst_ex", "gst_inc", "working_days", "shift_date", "add_days"),
 				"values": map[string]any{"type": "array", "items": map[string]any{"type": "string"}, "description": "the numbers, as read or as the PM typed them"},
-				"date":   str("shift_date: the date, YYYY-MM-DD"),
-				"span":   str("working_days and shift_date: the duration, e.g. \"2 weeks\""),
+				"date":   str("shift_date and add_days: the date, YYYY-MM-DD; today's date when the PM counts from today"),
+				"span":   str("working_days, shift_date and add_days: the duration, e.g. \"2 weeks\""),
 			})},
 		{Name: "documents", Description: "List the project's filed documents: title, kind, discipline, number, revision, pages, whether current or superseded. With about, SiteWise finds the documents about a subject by title, text and building-system labels, strongest first, each with why it is included; superseded revisions are left out unless superseded is true.",
 			Schema: object(nil, map[string]any{
@@ -335,6 +340,12 @@ func (b *chatBox) apply(ctx context.Context, st *agent.State, input json.RawMess
 			return refused(bad)
 		}
 	}
+	// Once a change waits, everything after it waits too, so the more than
+	// one card holds is caught here, before anything else is prepared.
+	if len(b.waiting) >= maxPlanSteps {
+		b.overPlan = true
+		return agent.Output{Text: fmt.Sprintf("Refused: one card holds at most %d steps, so nothing will be prepared. Stop, and tell the PM in one sentence to ask for it in parts.", maxPlanSteps), IsError: true, Refused: true}
+	}
 	if ops[0].Press != "" {
 		return b.preparePress(ctx, st, in.opBatch, ops[0], in.Final)
 	}
@@ -345,9 +356,13 @@ func (b *chatBox) apply(ctx context.Context, st *agent.State, input json.RawMess
 		return refused(bad)
 	}
 	why := ""
-	if st.Outside {
+	switch {
+	case st.Outside:
 		why = "This used text from " + st.Why + ", so it waits for your click."
-	} else {
+	case len(b.waiting) > 0:
+		// The PM said it after a step that waits: it must not run first.
+		why = "It comes after a step that waits for your press, so it waits with it."
+	default:
 		done, bad := applyOps(ctx, b.d, b.who, b.project, in.opBatch)
 		switch {
 		case bad == nil:
@@ -376,18 +391,40 @@ func (b *chatBox) apply(ctx context.Context, st *agent.State, input json.RawMess
 		b.d.Log.Printf("chat: storing a prepared change failed: %v", err)
 		return toolError("The change could not be prepared.")
 	}
-	card := agent.Card{Kind: "prepared", Area: in.Area, Lines: lines, Prepared: id, Why: why}
+	b.waiting = append(b.waiting, in.Calls)
+	step := strings.Join(lines, " ")
+	if undoable(ops) {
+		step += " It can be undone."
+	}
+	card := agent.Card{Kind: "prepared", Area: in.Area, Lines: lines, Prepared: id, Why: why, Step: step}
 	return agent.Output{Text: "Prepared, not applied: it waits for the PM's click. " + why, Cards: []agent.Card{card}, Final: in.Final}
+}
+
+// undoable reports whether every operation of a batch is recorded with Undo.
+func undoable(ops []operation) bool {
+	for _, op := range ops {
+		if op.NoUndo {
+			return false
+		}
+	}
+	return true
 }
 
 // preparePress makes a press's card: always a card, even when the turn read
 // nothing, with the act's verb, the exact words and who receives them. It
 // is stored with the card's own text, which the press checks again.
 func (b *chatBox) preparePress(ctx context.Context, st *agent.State, in opBatch, op operation, final bool) agent.Output {
-	words, err := op.PressCard(ctx, b.d, b.who, b.project, in.Calls[0].Fields)
+	// The card's checks may count on a step that waits before it in this
+	// turn (chat_plan.go); the press checks everything again in full.
+	before := &ahead{steps: b.waiting}
+	words, err := op.PressCard(withAhead(ctx, before), b.d, b.who, b.project, in.Calls[0].Fields)
 	if err != nil {
 		e := asOpError(0, err)
-		return agent.Output{Text: "Refused, nothing was prepared. Operation 1 (" + op.Name + "): " + e.Message, IsError: true, Refused: true}
+		text := "Refused, nothing was prepared. Operation 1 (" + op.Name + "): " + e.Message
+		if len(b.waiting) > 0 {
+			text += " If it needs a step that waits before it, it can only be prepared once that step is done: tell the PM to press the card, then ask for this again."
+		}
+		return agent.Output{Text: text, IsError: true, Refused: true}
 	}
 	why := ""
 	if st.Outside {
@@ -399,8 +436,15 @@ func (b *chatBox) preparePress(ctx context.Context, st *agent.State, in opBatch,
 		b.d.Log.Printf("chat: storing a prepared press failed: %v", err)
 		return toolError("The card could not be prepared.")
 	}
-	card := agent.Card{Kind: "prepared", Area: in.Area, Lines: words.Lines, Prepared: id, Why: why, Refs: cardRefs(in.Calls),
-		Act: op.Press, Head: pressHead(op.Press, false), Words: words.Words, Final: op.NoUndo}
+	b.waiting = append(b.waiting, in.Calls)
+	// The line for what it relies on is shown, never stored in the card's
+	// text: at the press the step is done and the card says the same without it.
+	lines := words.Lines
+	if uses := before.usesLine(); uses != "" {
+		lines = append(append([]string{}, lines...), uses)
+	}
+	card := agent.Card{Kind: "prepared", Area: in.Area, Lines: lines, Prepared: id, Why: why, Refs: cardRefs(in.Calls),
+		Act: op.Press, Head: pressHead(op.Press, false), Words: words.Words, Final: op.NoUndo, Step: words.Step}
 	return agent.Output{Text: "Prepared, not done: the card shows exactly what will go and waits for the PM's press (the button, or \"send it\"). " + strings.Join(words.Lines, " "), Cards: []agent.Card{card}, Final: final}
 }
 

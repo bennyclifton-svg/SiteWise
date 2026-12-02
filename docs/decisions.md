@@ -1117,7 +1117,7 @@ Status: built 29 November 2026 (lane A), not deployed. It amends rule 1. The own
 
 ### 2026-12-02-chat-press-voice
 
-Status: Slice 1 (the press) built 2 December 2026 (lanes A and C), not deployed. Slices 2 to 4 (plans, voice, the brief) and the landing page are the plan's own and are not covered here; the plan stays open in `docs/plans/2026-12-02-chat-press-voice.md`. The owner decided it on 2 December 2026, in their words: "a click now, or a spoken 'send it' later, counts as our press for a frozen and outbound act."
+Status: Slice 1 (the press) and Slice 2 (one instruction, several steps: the plan card) built 2 December 2026 (lanes A and C), not deployed; Slice 2's evidence is `docs/evidence/2026-12-02-chat-plans.md`. Slices 3 and 4 (voice, the brief) and the landing page are the plan's own and are not covered here; the plan stays open in `docs/plans/2026-12-02-chat-press-voice.md`. The owner decided it on 2 December 2026, in their words: "a click now, or a spoken 'send it' later, counts as our press for a frozen and outbound act."
 
 **Decisions still binding:**
 
@@ -1130,6 +1130,12 @@ Status: Slice 1 (the press) built 2 December 2026 (lanes A and C), not deployed.
 - The card JSON gains `act` (the button's verb), `head` ("Ready to respond"; "Responded" once done), `words` (the exact words, shown whole) and `final` ("This cannot be undone."). A press decided by words writes a `pressed` or `dismissed` event naming the prepared id, so the earlier card shows as spent on reload.
 - `view` keeps every dialog. `respond` (fields item and body) opens the item's sheet with the reply written in, through the same reading as the press (`readResponse`). The prompt says: the PM asked for the act, prepare the press; the PM asked to see or check, open the dialog.
 - What stays off chat: sign-in, billing, the team, deleting or archiving a project, naming a partner organisation and recording the principal's approval.
+- Slice 2, the plan. A turn that leaves two or more changes waiting (presses, and anything held for a click) ends with one `plan` event naming them in order, with a line per step (`Card.step`: a press's recipients each named) and `say`, the plan in Go's words. A turn leaving one keeps the Slice 1 card. A plan is not stored apart: it is the turn's own event, and each prepared row keeps its state and what came of its press in `chat_prepared.result` (in the table since 061, unused until now), so no migration. `GET /chat` returns each turn's prepared states (`turns[].prepared`).
+- Order is Go's: once a turn has a waiting step, every later apply of the turn waits with it, even one that could be undone (its line says so). An apply before any waiting step applies at once with Undo as before, and shows above the plan card.
+- One press runs the plan: `POST /chat/plans/{turn}/apply` streams a `step` event per step (done with Go's done card, or refused with the route's own words and whether it still waits), then an answer and done. Each step goes through `decidePrepared` exactly as its own button does (the press card worked out again and compared). It stops at the first refusal; the steps after it did not run and still wait, to press one by one or dismiss (`…/dismiss`). "send it", "do it" or "do all" on the latest turn's plan runs the same code with no model call; "cancel" dismisses its waiting steps.
+- A later step names what an earlier one makes by a stable id (the claim, the item, the package; `issue: latest` for the project report). At prepare time a press's checks may count a waiting step before it in the same turn (`relyOn` in `chat_plan.go`, through the context): built for `mail.send` of a claim's schedule after `claims.issue_schedule` of that claim, and of the report's latest issue after `reports.issue`. The card gets a line "Uses the payment schedule issued in step 1, which runs first." that is not part of its stored text, so at the press, after the issue has really run, the card is worked out in full and must match.
+- At most 12 steps: an apply that would make a thirteenth is refused, every change the turn left waiting is dismissed, and Go says so.
+- "Remind me in five days": `calc add_days` (calendar days; `shift_date` for working days), counted from today, which calc now accepts as SiteWise's clock; then `delivery.add` kind action with `owner: me`, which Go makes the signed-in user's own row (`owner_user_id` from the session, never the model).
 
 **Where the code departs from the plan:**
 
@@ -1139,10 +1145,14 @@ Status: Slice 1 (the press) built 2 December 2026 (lanes A and C), not deployed.
 - `reports.issue` issues the project report only, refuses while a typed-over cell holds issue or the sources have moved, and never sets "budget disclosed" (the project report never prints it). An RFP or RFT is issued on its own screen.
 - An RFI sent by `mail.send` goes exactly as its sheet holds it (To, Cc, subject, question, transmittal); chat changes those with `delivery.edit` first. The sheet's own Send saves typed fields first; the press sends only what is saved.
 - The response a chat card makes is not yet distinguished in the thread from one typed on the sheet; both are the PM's, under the PM's name.
+- Slice 2 pairs not supported at prepare time: a press that needs a reversible step still waiting (because the turn read a document, or it came after a press), such as a release after assembly steps that wait, or issuing a schedule whose assessments wait. The press is refused when prepared, with words telling the model to say the PM can ask again once the card is pressed. A release after assembly steps applied at once (the usual case) needs nothing. Respond then send needs nothing either: the send carries the response's words.
+- Starting a tender on a discipline with no package still waits for a click (its package would outlive Undo), so "start a hydraulics tender, invite three firms, release" is two turns when the package does not exist yet.
+- "undo that" does not reach a plan step done by a press: the step's card is a `step` event, not a `change` event. A done step that can be undone has its own Undo on the plan card.
 
 **Not built:**
 
-- Slices 2 (a plan card of several steps), 3 (voice) and 4 (the brief and the Projects page strip).
+- Slices 3 (voice) and 4 (the brief and the Projects page strip).
+- Slice 2: no browser walk of the plan card; no live run of the new key cases (`pp6` to `pp8`).
 - A Playwright walk of the RFI-003 story; the web side is type-checked, built and unit-tested only.
 - A press card is not shown differently when a turn read outside text, beyond its `why` line asking the PM to check every word.
 

@@ -361,7 +361,15 @@ func checkSendDialog(ctx context.Context, d Deps, who opActor, project string, f
 			return nil, "", err.Error() + " Nothing on screen was changed."
 		}
 		number := store.ClaimPrints(v)[c.InvoiceID].Number
-		if len(c.Issued) == 0 {
+		// While a plan is prepared, a schedule issued by a step before this
+		// one counts (chat_plan.go); at the press it must really be issued.
+		issuedAhead := func() bool {
+			return relyOn(ctx, "claims.issue_schedule", func(f map[string]any) bool {
+				earlier, err := claimRef(v, fieldText(f, "claim"))
+				return err == nil && earlier.InvoiceID == c.InvoiceID
+			}, "the payment schedule issued in step %d")
+		}
+		if len(c.Issued) == 0 && !issuedAhead() {
 			return nil, "", fmt.Sprintf("Claim %s has no issued payment schedule to send. Open it and press Issue payment schedule first. Nothing on screen was changed.", number)
 		}
 		out["claim"] = c.InvoiceID

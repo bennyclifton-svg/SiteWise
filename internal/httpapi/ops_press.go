@@ -3,6 +3,7 @@ package httpapi
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"net/mail"
@@ -35,6 +36,9 @@ import (
 type pressWords struct {
 	Lines []string
 	Words string
+	// Step is the card in one line, as a step of a plan, with each
+	// recipient named. It is not part of the card's text (String).
+	Step string
 }
 
 // String is the card as stored with the prepared change. The press compares
@@ -104,12 +108,16 @@ var pressForwards = []forward{
 				lines = append(lines, "Responder: "+a.Responder)
 			}
 			lines = append(lines, "Each address outside your organisation is mailed one link to read the item. Once lodged, its words are frozen.")
-			return pressWords{Lines: lines}, nil
+			step := "Lodge " + itemWords(it) + " with " + recipientWords(a.To, a.Cc)
+			if len(a.To)+len(a.Cc) == 0 {
+				step = "Lodge " + itemWords(it) + " with " + a.Responder
+			}
+			return pressWords{Lines: lines, Step: step}, nil
 		},
 		Done: func(f map[string]any) string { return fieldText(f, "_done") }},
 	{Name: "mail.send", Press: "Send",
 		About: "send a message from the project's address: documents (each as filed), a reply to a message, an issued report, a claim's issued payment schedule, or an RFI from its sheet. It leaves the building and cannot be taken back.",
-		Fields: `to, cc (addresses the PM gave, or firms the PM named); subject; note (the message's exact words); documents (document ids); reply_to (a message id from read messages: To and the subject follow it when left out); issue (an issued version of the project report); claim (a claim whose payment schedule is issued: To is its parties when left out); ` +
+		Fields: `to, cc (addresses the PM gave, or firms the PM named); subject; note (the message's exact words); documents (document ids); reply_to (a message id from read messages: To and the subject follow it when left out); issue (an issued version of the project report, or latest for its latest issue, including one an earlier step of the same request issues);claim (a claim whose payment schedule is issued: To is its parties when left out); ` +
 			`rfi (an RFI's number: it goes to the To, Cc and subject saved on it, with its question and transmittal; set those with delivery.edit first)`,
 		Route: "POST /projects/{id}/transmittals",
 		Send: func(ctx context.Context, d Deps, who opActor, project string, f map[string]any) (sent, error) {
@@ -151,8 +159,10 @@ var pressForwards = []forward{
 				return pressWords{}, err
 			}
 			lines := []string{"Tender: " + s.PackageTitle}
+			var firms []string
 			for _, t := range targets {
 				lines = append(lines, "To: "+addressWords(mail.Address{Name: t.FirmName, Address: t.Email}))
+				firms = append(firms, t.FirmName)
 			}
 			on, at := releaseClosing(s)
 			closes := "Closes: no closing date"
@@ -168,7 +178,7 @@ var pressForwards = []forward{
 			if err != nil {
 				return pressWords{}, err
 			}
-			return pressWords{Lines: append(lines, docs...)}, nil
+			return pressWords{Lines: append(lines, docs...), Step: "Release the tender for " + s.PackageTitle + " to " + strings.Join(firms, ", ")}, nil
 		},
 		Done: func(f map[string]any) string { return fieldText(f, "_done") }},
 	{Name: "procurement.issue_addendum", Press: "Issue",
@@ -192,8 +202,10 @@ var pressForwards = []forward{
 			}
 			a := s.AddendumDraft
 			lines := []string{fmt.Sprintf("Addendum %d to %s: %s", len(s.Addenda)+1, s.PackageTitle, a.Contents)}
+			var firms []string
 			for _, t := range targets {
 				lines = append(lines, "To: "+addressWords(mail.Address{Name: t.FirmName, Address: t.Email}))
+				firms = append(firms, t.FirmName)
 			}
 			if a.ClosesAt != nil {
 				lines = append(lines, "New closing: "+store.ClosingWords(*a.ClosesAt))
@@ -205,7 +217,8 @@ var pressForwards = []forward{
 			for _, q := range a.Answers {
 				words = append(words, "Q: "+q.Question+"\nA: "+q.Answer)
 			}
-			return pressWords{Lines: lines, Words: strings.Join(words, "\n\n")}, nil
+			step := fmt.Sprintf("Issue addendum %d for %s to %s", len(s.Addenda)+1, s.PackageTitle, strings.Join(firms, ", "))
+			return pressWords{Lines: lines, Words: strings.Join(words, "\n\n"), Step: step}, nil
 		},
 		Done: func(f map[string]any) string { return fieldText(f, "_done") }},
 	{Name: "procurement.close_out", Press: "Send",
@@ -230,14 +243,16 @@ var pressForwards = []forward{
 				return pressWords{}, err
 			}
 			lines := []string{"Close-out letters for " + s.PackageTitle}
-			var words []string
+			var words, firms []string
 			for _, l := range letters {
+				firms = append(firms, l.FirmName)
 				what := map[string]string{store.LetterAward: "Award letter", store.LetterUnsuccessful: "Unsuccessful notice"}[l.Kind]
 				to := addressWords(mail.Address{Name: l.FirmName, Address: l.Email})
 				lines = append(lines, what+" to "+to)
 				words = append(words, "To "+to+" · "+l.Subject+"\n"+l.Body)
 			}
-			return pressWords{Lines: lines, Words: strings.Join(words, "\n\n")}, nil
+			step := fmt.Sprintf("Send %s for %s to %s", countOf(len(letters), "close-out letter"), s.PackageTitle, strings.Join(firms, ", "))
+			return pressWords{Lines: lines, Words: strings.Join(words, "\n\n"), Step: step}, nil
 		},
 		Done: func(f map[string]any) string { return fieldText(f, "_done") }},
 	{Name: "claims.issue_schedule", Press: "Issue",
@@ -271,7 +286,7 @@ var pressForwards = []forward{
 			if len(c.Issued) > 0 {
 				lines = append(lines, "It was issued before; this issues it again.")
 			}
-			return pressWords{Lines: lines}, nil
+			return pressWords{Lines: lines, Step: "Issue the payment schedule for claim " + orNone(c.Number) + " (payable " + centsOr(fg.Payable) + ")"}, nil
 		},
 		Done: func(f map[string]any) string { return fieldText(f, "_done") }},
 	{Name: "reports.issue", Press: "Issue",
@@ -293,7 +308,8 @@ var pressForwards = []forward{
 				return pressWords{}, err
 			}
 			return pressWords{Lines: []string{fmt.Sprintf("The project report, draft %d (version %d)", draft.Number, draft.Version), "Reporting date: " + date,
-				"Frozen as a PDF as it stands; sending it is a separate Send."}}, nil
+				"Frozen as a PDF as it stands; sending it is a separate Send."},
+				Step: fmt.Sprintf("Issue the project report, draft %d, dated %s", draft.Number, date)}, nil
 		},
 		Done: func(f map[string]any) string { return fieldText(f, "_done") }},
 }
@@ -412,7 +428,11 @@ func (r response) card(parties bool) pressWords {
 	default:
 		lines = append(lines, "Recorded on the item with who it is for; nothing is mailed from here.")
 	}
-	return pressWords{Lines: lines, Words: r.body}
+	step := "Respond on " + itemWords(r.item)
+	if len(to)+len(cc) > 0 {
+		step += " to " + recipientWords(to, cc)
+	}
+	return pressWords{Lines: lines, Words: r.body, Step: step}
 }
 
 // outcomeWords say what a formal response decides.
@@ -497,7 +517,7 @@ func (m outgoing) card() pressWords {
 	for _, v := range m.docs {
 		lines = append(lines, "Document: "+documentName(v)+revisionWords(v.Revision))
 	}
-	return pressWords{Lines: lines, Words: m.note}
+	return pressWords{Lines: lines, Words: m.note, Step: "Send " + quoted(m.subject) + " to " + recipientWords(m.to, m.cc)}
 }
 
 // readSend works out the message through Send's own checks (checkSendDialog):
@@ -517,6 +537,23 @@ func readSend(ctx context.Context, d Deps, who opActor, project string, f map[st
 			return m, refuse(k, "%s", bad)
 		}
 		in[k] = strings.Join(parts, ", ")
+	}
+	latest := strings.EqualFold(strings.TrimSpace(in["issue"]), "latest")
+	if latest {
+		id, err := latestReportIssue(ctx, d, who, project)
+		if err != nil {
+			return m, err
+		}
+		// A report issued by a step before this one counts while a plan is
+		// prepared (chat_plan.go); at the press the latest issue is found.
+		switch {
+		case relyOn(ctx, "reports.issue", nil, "the report issued in step %d"):
+			delete(in, "issue")
+		case id == "":
+			return m, refuse("issue", "The project report has not been issued yet. Issue it first with reports.issue.")
+		default:
+			in["issue"] = id
+		}
 	}
 	if in["rfi"] != "" && (in["to"] != "" || in["cc"] != "" || strings.TrimSpace(in["subject"]) != "" || strings.TrimSpace(in["note"]) != "" || in["documents"] != "") {
 		return m, refuse("rfi", "An RFI goes as its sheet holds it: its To, Cc, subject, question and transmittal. Change them with delivery.edit first, then send.")
@@ -545,6 +582,11 @@ func readSend(ctx context.Context, d Deps, who opActor, project string, f map[st
 		}
 		m.issue, m.issueWas = v.ID, fmt.Sprintf("Attached: %s, issue %d, as issued", v.Title, v.Number)
 	}
+	if latest {
+		// The same words before and after the issue it waits for, so the
+		// card the PM confirmed is the card that goes.
+		m.issueWas = "Attached: the project report's latest issue, as issued"
+	}
 	if ref := out["claim"]; ref != "" {
 		m.claim, m.claimWas = ref, "Attached: the claim's payment schedule, as issued"
 	}
@@ -571,6 +613,23 @@ func readSend(ctx context.Context, d Deps, who opActor, project string, f map[st
 	var err error
 	m.docs, err = filedDocuments(ctx, d, who, project, docs)
 	return m, err
+}
+
+// latestReportIssue is the project report's latest issued version, or ""
+// when it has none.
+func latestReportIssue(ctx context.Context, d Deps, who opActor, project string) (string, error) {
+	r, err := d.Store.MonthlyReport(ctx, who.OrgID, project)
+	if errors.Is(err, store.ErrNotFound) {
+		return "", nil
+	}
+	if err != nil {
+		return "", err
+	}
+	view, err := d.Store.ReadReport(ctx, who.OrgID, r.ID, d.ReportBuild)
+	if err != nil || len(view.Issues) == 0 {
+		return "", err
+	}
+	return view.Issues[0].ID, nil
 }
 
 // itemSources are an RFI's transmittal: the documents of its provenance, as

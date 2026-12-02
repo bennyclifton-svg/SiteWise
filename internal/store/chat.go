@@ -31,6 +31,9 @@ type ChatTurn struct {
 	Declined bool            `json:"-"`
 	Answer   json.RawMessage `json:"answer"`
 	At       time.Time       `json:"at"`
+	// Prepared is where each change the turn prepared stands; only the
+	// strip's read fills it (ChatPreparedStates).
+	Prepared []ChatPreparedState `json:"prepared,omitempty"`
 }
 
 // ChatPrepared is a change that waits for the PM's click.
@@ -203,4 +206,65 @@ func (s *Store) TakeChatPrepared(ctx context.Context, org, project, user, id, st
 func (s *Store) ReopenChatPrepared(ctx context.Context, org, id string) error {
 	_, err := s.pool.Pool.Exec(ctx, `UPDATE chat_prepared SET state='waiting',decided_at=NULL WHERE org_id=$1::uuid AND id=$2::uuid`, org, id)
 	return err
+}
+
+// SetChatPreparedResult keeps what came of pressing a prepared change: the
+// done card, or the refusal in the route's words. The strip shows it again
+// on reload. result was in the table from the start (061) and unused.
+func (s *Store) SetChatPreparedResult(ctx context.Context, org, id string, result json.RawMessage) error {
+	_, err := s.pool.Pool.Exec(ctx, `UPDATE chat_prepared SET result=$3::jsonb WHERE org_id=$1::uuid AND id=$2::uuid`, org, id, string(result))
+	return err
+}
+
+// ChatPreparedState is where one prepared change stands, for the strip.
+type ChatPreparedState struct {
+	ID     string          `json:"id"`
+	TurnID string          `json:"turn_id"`
+	State  string          `json:"state"`
+	Result json.RawMessage `json:"result,omitempty"`
+}
+
+// ChatPreparedStates are the prepared changes of the given turns, for the
+// user they were prepared for.
+func (s *Store) ChatPreparedStates(ctx context.Context, org, project, user string, turns []string) ([]ChatPreparedState, error) {
+	if len(turns) == 0 {
+		return nil, nil
+	}
+	rows, err := s.pool.Query(ctx, `SELECT p.id::text,p.turn_id::text,p.state,p.result FROM chat_prepared p
+JOIN chat_turns t ON t.org_id=p.org_id AND t.id=p.turn_id
+JOIN chat_conversations c ON c.org_id=t.org_id AND c.id=t.conversation_id
+WHERE p.org_id=$1::uuid AND c.project_id=$2::uuid AND c.user_id=$3::uuid AND p.turn_id=ANY($4::uuid[])`, org, project, user, turns)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []ChatPreparedState
+	for rows.Next() {
+		var p ChatPreparedState
+		var result []byte
+		if err := rows.Scan(&p.ID, &p.TurnID, &p.State, &result); err != nil {
+			return nil, err
+		}
+		if len(result) > 0 {
+			p.Result = result
+		}
+		out = append(out, p)
+	}
+	return out, rows.Err()
+}
+
+// ChatTurnOf reads one turn for the user whose conversation it is;
+// ErrNotFound for anyone else.
+func (s *Store) ChatTurnOf(ctx context.Context, org, project, user, id string) (ChatTurn, error) {
+	var t ChatTurn
+	var answer []byte
+	err := s.pool.QueryRow(ctx, `SELECT `+chatTurnColumns+` FROM chat_turns t
+JOIN chat_conversations c ON c.org_id=t.org_id AND c.id=t.conversation_id
+WHERE t.org_id=$1::uuid AND c.project_id=$2::uuid AND c.user_id=$3::uuid AND t.id=$4::uuid`, org, project, user, id).
+		Scan(&t.ID, &t.ConversationID, &t.Text, &t.Status, &t.Outside, &answer, &t.At)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return t, ErrNotFound
+	}
+	t.Answer = answer
+	return t, err
 }

@@ -131,6 +131,21 @@ func call(name string, input map[string]any) llm.Turn {
 	return llm.Turn{Calls: []llm.ToolCall{{ID: "call-1", Name: name, Input: raw}}, StopReason: "tool_use", Message: msg}
 }
 
+// calls is one round of several applies, in order.
+func calls(inputs ...map[string]any) llm.Turn {
+	var t llm.Turn
+	var blocks []map[string]any
+	for i, in := range inputs {
+		raw, _ := json.Marshal(in)
+		id := "call-" + string(rune('a'+i))
+		t.Calls = append(t.Calls, llm.ToolCall{ID: id, Name: "apply", Input: raw})
+		blocks = append(blocks, map[string]any{"type": "tool_use", "id": id, "name": "apply", "input": json.RawMessage(raw)})
+	}
+	t.Message, _ = json.Marshal(map[string]any{"role": "assistant", "content": blocks})
+	t.StopReason = "tool_use"
+	return t
+}
+
 // once is a script of one call; a later round, if any, answers in words.
 func once(name string, input map[string]any) func(llm.Conversation, int) llm.Turn {
 	return func(_ llm.Conversation, round int) llm.Turn {
@@ -248,8 +263,13 @@ func scripts(n *names) map[string]func(llm.Conversation, int) llm.Turn {
 		"Record an EOT claim from Acme Builders for the rain": apply("delivery", "delivery.add", map[string]any{"kind": "eot_claim", "title": "Rain", "raised_by": "Acme Builders", "received_on": "2026-11-20", "days_claimed": 7}),
 		// The register panel: a row opens as a sheet; an RFI is sent from it.
 		// Presses (plan 2026-12-02): a card, pressed by "send it" with no model call.
-		"Respond to RFI-001 that the head flashing detail is on drawing A-501":   apply("delivery", "delivery.respond", map[string]any{"item": "RFI-001", "body": "The head flashing detail is on drawing A-501.", "outcome": "answered"}),
-		"Respond to RFI-001 that the detail is noted and copy in the builder":    apply("delivery", "delivery.respond", map[string]any{"item": "RFI-001", "body": "Noted.", "cc": "site@builder.example"}),
+		"Respond to RFI-001 that the head flashing detail is on drawing A-501": apply("delivery", "delivery.respond", map[string]any{"item": "RFI-001", "body": "The head flashing detail is on drawing A-501.", "outcome": "answered"}),
+		"Respond to RFI-001 that the detail is noted and copy in the builder":  apply("delivery", "delivery.respond", map[string]any{"item": "RFI-001", "body": "Noted.", "cc": "site@builder.example"}),
+		// One instruction, several steps: two applies in one round, the press
+		// first, as the PM said them.
+		"Respond to RFI-001 that the head flashing detail is on drawing A-501 and remind me on 9 December 2026 to check it on site": steps(calls(
+			map[string]any{"area": "delivery", "ops": []map[string]any{{"op": "delivery.respond", "fields": map[string]any{"item": "RFI-001", "body": "The head flashing detail is on drawing A-501.", "outcome": "answered"}}}},
+			map[string]any{"area": "delivery", "final": true, "ops": []map[string]any{{"op": "delivery.add", "fields": map[string]any{"kind": "action", "title": "Check the head flashing on site", "owner": "me", "target_date": "2026-12-09"}}}})),
 		"Open the response form on RFI-001 with: the detail is on drawing A-501": view(map[string]any{"do": "open", "dialog": "respond", "fields": map[string]string{"item": "RFI-001", "body": "The head flashing detail is on drawing A-501."}}),
 		"Open RFI-001":                          view(map[string]any{"do": "open", "table": "register", "ids": short("register", "RFI-001")}),
 		"Send RFI-002 to eng@northline.example": view(map[string]any{"do": "open", "dialog": "send", "fields": map[string]string{"rfi": "RFI-002", "to": "eng@northline.example"}}),

@@ -17,14 +17,17 @@ import (
 // confirmation ("send it", "go ahead"), Go presses that card with the PM's
 // session and no model call, through the same code as the card's button.
 // "Cancel" dismisses it. Two cards waiting: Go asks which. A card older than
-// the latest turn is never pressed by words, and a message with anything
+// the latest turn is never pressed by words. When the latest turn made a plan
+// (chat_plan.go), "send it" presses the whole plan and "cancel" dismisses
+// what of it still waits. A message with anything
 // more than the confirmation goes to the model as usual. Only the PM's own
 // message is read here: nothing in a document, an email or a tool result
 // can be a confirmation.
 
 var (
 	pressPhrases = map[string]bool{"send it": true, "send": true, "send that": true, "issue it": true, "issue": true, "release it": true, "release": true,
-		"respond": true, "lodge it": true, "lodge": true, "go ahead": true, "do it": true, "apply": true, "apply it": true, "confirm": true, "confirm it": true}
+		"respond": true, "lodge it": true, "lodge": true, "go ahead": true, "do it": true, "apply": true, "apply it": true, "confirm": true, "confirm it": true,
+		"do all": true, "do them": true, "do them all": true, "do all of them": true, "do all of it": true}
 	cancelPhrases = map[string]bool{"cancel": true, "cancel it": true, "cancel that": true, "don't send": true, "don't send it": true, "do not send": true,
 		"do not send it": true, "dismiss": true, "dismiss it": true}
 )
@@ -65,8 +68,18 @@ func pressByWords(ctx context.Context, r *http.Request, d Deps, who opActor, pro
 	if len(earlier) == 0 {
 		return false
 	}
-	waiting := waitingPresses(ctx, d, who, project, earlier[len(earlier)-1])
 	answer := func(text string) { emit(agent.Event{Type: "answer", Answer: &agent.Answer{Text: text}}) }
+	// A plan card is pressed, or dismissed, whole (chat_plan.go).
+	if plan := turnPlan(earlier[len(earlier)-1]); plan != nil && len(planWaiting(ctx, d, who, project, *plan)) > 0 {
+		if !apply {
+			dismissPlan(ctx, r, d, who, project, *plan, emit)
+			answer("Dismissed. Nothing went.")
+			return true
+		}
+		answer(runPlan(ctx, r, d, who, project, *plan, emit))
+		return true
+	}
+	waiting := waitingPresses(ctx, d, who, project, earlier[len(earlier)-1])
 	switch len(waiting) {
 	case 0:
 		return false
@@ -136,6 +149,7 @@ func decidePrepared(ctx context.Context, r *http.Request, d Deps, who opActor, p
 			if _, err := d.Store.TakeChatPrepared(ctx, who.OrgID, project, who.UserID, id, "dismissed"); err != nil && !errors.Is(err, store.ErrConflict) {
 				d.Log.Printf("chat: dismissing a stale press failed: %v", err)
 			}
+			keepResult(ctx, d, who, id, nil, why)
 			return agent.Card{}, &opError{Message: why, status: http.StatusConflict}
 		}
 	}
@@ -162,6 +176,7 @@ func decidePrepared(ctx context.Context, r *http.Request, d Deps, who opActor, p
 		if err := d.Store.ReopenChatPrepared(ctx, who.OrgID, id); err != nil {
 			d.Log.Printf("chat: reopening a prepared change failed: %v", err)
 		}
+		keepResult(ctx, d, who, id, nil, bad.Message)
 		return agent.Card{}, bad
 	}
 	if d.Broker != nil {
@@ -174,6 +189,7 @@ func decidePrepared(ctx context.Context, r *http.Request, d Deps, who opActor, p
 	if op, ok := pressOf(batch.Calls); ok {
 		card.Act, card.Head, card.Final = op.Press, pressHead(op.Press, true), op.NoUndo
 	}
+	keepResult(ctx, d, who, id, &card, "")
 	return card, nil
 }
 

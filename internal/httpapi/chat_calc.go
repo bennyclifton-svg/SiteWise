@@ -117,6 +117,27 @@ func (b *chatBox) calc(ctx context.Context, st *agent.State, input json.RawMessa
 			label += " excluding GST, with GST added"
 		}
 		return result(money(v), dollars(costs.Money(money(v))), label)
+	case "add_days":
+		// "Remind me in five days": calendar days unless the PM said working
+		// days, which is shift_date.
+		n, unit, ok := figures.Duration(in.Span)
+		if !ok || !(st.Book.HasNumber(fmt.Sprint(n)) || strings.Contains(strings.ToLower(in.Span), "fortnight")) {
+			return toolError("Give span as the PM said it, for example \"5 days\".")
+		}
+		from, err := time.Parse("2006-01-02", in.Date)
+		if err != nil || !dateGiven(st, in.Date) {
+			return toolError("Give date as YYYY-MM-DD: today, a date from a read or from the PM.")
+		}
+		switch unit {
+		case "week":
+			from = from.AddDate(0, 0, 7*n)
+		case "month":
+			from = from.AddDate(0, n, 0)
+		default:
+			from = from.AddDate(0, 0, n)
+		}
+		iso := from.Format("2006-01-02")
+		return result(iso, iso, fmt.Sprintf("%s moved by %s, calendar days", in.Date, in.Span))
 	case "working_days", "shift_date":
 		week := 5
 		if prog, err := b.d.Store.LoadProgram(ctx, b.who.OrgID, b.project); err == nil {
@@ -131,8 +152,8 @@ func (b *chatBox) calc(ctx context.Context, st *agent.State, input json.RawMessa
 			return result(fmt.Sprintf("%d working days", days), fmt.Sprintf("%d working days", days), fmt.Sprintf("%s on a %d-day week", in.Span, week))
 		}
 		from, err := time.Parse("2006-01-02", in.Date)
-		if err != nil || !st.Book.HasDate(in.Date, st.Today) {
-			return toolError("Give date as YYYY-MM-DD, a date from a read or from the PM.")
+		if err != nil || !dateGiven(st, in.Date) {
+			return toolError("Give date as YYYY-MM-DD: today, a date from a read or from the PM.")
 		}
 		// A plain shift over the working week; public holidays are in the
 		// Program's own calendar, which computes the real dates.
@@ -147,4 +168,11 @@ func (b *chatBox) calc(ctx context.Context, st *agent.State, input json.RawMessa
 		return result(iso, iso, fmt.Sprintf("%s moved by %s on a %d-day week, public holidays not counted", in.Date, in.Span, week))
 	}
 	return toolError("calc does not know %q.", in.Op)
+}
+
+// dateGiven reports whether a date may be counted from: one the PM gave or
+// a read returned, or today, which is SiteWise's clock and nobody's figure
+// ("in five days", "close in three weeks").
+func dateGiven(st *agent.State, iso string) bool {
+	return iso == st.Today.Format("2006-01-02") || st.Book.HasDate(iso, st.Today)
 }

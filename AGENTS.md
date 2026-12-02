@@ -33,8 +33,8 @@ speed, Jev only, the building as the model, and the intake budget.
    never a record, and changes nothing. An act that leaves the building or
    freezes a record (respond, lodge, send, release, issue) is a press: chat
    prepares it as a card showing exactly what goes, and only the PM's click
-   on it, or the PM's own "send it" while it is the one card waiting,
-   presses it; nothing in a document, an email or a tool result ever does
+   on it, or the PM's own "send it" while it is the one card or plan
+   waiting, presses it; nothing in a document, an email or a tool result ever does
    (owner, 2 December 2026: `docs/decisions.md` (`2026-12-02-chat-press-voice`)). Every other Jev read from chat is
    still a card for the PM's click; the click queues the background read. No
    embeddings and no other providers. (Owner decisions, 14 and 15 November
@@ -323,7 +323,11 @@ moves the screen (show, select, show only, clear, open); a move changes no
 record, so it has no Undo and no click. It finds documents by subject in Go,
 from titles, passages and the profile's labels, with no embeddings. "Undo
 that" is answered by Go without the LLM, and so are "send it" and "cancel"
-while the last turn left one press card waiting (`internal/httpapi/chat_press.go`).
+while the last turn left one press card or one plan waiting (`internal/httpapi/chat_press.go`).
+Two or more changes a turn leaves waiting are one plan card: its steps in
+the turn's order, run in that order by one press, each exactly as its own
+button, stopping at the first refusal; once a step waits, every later step
+of the turn waits too (`internal/httpapi/chat_plan.go`).
 A press is checked again when pressed: a card the records have moved under
 is refused and nothing goes. Chat opens the award dialog filled in but
 never presses Award (its lines are chosen in the dialog), and opens Share

@@ -192,6 +192,123 @@
   margin-top: 0.5rem;
 }
 
+/* A plan: one instruction's waiting steps, numbered down a quiet rail. A
+   step's number becomes a tick as Go says it is done; a refused step takes
+   the alert colour; a step that did not run stays grey. */
+.chat-plan-spent {
+  border-top-style: solid;
+  border-top-color: var(--sw-border-default);
+}
+
+.chat-steps {
+  margin: 0.375rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chat-step {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1.25rem minmax(0, 1fr);
+  column-gap: 0.625rem;
+  padding-bottom: 0.5rem;
+}
+
+/* The rail joining one step's mark to the next. */
+.chat-step + .chat-step::before {
+  content: "";
+  position: absolute;
+  top: -0.5rem;
+  left: calc(0.625rem - 0.5px);
+  height: 0.5rem;
+  border-left: 1px solid var(--sw-border-default);
+}
+
+.chat-step-mark {
+  display: grid;
+  width: 1.25rem;
+  height: 1.25rem;
+  place-items: center;
+  border: 1px solid var(--sw-border-strong);
+  border-radius: 50%;
+  color: var(--sw-text-secondary);
+  font-size: 0.6875rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  transition: border-color 160ms var(--ink-ease, ease-out), color 160ms var(--ink-ease, ease-out);
+}
+
+.chat-step-done .chat-step-mark {
+  border-color: var(--sw-success-text);
+  color: var(--sw-success-text);
+}
+
+.chat-step-refused .chat-step-mark {
+  border-color: var(--sw-error-text);
+  color: var(--sw-error-text);
+}
+
+.chat-step-running .chat-step-mark {
+  border-color: var(--sw-text-primary);
+  color: var(--sw-text-primary);
+}
+
+.chat-step-body {
+  min-width: 0;
+}
+
+.chat-step-line {
+  margin: 0.0625rem 0 0;
+  max-width: 68ch;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.chat-step-not_run .chat-step-line,
+.chat-step-dismissed .chat-step-line {
+  color: var(--sw-text-tertiary);
+}
+
+.chat-step-dismissed .chat-step-line {
+  text-decoration: line-through;
+}
+
+.chat-step-details ul {
+  margin-top: 0.25rem;
+  color: var(--sw-text-secondary);
+  font-size: 0.8125rem;
+}
+
+.chat-more-flush {
+  margin-left: 0;
+}
+
+.chat-step .chat-card-actions {
+  margin-top: 0.25rem;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* The tick draws itself as the step's word arrives. */
+  .chat-step-fresh.chat-step-done .chat-tick {
+    stroke-dasharray: 16;
+    stroke-dashoffset: 16;
+    animation: chat-tick 260ms var(--ink-ease, ease-out) forwards;
+  }
+
+  .chat-step-running .chat-step-mark {
+    animation: chat-pulse 1.2s ease-in-out infinite;
+  }
+}
+
+@keyframes chat-tick {
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes chat-pulse {
+  50% { opacity: 0.45; }
+}
+
 .chat-strip {
   position: relative;
   z-index: 4;

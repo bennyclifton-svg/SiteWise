@@ -163,8 +163,8 @@ func chatUnavailable(ctx context.Context, d Deps, org string) string {
 }
 
 // postChat is POST /projects/{id}/chat {"conversation_id","text","screen"}.
-// It answers with a stream of events: text, tool, change, prepared, view,
-// answer, go, error and, last, done.
+// It answers with a stream of events: text, tool, change, prepared, plan,
+// step, view, answer, go, error and, last, done.
 func postChat(w http.ResponseWriter, r *http.Request, d Deps) {
 	began := time.Now()
 	s, ok := deliverySession(w, r, d, true)
@@ -338,6 +338,9 @@ func postChat(w http.ResponseWriter, r *http.Request, d Deps) {
 		finish(res, "failed")
 		return
 	}
+	// Two or more changes waiting are one plan card; more than a card holds
+	// are dismissed (chat_plan.go).
+	closePlan(context.WithoutCancel(ctx), r, d, who, project, box, res.Cards, emit)
 	status := "done"
 	if res.Stopped != "" {
 		status = "stopped"
@@ -409,6 +412,24 @@ func getChat(w http.ResponseWriter, r *http.Request, d Deps) {
 	}
 	if turns == nil {
 		turns = []store.ChatTurn{}
+	}
+	// Where each prepared change stands, and what came of a press, so a card
+	// or a plan comes back as it was left.
+	ids := make([]string, len(turns))
+	for i, t := range turns {
+		ids[i] = t.ID
+	}
+	states, err := d.Store.ChatPreparedStates(r.Context(), s.OrgID, r.PathValue("id"), s.UserID, ids)
+	if err != nil {
+		http.Error(w, "chat failed", http.StatusInternalServerError)
+		return
+	}
+	for i := range turns {
+		for _, p := range states {
+			if p.TurnID == turns[i].ID {
+				turns[i].Prepared = append(turns[i].Prepared, p)
+			}
+		}
 	}
 	why := chatUnavailable(r.Context(), d, s.OrgID)
 	writeJSON(w, http.StatusOK, map[string]any{"available": why == "", "unavailable": why, "turns": turns})
