@@ -345,6 +345,21 @@ for the user's click. A new write route must be classed in
 `internal/httpapi/ops_routes.go` or the build fails, and
 `TestOnlyChatReachesTheModel` fails if a screen handler reaches the LLM.
 
+Voice (Slice 3 of `docs/plans/2026-12-02-chat-press-voice.md`, built 3
+December 2026, lane B with a lane C check) is the browser's only: its own
+recogniser (`SpeechRecognition`; in Chrome and Edge the browser maker's
+service hears the audio) and `speechSynthesis` for the read-back
+(`web/src/voice.ts`, `web/src/useVoice.ts`). No audio reaches SiteWise and
+the server calls no speech service: what leaves the browser is the words,
+as an ordinary chat message with `spoken: true`, which adds one `<spoken>`
+line to the model's turn and changes nothing else (same guard, same cards).
+A spoken "send it" is the PM's press, judged by Go's `confirmation` exactly
+as a typed one. The browser never hears while it speaks, holds a bare
+confirmation heard below 0.7 confidence in the input instead of sending
+it, and reopens the mic once at most after a read-back until the PM speaks
+again. Go reads amounts said in words ("fifty thousand") as given
+(`figures.spokenNumbers`).
+
 Money is computed in Go. Unknown stays unknown. Do not invent a rate, a price,
 a rule number or a product selection; the one figure the model may offer is
 an estimate the user asked chat for, recorded as one (rule 1). An upload leaves an accepted
@@ -400,7 +415,8 @@ named after its plan. Plans that are not finished stay in `docs/plans/`.
   `docs/plans/2026-12-02-chat-press-voice.md`): section
   `2026-12-02-chat-press-voice` (read "Where the code departs": the award
   and a guest link stay in their dialogs), evidence in
-  `docs/evidence/2026-12-02-chat-press.md`.
+  `docs/evidence/2026-12-02-chat-press.md`. Voice (Slice 3): the same
+  section, evidence in `docs/evidence/2026-12-02-chat-voice.md`.
 - Chat's read-ahead pick by Jev (built 29 November 2026, off until the
   server names an org): `docs/plans/2026-11-29-chat-jev-picker.md` (read
   "Results" and "Not done"), evidence in

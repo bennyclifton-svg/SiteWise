@@ -1,8 +1,11 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 import { ApiError, request } from "./api";
 import type { WorkbenchView } from "./LeftNav";
 import { REPORT_PLACE, dialogOf, hostOf, screenSelection, tableOf, whenReady, type ChatPlace } from "./chatView";
 import { eventStatus, openSteps, planHead, stepViews, storedStatus, type Plan, type StepEvent, type StepStatus } from "./chatPlan";
+import { mayReopen, readBack, type TurnHeard } from "./voice";
+import { useVoice, type HeardHow } from "./useVoice";
+import { VoiceNote, MicButton, HeardWords, RepliesSwitch, useVoiceReplies, voiceFirstUse } from "./ChatVoice";
 import "./chat.css";
 
 // The chat strip: one input at the foot of the middle panel. A typed
@@ -372,6 +375,32 @@ export default function Chat({ projectId, view, openDocument, openRegister = nul
   const log = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const base = `/projects/${projectId}`;
+  // Voice (Slice 3): the input holds dictated words; how often the mic has
+  // reopened since the PM last spoke; whether spoken turns are read back.
+  const dictated = useRef(false);
+  const reopened = useRef(0);
+  const holding = useRef(false);
+  const [replies, setReplies] = useVoiceReplies();
+  const [firstUse, setFirstUse] = useState(false);
+  const voice = useVoice({
+    onWords: words => { dictated.current = true; setText(words); },
+    onDone: (words, how: HeardHow) => {
+      holding.current = false;
+      if (words) reopened.current = 0;
+      if (how === "send") { void submit(words, true); return; }
+      if (!words) return;
+      dictated.current = true;
+      setText(words);
+      if (how === "hold") voice.setNote(`Heard “${words}”. Press Send if that's right.`);
+      input.current?.focus();
+    },
+  });
+  const listen = (mode: "tap" | "hold" = "tap") => {
+    voice.hush();
+    reopened.current = 0;
+    if (voiceFirstUse()) setFirstUse(true);
+    voice.start(mode);
+  };
 
   useEffect(() => {
     let live = true;
@@ -400,27 +429,42 @@ export default function Chat({ projectId, view, openDocument, openRegister = nul
     request("POST", `${base}/chat/warm`, {}).catch(() => undefined);
   };
 
-  async function send(e: FormEvent) {
+  function send(e: FormEvent) {
     e.preventDefault();
-    const typed = text.trim();
+    void submit(text, dictated.current);
+  }
+
+  // submit sends one message; spoken when its words were dictated. A spoken
+  // turn is read back, short, when voice replies are on; a typed one never is.
+  async function submit(said: string, spoken: boolean) {
+    const typed = said.trim();
     if (!typed || busy) return;
     const key = `new-${Date.now()}`;
+    dictated.current = false;
+    voice.setNote("");
+    setFirstUse(false);
     setText("");
     setBusy(true);
+    // What the turn came to, for the read-back.
+    const heard: TurnHeard = { cards: [] };
     setTurns(all => [...all, { key, text: typed, status: "running", doing: "Thinking…", streamed: "", cards: [], moved: [], steps: {} }]);
-    const fail = (message: string) => patch(key, t => ({ ...t, status: "failed", doing: "", error: message }));
+    const fail = (message: string) => { heard.error = message; patch(key, t => ({ ...t, status: "failed", doing: "", error: message })); };
     // What is on screen as Enter is pressed: ids and counts only, never titles.
     const screen = { view, open: openDocument ? { kind: "document", id: openDocument } : openRegister ? { kind: "register", id: openRegister } : undefined, selected: screenSelection(view) };
     try {
       const res = await fetch(`/api${base}/chat`, {
         method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ conversation_id: conversation.current, text: typed, screen }),
+        body: JSON.stringify({ conversation_id: conversation.current, text: typed, screen, ...(spoken ? { spoken: true } : {}) }),
       });
       if (!res.ok || !res.body) {
         fail(res.status === 404 ? "This conversation is no longer available. Nothing was changed." : "Chat is unavailable. Nothing was changed.");
         return;
       }
       await readEvents(res, ev => {
+        if (ev.card) heard.cards.push(ev.card);
+        else if (ev.type === "answer" && ev.answer) heard.answer = ev.answer;
+        else if (ev.type === "plan" && ev.plan) heard.plan = ev.plan;
+        else if (ev.type === "go") heard.answer = { text: `Opened ${AREA[ev.text ?? ""] ?? ev.text}.` };
         if (ev.type === "text") patch(key, t => ({ ...t, doing: "", streamed: t.streamed + (ev.text ?? "") }));
         else if (ev.type === "tool") patch(key, t => ({ ...t, doing: DOING[ev.tool ?? ""] ?? "Working…", streamed: "" }));
         else if (ev.card) patch(key, t => ({ ...t, doing: "", cards: [...t.cards, { card: ev.card!, state: "" }] }));
@@ -447,6 +491,39 @@ export default function Chat({ projectId, view, openDocument, openRegister = nul
       const active = document.activeElement;
       if (!active || active === document.body || active.closest(".chat")) input.current?.focus();
     }
+    if (spoken && replies && voice.canSpeak) sayBack(heard);
+  }
+
+  // sayBack reads a spoken turn's result aloud. When it asks something, the
+  // mic reopens once for a few seconds so the PM can simply answer; never a
+  // second time until the PM has spoken.
+  function sayBack(heard: TurnHeard) {
+    const { text: words, asks } = readBack(heard);
+    if (!words) return;
+    const reopen = voice.supported && mayReopen(asks, reopened.current);
+    voice.speak(words, reopen ? () => { reopened.current++; voice.start("reopen"); } : undefined);
+  }
+
+  // Esc anywhere stops hearing and speaking at once, leaving the words.
+  const { listening, speaking, hush, stop } = voice;
+  useEffect(() => {
+    if (!listening && !speaking) return;
+    const esc = (e: globalThis.KeyboardEvent) => { if (e.key === "Escape") { e.preventDefault(); hush(); stop("keep"); } };
+    window.addEventListener("keydown", esc, true);
+    return () => window.removeEventListener("keydown", esc, true);
+  }, [listening, speaking, hush, stop]);
+
+  // Space held in an empty strip is push-to-talk, sent on release.
+  function onKey(e: KeyboardEvent<HTMLInputElement>) {
+    if (e.key !== " " || !voice.supported || !!unavailable) return;
+    if (holding.current) { e.preventDefault(); return; }
+    if (e.repeat || text !== "" || busy || voice.listening) return;
+    e.preventDefault();
+    holding.current = true;
+    listen("hold");
+  }
+  function onKeyUp(e: KeyboardEvent<HTMLInputElement>) {
+    if (e.key === " " && holding.current) { e.preventDefault(); voice.stop("send"); }
   }
 
   async function undo(key: string, index: number, card: Card) {
@@ -574,12 +651,25 @@ export default function Chat({ projectId, view, openDocument, openRegister = nul
           ))}
         </div>
       )}
-      <form className="chat-strip" onSubmit={send}>
+      {(firstUse || voice.note) && <VoiceNote note={voice.note} />}
+      <form className="chat-strip" onSubmit={send} data-hearing={voice.listening ? "" : undefined} data-sound={voice.sound ? "" : undefined}>
         <label className="sr-only" htmlFor="chat-input">Tell SiteWise what to change, or ask about this project</label>
-        <input id="chat-input" ref={input} value={text} onChange={e => setText(e.target.value)} onFocus={warm} disabled={!!unavailable} autoComplete="off" maxLength={4000}
-          placeholder={unavailable || "Tell SiteWise what to change, or ask about this project"} />
+        <div className="chat-field">
+          <input id="chat-input" ref={input} value={text} disabled={!!unavailable} autoComplete="off" maxLength={4000}
+            className={voice.listening && voice.words.length ? "chat-input-hearing" : undefined}
+            onChange={e => { voice.hush(); if (voice.listening) voice.stop("keep"); if (!e.target.value) dictated.current = false; setText(e.target.value); }}
+            onFocus={warm} onKeyDown={onKey} onKeyUp={onKeyUp}
+            placeholder={unavailable || (voice.listening ? "Listening…" : "Tell SiteWise what to change, or ask about this project")} />
+          {voice.listening && <HeardWords words={voice.words} />}
+          {voice.supported && !unavailable && <span className="chat-ground" aria-hidden="true" />}
+        </div>
         {unavailable.includes("Account") && <a className="chat-account" href="/account">Open Account</a>}
-        <button type="submit" className="btn btn-small" disabled={busy || !text.trim() || !!unavailable}>{busy ? "Working…" : "Send"}</button>
+        {voice.supported && !unavailable && voice.canSpeak && <RepliesSwitch on={replies} onChange={on => { if (!on) voice.hush(); setReplies(on); }} />}
+        <button type="submit" className="btn btn-small chat-send" disabled={busy || !text.trim() || !!unavailable}>{busy ? "Working…" : "Send"}</button>
+        {voice.supported && !unavailable && (
+          <MicButton listening={!!voice.listening} disabled={busy && !voice.listening}
+            onClick={() => { if (voice.listening) voice.stop("keep"); else listen(); }} />
+        )}
         <button type="button" className="chat-expand" aria-expanded={open} aria-label={open ? "Collapse chat" : "Expand chat"} title={open ? "Collapse chat" : "Expand chat"} onClick={() => setOpen(o => !o)}>
           <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d={open ? "M3 6l5 5 5-5" : "M3 10l5-5 5 5"} fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg>
         </button>

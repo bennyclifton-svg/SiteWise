@@ -36,6 +36,45 @@ func TestNumbersInAMessage(t *testing.T) {
 	}
 }
 
+// A dictated message may hold its figures in words (plan 2026-12-02,
+// Slice 3): the number said is in the book, and nothing that was not said.
+func TestNumbersSaidInWords(t *testing.T) {
+	cases := map[string][]string{
+		"set contingency to fifty thousand dollars":     {"50000"},
+		"two hundred and fifty thousand for the facade": {"250000"},
+		"grant twenty-five days":                        {"25"},
+		"a hundred metres":                              {"100"},
+		"a million for the frame":                       {"1000000"},
+		"two million fifty thousand":                    {"2050000"},
+		"five thousand three hundred and twelve":        {"5312"},
+		"three weeks":                                   nil, // a single word is read by the word list
+	}
+	for in, want := range cases {
+		got := spokenNumbers(in)
+		if !slices.Equal(got, want) {
+			t.Errorf("spokenNumbers(%q) = %v, want %v", in, got, want)
+		}
+	}
+	for in, never := range map[string]string{
+		"one two three":             "6",       // not one number
+		"one point five million":    "5000000", // a decimal is not read, nor its tail
+		"fifty fifteen":             "65",
+		"a thousand and one nights": "",
+	} {
+		if never != "" && slices.Contains(Numbers(in), never) {
+			t.Errorf("Numbers(%q) holds %s, which was not said: %v", in, never, Numbers(in))
+		}
+	}
+	if !slices.Contains(Numbers("a thousand and one nights"), "1001") {
+		t.Errorf("a thousand and one: %v", Numbers("a thousand and one nights"))
+	}
+	var b Book
+	b.Add("Set the contingency to fifty thousand dollars")
+	if a, _ := Amount("$50,000"); !b.HasNumber(a) {
+		t.Error("$50,000 is not in the book after \"fifty thousand dollars\"")
+	}
+}
+
 func TestDuration(t *testing.T) {
 	cases := map[string][2]any{"2 weeks": {2, "week"}, "two weeks": {2, "week"}, "10 days": {10, "day"}, "a fortnight": {2, "week"},
 		"3 months": {3, "month"}, "1 week": {1, "week"}, "10d": {10, "day"}, "8w": {8, "week"}, "5": {5, "day"}}

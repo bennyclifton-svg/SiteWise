@@ -158,3 +158,54 @@ func TestChatPressWordsBudget(t *testing.T) {
 	}
 	gateTender(t, []string{"chat_press_words"}, samples)
 }
+
+// A dictated turn (plan 2026-12-02, Slice 3): the model is told in one line
+// of the turn's own message, the cached prefix does not move, an amount said
+// in words passes the figure check, and a spoken "send it" presses the
+// waiting card exactly as a typed one, with no model call.
+func TestChatSpokenTurn(t *testing.T) {
+	var next []map[string]any
+	_, m, project, model := chatApp(t, func(n int, conv llm.Conversation) llm.Turn {
+		if last := string(conv.History[len(conv.History)-1]); strings.Contains(last, "tool_result") || next == nil {
+			return llm.Turn{Text: "Done."}
+		}
+		in, _ := json.Marshal(map[string]any{"area": "delivery", "ops": next, "final": true})
+		return llm.Turn{Calls: []llm.ToolCall{{ID: "call-1", Name: "apply", Input: in}}, StopReason: "tool_use"}
+	})
+	spoken := func(conversation, text string) []chatEvent {
+		t.Helper()
+		body, _ := json.Marshal(map[string]any{"conversation_id": conversation, "text": text, "spoken": true})
+		return m.stream(t, "/api/projects/"+project+"/chat", body)
+	}
+	m.ops(t, project, "delivery", http.StatusOK, op("delivery.add", map[string]any{"kind": "rfi", "title": "Footings", "question": "Depth?"}))
+
+	m.chat(t, project, "", "Hello")
+	if strings.Contains(lastUser(model.sent[0]), "<spoken>") {
+		t.Fatal("a typed turn is marked as spoken")
+	}
+	next = []map[string]any{op("delivery.respond", map[string]any{"item": "RFI-001", "body": "As drawn."})}
+	events := spoken("", "Respond to RFI one, as drawn")
+	sent := model.sent[len(model.sent)-1]
+	if !strings.Contains(lastUser(sent), "<spoken>") || strings.Contains(sent.System, "names and numbers may be misheard.</spoken>") || sent.System != model.sent[0].System {
+		t.Fatalf("spoken line or prefix wrong:\n%s", lastUser(sent))
+	}
+	cardOf(t, events, "prepared")
+	conversation := events[len(events)-1].ConversationID
+	calls := model.calls()
+	events = spoken(conversation, "Send it.")
+	if done := cardOf(t, events, "change"); model.calls() != calls || done.Card.Head != "Responded" {
+		t.Fatalf("spoken send it: calls %d→%d, %s", calls, model.calls(), eventKinds(events))
+	}
+
+	// An amount said in words is the PM's figure.
+	next = []map[string]any{op("delivery.add", map[string]any{"kind": "variation_claim", "title": "Extra rock", "claimed": "$50,000"})}
+	events = spoken(conversation, "Add a variation claim for extra rock, fifty thousand dollars")
+	for _, e := range events {
+		if e.Type == "error" || (e.Type == "answer" && e.Answer != nil && strings.Contains(e.Answer.Text, "not in the PM's message")) {
+			t.Fatalf("fifty thousand refused: %s", eventKinds(events))
+		}
+	}
+	if c := cardOf(t, events, "change"); !strings.Contains(strings.Join(c.Card.Lines, " "), "Extra rock") {
+		t.Fatalf("variation claim card: %+v", c.Card)
+	}
+}

@@ -371,6 +371,287 @@
   }
 }
 
+/* ---------- Voice (plan 2026-12-02, Slice 3) ----------
+   The same motif as the landing page's strip: while the browser listens the
+   app's pen ground line draws under the input, it lifts while a voice is
+   heard, and each heard word arrives soft and settles into ink once the
+   browser is sure of it. */
+
+.chat-field {
+  position: relative;
+  display: flex;
+  flex: 1;
+  align-items: center;
+  min-width: 0;
+}
+
+.chat-strip[data-hearing] input:focus,
+.chat-strip[data-hearing] input {
+  border-bottom-color: transparent;
+}
+
+/* The input keeps the words (for the PM to stop and edit); while hearing they
+   are drawn by the overlay instead. */
+.chat-strip input.chat-input-hearing {
+  color: transparent;
+  caret-color: transparent;
+}
+
+.chat-heard {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  overflow: hidden;
+  pointer-events: none;
+  font-size: 0.875rem;
+  white-space: pre;
+}
+
+/* As wide as the field when short (words from the left); wider when long, so
+   the newest words stay in view and the first run off to the left. */
+.chat-heard-run {
+  flex: none;
+  min-width: 100%;
+}
+
+.chat-heard-word {
+  color: var(--sw-text-tertiary);
+  transition: color 420ms var(--ink-ease, ease-out);
+}
+
+.chat-heard-word.is-final {
+  color: var(--sw-text-primary);
+}
+
+.chat-ground {
+  position: absolute;
+  inset: auto 0 1px;
+  height: 5px;
+  background: var(--sw-text-primary);
+  -webkit-mask: url("./assets/marks/pen-ground.svg") left center / 100% 5px no-repeat;
+  mask: url("./assets/marks/pen-ground.svg") left center / 100% 5px no-repeat;
+  opacity: 0;
+  clip-path: inset(0 100% 0 0);
+  pointer-events: none;
+  transform-origin: left center;
+}
+
+.chat-strip[data-hearing] .chat-ground {
+  opacity: 0.55;
+  clip-path: inset(0 0 0 0);
+}
+
+.chat-strip[data-hearing][data-sound] .chat-ground {
+  opacity: 1;
+}
+
+.chat-mic,
+.chat-replies {
+  display: grid;
+  flex: none;
+  place-items: center;
+  padding: 0;
+  border: 1px solid transparent;
+  background: none;
+  color: var(--sw-text-secondary);
+  cursor: pointer;
+}
+
+.chat-mic svg,
+.chat-replies svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.chat-mic {
+  width: 2rem;
+  height: 2rem;
+  border-color: var(--sw-border-strong);
+  border-radius: 50%;
+}
+
+.chat-mic svg {
+  width: 17px;
+  height: 17px;
+}
+
+.chat-mic:hover:not(:disabled) {
+  background: var(--sw-hover-bg);
+  color: var(--sw-text-primary);
+}
+
+.chat-mic[aria-pressed="true"] {
+  border-color: var(--sw-text-primary);
+  background: var(--sw-surface-inset);
+  color: var(--sw-text-primary);
+}
+
+.chat-mic:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.chat-replies {
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 6px;
+  color: var(--sw-text-tertiary);
+}
+
+.chat-replies svg {
+  width: 16px;
+  height: 16px;
+}
+
+.chat-replies[aria-pressed="true"] {
+  color: var(--sw-text-secondary);
+}
+
+.chat-replies:hover {
+  background: var(--sw-hover-bg);
+  color: var(--sw-text-primary);
+}
+
+.chat-mic:focus-visible,
+.chat-replies:focus-visible {
+  outline: 2px solid var(--sw-action-focus);
+  outline-offset: 2px;
+}
+
+.chat-voice-note {
+  position: relative;
+  z-index: 4;
+  margin: 0;
+  padding: 0.375rem 1.25rem 0;
+  background: var(--sw-surface);
+  color: var(--sw-text-tertiary);
+  font-size: 0.75rem;
+  line-height: 1.45;
+}
+
+.chat-voice-note[role="status"] {
+  color: var(--sw-text-secondary);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* The line is drawn left to right as listening starts, and breathes while
+     a voice is heard. */
+  .chat-ground {
+    transition: clip-path 640ms var(--ink-ease, ease-out), opacity 220ms ease-out;
+  }
+
+  .chat-strip[data-hearing][data-sound] .chat-ground {
+    animation: chat-breathe 1.2s ease-in-out infinite;
+  }
+
+  .chat-heard-word {
+    animation: chat-ink 520ms var(--ink-ease, ease-out) both;
+  }
+}
+
+@keyframes chat-breathe {
+  50% { transform: scaleY(1.5); }
+}
+
+@keyframes chat-ink {
+  from { opacity: 0; filter: blur(3px); }
+  45% { opacity: 0.85; filter: blur(0.6px); }
+  to { opacity: 1; filter: none; }
+}
+
+/* ---------- Phone width ----------
+   The strip is pinned to the foot of the screen, so a project can be run by
+   talking from a phone; open, the chat fills the screen. The mic is the
+   largest control, under the right thumb. The input is 16px so the phone
+   does not zoom on focus. Other screens are not reworked here. */
+@media (max-width: 640px) {
+  .cockpit-page {
+    padding-bottom: 5rem;
+  }
+
+  .chat {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 60;
+    display: flex;
+    flex-direction: column;
+    max-height: 100dvh;
+    box-shadow: 0 -6px 18px rgb(0 0 0 / 0.06);
+  }
+
+  .chat-log {
+    max-height: 38dvh;
+    padding: 0.75rem 1rem 0.25rem;
+  }
+
+  .chat-open {
+    inset: 0;
+  }
+
+  /* Open with nothing said yet, the strip still sits at the foot. */
+  .chat-open .chat-strip {
+    margin-top: auto;
+  }
+
+  .chat-open .chat-log {
+    position: static;
+    flex: 1;
+    max-height: none;
+    padding: 1rem;
+  }
+
+  .chat-strip {
+    height: auto;
+    min-height: 4rem;
+    padding: 0.5rem 0.75rem calc(0.5rem + env(safe-area-inset-bottom, 0px)) 1rem;
+  }
+
+  .chat-strip input,
+  .chat-heard {
+    font-size: 16px;
+  }
+
+  .chat-strip input {
+    height: 2.75rem;
+  }
+
+  .chat-mic {
+    order: 3;
+    width: 3.25rem;
+    height: 3.25rem;
+  }
+
+  .chat-mic svg {
+    width: 22px;
+    height: 22px;
+  }
+
+  .chat-expand {
+    order: 4;
+  }
+
+  .chat-card-actions .btn {
+    min-height: 2.5rem;
+    padding-inline: 0.875rem;
+  }
+
+  .chat-answer,
+  .chat-card ul,
+  .chat-words-text,
+  .chat-step-line {
+    font-size: 0.9375rem;
+  }
+
+  .chat-voice-note {
+    padding-inline: 1rem;
+  }
+}
+
 @keyframes chat-in {
   from { opacity: 0; transform: translateY(4px); }
 }

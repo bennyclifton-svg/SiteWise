@@ -288,7 +288,12 @@ The workbench, in navigation order:
   order, one line each, and one button, "Do all 3", that runs them in order,
   ticking each as it is done, and stops at the first one refused. Asked to see or check first, chat opens the dialog
   filled in instead. Chat opens the award dialog on the firm the user names,
-  and the user presses Award there. A question may first
+  and the user presses Award there. Where the browser can hear, the user
+  can talk instead of typing: tap the mic (or hold Space), speak, pause, and
+  it sends; a spoken message is answered aloud in a sentence or two, and
+  after a card the mic stays open a few seconds for "send it", "cancel" or
+  "undo that". Only the words reach SiteWise. On a phone the strip sits at
+  the foot of the screen with the mic as its largest control. A question may first
   go to Jev once, to pick which records Go reads ahead of the model; the
   pick sees only the user's message, the screen and the last question, is
   never shown and changes nothing, and is off until the server names the

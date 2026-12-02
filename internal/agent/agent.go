@@ -202,6 +202,9 @@ type Request struct {
 	// the open row and the selection, as ids and counts only.
 	Screen string
 	Think  bool // let the model use hidden thinking (see llm.Conversation)
+	// Spoken: the PM dictated this message in the browser, so names and
+	// numbers may be misheard. It adds one line to the turn's message.
+	Spoken bool
 	Today  time.Time
 	// Prefetch is reads Go runs before the model is asked, because the
 	// PM's words already say which area a question is about. Their results
@@ -267,6 +270,18 @@ func onScreen(line string) string {
 	return "<on_screen>\n" + strings.TrimSpace(line) + "\n</on_screen>\n\n"
 }
 
+// dictatedLine marks a spoken turn. Like the screen line it sits in the
+// turn's own message, so the cached prefix is the same for typed and spoken
+// turns.
+const dictatedLine = "<spoken>The PM dictated this message; names and numbers may be misheard.</spoken>\n\n"
+
+func dictated(spoken bool) string {
+	if !spoken {
+		return ""
+	}
+	return dictatedLine
+}
+
 // prefetch runs the reads Go was asked to do ahead and returns them as the
 // model will see them. A result is merged into the state exactly as if the
 // model had asked for it. A failed read is left out: the model can still
@@ -323,7 +338,7 @@ func Run(ctx context.Context, m Model, box Toolbox, req Request, emit func(Event
 		history = append(history, msg)
 		res.Messages = append(res.Messages, msg)
 	}
-	add(llm.UserText(userMessage(req.Outline, onScreen(req.Screen)+prefetch(ctx, box, st, req.Prefetch), typed)))
+	add(llm.UserText(userMessage(req.Outline, dictated(req.Spoken)+onScreen(req.Screen)+prefetch(ctx, box, st, req.Prefetch), typed)))
 	tools := box.Tools()
 	refusals := 0
 	var said strings.Builder

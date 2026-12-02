@@ -116,6 +116,64 @@ func Numbers(text string) []string {
 			out = append(out, strconv.Itoa(n))
 		}
 	}
+	return append(out, spokenNumbers(text)...)
+}
+
+// spokenNumbers reads numbers said in words, as a dictated message may hold
+// them: "fifty thousand", "two hundred and fifty thousand", "twenty-five",
+// "a million". Only a run of two or more number words makes a number here;
+// a single word is read above. A run that is not one English number ("one
+// two") is split where it stops being one, so nothing is added that was not
+// said.
+func spokenNumbers(text string) []string {
+	var out []string
+	var total, current int64
+	n := 0 // number words in the run
+	// A run with "point" in it ("one point five million") is not read at
+	// all: it is a decimal this reader does not take, and its tail alone
+	// ("five million") would be a figure the PM did not say.
+	point := false
+	flush := func() {
+		if n >= 2 && total+current > 0 && !point {
+			out = append(out, strconv.FormatInt(total+current, 10))
+		}
+		total, current, n, point = 0, 0, 0, false
+	}
+	toks := word.FindAllString(strings.ReplaceAll(text, "-", " "), -1)
+	for i, raw := range toks {
+		w := strings.ToLower(raw)
+		next := ""
+		if i+1 < len(toks) {
+			next = strings.ToLower(toks[i+1])
+		}
+		_, scaled := scale[next]
+		switch v, small := words[w]; {
+		case w == "a" && n == 0 && (scaled || next == "hundred"):
+			current, n = 1, 1
+		case w == "and" && n > 0:
+		case w == "point" && n > 0:
+			point = true
+		case w == "hundred" && n > 0 && current > 0 && current < 100:
+			current, n = current*100, n+1
+		case scale[w] >= 1000 && w != "k" && w != "m" && w != "bn" && n > 0 && total+current > 0:
+			by := scale[w]
+			if total > 0 && total < by {
+				flush()
+				continue
+			}
+			total, current, n = total+current*by, 0, n+1
+		case small && v < 100:
+			// Fits after what came: "twenty" then "five", "hundred" then
+			// "twelve". Anything else starts a new number.
+			if !point && !(current == 0 || (current%100 == 0 && v < 100) || (current%100 >= 20 && current%10 == 0 && v < 10)) {
+				flush()
+			}
+			current, n = current+int64(v), n+1
+		default:
+			flush()
+		}
+	}
+	flush()
 	return out
 }
 

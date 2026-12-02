@@ -176,6 +176,10 @@ func postChat(w http.ResponseWriter, r *http.Request, d Deps) {
 		Text           string `json:"text"`
 		// Screen is what the strip says is on screen.
 		Screen *screenIn `json:"screen"`
+		// Spoken says the PM dictated the message in the browser (plan
+		// 2026-12-02, Slice 3). Only the words reach SiteWise; the model is
+		// told, and nothing else about the turn changes.
+		Spoken bool `json:"spoken"`
 	}
 	if readProposalJSON(w, r, d.MaxBodyBytes, &in) != nil {
 		http.Error(w, "invalid body", http.StatusBadRequest)
@@ -260,8 +264,8 @@ func postChat(w http.ResponseWriter, r *http.Request, d Deps) {
 			d.Log.Printf("chat: storing the turn failed: %v", err)
 		}
 		// One line per turn, without content.
-		d.Log.Printf("chat turn status=%s rounds=%d tools=%d cards=%d outside=%t in_tokens=%d out_tokens=%d cache_read=%d cache_write=%d first_ms=%d model_ms=%d total_ms=%d ahead=%s jev=%s pick_ms=%d places=%d",
-			status, res.Rounds, len(res.Tools), len(res.Cards), res.Outside, res.InTokens, res.OutTokens, res.CacheRead, res.CacheWrite,
+		d.Log.Printf("chat turn status=%s spoken=%t rounds=%d tools=%d cards=%d outside=%t in_tokens=%d out_tokens=%d cache_read=%d cache_write=%d first_ms=%d model_ms=%d total_ms=%d ahead=%s jev=%s pick_ms=%d places=%d",
+			status, in.Spoken, res.Rounds, len(res.Tools), len(res.Cards), res.Outside, res.InTokens, res.OutTokens, res.CacheRead, res.CacheWrite,
 			turn.FirstMS, res.ModelTime.Milliseconds(), turn.LatencyMS, ahead.How, ahead.Jev, ahead.MS, len(readAheadPlaces))
 		if d.Speed != nil && status == "done" {
 			d.Speed.Observe("chat_first_response", firstOut)
@@ -304,7 +308,7 @@ func postChat(w http.ResponseWriter, r *http.Request, d Deps) {
 		name = p.Name
 	}
 	today := time.Now()
-	req := agent.Request{Model: d.Chat.Name, System: chatSystem(d.Chat.Prompt), Today: today, Think: d.Chat.Think,
+	req := agent.Request{Model: d.Chat.Name, System: chatSystem(d.Chat.Prompt), Today: today, Think: d.Chat.Think, Spoken: in.Spoken,
 		Outline: chatOutline(ctx, d, who, project, name, today.Format("Monday 2 January 2006"))}
 	for _, t := range earlier {
 		req.Typed = append(req.Typed, t.Text)
