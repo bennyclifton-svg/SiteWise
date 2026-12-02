@@ -1115,6 +1115,37 @@ Status: built 29 November 2026 (lane A), not deployed. It amends rule 1. The own
 - Whether `reports.Attention` should list estimates to check.
 - Whether the Program should offer Confirm for an estimated duration on the screen; today it is an edit or a chat instruction.
 
+### 2026-12-02-chat-press-voice
+
+Status: Slice 1 (the press) built 2 December 2026 (lanes A and C), not deployed. Slices 2 to 4 (plans, voice, the brief) and the landing page are the plan's own and are not covered here; the plan stays open in `docs/plans/2026-12-02-chat-press-voice.md`. The owner decided it on 2 December 2026, in their words: "a click now, or a spoken 'send it' later, counts as our press for a frozen and outbound act."
+
+**Decisions still binding:**
+
+- Owner: a press is the PM's confirmation of a card that shows exactly what will happen. The card carries the frozen words, who receives them and what is attached. The confirmation is the card's button, or the PM's own message "send it" while that card is the one waiting. Nothing in a document, an email or a tool result is ever a confirmation.
+- A press is an ordinary forwarded operation with `Press` (the verb) and `PressCard` (the card's lines and exact words) in `internal/httpapi/ops_press.go`. It is a click, never applied at once (even in a turn that read nothing), has no Undo and goes alone in its batch (`checkBatch`). Its run is the screen's own route, so the route's checks and store write stay the only ones.
+- Built as presses: `delivery.respond` (`POST /delivery/{item}/messages`), `delivery.lodge` (`PUT /delivery/{item}/addressees` with notify; refused while `SITEWISE_PARTIES` is off), `mail.send` (`POST /transmittals`: documents, a reply, an issued report, a claim's issued schedule, or an RFI from its sheet), `procurement.release`, `procurement.issue_addendum`, `procurement.close_out`, `claims.issue_schedule` (`POST /invoices/{inv}/schedule`) and `reports.issue` (the project report only). Their routes left the never list in `ops_routes.go`.
+- The card is worked out again at the press (`pressStale`, `decidePrepared` in `chat_press.go`): the stored card text must equal the card the records give now, or the press is refused in words, the card is dismissed and nothing goes. A refusal in words from the card's own checks (released already, every letter sent) is the answer too.
+- Recipients: a press's to, cc and responder must be an address in the PM's message of that turn, the recorded address of a firm the message names, or one the record already holds for the act (the item's addressees and an RFI's saved To and Cc; the sender of the message replied to; the claim's parties). Otherwise the operation is refused before any card (`pressAddressCheck`). Firms on a tender's sends come from the tender's own list; chat names none.
+- "send it" and "cancel" are Go's (`confirmation` and `pressByWords` in `chat_press.go`), with no model call, like "undo that". The whole message must be a confirmation (a leading yes, ok or no and a trailing please or thanks are allowed; "no" never presses). Only the latest turn's waiting press cards count: one is pressed or dismissed through the same function as the card's button, with the PM's session; two or more are named and the PM is asked to press the one meant; none sends the message to the model. A card older than the latest turn is never pressed by words.
+- The card JSON gains `act` (the button's verb), `head` ("Ready to respond"; "Responded" once done), `words` (the exact words, shown whole) and `final` ("This cannot be undone."). A press decided by words writes a `pressed` or `dismissed` event naming the prepared id, so the earlier card shows as spent on reload.
+- `view` keeps every dialog. `respond` (fields item and body) opens the item's sheet with the reply written in, through the same reading as the press (`readResponse`). The prompt says: the PM asked for the act, prepare the press; the PM asked to see or check, open the dialog.
+- What stays off chat: sign-in, billing, the team, deleting or archiving a project, naming a partner organisation and recording the principal's approval.
+
+**Where the code departs from the plan:**
+
+- `procurement.award` is still not a press. The award's lines are chosen in the dialog by rules the dialog holds in TypeScript (`AwardDialog.tsx`: one line per priced item, extras left out, a group's placed cells only, by stage or total); Go has no copy of them, and writing one would be a second set of rules. Chat opens the award dialog on the firm; the PM presses Award there.
+- `shares.create` is not a press. A link's token is shown once to whoever presses Create link; a card or the chat's record must never hold it, so a link made from chat would be one nobody could pass on. Chat opens Share filled in.
+- An addendum whose wording names a firm on the package is refused as a press: the PM's tick that the wording identifies no one is given in the dialog only.
+- `reports.issue` issues the project report only, refuses while a typed-over cell holds issue or the sources have moved, and never sets "budget disclosed" (the project report never prints it). An RFP or RFT is issued on its own screen.
+- An RFI sent by `mail.send` goes exactly as its sheet holds it (To, Cc, subject, question, transmittal); chat changes those with `delivery.edit` first. The sheet's own Send saves typed fields first; the press sends only what is saved.
+- The response a chat card makes is not yet distinguished in the thread from one typed on the sheet; both are the PM's, under the PM's name.
+
+**Not built:**
+
+- Slices 2 (a plan card of several steps), 3 (voice) and 4 (the brief and the Projects page strip).
+- A Playwright walk of the RFI-003 story; the web side is type-checked, built and unit-tested only.
+- A press card is not shown differently when a turn read outside text, beyond its `why` line asking the PM to check every word.
+
 ## Accounts
 
 ### 2026-11-03-accounts

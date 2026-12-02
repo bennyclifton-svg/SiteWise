@@ -244,7 +244,8 @@ The workbench, in navigation order:
   what moved) stay on screen as review lists and are not issued. Issue
   freezes an A4 PDF with no page limit. It calls neither Jev nor the model;
   chat updates it, types over cells and adds rows with Undo, prepares the
-  period for a click, and opens Issue filled in but never presses it.
+  period for a click, and prepares Issue as a card the PM presses (or opens
+  Issue filled in).
 - **Specifications** (off the left nav until it is ready; its screen stays
   reachable from links). An editable six-column schedule of materials, products,
   finishes, assemblies and equipment, organised by the Profiler's building
@@ -276,9 +277,15 @@ The workbench, in navigation order:
   shows only them (the cost lines with no budget, the documents about the
   basement, found by their titles, text and labels), and opens a document.
   A move changes nothing, so it has no Undo. "Undo that" undoes the last
-  change without asking the model. Chat opens the award dialog on the firm
-  the user names, and the user presses Award. It opens Send, Release and
-  Issue filled in the same way and never presses them. A question may first
+  change without asking the model. An act that leaves the building (a
+  response on an RFI or a claim, lodging an item, Send, Release, an
+  addendum, close-out letters, a payment schedule, the project report) is a
+  card that shows exactly what will go, who receives it and what is
+  attached, with one button: Respond, Send, Release, Issue or Lodge. The
+  user presses it, or types "send it" while it is the one card waiting;
+  "cancel" dismisses it. Asked to see or check first, chat opens the dialog
+  filled in instead. Chat opens the award dialog on the firm the user names,
+  and the user presses Award there. A question may first
   go to Jev once, to pick which records Go reads ahead of the model; the
   pick sees only the user's message, the screen and the last question, is
   never shown and changes nothing, and is off until the server names the

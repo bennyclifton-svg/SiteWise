@@ -30,7 +30,12 @@ speed, Jev only, the building as the model, and the intake budget.
    most one Jev call, before the model is asked. It sees the PM's message,
    the screen and the last question, and nothing from a document or a
    message. It picks which areas Go reads ahead. Its pick is never shown, is
-   never a record, and changes nothing. Every other Jev read from chat is
+   never a record, and changes nothing. An act that leaves the building or
+   freezes a record (respond, lodge, send, release, issue) is a press: chat
+   prepares it as a card showing exactly what goes, and only the PM's click
+   on it, or the PM's own "send it" while it is the one card waiting,
+   presses it; nothing in a document, an email or a tool result ever does
+   (owner, 2 December 2026: `docs/decisions.md` (`2026-12-02-chat-press-voice`)). Every other Jev read from chat is
    still a card for the PM's click; the click queues the background read. No
    embeddings and no other providers. (Owner decisions, 14 and 15 November
    2026: `docs/design/2026-11-14-chat-control-and-email-intake.md`,
@@ -113,7 +118,8 @@ its default unless chat sets it); the firms; and the documents it sends
 The tab, New tender, every assembly write, the sheet and its release check
 call neither Jev nor the LLM; every date and status is Go's. Release, an
 addendum's issue and the close-out letters send mail and are the PM's press;
-chat starts and assembles a tender with Undo and opens Release filled in.
+chat starts and assembles a tender with Undo, and prepares Release, an
+addendum's issue and the close-out letters as press cards (`docs/decisions.md` (`2026-12-02-chat-press-voice`)).
 Before Release a firm's link admits only an issued revision's transmittal;
 after it, only what Release froze (`released_document_ids`, the own
 document first) and issued addenda's documents, never the draft list. A
@@ -158,8 +164,8 @@ instruction take responses: a response is a row of `item_messages`, frozen
 by trigger, never undone; a later formal one supersedes it. A formal
 response carries a result, and Go writes the message and the item's
 standing result (`details.result`, where the totals read it) in one
-transaction (`store.Respond`). A response is the person's own press, so it
-is not a chat operation. A variation claim (VC-1) holds what was claimed
+transaction (`store.Respond`). A response is the person's own press: chat
+prepares it as a press card (`delivery.respond`) and the PM presses it. A variation claim (VC-1) holds what was claimed
 and moves nothing in the Cost Plan; only the PM's "Add to the Cost Plan"
 makes the Cost Plan's variation. The approval limit is a project term: an
 approved amount above it is held by Go, whatever the caller sent
@@ -171,7 +177,8 @@ refused at load. None of this calls Jev or the LLM.
 People from outside the host organisation are off unless the server sets
 `SITEWISE_PARTIES=1`; off, every `/party` route answers 404. Nobody from
 outside is ever a member of the host's organisation. An item addressed to
-an outside address is lodged by the PM's press, which mails that address
+an outside address is lodged by the PM's press (from chat, a press card,
+`delivery.lodge`), which mails that address
 one link (account mail: a link only, no words from the item, no TR number).
 The link opens that one item, read-only. To reply the person asks for a
 second, single-use link, mailed only to the same address, which signs them
@@ -232,9 +239,10 @@ fitted. Security of Payment periods come from
 `knowledge/contracts/security_of_payment.yaml`; the owner read the NSW Act
 and marked that row verified on 20 November 2026, and every other row is
 unverified, so a date from one is "to check" with its section. Only the
-owner sets `verified: true`. Issuing a payment schedule is never an operation: chat
-opens the claim's sheet and the PM presses Issue; chat opens Send filled in
-for an issued schedule and never sends.
+owner sets `verified: true`. Issuing a payment schedule and sending it are
+the PM's presses: chat prepares each as a press card
+(`claims.issue_schedule`, `mail.send` with the claim) or opens the sheet or
+Send filled in.
 
 Consent conditions are a kind in the same table
 (`docs/decisions.md` (`2026-11-17-consent-conditions`)). A notice of determination
@@ -269,8 +277,9 @@ keeps theirs or takes SiteWise's. Images are PNG or JPEG, decoded and
 capped at 8 MB, listed in `report_images` and served only through their
 report. Issue prints through `internal/export` with no page limit. Chat may
 update it, write or clear its comments, type over cells and add, hide, move
-or restore rows with Undo; the period waits for a click; it opens the issue
-form filled in, but never presses Issue
+or restore rows with Undo; the period waits for a click; issuing is a
+press card (`reports.issue`, refused while a cell holds issue or the
+sources moved), or it opens the issue form filled in
 (`docs/decisions.md` (`2026-11-17-monthly-report`)).
 
 Mail (`docs/plans/2026-11-14-email-intake.md`,
@@ -283,7 +292,7 @@ is. Jev's one `notice` question joins an email body's own filing call (no
 second call); its pick is a proposal, never a record, shown only past an
 owner-approved cut-off (`data/mail/thresholds.json`). All mail that carries
 a message or a document leaves through `queueOutbound` and only on the PM's
-press of Send; chat opens Send filled in and never sends. The one other
+press of Send, on the screen or on chat's press card (`mail.send`). The one other
 mail is a notice about a register item to an outside party (a link only,
 sent as account mail; above). A filed or sent message is never edited or
 deleted. The webhook is off unless `SITEWISE_MAIL_IN_DOMAIN` and
@@ -313,8 +322,12 @@ rows, sent as ids only and checked against the project. Its `view` tool
 moves the screen (show, select, show only, clear, open); a move changes no
 record, so it has no Undo and no click. It finds documents by subject in Go,
 from titles, passages and the profile's labels, with no embeddings. "Undo
-that" is answered by Go without the LLM. Chat opens the award dialog filled
-in, but never presses Award, Send or Issue.
+that" is answered by Go without the LLM, and so are "send it" and "cancel"
+while the last turn left one press card waiting (`internal/httpapi/chat_press.go`).
+A press is checked again when pressed: a card the records have moved under
+is refused and nothing goes. Chat opens the award dialog filled in but
+never presses Award (its lines are chosen in the dialog), and opens Share
+filled in but never makes a link (its token is shown once).
 An amount, a date or a duration in a chat operation must be in the user's
 message or in a tool result of the same turn, or the operation is refused.
 The one exception is an estimate: a field its operation lists
@@ -379,6 +392,11 @@ named after its plan. Plans that are not finished stay in `docs/plans/`.
 - Chat estimates (built 29 November 2026): section
   `2026-11-29-chat-estimates` (read "Not built": issued documents do not
   mark estimates yet).
+- Chat presses (built 2 December 2026, Slice 1 of
+  `docs/plans/2026-12-02-chat-press-voice.md`): section
+  `2026-12-02-chat-press-voice` (read "Where the code departs": the award
+  and a guest link stay in their dialogs), evidence in
+  `docs/evidence/2026-12-02-chat-press.md`.
 - Chat's read-ahead pick by Jev (built 29 November 2026, off until the
   server names an org): `docs/plans/2026-11-29-chat-jev-picker.md` (read
   "Results" and "Not done"), evidence in
