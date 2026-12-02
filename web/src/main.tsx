@@ -37,9 +37,13 @@ applyTheme(readStoredTheme());
 // no session or account call is made.
 const GuestPage = lazy(() => import("./GuestPage"));
 const guest = window.location.pathname === "/g";
+// A person from outside the host organisation: the emailed item link (/p)
+// and their own list (/party), in their own chunk, with no workbench.
+const PartyPage = lazy(() => import("./PartyPage"));
+const party = window.location.pathname === "/p" || /^\/party(\/|$)/.test(window.location.pathname);
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    {guest ? <Suspense fallback={null}><GuestPage /></Suspense> : <App />}
+    {guest ? <Suspense fallback={null}><GuestPage /></Suspense> : party ? <Suspense fallback={null}><PartyPage /></Suspense> : <App />}
   </StrictMode>,
 );

@@ -10,7 +10,7 @@
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Pending } from "./Activity";
 import { useChatTable, showingLine, revealQuietly } from "./chatView";
-import { GATES, numberLabel, sydneyToday, type ClaimDetails, type Completion, type DeliveryRecord, type RegisterView } from "./deliveryApi";
+import { centsText, centsWords, GATES, numberLabel, sydneyToday, type ClaimDetails, type Completion, type DeliveryRecord, type RegisterView, type VariationClaimDetails } from "./deliveryApi";
 import { IconMore } from "./icons";
 import type { WorkbenchView } from "./LeftNav";
 import { MoreMenu } from "./PageActions";
@@ -19,6 +19,7 @@ import { CLOSED, conditionOrder, conditionStatus, cond, GATE_WORDS, KIND, OWED, 
 import { InlineCellEditor, type CommitKey } from "./table/InlineCellEditor";
 import { RowMenu, type MenuItem, type RowMenuAt } from "./table/RowMenu";
 import { clickRow, emptySelection, prune, selectAll, type Selection } from "./table/selection";
+import { PartnersForm } from "./Partners";
 import "./register.css";
 
 type Field = "title" | "with" | "due" | "system" | "status";
@@ -44,7 +45,9 @@ export function statusChip(r: DeliveryRecord): string {
   // A tender query's words are Go's ("Answered in Addendum 1").
   if (r.kind === "tender_query") return r.status === "open" ? `${r.status_words || "Open"} · with you` : r.status_words || statusWords(r.status);
   const d = r.details as ClaimDetails;
-  const status = r.kind === "eot_claim" && d.result ? `${statusWords(r.status)} · ${resultWords(d.result, d.days_claimed)}` : statusWords(r.status);
+  const v = r.kind === "variation_claim" ? (r.details as VariationClaimDetails).result : null;
+  const status = r.kind === "eot_claim" && d.result ? `${statusWords(r.status)} · ${resultWords(d.result, d.days_claimed)}`
+    : v?.held ? "Approved, waiting for the principal" : v?.outcome === "approved" ? `${statusWords(r.status)} · approved at ${centsWords(v.approved_cents)}` : statusWords(r.status);
   if (!r.with) return status;
   return `${status} · with ${r.with === "You" ? "you" : r.with}`;
 }
@@ -68,10 +71,28 @@ export function issuedOn(r: DeliveryRecord): string {
 }
 
 // The list's columns. The order is the viewer's own, kept in the browser.
-type Col = "type" | "no" | "subject" | "from" | "with" | "issued" | "due" | "status";
-const COLUMN: Record<Col, string> = { type: "Type", no: "No.", subject: "Subject", from: "Raised by", with: "With", issued: "Issued", due: "Due", status: "Status" };
-const DEFAULT_ORDER: Col[] = ["type", "no", "subject", "from", "with", "issued", "due", "status"];
-const ORDER_KEY = "sitewise.register.columns.v1";
+type Col = "type" | "no" | "subject" | "from" | "with" | "issued" | "due" | "status" | "activity";
+const COLUMN: Record<Col, string> = { type: "Type", no: "No.", subject: "Subject", from: "Raised by", with: "With", issued: "Issued", due: "Due", status: "Status", activity: "Last activity" };
+const DEFAULT_ORDER: Col[] = ["type", "no", "subject", "from", "with", "issued", "due", "status", "activity"];
+const ORDER_KEY = "sitewise.register.columns.v2";
+// The list's grouping is the viewer's own, kept in the browser like the
+// column order. A group is a run of rows under one heading.
+type Group = "" | "type" | "with" | "status";
+const GROUPS: [Group, string][] = [["type", "type"], ["with", "who it is with"], ["status", "status"]];
+const GROUP_KEY = "sitewise.register.group.v1";
+function readGroup(): Group {
+  try { const v = localStorage.getItem(GROUP_KEY); if (v === "type" || v === "with" || v === "status") return v; } catch { /* no grouping */ }
+  return "";
+}
+function storeGroup(g: Group) { try { localStorage.setItem(GROUP_KEY, g); } catch { /* lasts this visit */ } }
+const groupOf = (g: Group, r: DeliveryRecord): string =>
+  g === "type" ? KIND[r.kind]?.[1] ?? r.kind : g === "with" ? (r.with === "You" ? "With you" : r.with ? `With ${r.with}` : "With no one") : g === "status" ? statusWords(r.status) : "";
+/** "2 December" from an instant, in Sydney. */
+const activityDay = (at?: string) => {
+  if (!at) return "";
+  const d = new Date(at);
+  return Number.isNaN(d.getTime()) ? "" : d.toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric", timeZone: "Australia/Sydney" });
+};
 function readOrder(): Col[] {
   try {
     const v: unknown = JSON.parse(localStorage.getItem(ORDER_KEY) ?? "null");
@@ -97,6 +118,7 @@ function compare(col: Col, a: DeliveryRecord, b: DeliveryRecord): number {
     case "due": return a.kind === "condition" || b.kind === "condition"
       ? (GATE_RANK[cond(a).stage ?? ""] ?? 99) - (GATE_RANK[cond(b).stage ?? ""] ?? 99) : byText(a.target_date ?? "", b.target_date ?? "");
     case "status": return byText(statusChip(a), statusChip(b));
+    case "activity": return byText(a.last_activity ?? "", b.last_activity ?? "");
   }
 }
 
@@ -127,6 +149,8 @@ export function RegisterList({ data, shown, head, raise, onOpen, onShowView, doc
   const [readFrom, setReadFrom] = useState<string | null>(null);
   const [columns, setColumns] = useState<Col[]>(readOrder);
   const [sort, setSort] = useState<{ col: Col; dir: 1 | -1 } | null>(null);
+  const [group, setGroup] = useState<Group>(readGroup);
+  const [partners, setPartners] = useState(false);
   const [dragging, setDragging] = useState<Col | null>(null);
   const tableRef = useRef<HTMLTableElement>(null);
   const raisedRef = useRef(0);
@@ -135,11 +159,14 @@ export function RegisterList({ data, shown, head, raise, onOpen, onShowView, doc
   const all = view?.items ?? [];
   const rows = useMemo(() => {
     const listed = all.filter(r => (!kind || r.kind === kind) && (!system || r.system_id === system) && (showClosed || !CLOSED.has(r.status)) && (!only || only.ids.has(r.id)));
+    // Grouped: each group's rows together, groups in name order, and the
+    // heading's sort (or the list's own order) inside each.
+    if (group) return [...listed].sort((a, b) => byText(groupOf(group, a), groupOf(group, b)) || (sort ? sort.dir * compare(sort.col, a, b) : 0));
     if (sort) return [...listed].sort((a, b) => sort.dir * compare(sort.col, a, b));
     // Conditions group by gate, in the order a project reaches them.
     const conditions = kind === "condition" || (listed.length > 0 && listed.every(r => r.kind === "condition"));
     return conditions ? [...listed].sort(conditionOrder) : listed;
-  }, [all, kind, system, showClosed, only, sort]);
+  }, [all, kind, system, showClosed, only, sort, group]);
   const order = rows.map(r => r.id);
   const orderKey = order.join("|");
   useEffect(() => setSelection(s => prune(s, orderKey ? orderKey.split("|") : [])), [orderKey]);
@@ -190,6 +217,13 @@ export function RegisterList({ data, shown, head, raise, onOpen, onShowView, doc
     }
     // An RFI is sent from its sheet, with its To, Cc and transmittal.
     if (rs.length === 1 && rs[0].kind === "rfi") out.push({ label: "Send…", icon: null, onSelect: () => onOpen(rs[0].id) });
+    // Another like this: Go copies who it is from and to and its words,
+    // never its dates or figures; today is the day it is received or raised.
+    if (rs.length === 1 && (rs[0].kind === "rfi" || RECEIVED.has(rs[0].kind))) {
+      const like = rs[0];
+      out.push({ label: `Another like ${numberLabel(like.kind, like.number) || "this"}`, icon: null, disabled: busy,
+        onSelect: () => void run([{ op: "delivery.add", fields: { like: like.id, [like.kind === "rfi" ? "raised_on" : "received_on"]: sydneyToday() } }], `Added another like ${numberLabel(like.kind, like.number) || "it"}.`) });
+    }
     out.push({ label: rs.length === 1 ? "Set system" : `Set system for ${rs.length} rows`, icon: null, disabled: busy, onSelect: () => setEdit({ id: rs[0].id, field: "system", many: rs.length > 1 ? ids : undefined }) });
     const status = statusItems(rs, busy, (s, label) => void run(statusOps(ids, s), label));
     if (status.length) out.push("sep", ...status);
@@ -239,13 +273,15 @@ export function RegisterList({ data, shown, head, raise, onOpen, onShowView, doc
     void run([{ op: "delivery.add", fields: { kind: ghostKind, title, received_on: sydneyToday(), ...(ghostDir === "out" ? { direction: "out" } : {}) } }],
       ghostDir === "out" ? `Raised the ${what}.` : `Recorded the ${what}.`);
   };
-  const openTerms = () => setTerms({ rfi: view && !view.response_typical ? String(view.response_days) : "", eot: view && !view.eot_typical ? String(view.eot_days) : "", agreed: view?.completion?.agreed ?? "" });
+  const openTerms = () => setTerms({ rfi: view && !view.response_typical ? String(view.response_days) : "", eot: view && !view.eot_typical ? String(view.eot_days) : "", agreed: view?.completion?.agreed ?? "",
+    limit: centsText(view?.approval_limit_cents) });
   const saveTerms = (t: Terms) => {
     const fields: Record<string, unknown> = {};
     const rfi = t.rfi.trim() ? Number(t.rfi) : null, eot = t.eot.trim() ? Number(t.eot) : null, agreed = t.agreed || null;
     if (rfi !== (view?.response_typical ? null : view?.response_days)) fields.rfi_response_days = rfi;
     if (eot !== (view?.eot_typical ? null : view?.eot_days)) fields.eot_response_days = eot;
     if (agreed !== (view?.completion?.agreed ?? null)) fields.agreed_completion = agreed;
+    if (t.limit.trim() !== centsText(view?.approval_limit_cents)) fields.approval_limit = t.limit.trim() || null;
     setTerms(null);
     if (Object.keys(fields).length) void run([{ op: "delivery.settings", fields }], "Saved the project's terms.");
   };
@@ -293,6 +329,8 @@ export function RegisterList({ data, shown, head, raise, onOpen, onShowView, doc
           {editing === "due" ? editor(r, "due", gate ? cond(r).stage ?? "" : r.target_date ?? "")
             : <span className="register-value">{gate ? GATE_WORDS[cond(r).stage ?? ""] ?? "Gate not known" : due(r)}</span>}</td>;
       }
+      case "activity": return <td key={col} data-field="activity" className="register-date-cell" title={r.messages?.length ? `${r.messages.length} ${r.messages.length === 1 ? "response" : "responses"}` : undefined}>
+        {activityDay(r.last_activity) || "—"}</td>;
       case "status": {
         const check = r.kind === "condition" ? r.review_status === "proposed" : (r.readings?.length ?? 0) > 0;
         const d = r.details as ClaimDetails;
@@ -322,9 +360,12 @@ export function RegisterList({ data, shown, head, raise, onOpen, onShowView, doc
         Show closed is a switch in the three dots. */}
     {head(<MoreMenu label="Register actions" items={[{ label: "Read conditions…", icon: null, disabled: busy || documents.length === 0, onSelect: () => setReadFrom(documents[0]?.id ?? "") },
       { label: "Project terms…", icon: null, onSelect: openTerms },
+      ...(view?.parties ? [{ label: "Parties and partners…", icon: null, onSelect: () => setPartners(true) }] : []),
       { label: "Show closed", icon: null, checked: showClosed, onSelect: () => setShowClosed(!showClosed) },
+      ...GROUPS.map(([g, words]) => ({ label: `Group by ${words}`, icon: null, checked: group === g, onSelect: () => { const next = group === g ? "" : g; setGroup(next); storeGroup(next); } })),
       ...(columns.join() !== DEFAULT_ORDER.join() ? [{ label: "Reset columns", icon: null, onSelect: () => { setColumns(DEFAULT_ORDER); storeOrder(DEFAULT_ORDER); } }] : [])]} />)}
     {terms !== null && <TermsForm terms={terms} calendarWords={calendarWords} busy={busy} onChange={setTerms} onSave={saveTerms} onCancel={() => setTerms(null)} />}
+    {partners && <PartnersForm projectId={data.projectId} onClose={() => setPartners(false)} />}
     {readFrom !== null && <form className="register-days" onSubmit={e => { e.preventDefault(); if (readFrom) void readNotice(readFrom); }}>
       <label>Read the consent conditions of <select aria-label="Notice to read" value={readFrom} onChange={e => setReadFrom(e.target.value)}>
         {documents.map(d => <option key={d.id} value={d.id}>{d.title}</option>)}</select></label>
@@ -354,7 +395,9 @@ export function RegisterList({ data, shown, head, raise, onOpen, onShowView, doc
           <th scope="col"><span className="sr-only">Actions</span></th></tr></thead>
         <tbody>
           {all.length === 0 && <tr className="register-empty"><td colSpan={span}>Nothing is recorded yet.</td></tr>}
-          {rows.map((r, i) => <Fragment key={r.id}>{r.kind === "condition" && rows.every(x => x.kind === "condition") && !sort && (i === 0 || (cond(rows[i - 1]).stage ?? "") !== (cond(r).stage ?? "")) &&
+          {rows.map((r, i) => <Fragment key={r.id}>{group && (i === 0 || groupOf(group, rows[i - 1]) !== groupOf(group, r)) &&
+            <tr className="register-group"><th colSpan={span} scope="rowgroup">{groupOf(group, r)} · {rows.filter(x => groupOf(group, x) === groupOf(group, r)).length}</th></tr>}
+            {!group && r.kind === "condition" && rows.every(x => x.kind === "condition") && !sort && (i === 0 || (cond(rows[i - 1]).stage ?? "") !== (cond(r).stage ?? "")) &&
             <tr className="register-group"><th colSpan={span} scope="rowgroup">{GATE_WORDS[cond(r).stage ?? ""] ?? "Gate not known"}</th></tr>}<tr data-id={r.id} aria-selected={selected.has(r.id)} tabIndex={-1}
             data-raised={raised(r) ? "true" : undefined}
             title={systemLabel(r.system_id) ? `System: ${systemLabel(r.system_id)}` : undefined}
@@ -373,7 +416,8 @@ export function RegisterList({ data, shown, head, raise, onOpen, onShowView, doc
           </tr></Fragment>)}
           <tr className="register-ghost"><td colSpan={span}><span className="register-ghost-row">
             <select className="register-ghost-kind" value={ghostKind} disabled={busy} aria-label="Add as" onChange={e => setGhostKind(e.target.value)}>
-              <option value="rfi">RFI</option><option value="eot_claim">EOT claim</option><option value="delay_notice">Notice of delay</option><option value="letter">Letter</option>
+              <option value="rfi">RFI</option><option value="eot_claim">EOT claim</option><option value="variation_claim">Variation claim</option><option value="delay_notice">Notice of delay</option>
+              <option value="instruction">Instruction</option><option value="letter">Letter</option>
             </select>
             {ghostKind !== "rfi" && <select className="register-ghost-kind" value={ghostDir} disabled={busy} aria-label="Direction" onChange={e => setGhostDir(e.target.value as "in" | "out")}>
               <option value="in">Received</option><option value="out">Raised by us</option>
@@ -390,10 +434,11 @@ export function RegisterList({ data, shown, head, raise, onOpen, onShowView, doc
   </section>;
 }
 
-type Terms = { rfi: string; eot: string; agreed: string };
+type Terms = { rfi: string; eot: string; agreed: string; limit: string };
 
-const GHOST_IN: Record<string, string> = { rfi: "Raise an RFI…", eot_claim: "Record an EOT claim received today…", delay_notice: "Record a notice of delay received today…", letter: "Record a letter received today…" };
-const GHOST_OUT: Record<string, string> = { eot_claim: "Raise an EOT claim…", delay_notice: "Give a notice of delay…", letter: "Write a letter…" };
+const GHOST_IN: Record<string, string> = { rfi: "Raise an RFI…", eot_claim: "Record an EOT claim received today…", delay_notice: "Record a notice of delay received today…", letter: "Record a letter received today…",
+  variation_claim: "Record a variation claim received today…", instruction: "Record an instruction received today…" };
+const GHOST_OUT: Record<string, string> = { eot_claim: "Raise an EOT claim…", delay_notice: "Give a notice of delay…", letter: "Write a letter…", variation_claim: "Lodge a variation claim…", instruction: "Issue an instruction…" };
 const ghostWords = (kind: string, dir: "in" | "out") => (dir === "out" && GHOST_OUT[kind]) || GHOST_IN[kind];
 
 /** "Monday 21 December 2026" from YYYY-MM-DD, read as a calendar date. */
@@ -430,6 +475,8 @@ function TermsForm({ terms, calendarWords, busy, onChange, onSave, onCancel }: {
     <label>EOT claims <input type="number" min={1} max={120} value={terms.eot} placeholder="28"
       onChange={e => onChange({ ...terms, eot: e.target.value })} aria-label="EOT claim response time in calendar days" /> days from receipt</label>
     <label>Agreed completion <input type="date" className="register-date" value={terms.agreed} onChange={e => onChange({ ...terms, agreed: e.target.value })} aria-label="Agreed completion date" /></label>
+    <label>Approval limit $ <input inputMode="decimal" maxLength={20} value={terms.limit} placeholder="None"
+      onChange={e => onChange({ ...terms, limit: e.target.value })} aria-label="Approval limit in dollars" /> an approved variation claim above it waits for the principal</label>
     <p><button className="btn btn-small" disabled={busy || bad}>Save</button> <button type="button" className="cell-link" onClick={onCancel}>Cancel</button></p>
   </form>;
 }

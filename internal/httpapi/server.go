@@ -63,6 +63,9 @@ type Options struct {
 	ResetMail auth.ResetMailer
 	// Billing switches on paid plans and limits; nil is off (development).
 	Billing *Billing
+	// Parties switches on people from outside the host organisation
+	// (Deps.Parties).
+	Parties bool
 	// Chat switches the chat strip on: the model, its id and the prompt.
 	// Nil leaves chat off; every screen works the same without it.
 	Chat *Chat
@@ -380,6 +383,7 @@ func New(opts Options) (*Server, error) {
 		ProposalShowCount: opts.ProposalShowCount,
 		ResetMail:         opts.ResetMail,
 		Billing:           opts.Billing,
+		Parties:           opts.Parties,
 		Chat:              opts.Chat,
 		Mail:              opts.Mail,
 		Outbox:            outbox,

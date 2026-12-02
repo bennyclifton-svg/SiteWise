@@ -75,6 +75,51 @@ type Item struct {
 	// account has no name), or "a former team member" once they are no
 	// longer in the organisation. Empty when the record names no member.
 	RaisedBy string `json:"raised_by_member,omitempty"`
+	// Messages are the responses written on the item, oldest first, and
+	// LastActivity when it last moved. Read with the register.
+	Messages     []Message `json:"messages,omitempty"`
+	LastActivity string    `json:"last_activity,omitempty"`
+	// Addressees are who the item is addressed to, for the host's sheet.
+	Addressees []Addressee `json:"addressees,omitempty"`
+}
+
+// Addressee is one address an item is addressed to, as the host's sheet
+// shows it. Outside is an address that is not a member of the host
+// organisation; Claimed, that the person there has signed in; Opened, when
+// their emailed link was last opened.
+type Addressee struct {
+	Email   string `json:"email"`
+	Role    string `json:"role"`
+	Outside bool   `json:"outside,omitempty"`
+	Claimed bool   `json:"claimed,omitempty"`
+	Opened  string `json:"opened,omitempty"`
+}
+
+// Message is one response on an item as the sheet's thread shows it. A
+// formal one carries the result it decided; Superseded marks a formal
+// response a later one replaced.
+type Message struct {
+	ID     string `json:"id"`
+	At     string `json:"at"`
+	Author string `json:"author"`
+	// Side is "host" (the project's own organisation) or "party".
+	Side string `json:"side"`
+	// RecordedFor is who said it, when the host recorded another party's
+	// reply as it came back.
+	RecordedFor string            `json:"recorded_for,omitempty"`
+	Body        string            `json:"body"`
+	Formal      bool              `json:"formal,omitempty"`
+	Result      json.RawMessage   `json:"result,omitempty"`
+	Superseded  bool              `json:"superseded,omitempty"`
+	To          []string          `json:"to,omitempty"`
+	Cc          []string          `json:"cc,omitempty"`
+	Documents   []MessageDocument `json:"documents,omitempty"`
+}
+
+// MessageDocument is a filed document attached to a response.
+type MessageDocument struct {
+	ID    string `json:"id"`
+	Title string `json:"title"`
 }
 
 // ThreadMessage is one message of an RFI's thread as the sheet's history
@@ -151,7 +196,22 @@ func With(c Content) string {
 			return by
 		}
 	}
-	if c.OwnerText == "" && !raised && (c.Kind == KindEOTClaim || c.Kind == KindLetter) && Open(c.Kind, c.Status) {
+	if c.Kind == KindVariationClaim {
+		d := VariationClaim(c)
+		if d.Result != nil && d.Result.Held {
+			// An approved amount above the limit waits for the principal.
+			return "Principal"
+		}
+		if c.Status == "assessed" {
+			if raised {
+				return "You"
+			}
+			if d.RaisedBy != "" {
+				return d.RaisedBy
+			}
+		}
+	}
+	if c.OwnerText == "" && !raised && (c.Kind == KindEOTClaim || c.Kind == KindLetter || c.Kind == KindVariationClaim) && Open(c.Kind, c.Status) {
 		// Received with no responder named: the host answers it. A raised
 		// item is with whoever the row names, the party who owes the reply.
 		return "You"
@@ -175,9 +235,9 @@ func Statuses(kind string) []string {
 		return []string{"not_submitted", "submitted", "approved", "rejected", "withdrawn"}
 	case "rfi":
 		return []string{"draft", "open", "answered", "closed", "withdrawn"}
-	case "notice", KindDelayNotice:
+	case "notice", KindDelayNotice, KindInstruction:
 		return []string{"open", "closed", "withdrawn"}
-	case KindEOTClaim:
+	case KindEOTClaim, KindVariationClaim:
 		return []string{"open", "assessed", "closed", "withdrawn"}
 	case KindLetter:
 		return []string{"open", "answered", "closed", "withdrawn"}
@@ -215,9 +275,9 @@ func Open(kind, status string) bool {
 	case "rfi":
 		// Answered stays open until the PM closes it (owner decision 7).
 		return status == "draft" || status == "open" || status == "answered"
-	case "notice", KindDelayNotice, KindTenderQuery:
+	case "notice", KindDelayNotice, KindTenderQuery, KindInstruction:
 		return status == "open"
-	case KindEOTClaim:
+	case KindEOTClaim, KindVariationClaim:
 		// Assessed stays open until the PM settles it, as an answered RFI does.
 		return status == "open" || status == "assessed"
 	case KindLetter:
@@ -455,6 +515,18 @@ func validateDetails(c Content) error {
 			return err
 		}
 		return d.check(c)
+	case KindInstruction:
+		var d InstructionDetails
+		if err := decode(&d); err != nil {
+			return err
+		}
+		return d.check()
+	case KindVariationClaim:
+		var d VariationClaimDetails
+		if err := decode(&d); err != nil {
+			return err
+		}
+		return d.check(c.Status)
 	default:
 		var d struct{}
 		return decode(&d)

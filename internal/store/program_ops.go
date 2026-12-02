@@ -104,6 +104,10 @@ type ProgramOp struct {
 	LagDays          *int     `json:"lag_days,omitempty"`
 	LagUnit          *string  `json:"lag_unit,omitempty"`
 	Day              string   `json:"day,omitempty"`
+	// Estimate marks an add's or an update's duration as chat's estimate,
+	// which the PM asked for: it is recorded as one, and it never replaces
+	// a duration the PM typed or a document gave.
+	Estimate bool `json:"estimate,omitempty"`
 }
 
 // MarshalJSON leaves duration_days out when it was not sent, so the stored
@@ -705,6 +709,9 @@ func (w *programWork) opAdd(i int, o ProgramOp) error {
 	}
 	if o.DurationDays.Value != nil {
 		a.DurationDays, a.DurationOrigin = intp(*o.DurationDays.Value), "user"
+		if o.Estimate {
+			a.DurationOrigin = engine.DurationEstimate
+		}
 	}
 	if kind == engine.KindMilestone || kind == engine.KindHoldPoint {
 		if a.DurationDays != nil && *a.DurationDays != 0 {
@@ -763,6 +770,9 @@ func (w *programWork) opUpdate(i int, o ProgramOp) error {
 		if a.Kind == engine.KindStage && len(w.kids[a.ID]) > 0 {
 			return opErr(i, "duration_days", MsgStageSpan)
 		}
+		if o.Estimate && (a.DurationOrigin == "user" || a.DurationOrigin == "document") {
+			return opErr(i, "duration_days", fmt.Sprintf("%q has a duration you or a document gave; an estimate never replaces it.", a.Label))
+		}
 		v := o.DurationDays.Value
 		switch a.Kind {
 		case engine.KindMilestone:
@@ -783,9 +793,12 @@ func (w *programWork) opUpdate(i int, o ProgramOp) error {
 			// (program_holdpoints.go), which a 0-day edit must not clear.
 			a.DurationSource = json.RawMessage(`{}`)
 		}
-		if v == nil {
+		switch {
+		case v == nil:
 			a.DurationDays, a.DurationOrigin = nil, ""
-		} else {
+		case o.Estimate && a.Kind == engine.KindActivity:
+			a.DurationDays, a.DurationOrigin = intp(*v), engine.DurationEstimate
+		default:
 			a.DurationDays, a.DurationOrigin = intp(*v), "user"
 		}
 	}

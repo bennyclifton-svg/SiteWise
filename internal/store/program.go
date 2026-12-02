@@ -617,7 +617,7 @@ func checkRow(a *ProgramActivity) string {
 	if a.Kind == engine.KindMilestone && (a.DurationDays == nil || *a.DurationDays != 0) {
 		return "a milestone takes 0 days"
 	}
-	if a.DurationOrigin != "" && a.DurationOrigin != "user" && a.DurationOrigin != "document" && a.DurationOrigin != "profile" && a.DurationOrigin != "library" && a.DurationOrigin != "calculation" {
+	if a.DurationOrigin != "" && a.DurationOrigin != "user" && a.DurationOrigin != "document" && a.DurationOrigin != "profile" && a.DurationOrigin != "library" && a.DurationOrigin != "calculation" && a.DurationOrigin != "estimate" {
 		return fmt.Sprintf("duration origin %q", a.DurationOrigin)
 	}
 	switch a.ConstraintKind {

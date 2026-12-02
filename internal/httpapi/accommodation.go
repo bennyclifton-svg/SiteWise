@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net/http"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"unicode/utf8"
@@ -104,11 +105,14 @@ func readAccommodation(ctx context.Context, deps Deps, org, project string) (acc
 }
 
 type accommodationEdit struct {
-	// Op is set, reset, delete, split, insert, duplicate or order.
+	// Op is set, confirm, reset, delete, split, insert, duplicate or order.
 	Op    string   `json:"op"`
 	Lines []string `json:"lines"`
 	Field string   `json:"field"`
 	Value string   `json:"value"`
+	// Estimate marks a set as an estimate the PM asked chat for: a level
+	// or an area, on lines where that field is blank.
+	Estimate bool `json:"estimate"`
 	// Order is every line shown, in the new order; insert puts "new:0"
 	// where the new line goes.
 	Order []string `json:"order"`
@@ -147,7 +151,19 @@ func postAccommodation(w http.ResponseWriter, r *http.Request, deps Deps) {
 			http.Error(w, firstOf(msg, "lines required"), http.StatusUnprocessableEntity)
 			return
 		}
-		err = deps.Store.SetAccommodationField(ctx, org, project, body.Lines, body.Field, value)
+		if body.Estimate {
+			if msg := estimateRefused(ctx, deps, org, project, body.Lines, body.Field, value); msg != "" {
+				http.Error(w, msg, http.StatusUnprocessableEntity)
+				return
+			}
+		}
+		err = deps.Store.SetAccommodationField(ctx, org, project, body.Lines, body.Field, value, body.Estimate)
+	case "confirm":
+		if len(body.Lines) == 0 {
+			http.Error(w, "lines required", http.StatusUnprocessableEntity)
+			return
+		}
+		err = deps.Store.ConfirmAccommodationEstimates(ctx, org, project, body.Lines)
 	case "reset":
 		err = deps.Store.ResetAccommodationLines(ctx, org, project, body.Lines)
 	case "delete":
@@ -199,6 +215,29 @@ func postAccommodation(w http.ResponseWriter, r *http.Request, deps Deps) {
 		return
 	}
 	writeJSON(w, http.StatusOK, out)
+}
+
+// estimateRefused says why an estimate cannot be written, or "". An
+// estimate fills blanks only: it never replaces what a document, the user
+// or the building type gave, though it may replace an earlier estimate.
+func estimateRefused(ctx context.Context, deps Deps, org, project string, refs []string, field, value string) string {
+	if field != "level" && field != "area" || value == "" {
+		return "only a level or an area can be an estimate"
+	}
+	table, err := readAccommodation(ctx, deps, org, project)
+	if err != nil {
+		return "read failed"
+	}
+	for _, l := range table.Lines {
+		c := l.Level
+		if field == "area" {
+			c = l.Area
+		}
+		if slices.Contains(refs, l.ID) && c.Value != "" && c.Band != "estimate" {
+			return l.Name.Value + " already has " + map[string]string{"level": "a level", "area": "an area"}[field] + "; an estimate fills blanks only"
+		}
+	}
+	return ""
 }
 
 // duplicateLines adds a copy of each line straight after it, with the

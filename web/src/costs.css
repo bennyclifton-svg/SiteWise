@@ -89,6 +89,8 @@
 .cost-grid .cost-budget-row th { font-weight: 600; text-align: left; }
 .cost-grid td.cost-budget-note { white-space: normal; color: var(--ink-body); }
 .cost-budget-note span { display: block; max-width: 88ch; }
+/* An estimate from chat is to check until the PM edits or confirms it. */
+.cost-cell.cost-estimate { font-style: italic; text-decoration: underline dotted var(--origin-check); text-underline-offset: 3px; }
 /* A share of the construction budget is a suggestion until the PM edits it. */
 .cost-cell.cost-spread { color: var(--ink-body); font-style: italic; text-decoration: underline dotted var(--azure); text-underline-offset: 3px; }
 

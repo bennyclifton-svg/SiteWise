@@ -46,8 +46,19 @@ func (s *Store) PatchDelivery(ctx context.Context, org, project, id, actor strin
 	if err := packageActor(ctx, tx, org, actor); err != nil {
 		return item, err
 	}
+	if item, err = s.patchDeliveryTx(ctx, tx, org, project, id, actor, patch); err != nil {
+		return item, err
+	}
+	return item, s.finishDeliveryWrite(ctx, tx, org, project)
+}
+
+// patchDeliveryTx is the edit on the caller's transaction, under the
+// project lock the caller holds, so a response can write its message and
+// the row's result together. The caller finishes the write.
+func (s *Store) patchDeliveryTx(ctx context.Context, tx pgx.Tx, org, project, id, actor string, patch DeliveryPatch) (delivery.Item, error) {
+	var item delivery.Item
 	var raw []byte
-	err = tx.QueryRow(ctx, `SELECT to_jsonb(i) FROM project_delivery_items i WHERE org_id=$1::uuid AND project_id=$2::uuid AND id=$3::uuid AND retired_at IS NULL`, org, project, id).Scan(&raw)
+	err := tx.QueryRow(ctx, `SELECT to_jsonb(i) FROM project_delivery_items i WHERE org_id=$1::uuid AND project_id=$2::uuid AND id=$3::uuid AND retired_at IS NULL`, org, project, id).Scan(&raw)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return item, ErrNotFound
 	}
@@ -61,10 +72,7 @@ func (s *Store) PatchDelivery(ctx context.Context, org, project, id, actor strin
 		return item, ErrInvalidDelivery
 	}
 	if patch.Empty() && patch.SourceRefs == nil && patch.AcceptReading == "" && patch.LinkEvidence == "" && len(patch.DismissReadings) > 0 {
-		if err := dismissReadings(ctx, tx, org, project, id, patch.DismissReadings); err != nil {
-			return item, err
-		}
-		return item, s.finishDeliveryWrite(ctx, tx, org, project)
+		return item, dismissReadings(ctx, tx, org, project, id, patch.DismissReadings)
 	}
 	if item.Version != patch.Version {
 		return item, ErrVersionConflict
@@ -112,6 +120,10 @@ func (s *Store) PatchDelivery(ctx context.Context, org, project, id, actor strin
 	provenance["last_edited_by"] = actor
 	changes, _ := json.Marshal(provenance)
 	retire := patch.Retired != nil && *patch.Retired
+	// An item that has gone to, or come from, another party keeps its words.
+	if err := checkLodged(ctx, tx, org, before, item.Content, id, retire); err != nil {
+		return item, err
+	}
 	if retire && item.Kind == delivery.KindTenderQuery {
 		switch q := delivery.TenderQuery(item.Content); {
 		case q.AnsweredIn != "":
@@ -143,10 +155,7 @@ func (s *Store) PatchDelivery(ctx context.Context, org, project, id, actor strin
 	if err := settleReadings(ctx, tx, org, project, item); err != nil {
 		return item, err
 	}
-	if err := dismissReadings(ctx, tx, org, project, id, patch.DismissReadings); err != nil {
-		return item, err
-	}
-	return item, s.finishDeliveryWrite(ctx, tx, org, project)
+	return item, dismissReadings(ctx, tx, org, project, id, patch.DismissReadings)
 }
 
 // acceptReading turns one proposed reading into the fields an accepting

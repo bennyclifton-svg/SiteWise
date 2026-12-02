@@ -40,6 +40,8 @@ type RegisterView struct {
 	// the PM sets the project's own (SiteWise's default, check the contract).
 	EOTDays    int  `json:"eot_days"`
 	EOTTypical bool `json:"eot_typical"`
+	// ApprovalLimitCents is the project's approval limit, when one is set.
+	ApprovalLimitCents *int64 `json:"approval_limit_cents,omitempty"`
 	// Completion is the agreed completion date, the days granted on EOT
 	// claims and the date after them, computed here.
 	Completion Completion `json:"completion"`
@@ -53,6 +55,9 @@ type RegisterView struct {
 	// for the conditions' header.
 	Consents []ConsentRead `json:"consents"`
 	Consent  ConsentFacts  `json:"consent"`
+	// Types are the correspondence types' words: guidance in each field
+	// and each result's standard wording (knowledge/correspondence).
+	Types []knowledge.CorrespondenceType `json:"types,omitempty"`
 }
 
 // ConsentFacts are the Profile's consent facts (knowledge/profile/project_facts.yaml).
@@ -173,6 +178,7 @@ func (s *Store) readRegisterTx(ctx context.Context, tx pgx.Tx, org, project stri
 	}
 	view.ResponseDays, view.ResponseTypical, view.Calendar = periods.RFIDays, periods.RFITypical, "weekdays"
 	view.EOTDays, view.EOTTypical = periods.EOTDays, periods.EOTTypical
+	view.ApprovalLimitCents = terms.ApprovalLimitCents
 	if hasProgram {
 		view.Calendar = "program"
 	}
@@ -196,6 +202,14 @@ func (s *Store) readRegisterTx(ctx context.Context, tx pgx.Tx, org, project stri
 	if err != nil {
 		return view, err
 	}
+	messages, err := itemMessages(ctx, tx, org, project)
+	if err != nil {
+		return view, err
+	}
+	addressees, err := itemAddressees(ctx, tx, org, project)
+	if err != nil {
+		return view, err
+	}
 	counts := map[string]*RegisterKind{}
 	var order []string
 	for i := range all {
@@ -211,6 +225,9 @@ func (s *Store) readRegisterTx(ctx context.Context, tx pgx.Tx, org, project stri
 		it.LateDays = lateDays(cal, *it, today)
 		it.DueBasis = dueBasis(it.Content, periods)
 		it.Readings = readings[it.ID]
+		it.Messages = messages[it.ID]
+		it.Addressees = addressees[it.ID]
+		it.LastActivity = lastActivity(*it)
 		k := counts[it.Kind]
 		if k == nil {
 			k = &RegisterKind{Kind: it.Kind}
@@ -233,6 +250,7 @@ func (s *Store) readRegisterTx(ctx context.Context, tx pgx.Tx, org, project stri
 		view.Kinds = append(view.Kinds, *counts[kind])
 	}
 	if cat != nil {
+		view.Types = cat.CorrespondenceTypes()
 		for _, sys := range cat.BuildingOrderSystems() {
 			view.Systems = append(view.Systems, RegisterSystem{ID: sys.ID, Label: sys.Label})
 		}
@@ -280,7 +298,7 @@ func consentFacts(ctx context.Context, tx pgx.Tx, org, project string) (ConsentF
 
 // kindOrder puts RFIs, notices and consent conditions first, then the older kinds as they came.
 func kindOrder(kinds []string) []string {
-	rank := map[string]int{"rfi": 0, "eot_claim": 1, "delay_notice": 2, "letter": 3, "tender_query": 4, "notice": 5, "condition": 6, "action": 7, "risk": 8, "issue": 9, "decision": 10, "approval": 11, "milestone": 12}
+	rank := map[string]int{"rfi": 0, "eot_claim": 1, "variation_claim": 2, "delay_notice": 3, "instruction": 4, "letter": 5, "tender_query": 6, "notice": 7, "condition": 8, "action": 9, "risk": 10, "issue": 11, "decision": 12, "approval": 13, "milestone": 14}
 	out := append([]string(nil), kinds...)
 	for i := 1; i < len(out); i++ {
 		for j := i; j > 0 && rank[out[j]] < rank[out[j-1]]; j-- {
@@ -296,7 +314,7 @@ func owed(it delivery.Item) bool {
 	switch it.Kind {
 	case "rfi":
 		return it.Status == "draft" || it.Status == "open"
-	case delivery.KindEOTClaim, delivery.KindLetter, delivery.KindTenderQuery:
+	case delivery.KindEOTClaim, delivery.KindLetter, delivery.KindTenderQuery, delivery.KindVariationClaim:
 		return it.Status == "open"
 	}
 	return false
@@ -480,6 +498,13 @@ func (s *Store) registerFill(ctx context.Context, tx pgx.Tx, org, project string
 		}
 		c.OwnerText = firm
 	}
+	if c.Kind != "rfi" && delivery.Sendable(c.Kind) {
+		// The message an item went out on is Go's (LinkRFIMessage): an edit
+		// keeps it as it was, whatever the caller sent.
+		if err := keepSent(c, before); err != nil {
+			return err
+		}
+	}
 	switch c.Kind {
 	case "condition":
 		d := delivery.Condition(*c)
@@ -539,6 +564,15 @@ func (s *Store) registerFill(ctx context.Context, tx pgx.Tx, org, project string
 				return fmt.Errorf("%w: the linked notice of delay is not on this project", ErrInvalidDelivery)
 			}
 		}
+		if d.VariationItemID != "" {
+			var ok bool
+			if err := tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM project_delivery_items WHERE org_id=$1::uuid AND project_id=$2::uuid AND id=$3::uuid AND kind='variation_claim')`, org, project, d.VariationItemID).Scan(&ok); err != nil {
+				return err
+			}
+			if !ok {
+				return fmt.Errorf("%w: the linked variation claim is not on this project", ErrInvalidDelivery)
+			}
+		}
 		// A decided result keeps the day it was recorded when none is given.
 		if d.Result.Decided() && d.Result.AssessedOn == nil {
 			today := sydneyToday()
@@ -578,6 +612,58 @@ func (s *Store) registerFill(ctx context.Context, tx pgx.Tx, org, project string
 				return err
 			}
 		}
+	case delivery.KindInstruction:
+		d := delivery.Instruction(*c)
+		if d.MessageID != "" && (before == nil || delivery.Instruction(*before).MessageID != d.MessageID) {
+			if err := useMessagePick(ctx, tx, org, project, d.MessageID); err != nil {
+				return err
+			}
+		}
+	case delivery.KindVariationClaim:
+		d := delivery.VariationClaim(*c)
+		var was *delivery.VariationClaimDetails
+		if before != nil && before.Kind == c.Kind {
+			b := delivery.VariationClaim(*before)
+			was = &b
+		}
+		if d.MessageID != "" && (was == nil || was.MessageID != d.MessageID) {
+			if err := useMessagePick(ctx, tx, org, project, d.MessageID); err != nil {
+				return err
+			}
+		}
+		if d.EOTItemID != "" {
+			var ok bool
+			if err := tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM project_delivery_items WHERE org_id=$1::uuid AND project_id=$2::uuid AND id=$3::uuid AND kind='eot_claim')`, org, project, d.EOTItemID).Scan(&ok); err != nil {
+				return err
+			}
+			if !ok {
+				return fmt.Errorf("%w: the linked EOT claim is not on this project", ErrInvalidDelivery)
+			}
+		}
+		// The Cost Plan link is Go's (AddClaimToCostPlan); an edit keeps it.
+		d.VariationID = ""
+		if was != nil {
+			d.VariationID = was.VariationID
+		}
+		// The approval limit is applied here, whatever the caller sent.
+		t, err := deliveryTerms(ctx, tx, org, project)
+		if err != nil {
+			return err
+		}
+		var prior *delivery.VariationResult
+		if was != nil {
+			prior = was.Result
+		}
+		c.Status = delivery.HoldVariation(&d, prior, t.ApprovalLimitCents, c.Status)
+		if d.Result.Decided() && d.Result.AssessedOn == nil {
+			today := sydneyToday()
+			d.Result.AssessedOn = &today
+		}
+		raw, err := json.Marshal(d)
+		if err != nil {
+			return err
+		}
+		c.Details = raw
 	case "rfi":
 		d := delivery.RFI(*c)
 		for _, id := range d.AnswerDocuments {
@@ -616,6 +702,24 @@ func (s *Store) registerFill(ctx context.Context, tx pgx.Tx, org, project string
 		c.Details = raw
 	}
 	return nil
+}
+
+// keepSent puts the row's sent message back as it was before the edit, and
+// drops one a new row was given.
+func keepSent(c *delivery.Content, before *delivery.Content) error {
+	var m map[string]json.RawMessage
+	if err := json.Unmarshal(c.Details, &m); err != nil || m == nil {
+		return nil // Validate has already refused details that are not an object
+	}
+	delete(m, "sent_message_id")
+	if before != nil && before.Kind == c.Kind {
+		if id := delivery.SentMessage(*before); id != "" {
+			m["sent_message_id"], _ = json.Marshal(id)
+		}
+	}
+	raw, err := json.Marshal(m)
+	c.Details = raw
+	return err
 }
 
 // fillReceived works out a received item's due date from its received

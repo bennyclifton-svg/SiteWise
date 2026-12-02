@@ -31,17 +31,22 @@ type StoredLine struct {
 	Name, Level, Area, Comment string
 	// Set lists the fields the user set: name, level, area, comment. A
 	// field set blank stays blank.
-	Set      []string
-	Position *float64
-	Split    bool
-	Removed  bool
+	Set []string
+	// Estimated lists the set fields whose value is an estimate the PM
+	// asked chat for (level, area): it shows as to check until the PM
+	// edits or confirms it.
+	Estimated []string
+	Position  *float64
+	Split     bool
+	Removed   bool
 }
 
 // LineCell is one value of a line and how it was decided.
 type LineCell struct {
 	Value string
-	// Band is green, amber or red (the documents), user, typical (a
-	// placeholder's name) or empty.
+	// Band is green, amber or red (the documents), user, estimate (chat's
+	// figure, asked for and not yet confirmed), typical (a placeholder's
+	// name) or empty.
 	Band         string
 	Sources      []Source
 	Alternatives []Alternative
@@ -549,6 +554,9 @@ func numbered(name string, i, n int) string {
 func applyEdits(l *Line, s StoredLine) {
 	for _, f := range s.Set {
 		c := LineCell{Band: "user"}
+		if slices.Contains(s.Estimated, f) {
+			c.Band = "estimate"
+		}
 		switch f {
 		case "name":
 			c.Value = s.Name

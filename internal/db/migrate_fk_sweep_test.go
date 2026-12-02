@@ -232,8 +232,20 @@ func TestNextWaveCompositeForeignKeys(t *testing.T) {
 		f["contract_breakdown_lines"] = row{"org_id": org, "id": id(5400 + n), "project_id": p, "award_id": award, "cost_item_id": costID, "section": "works", "ordinal": 0, "label": "Substructure", "source": "award"}
 		f["report_rows"] = row{"org_id": org, "id": id(5500 + n), "project_id": p, "report_id": f["reports"]["id"], "table_id": "approvals", "cells": row{}, "created_by": u}
 		f["report_images"] = row{"org_id": org, "project_id": p, "report_id": f["reports"]["id"], "sha256": "\\x" + strings.Repeat(fmt.Sprintf("%02d", 90+n), 32), "media_type": "image/png", "byte_size": 1, "created_by": u}
+		// A response on a register item (098).
+		f["item_messages"] = row{"org_id": org, "id": id(5600 + n), "project_id": p, "item_id": d, "author_org_id": org, "author_name": "fk@example.test", "body": "Reply"}
+		// Outside parties (099): who an item is addressed to, a grant, an
+		// emailed link and its sign-in token.
+		grantee := id(2)
+		if org == id(2) {
+			grantee = id(1)
+		}
+		f["item_addressees"] = row{"org_id": org, "project_id": p, "item_id": d, "email": fmt.Sprintf("party%d@example.test", n), "role": "to", "created_by": u}
+		f["project_grants"] = row{"org_id": org, "project_id": p, "grantee_org_id": grantee, "level": "party", "created_by": u}
+		f["party_links"] = row{"org_id": org, "id": id(5700 + n), "project_id": p, "item_id": d, "email": fmt.Sprintf("party%d@example.test", n), "token_hash": "\\x" + strings.Repeat(fmt.Sprintf("%02d", 30+n), 32), "created_by": u, "expires_at": "2027-12-01T00:00:00Z"}
+		f["party_signins"] = row{"id": id(5800 + n), "link_org_id": org, "link_id": id(5700 + n), "token_hash": "\\x" + strings.Repeat(fmt.Sprintf("%02d", 20+n), 32), "expires_at": "2027-12-01T00:00:00Z"}
 		f["progress_claim_lines"] = row{"org_id": org, "id": id(5200 + n), "project_id": p, "invoice_id": invoice, "ordinal": 0, "kind": "contract", "cost_item_id": costID, "mapped_by": "rule", "band": "green"}
-		for _, table := range []string{"users", "sites", "projects", "files", "documents", "passages", "project_parts", "work_items", "packages", "package_stages", "package_scope_items", "project_delivery_items", "reports", "report_versions", "profile_planning_values", "proposals", "cost_plan_versions", "cost_items", "cost_item_revisions", "specification_types", "specification_applications", "specification_imports", "invoices", "invoice_allocations", "invoice_decisions", "firms", "package_invitations", "submissions", "awards", "variations", "variation_documents", "contract_breakdown_lines", "progress_claim_lines", "report_rows", "report_images", "tender_adjustments", "project_changes", "chat_conversations", "chat_turns", "mail_messages"} {
+		for _, table := range []string{"users", "sites", "projects", "files", "documents", "passages", "project_parts", "work_items", "packages", "package_stages", "package_scope_items", "project_delivery_items", "reports", "report_versions", "profile_planning_values", "proposals", "cost_plan_versions", "cost_items", "cost_item_revisions", "specification_types", "specification_applications", "specification_imports", "invoices", "invoice_allocations", "invoice_decisions", "firms", "package_invitations", "submissions", "awards", "variations", "variation_documents", "contract_breakdown_lines", "progress_claim_lines", "report_rows", "report_images", "tender_adjustments", "project_changes", "chat_conversations", "chat_turns", "mail_messages", "party_links"} {
 			if err := insert(tx, table, f[table]); err != nil {
 				t.Fatal(table, err)
 			}
@@ -438,6 +450,9 @@ func TestNextWaveCompositeForeignKeys(t *testing.T) {
 				base["message_id"], base["webhook_token"] = "<sweep@example.test>", "sweep-token"
 			case "mail_parts":
 				base["n"] = 1
+			case "party_links":
+				// The id and the token hash are unique: the control needs its own.
+				base["id"], base["token_hash"] = id(5799), "\\x"+strings.Repeat("ec", 32)
 			case "guest_grants":
 				base["token_hash"] = "\\x" + strings.Repeat("ed", 32)
 				if strings.Contains(f.definition, "report_id") {

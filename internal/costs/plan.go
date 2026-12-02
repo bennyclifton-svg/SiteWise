@@ -161,7 +161,13 @@ func ValidateValue(metric string, v *Value) error {
 	for _, m := range Metrics {
 		found = found || m == metric
 	}
-	if !found || !provenance(v.Origin, v.Meaning) || len(v.Rationale) > 10000 {
+	origin := v.Origin
+	if metric == "budget" && origin == "estimate" {
+		// A budget may be chat's estimate, which the user asked for; it is
+		// theirs to keep or change like any budget they typed.
+		origin = "user"
+	}
+	if !found || !provenance(origin, v.Meaning) || len(v.Rationale) > 10000 {
 		return ErrInvalid
 	}
 	if !ValidDate(v.AsOf) || (metric == "claimed_to_date" && (v.AsOf == nil || v.Origin != "user")) {

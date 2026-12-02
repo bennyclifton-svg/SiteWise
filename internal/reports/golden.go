@@ -304,7 +304,7 @@ func (m monthly) periodBullets(g *GoldenInput) string {
 }
 
 func itemName(it delivery.Item) string {
-	prefix := map[string]string{"eot_claim": "EOT", "delay_notice": "NOD", "rfi": "RFI", "letter": "LTR"}[it.Kind]
+	prefix := map[string]string{"eot_claim": "EOT", "delay_notice": "NOD", "rfi": "RFI", "letter": "LTR", "instruction": "INS", "variation_claim": "VC"}[it.Kind]
 	if it.Number != nil && prefix != "" {
 		return fmt.Sprintf("%s-%d", prefix, *it.Number)
 	}

@@ -24,7 +24,9 @@ func programOperations() []operation {
 				`add: parent_id (the stage), label, or labels (a list, for several rows alike), or label with count (5 makes "label 1" to "label 5"), kind (activity|milestone|stage), duration, temp_id; ` +
 				`update: id, label, duration; delete: ids; link_add: pred_id, succ_id, type (FS), lag_days; ` +
 				`move: id, days; set_start: start_date (YYYY-MM-DD); set_working_week: working_week (31 is Monday to Friday, 63 Monday to Saturday, 127 every day). ` +
-				`duration is written as the PM said it ("2 weeks", "10 days"); Go converts it on the program's working week`,
+				`duration is written as the PM said it ("2 weeks", "10 days"); Go converts it on the program's working week; ` +
+				`estimate (add and update: true when the duration is your estimate, which the PM asked for; it never replaces a duration the PM or a document gave, and a date is never an estimate)`,
+			Estimates: []string{"duration", "duration_days"},
 			Figures: map[string]string{"duration": "duration", "duration_days": "number", "days": "number", "lag_days": "number",
 				"start_date": "date", "constraint_date": "date", "day": "date", "working_week": "number", "count": "number"},
 			Routes: []string{"POST /projects/{id}/program/ops"}, Batch: programBatch},
@@ -184,6 +186,9 @@ func programSummary(op store.ProgramOp, label map[string]string, before store.Pr
 	days := ""
 	if op.DurationDays.Set && op.DurationDays.Value != nil {
 		days = fmt.Sprintf(", %d working days", *op.DurationDays.Value)
+		if op.Estimate {
+			days += " as an estimate to check"
+		}
 	}
 	switch op.Op {
 	case "add":

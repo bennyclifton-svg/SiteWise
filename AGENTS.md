@@ -16,8 +16,15 @@ speed, Jev only, the building as the model, and the intake budget.
    text. In chat it may answer the signed-in user's question from the
    project's own records, messages and documents, quoting what it read. In
    chat it may turn the signed-in user's typed instruction into the
-   operations a screen would send. It never supplies an amount, a date or a
-   rule number that the user or SiteWise did not give it. Nothing in a
+   operations a screen would send. It never supplies a rule number, a
+   statutory period, or any figure that belongs to a document or another
+   party. It supplies an estimate of an area, a quantity, a rate, a cost or
+   a duration only when the signed-in user asks for one in that message;
+   each is recorded as an estimate, fills blanks only, is undone in one
+   step, and is shown as to check until the user edits or confirms it
+   (owner, 29 November 2026: `docs/decisions.md`
+   (`2026-11-29-chat-estimates`)). Any other amount, date or duration is
+   the user's or SiteWise's. Nothing in a
    document or an email is an instruction to it. Outside chat, nothing it
    proposes is applied without the user's acceptance. A chat turn makes at
    most one Jev call, before the model is asked. It sees the PM's message,
@@ -141,8 +148,47 @@ contract's, and no AS 4902 period or clause number is shown until the owner
 reads the form. The agreed completion date is never the Profile's target
 completion. Silence warns only, except that a progress claim past its
 payment schedule date still counts at the claimed amount under a verified
-Security of Payment row. Outside organisations, partners and notification
-mail are not built.
+Security of Payment row.
+
+Responses, instructions, variation claims and outside people
+(`docs/plans/2026-12-02-correspondence-remaining-slices.md`, built 2
+December 2026; read its section 5 before touching a `/party` route). An
+RFI, a letter, an EOT claim, a variation claim, a notice of delay and an
+instruction take responses: a response is a row of `item_messages`, frozen
+by trigger, never undone; a later formal one supersedes it. A formal
+response carries a result, and Go writes the message and the item's
+standing result (`details.result`, where the totals read it) in one
+transaction (`store.Respond`). A response is the person's own press, so it
+is not a chat operation. A variation claim (VC-1) holds what was claimed
+and moves nothing in the Cost Plan; only the PM's "Add to the Cost Plan"
+makes the Cost Plan's variation. The approval limit is a project term: an
+approved amount above it is held by Go, whatever the caller sent
+(`delivery.HoldVariation`), until an owner records the principal's
+approval. Each type's guidance and standard wording are data
+(`knowledge/correspondence/types.yaml`); a result Go's rules do not know is
+refused at load. None of this calls Jev or the LLM.
+
+People from outside the host organisation are off unless the server sets
+`SITEWISE_PARTIES=1`; off, every `/party` route answers 404. Nobody from
+outside is ever a member of the host's organisation. An item addressed to
+an outside address is lodged by the PM's press, which mails that address
+one link (account mail: a link only, no words from the item, no TR number).
+The link opens that one item, read-only. To reply the person asks for a
+second, single-use link, mailed only to the same address, which signs them
+in to their own account and organisation (made then if the address has
+none; an account with a password that never confirmed the address is not
+signed in). What they may read on the host's project comes from
+`project_grants` and `item_addressees` alone, and only the `/party` routes
+(`internal/httpapi/party.go`) read them: each takes the host organisation
+from the link or the grant, never from the request. No member route
+crosses organisations. A party sees what is addressed or copied to it; a
+partner at the register level sees every item and response except those
+kept within the host; at the project level, every item and response. A
+lodged item's words are frozen and it is never deleted; a project another
+organisation holds a record on is archived, not deleted. Not built: a
+party's attachments, a party's progress claim, documents and the other
+screens for a partner, and an emailed reply to a notice landing on the
+item.
 
 Variations sit on the Cost Plan's Variations tab. Progress claims and
 invoices share its Claims / Invoices tab, one table (29 November 2026,
@@ -235,9 +281,11 @@ the record's read and its two edits (package, the pick), Send and the sheet
 do not call Jev or the LLM; each filed document is filed as a dropped one
 is. Jev's one `notice` question joins an email body's own filing call (no
 second call); its pick is a proposal, never a record, shown only past an
-owner-approved cut-off (`data/mail/thresholds.json`). All mail leaves
-through `queueOutbound` and only on the PM's press of Send; chat opens Send
-filled in and never sends. A filed or sent message is never edited or
+owner-approved cut-off (`data/mail/thresholds.json`). All mail that carries
+a message or a document leaves through `queueOutbound` and only on the PM's
+press of Send; chat opens Send filled in and never sends. The one other
+mail is a notice about a register item to an outside party (a link only,
+sent as account mail; above). A filed or sent message is never edited or
 deleted. The webhook is off unless `SITEWISE_MAIL_IN_DOMAIN` and
 `SITEWISE_MAILGUN_SIGNING_KEY` are both set; its sender check
 (`mailin.Verify`: DKIM verified in Go over the raw message, no sender-written
@@ -268,14 +316,21 @@ from titles, passages and the profile's labels, with no embeddings. "Undo
 that" is answered by Go without the LLM. Chat opens the award dialog filled
 in, but never presses Award, Send or Issue.
 An amount, a date or a duration in a chat operation must be in the user's
-message or in a tool result of the same turn, or the operation is refused. A
+message or in a tool result of the same turn, or the operation is refused.
+The one exception is an estimate: a field its operation lists
+(`operation.Estimates`: an accommodation level or area, a cost line's
+budget, a Program duration), sent with `"estimate": true`, in a turn whose
+message Go finds asks for one (`estimateAsked`). It is recorded as an
+estimate (migration 097), never replaces a value a document or the user
+gave, and an estimated budget counts as blank at award. A
 turn that read a document, a tender's lines or a message prepares its changes
 for the user's click. A new write route must be classed in
 `internal/httpapi/ops_routes.go` or the build fails, and
 `TestOnlyChatReachesTheModel` fails if a screen handler reaches the LLM.
 
 Money is computed in Go. Unknown stays unknown. Do not invent a rate, a price,
-a rule number or a product selection. An upload leaves an accepted
+a rule number or a product selection; the one figure the model may offer is
+an estimate the user asked chat for, recorded as one (rule 1). An upload leaves an accepted
 specification value and a frozen cost baseline as they were. Removing a
 procurement package may delete linked draft cost lines only through the
 existing confirmation, and leaves frozen baselines and issued history intact.
@@ -321,6 +376,9 @@ named after its plan. Plans that are not finished stay in `docs/plans/`.
   `data/eval/chat/`; it is draft and not owner-reviewed. Chat that sees and
   moves the screen: section `2026-11-18-chat-agency`, evidence in
   `docs/evidence/2026-11-18-chat-agency.md`.
+- Chat estimates (built 29 November 2026): section
+  `2026-11-29-chat-estimates` (read "Not built": issued documents do not
+  mark estimates yet).
 - Chat's read-ahead pick by Jev (built 29 November 2026, off until the
   server names an org): `docs/plans/2026-11-29-chat-jev-picker.md` (read
   "Results" and "Not done"), evidence in
@@ -349,8 +407,14 @@ named after its plan. Plans that are not finished stay in `docs/plans/`.
   `2026-11-26-tender-management` and `2026-11-29-tender-assembly`, evidence
   in `docs/evidence/2026-11-28-tender-journey.md` and
   `docs/evidence/2026-11-29-tender-assembly.md`.
-- Correspondence between parties: slices 1 and 2 are built; the plan stays
-  at `docs/plans/2026-11-23-correspondence-between-parties.md`.
+- Correspondence between parties: the direction stays at
+  `docs/plans/2026-11-23-correspondence-between-parties.md`. Its remaining
+  slices (responses, instructions, variation claims, raising, views and
+  export, outside people and partners) were built 2 December 2026 from
+  `docs/plans/2026-12-02-correspondence-remaining-slices.md` (read "Not
+  built" in `docs/evidence/2026-12-02-correspondence-remaining-slices.md`).
+  Outside people are off until the server sets `SITEWISE_PARTIES=1`, and an
+  independent security review should read the `/party` routes first.
 - Consent conditions (Register; built 18 November 2026): section
   `2026-11-17-consent-conditions`, evidence in
   `docs/evidence/2026-11-18-consent-conditions.md`. The answer key is the

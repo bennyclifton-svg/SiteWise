@@ -77,6 +77,20 @@ func (s *Sink) SendTeamInvite(_ context.Context, to, _ string, link string) erro
 	return nil
 }
 
+// SendNotice records a notice about a register item (its link is in the body).
+func (s *Sink) SendNotice(_ context.Context, to, subject, body string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.Messages = append(s.Messages, Message{To: to, Body: subject + "\n" + body})
+	return nil
+}
+
+// SendNotice sends a notice about a register item: a line of what happened
+// and a link. The caller keeps the subject to one plain line.
+func (s SMTP) SendNotice(_ context.Context, to, subject, body string) error {
+	return s.send(to, subject, body)
+}
+
 // SMTP delivers mail. Addr is host:port. With a User the client signs in
 // (PLAIN, which Go only sends over TLS or to localhost); without one it
 // expects a local relay.
@@ -157,6 +171,12 @@ func accountMessage(from, to, subject, body string, now time.Time) ([]byte, erro
 // DevResetMail prints the reset link to the local server log. serve uses it
 // only with -dev-login and no SMTP, so a developer can finish a reset.
 type DevResetMail struct{ Log *log.Logger }
+
+// SendNotice logs a notice about a register item, with its link.
+func (d DevResetMail) SendNotice(_ context.Context, to, subject, body string) error {
+	d.Log.Printf("dev notice for %s: %s: %s", to, subject, body)
+	return nil
+}
 
 // SendReset logs the link.
 func (d DevResetMail) SendReset(_ context.Context, to, link string) error {

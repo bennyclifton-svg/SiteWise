@@ -60,7 +60,9 @@ export function textWidth(s: string): number {
 const EVIDENCED = new Set(["document", "reading", "evidence", "profile"]);
 
 /** The origin rule (trace.css): rust yours, green evidenced, blue library inference. */
-export function ownerClass(origin: string, durationOrigin: string | null): "o-user" | "o-doc" | "o-library" {
+export function ownerClass(origin: string, durationOrigin: string | null): "o-user" | "o-doc" | "o-library" | "o-estimate" {
+  // A duration chat estimated is to check, whoever added the row.
+  if (durationOrigin === "estimate") return "o-estimate";
   if (origin === "user" || durationOrigin === "user") return "o-user";
   return EVIDENCED.has(durationOrigin ?? "") ? "o-doc" : "o-library";
 }
@@ -72,6 +74,7 @@ function ariaLabel(r: Row, t: Times | undefined, relative: boolean, held: string
     else parts.push(`${t.ef - t.es} working days`);
   } else parts.push("duration unknown");
   if (t?.critical) parts.push("critical");
+  if (r.act.duration_origin === "estimate") parts.push("duration is an estimate to check");
   if (r.act.review_status === "proposed") parts.push("proposed");
   if (held) parts.push(`held by ${held}`);
   return parts.join(", ");

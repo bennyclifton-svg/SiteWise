@@ -37,11 +37,13 @@ var prefetchWords = map[string][]string{
 		"packages", "award", "awarded", "invited", "consultant", "consultants"},
 	// What is risky comes from both lists (knowledge/chat/system.md), so
 	// the risk words name both.
-	"attention":     {"attention", "outstanding", "to do", "next", "risk", "risks", "risky"},
-	"implications":  {"risk", "risks", "risky", "implication", "implications"},
-	"invoices":      {"invoice", "invoices", "paid"},
-	"report":        {"report", "monthly report", "project report", "moved"},
-	"accommodation": {"room", "rooms", "accommodation", "bedroom", "bedrooms"},
+	"attention":    {"attention", "outstanding", "to do", "next", "risk", "risks", "risky"},
+	"implications": {"risk", "risks", "risky", "implication", "implications"},
+	"invoices":     {"invoice", "invoices", "paid"},
+	"report":       {"report", "monthly report", "project report", "moved"},
+	// "accomodation" is how it is often typed; a miss here made chat ask
+	// for what the schedule already held (owner, 29 Nov 2026).
+	"accommodation": {"room", "rooms", "accommodation", "accomodation", "bedroom", "bedrooms", "spaces", "floor areas"},
 	"shares":        {"link", "links", "shared", "guest", "guests", "opened", "can see"},
 }
 
@@ -98,6 +100,46 @@ func prefetchFor(text string) []agent.Prefetch {
 	return out
 }
 
+// fillVerbs ask chat to fill a table; fillAreas are the tables it can
+// fill and the words that name each. Their reads are SiteWise's own
+// records and carry no text from outside, so reading one ahead never makes
+// the change wait for a click.
+var fillVerbs = map[string]bool{"populate": true, "fill": true, "complete": true, "estimate": true, "prefill": true}
+
+var fillAreas = []struct {
+	area  string
+	words []string
+}{
+	{"accommodation", []string{"accommodation", "accomodation", "room", "rooms", "spaces"}},
+	{"cost_plan", []string{"cost plan", "budget", "budgets", "cost lines", "costs"}},
+	{"program", []string{"program", "programme", "durations"}},
+}
+
+// fillAhead is the one read run ahead of a command: a request to fill a
+// table cannot be done without what the table already holds, and without
+// it chat asked the PM for what the schedule showed (owner, 29 Nov 2026).
+// It calls nothing but the read.
+func fillAhead(text string) []agent.Prefetch {
+	words := strings.Fields(nonWord.ReplaceAllString(strings.ToLower(text), " "))
+	asked := false
+	for _, w := range words {
+		asked = asked || fillVerbs[w]
+	}
+	if !asked {
+		return nil
+	}
+	padded := " " + strings.Join(words, " ") + " "
+	for _, a := range fillAreas {
+		for _, w := range a.words {
+			if strings.Contains(padded, " "+w+" ") {
+				input, _ := json.Marshal(map[string]string{"area": a.area})
+				return []agent.Prefetch{{Area: a.area, Call: llm.ToolCall{Name: "read", Input: input}}}
+			}
+		}
+	}
+	return nil
+}
+
 // isQuestion reports whether the PM's message asks something: it has a
 // question mark or opens with a question word. Only a question is read
 // ahead, and only a question is sent to Jev's pick, so a command keeps its
@@ -140,10 +182,15 @@ func isRequest(text string) bool {
 // readAhead chooses the reads to run before the model is asked. Jev's pick
 // is used when it comes in time and names a place; otherwise the keyword
 // list is, exactly as before the picker. A message that is not a question
-// reads nothing ahead and calls nothing.
+// calls nothing, and reads nothing ahead unless it asks for a table to be
+// filled (fillAhead).
 func readAhead(ctx context.Context, pick *ChatPick, org, text, view string, earlier []store.ChatTurn) ([]agent.Prefetch, picked) {
 	if !isQuestion(text) {
-		return nil, picked{}
+		reads := fillAhead(text)
+		if len(reads) == 0 {
+			return nil, picked{}
+		}
+		return reads, picked{How: "fill", Places: []string{reads[0].Area}}
 	}
 	var how picked
 	if !isRequest(text) {

@@ -448,9 +448,10 @@ func packageFeeLine(ctx context.Context, tx pgx.Tx, org, project, pkg, lineKind 
 // undo can tell it from one the PM typed.
 const adoptedBudget = "Adopted from the approved contract sum:"
 
-// blankBudget is a budget nobody has stated: absent or unknown.
+// blankBudget is a budget nobody has stated: absent, unknown, or chat's
+// estimate that the PM has not confirmed.
 func blankBudget(v costs.Value) bool {
-	return v.ValueState == "" || v.ValueState == "unknown"
+	return v.ValueState == "" || v.ValueState == "unknown" || v.Origin == "estimate"
 }
 
 func budgetCents(it costs.Item) *int64 {

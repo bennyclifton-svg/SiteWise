@@ -25,7 +25,13 @@ type operation struct {
 	// ("duration"), a date ("date"), a clock time ("time", HH:MM) or a typed value that may hold a number
 	// ("value"). Chat refuses a figure the PM did not give.
 	Figures map[string]string
-	Routes  []string // the write routes this stands for
+	// Estimates names the figure fields that may hold the model's own
+	// estimate: an area, a quantity, a rate, a cost or a duration, never a
+	// date, a rule number or another party's figure. The call says so with
+	// "estimate": true, chat allows it only when the PM's message asked
+	// for an estimate, and the operation records the value as one.
+	Estimates []string
+	Routes    []string // the write routes this stands for
 	// Click: the PM vouches for something by doing this, so chat prepares
 	// it and the PM clicks.
 	Click bool

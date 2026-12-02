@@ -40,9 +40,9 @@ async function raise(page: Page, title: string) {
   await expect(list(page).locator("tr", { hasText: title })).toBeVisible();
 }
 
-async function itemOf(page: Page, project: string, title: string) {
+async function itemOf(page: Page, project: string, title: string, kind = "") {
   const view = await (await page.request.get(`/api/projects/${project}/delivery`)).json();
-  return view.items.find((i: { title: string }) => i.title === title);
+  return view.items.find((i: { title: string; kind: string }) => i.title === title && (!kind || i.kind === kind));
 }
 
 test("an RFI typed in the grey row is numbered and due in five working days; a possible answer is accepted with Undo", async ({ page }) => {
@@ -255,7 +255,25 @@ test("an EOT claim is numbered in its own run, due by the default, assessed in p
   await s.getByLabel("Days granted").fill("2");
   await expect(s.getByLabel("Reasons")).toHaveValue(/granted in part/);
   await s.getByRole("button", { name: "Record result" }).click();
-  await expect(s.locator(".register-result-chip")).toHaveText("2 of 5 days granted");
+  await expect(s.locator(".register-result > p .register-result-chip")).toHaveText("2 of 5 days granted");
+  // The result is a formal response on the item's thread; a reply is correspondence.
+  await expect(s.locator(".register-message .register-result-chip")).toHaveText("2 of 5 days granted");
+  await s.getByLabel("Reply").fill("Please send the site diary for the other three days.");
+  await s.getByRole("button", { name: "Record reply" }).click();
+  await expect(s.locator(".register-message")).toHaveCount(2);
+  // A changed result supersedes the first; both stay.
+  await s.getByRole("button", { name: "Change the result" }).click();
+  await s.getByLabel("Granted", { exact: true }).check();
+  await s.getByLabel("Days granted").fill("5");
+  await s.getByRole("button", { name: "Record result" }).click();
+  await expect(s.locator(".register-result > p .register-result-chip")).toHaveText("5 of 5 days granted");
+  await expect(s.locator(".register-message[data-superseded]")).toHaveCount(1);
+  await s.getByRole("button", { name: "Change the result" }).click();
+  await s.getByLabel("Granted in part").check();
+  await s.getByLabel("Days granted").fill("2");
+  await s.getByLabel("Reasons").fill("Two days were critical.");
+  await s.getByRole("button", { name: "Record result" }).click();
+  await expect(s.locator(".register-result > p .register-result-chip")).toHaveText("2 of 5 days granted");
   await back(page);
   await expect(row.locator('td[data-field="status"]')).toHaveText("Assessed · 2 of 5 days granted");
   await expect(page.locator(".register-completion")).toContainText("2 days granted");
@@ -308,4 +326,76 @@ test("an EOT claim raised by us is lodged, with the other party, and their resul
   await s.getByLabel("Days granted").fill("3");
   await s.getByRole("button", { name: "Record result" }).click();
   await expect(s.locator(".register-sheet-head .register-status")).toHaveText("Assessed · 3 of 3 days granted · with you");
+});
+
+// A variation claim holds what was claimed. An approved amount above the
+// project's approval limit waits for the principal; the Cost Plan moves only
+// through its own variation.
+test("a variation claim is numbered, approved above the limit waits for the principal, and an instruction is recorded", async ({ page }) => {
+  const project = await openRegister(page, "Synthetic variation claim");
+  await page.getByRole("button", { name: "Register actions" }).click();
+  await page.getByRole("menuitem", { name: "Project terms…" }).click();
+  await page.getByLabel("Approval limit in dollars").fill("10,000");
+  await page.locator(".register-terms").getByRole("button", { name: "Save" }).click();
+  await expect.poll(async () => (await (await page.request.get(`/api/projects/${project}/delivery`)).json()).approval_limit_cents).toBe(1000000);
+
+  await page.getByLabel("Add as").selectOption("variation_claim");
+  await page.getByLabel("Record a variation claim received today").fill("Rock excavation");
+  await page.getByLabel("Record a variation claim received today").press("Enter");
+  const row = list(page).locator("tr", { hasText: "Rock excavation" });
+  await expect(row.locator("th")).toHaveText("VC-1");
+  await row.locator('td[data-field="title"]').click();
+  const s = sheet(page);
+  await s.getByLabel("Amount claimed").fill("25000");
+  await s.getByLabel("Amount claimed").blur();
+  await expect.poll(async () => (await itemOf(page, project, "Rock excavation")).details.claimed_cents).toBe(2500000);
+
+  await s.getByLabel("Approved at an amount").check();
+  await s.getByLabel("Amount approved").fill("25,000.00");
+  await s.getByRole("button", { name: "Record result" }).click();
+  await expect(s).toContainText("waits for the principal's approval");
+  await expect(s.locator(".register-sheet-head .register-status")).toHaveText("Approved, waiting for the principal · with Principal");
+  expect((await itemOf(page, project, "Rock excavation")).status).toBe("open");
+  // Recording the approval is an owner's press: a member is told so, and
+  // the result stays held. (The store test covers the owner's approval.)
+  await s.getByRole("button", { name: "Record the principal's approval" }).click();
+  await expect(s).toContainText("Only an owner of the organisation can record this.");
+  expect((await itemOf(page, project, "Rock excavation")).status).toBe("open");
+  await back(page);
+
+  // Its time is its own EOT claim, raised from the claim and linked back.
+  await row.locator('td[data-field="title"]').click();
+  await s.getByRole("button", { name: "Raise the EOT claim for its time" }).click();
+  await expect(s).toContainText("Its time is EOT-1.");
+  await back(page);
+  const eot = await itemOf(page, project, "Rock excavation", "eot_claim");
+  expect(eot.details.variation_item_id).toBe((await itemOf(page, project, "Rock excavation", "variation_claim")).id);
+
+  // Another like VC-1: its words and who it is from, never its figures.
+  await list(page).locator("tr", { has: page.locator("th", { hasText: "VC-1" }) }).click({ button: "right" });
+  await page.getByRole("menuitem", { name: "Another like VC-1" }).click();
+  await expect.poll(async () => (await (await page.request.get(`/api/projects/${project}/delivery`)).json()).items.filter((i: { kind: string }) => i.kind === "variation_claim").length).toBe(2);
+  const view = await (await page.request.get(`/api/projects/${project}/delivery`)).json();
+  const copy = view.items.find((i: { kind: string; number: number }) => i.kind === "variation_claim" && i.number === 2);
+  expect(copy.title).toBe("Rock excavation");
+  expect(copy.details.claimed_cents ?? null).toBeNull();
+  expect(copy.details.result ?? null).toBeNull();
+  // The type list's guidance is in the empty fields.
+  expect(view.types.find((t: { kind: string }) => t.kind === "variation_claim").guidance.description).toContain("What changed");
+
+  // Grouping is the viewer's own: a heading per type with its count.
+  await page.getByRole("button", { name: "Register actions" }).click();
+  await page.getByRole("menuitemcheckbox", { name: "Group by type" }).or(page.getByRole("menuitem", { name: "Group by type" })).click();
+  await expect(list(page).locator("tr.register-group")).toHaveText(["EOT claims · 1", "Variation claims · 2"]);
+  await expect(list(page).locator('td[data-field="activity"]').first()).not.toHaveText("—");
+  // One item exports as a PDF.
+  const pdf = await page.request.get(`/api/projects/${project}/delivery/${copy.id}/export?format=pdf`);
+  expect(pdf.status()).toBe(200);
+  expect(pdf.headers()["content-type"]).toBe("application/pdf");
+
+  await page.getByLabel("Add as").selectOption("instruction");
+  await page.getByLabel("Direction").selectOption("out");
+  await page.getByLabel("Issue an instruction").fill("Use the eastern gate");
+  await page.getByLabel("Issue an instruction").press("Enter");
+  await expect(list(page).locator("tr", { hasText: "Use the eastern gate" }).locator("th")).toHaveText("INS-1");
 });

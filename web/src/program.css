@@ -192,6 +192,10 @@
 .pg-bar.o-user .pg-shape { fill: color-mix(in oklab, var(--origin-user) 32%, var(--paper)); stroke: color-mix(in oklab, var(--origin-user) 75%, var(--paper)); }
 .pg-bar.o-doc .pg-shape { fill: color-mix(in oklab, var(--origin-doc) 32%, var(--paper)); stroke: color-mix(in oklab, var(--origin-doc) 75%, var(--paper)); }
 .pg-bar.o-library .pg-shape { fill: color-mix(in oklab, var(--origin-typical) 14%, var(--paper)); stroke: var(--origin-typical); }
+/* A duration chat estimated: the to-check colour with a dashed edge,
+   until the PM edits it. */
+.pg-bar.o-estimate .pg-shape { fill: color-mix(in oklab, var(--origin-check) 14%, var(--paper)); stroke: var(--origin-check); stroke-dasharray: 4 2; }
+.pg-bar.o-estimate .pg-label-in { fill: var(--ink); }
 .pg-bar.is-summary .pg-shape { fill: var(--ink-muted); stroke: var(--ink-muted); }
 .pg-bar.is-summary.o-user .pg-shape { fill: var(--ink-muted); stroke: var(--ink-muted); }
 .pg-bar.is-proposed .pg-shape { stroke-dasharray: 4 2; }

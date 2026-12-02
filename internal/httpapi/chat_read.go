@@ -157,7 +157,13 @@ func readCostPlan(ctx context.Context, d Deps, who opActor, project string, r *r
 			v := i.Values[metric]
 			switch {
 			case v.ValueState == "known" && v.Amount != nil:
-				parts = append(parts, name+" "+r.fig(plainMoney(v.Amount), dollars(*v.Amount), i.Label+", "+name, "Cost Plan"))
+				said := name + " " + r.fig(plainMoney(v.Amount), dollars(*v.Amount), i.Label+", "+name, "Cost Plan")
+				if v.Origin == "estimate" {
+					// Chat's own estimate, asked for: named so nobody takes
+					// it for a quote or the PM's figure.
+					said += " (estimate)"
+				}
+				parts = append(parts, said)
 			case always:
 				parts = append(parts, name+" unknown")
 			}
@@ -414,7 +420,9 @@ func readProgram(ctx context.Context, d Deps, who opActor, project string, r *re
 			if a.Kind != "activity" {
 				parts[0] += " (" + strings.ReplaceAll(a.Kind, "_", " ") + ")"
 			}
-			if a.DurationDays != nil {
+			if a.DurationDays != nil && a.DurationOrigin == "estimate" {
+				parts = append(parts, fmt.Sprintf("%d d (estimate)", *a.DurationDays))
+			} else if a.DurationDays != nil {
 				parts = append(parts, fmt.Sprintf("%d d", *a.DurationDays))
 			} else if a.Kind != "milestone" {
 				parts = append(parts, "? d")

@@ -55,3 +55,26 @@ func TestPrefetchAreasAreReadAreas(t *testing.T) {
 		}
 	}
 }
+
+// A request to fill a table cannot be done without what the table holds,
+// so its own area is read ahead; any other command still reads nothing.
+func TestFillAhead(t *testing.T) {
+	for _, c := range []struct{ text, want string }{
+		{"please populate the accomodation schedule", "accommodation"},
+		{"Fill in the accommodation schedule with reasonable estimates", "accommodation"},
+		{"estimate the cost plan and I'll correct it", "cost_plan"},
+		{"populate the program with rough durations", "program"},
+		{"complete the rooms", "accommodation"},
+		{"Add lines for joinery, stone and tapware to Fitout.", ""},
+		{"Set the budget for mechanical to $120,000", ""},
+		{"populate it", ""},
+	} {
+		var got []string
+		for _, p := range fillAhead(c.text) {
+			got = append(got, p.Area)
+		}
+		if strings.Join(got, " ") != c.want {
+			t.Errorf("%q: got %q, want %q", c.text, strings.Join(got, " "), c.want)
+		}
+	}
+}

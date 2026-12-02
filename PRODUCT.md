@@ -180,7 +180,16 @@ The workbench, in navigation order:
   Issued, Due and Status: a click on a heading sorts by it, a drag moves it,
   and the order is kept per viewer; System is a filter. A row drills in to
   one sheet, with a breadcrumb back to the list, laid out in an RFP's
-  bands: particulars, the message, responses and history. An RFI's sheet holds
+  bands: particulars, the message, responses and history. Any item takes
+  replies and, from its responder, a result; a later result supersedes the
+  first and both stay. Instructions (INS-1) and variation claims (VC-1) are
+  kinds; a variation claim approved above the project's approval limit
+  waits for the principal. "Another like NOD-6" copies an item's words and
+  never its dates or figures. The list groups by type, who it is with or
+  status, and one item exports as a PDF. Where the server has outside
+  parties on, an item is lodged with outside addresses: each gets a link
+  that opens that one item, signs in from a second link to reply, and then
+  has its own list at `/party`. An RFI's sheet holds
   To, Cc, Subject and Raised, its question, its transmittal and its history
   (raised, each status change, what went out and each reply in its thread,
   the answer), and one Send that goes through the same route and checks as
@@ -287,7 +296,10 @@ fan-out after filing), and the background specification import (one fan-out
 per candidate). One model, which each org switches on, lists the lines of a
 tender in the background, and in chat answers the user's question from the
 project's records and turns a typed instruction into the operations a
-screen would send. It supplies no amount of its own: every figure is
+screen would send. It supplies no amount of its own, except an estimate
+of an area, a budget or a duration when the user asks chat for one, which
+is recorded as an estimate and shown as to check until the user edits or
+confirms it. Every other figure is
 checked in Go against the words on the page, and nothing it proposes
 outside chat counts until the manager has accepted it. Code parses, harvests
 candidates, computes, orders revisions and controls flow. Cost arithmetic,

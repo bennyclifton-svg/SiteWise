@@ -9,6 +9,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ApiError, request } from "./api";
 import { statusChip, statusItems } from "./Delivery";
 import { ClaimDetail } from "./ClaimSheet";
+import { Addressed, Responses } from "./ItemThread";
 import { QueryDetail } from "./QuerySheet";
 import { numberLabel, rfiNumber, type DeliveryRecord, type RFIDetails } from "./deliveryApi";
 import type { MailMessage } from "./mailApi";
@@ -78,11 +79,13 @@ export function rowLabel(r: DeliveryRecord): string {
 // Head is the sheet's heading (PanelHead): the breadcrumb, number and
 // title, the status chip that says who holds it, the due chip, then Send as
 // the one primary action (an RFI only) and the three dots.
-function Head({ row, data, crumbs, action, extra = [] }: { row: DeliveryRecord; data: RegisterData; crumbs: ReactNode; action?: ReactNode; extra?: MenuItem[] }) {
+function Head({ row, data, crumbs, action, extra = [], projectId }: { row: DeliveryRecord; data: RegisterData; crumbs: ReactNode; action?: ReactNode; extra?: MenuItem[]; projectId: string }) {
   const [renaming, setRenaming] = useState(false);
+  // One item as a PDF: its particulars, its words, its result and its thread.
+  const exportItem: MenuItem = { label: "Export as PDF", icon: null, onSelect: () => { window.location.href = `/api/projects/${projectId}/delivery/${row.id}/export?format=pdf`; } };
   const run = (fields: Record<string, unknown>, label: string) => data.run(editOps([row], fields), label, "sheet");
   const status = statusItems([row], data.busy, (s, label) => void run({ status: s }, label)).flatMap(m => typeof m === "object" && "label" in m ? [{ label: m.label, icon: null, disabled: m.disabled, onSelect: m.onSelect }] : []);
-  const items: MenuItem[] = [{ label: "Rename", icon: null, disabled: data.busy, onSelect: () => setRenaming(true) }, ...status, ...extra,
+  const items: MenuItem[] = [{ label: "Rename", icon: null, disabled: data.busy, onSelect: () => setRenaming(true) }, ...status, ...extra, exportItem,
     { label: "Remove from register", icon: null, disabled: data.busy, onSelect: () => void run({ retired: true }, "Removed.") }];
   const due = row.kind === "condition" ? GATE_WORDS[cond(row).stage ?? ""] ?? "Gate not known" : row.target_date ? `Due ${row.target_date}` : "";
   return <PanelHead
@@ -105,6 +108,7 @@ function Notice({ data }: { data: RegisterData }) {
   return <>
     {data.error && data.last?.from !== "list" && <div className="banner" role="alert"><p>{data.error}</p></div>}
     {data.last && data.last.from === "sheet" && <p className="reg-notice" role="status">{data.last.label} <button type="button" className="cell-link" disabled={data.busy} onClick={data.undo}>Undo</button></p>}
+    {data.said && !data.last && <p className="reg-notice" role="status">{data.said}</p>}
   </>;
 }
 
@@ -208,7 +212,7 @@ function RfiSheet({ row, crumbs, data, projectId, documents, transmittal, onOpen
   const theirRef = !!(d.ref || d.raised_by);
 
   return <>
-    <Head row={row} data={data} crumbs={crumbs} action={<PrimaryButton disabled={!!why || sending || data.busy} busy={sending}
+    <Head row={row} data={data} crumbs={crumbs} projectId={projectId} action={<PrimaryButton disabled={!!why || sending || data.busy} busy={sending}
       title={why || what} aria-describedby="rfi-send-what" onClick={() => void send()}>{sending ? "Sending…" : "Send"}</PrimaryButton>} />
     <p id="rfi-send-what" className="register-send-what" role={sendNote?.error ? "alert" : "status"} data-tone={sendNote?.error || sendOff ? "alert" : undefined}>
       {sendNote?.error ?? sendNote?.done ?? (why || what)}</p>
@@ -242,8 +246,10 @@ function RfiSheet({ row, crumbs, data, projectId, documents, transmittal, onOpen
           table: { columns: ["Doc number", "Title", "Rev", "Date", "Discipline"], rows: row.transmittal ?? [] },
           basis: { document_ids: docs } }} />
     </section>
+    <Addressed key={`a-${(row.addressees ?? []).map(x => x.role + x.email).join("|")}`} row={row} data={data} />
+    <Responses row={row} data={data} onOpenDocument={onOpenDocument} />
     <section className="report-section register-history-band">
-      <div className="report-section-head section-band"><h3>Responses and history</h3></div>
+      <div className="report-section-head section-band"><h3>Mail and history</h3></div>
       <Timeline lines={lines} render={l => <>
         {l.kind === "sent" && l.message && <button type="button" className="cell-link" onClick={() => onOpenMessage(l.message!.id)}>Open what was sent</button>}
         {l.kind === "reply" && l.message && <>
@@ -302,7 +308,7 @@ function AnswerForm({ initial, busy, onSave, onCancel }: { initial: string; busy
 
 // OtherSheet is a notice, a consent condition or one of the older kinds:
 // today's detail, in the sheet, with its history.
-function OtherSheet({ row, crumbs, data, documents, onOpenDocument, onOpenMessage }: Props & { row: DeliveryRecord; crumbs: ReactNode }) {
+function OtherSheet({ row, crumbs, data, projectId, documents, onOpenDocument, onOpenMessage }: Props & { row: DeliveryRecord; crumbs: ReactNode }) {
   const query = row.kind === "tender_query";
   // A tender query is withdrawn or reopened here; it is answered by its
   // addendum, or privately on its sheet.
@@ -314,9 +320,9 @@ function OtherSheet({ row, crumbs, data, documents, onOpenDocument, onOpenMessag
     : row.kind === "condition" ? [{ label: "Not applicable", icon: null, disabled: data.busy, onSelect: () => void data.run(editOps([row], { status: "not_applicable" }), "Marked not applicable.", "sheet") }] : [];
   const notice = row.details as { notice?: string; received_on?: string | null; message_id?: string };
   return <>
-    <Head row={row} data={data} crumbs={crumbs} extra={extra} />
+    <Head row={row} data={data} crumbs={crumbs} extra={extra} projectId={projectId} />
     <Notice data={data} />
-    {RECEIVED.has(row.kind) ? <ClaimDetail row={row} data={data} onOpenMessage={onOpenMessage} />
+    {RECEIVED.has(row.kind) ? <ClaimDetail row={row} data={data} projectId={projectId} onOpenMessage={onOpenMessage} onOpenDocument={onOpenDocument} />
       : query ? <QueryDetail row={row} data={data} />
       : row.kind === "condition"
       ? <ConditionDetail row={row} busy={data.busy} documents={documents} onOpenDocument={onOpenDocument}

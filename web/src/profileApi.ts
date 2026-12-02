@@ -2,7 +2,7 @@
 // a write returns the whole profile so the page stays consistent.
 import { ApiError } from "./api";
 
-export type ProfileBand = "green" | "amber" | "red" | "blank" | "suggested" | "user" | "unchecked" | "typical" | "";
+export type ProfileBand = "green" | "amber" | "red" | "blank" | "suggested" | "user" | "unchecked" | "typical" | "estimate" | "";
 
 export interface ProfileSource {
   document_id: string;
@@ -99,7 +99,7 @@ export type LineField = "name" | "level" | "area" | "comment";
 
 export type AccommodationEdit =
   | { op: "set"; lines: string[]; field: LineField; value: string }
-  | { op: "reset" | "delete" | "duplicate" | "split"; lines: string[] }
+  | { op: "reset" | "delete" | "duplicate" | "split" | "confirm"; lines: string[] }
   | { op: "order"; order: string[] }
   | { op: "insert"; order: string[]; value: string };
 

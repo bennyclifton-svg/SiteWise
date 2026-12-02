@@ -30,8 +30,10 @@ const (
 	MaxRounds   = 8
 	TurnTimeout = 60 * time.Second
 	// maxTokens caps one reply. It bounds a runaway answer; it does not
-	// slow a short one, so one value serves a command and an answer.
-	maxTokens = 1200
+	// slow a short one, so one value serves a command and an answer. It
+	// was 1,200 until 29 November 2026: a cost plan filled with estimates
+	// is one apply of thirty or so operations, which that cut off.
+	maxTokens = 3000
 )
 
 // State is what Go knows about the turn so far. Tools read it; the loop

@@ -20,13 +20,15 @@ var costSections = []string{"construction", "consultants", "contingency", "autho
 func costOperations() []operation {
 	return []operation{
 		{Name: "cost_plan.add_line", About: "Add one cost line. A line with no amount is added with its amount unknown.",
-			Fields:  `label, or labels (a list) for several lines in the same place with no amount; section (construction|consultants|contingency|authority); system (construction: a system id); package (consultants: a package id); category (contingency: contingency|escalation|exclusions|other); amount (optional budget, ex or inc GST as the plan is)`,
-			Figures: map[string]string{"amount": "money"}, Routes: []string{"POST /projects/{id}/cost-plan/items"}, Run: costAddLine},
+			Fields:  `label, or labels (a list) for several lines in the same place with no amount; section (construction|consultants|contingency|authority); system (construction: a system id); package (consultants: a package id); category (contingency: contingency|escalation|exclusions|other); amount (optional budget, ex or inc GST as the plan is); estimate (true when the amount is your estimate, which the PM asked for)`,
+			Figures: map[string]string{"amount": "money"}, Estimates: []string{"amount"}, Routes: []string{"POST /projects/{id}/cost-plan/items"}, Run: costAddLine},
 		{Name: "cost_plan.edit_line", About: "Rename one cost line.",
 			Fields: `line (id); label`, Routes: []string{"PATCH /projects/{id}/cost-plan/items/{item}"}, Run: costEditLine},
 		{Name: "cost_plan.set_amount", About: "Set or clear a line's budget or contract amount.",
-			Fields:  `line (id); metric (budget|contract); amount, or unknown: true to clear it`,
-			Figures: map[string]string{"amount": "money"}, Routes: []string{"PUT /projects/{id}/cost-plan/items/{item}/values/{metric}"}, Run: costSetAmount},
+			Fields:  `line (id); metric (budget|contract); amount, or unknown: true to clear it; estimate (true when a budget is your estimate, which the PM asked for; it fills a blank budget only, and a contract amount is never an estimate)`,
+			Figures: map[string]string{"amount": "money"}, Estimates: []string{"amount"}, Routes: []string{"PUT /projects/{id}/cost-plan/items/{item}/values/{metric}"}, Run: costSetAmount},
+		{Name: "cost_plan.confirm_estimates", About: "Make lines' estimated budgets the PM's own; the amounts stay.",
+			Fields: `lines (ids)`, Run: costConfirmEstimates},
 		{Name: "cost_plan.delete_lines", About: "Delete cost lines. A group line takes its lines with it.",
 			Fields: `lines (ids)`, Routes: []string{"DELETE /projects/{id}/cost-plan/items/{item}"}, Hold: costDeleteHold, Run: costBulk("delete")},
 		{Name: "cost_plan.duplicate_lines", About: "Copy cost lines; each copy is named \"(copy)\".",
@@ -68,6 +70,7 @@ func costAddLine(ctx context.Context, d Deps, who opActor, project string, raw j
 		Package  string   `json:"package"`
 		Category string   `json:"category"`
 		Amount   *string  `json:"amount"`
+		Estimate bool     `json:"estimate"`
 	}
 	if err := decodeFields(raw, &f); err != nil {
 		return "", err
@@ -155,6 +158,10 @@ func costAddLine(ctx context.Context, d Deps, who opActor, project string, raw j
 		}
 		in.Values = map[string]costs.Value{"budget": {Amount: &m, ValueState: "known", Origin: "user", Meaning: "allowance"}}
 		amount = "budget " + dollars(m)
+		if f.Estimate {
+			in.Values["budget"] = costs.Value{Amount: &m, ValueState: "known", Origin: "estimate", Meaning: "allowance"}
+			amount += " as an estimate to check"
+		}
 	}
 	var names []string
 	for _, label := range labels {
@@ -206,10 +213,11 @@ func costEditLine(ctx context.Context, d Deps, who opActor, project string, raw 
 
 func costSetAmount(ctx context.Context, d Deps, who opActor, project string, raw json.RawMessage) (string, error) {
 	var f struct {
-		Line    string  `json:"line"`
-		Metric  string  `json:"metric"`
-		Amount  *string `json:"amount"`
-		Unknown bool    `json:"unknown"`
+		Line     string  `json:"line"`
+		Metric   string  `json:"metric"`
+		Amount   *string `json:"amount"`
+		Unknown  bool    `json:"unknown"`
+		Estimate bool    `json:"estimate"`
 	}
 	if err := decodeFields(raw, &f); err != nil {
 		return "", err
@@ -243,12 +251,56 @@ func costSetAmount(ctx context.Context, d Deps, who opActor, project string, raw
 		}
 		v.Amount, v.ValueState, said = &m, "known", dollars(m)
 	}
+	if f.Estimate {
+		switch {
+		case metric != "budget" || f.Amount == nil:
+			return "", refuse("estimate", "Only a budget can be an estimate. A contract amount is the firm's figure.")
+		case current.ValueState == "known" && current.Origin != "estimate":
+			return "", refuse("amount", "%q already has a budget of %s; an estimate fills a blank budget only.", item.Label, dollars(*current.Amount))
+		}
+		v.Origin, said = "estimate", said+" as an estimate to check"
+	}
 	in := store.CostValueInput{PlanVersionID: p.ID, PlanVersion: p.Version, Value: v}
 	if _, err := d.Store.PutCostValue(ctx, who.OrgID, project, item.ID, who.UserID, metric, in); err != nil {
 		return "", err
 	}
 	name := map[string]string{"budget": "budget", "commitment": "contract amount"}[metric]
 	return fmt.Sprintf("Set the %s of %q to %s.", name, item.Label, said), nil
+}
+
+// costConfirmEstimates rewrites each estimated budget as the PM's own. The
+// amount does not move, so nothing is computed again.
+func costConfirmEstimates(ctx context.Context, d Deps, who opActor, project string, raw json.RawMessage) (string, error) {
+	var f struct {
+		Lines []string `json:"lines"`
+	}
+	if err := decodeFields(raw, &f); err != nil {
+		return "", err
+	}
+	p, err := draftPlan(ctx, d, who, project)
+	if err != nil {
+		return "", err
+	}
+	items, err := costLines(p, f.Lines)
+	if err != nil {
+		return "", err
+	}
+	var names []string
+	for _, item := range items {
+		v := item.Values["budget"]
+		if v.Origin != "estimate" || v.ValueState != "known" {
+			continue
+		}
+		v.Origin = "user"
+		if p, err = d.Store.PutCostValue(ctx, who.OrgID, project, item.ID, who.UserID, "budget", store.CostValueInput{PlanVersionID: p.ID, PlanVersion: p.Version, Value: v}); err != nil {
+			return "", err
+		}
+		names = append(names, `"`+item.Label+`"`)
+	}
+	if len(names) == 0 {
+		return "", refuse("lines", "None of those lines holds an estimate.")
+	}
+	return "Confirmed the estimated budget of " + strings.Join(names, ", ") + ".", nil
 }
 
 type costLinesFields struct {

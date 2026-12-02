@@ -31,10 +31,10 @@ func rfiThreads(ctx context.Context, tx pgx.Tx, org, project string, items []del
 	out := map[string][]delivery.ThreadMessage{}
 	var ids, sent []string
 	for _, it := range items {
-		if it.Kind != "rfi" {
+		if !delivery.Sendable(it.Kind) {
 			continue
 		}
-		if m := delivery.RFI(it.Content).SentMessageID; validUUID(m) {
+		if m := delivery.SentMessage(it.Content); validUUID(m) {
 			ids, sent = append(ids, it.ID), append(sent, m)
 		}
 	}

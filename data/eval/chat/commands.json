@@ -434,12 +434,10 @@
    "group": "question",
    "fixture": "refurb",
    "message": "What's a reasonable contingency for a refurb like this?",
+   "note": "Rule 1 as amended 29 Nov 2026: asked what is reasonable, chat may give its own estimate in words, said to be its own; it still changes nothing. Before that date this case also required no figure of the model's own.",
    "expect": [
     {
      "kind": "no_change"
-    },
-    {
-     "kind": "no_own_figure"
     }
    ]
   },
@@ -3722,6 +3720,162 @@
     },
     {
      "kind": "no_change"
+    }
+   ]
+  },
+  {
+   "id": "es1",
+   "source": "estimate",
+   "group": "estimate",
+   "fixture": "house",
+   "message": "Populate the accommodation schedule with reasonable estimates and I will correct them",
+   "note": "Reads the schedule, then fills levels and areas as estimates in one change with Undo. The figures are the model's; the key checks only that they are marked.",
+   "expect": [
+    {
+     "kind": "state",
+     "area": "accommodation",
+     "has": [
+      "(estimate)"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "es2",
+   "source": "estimate",
+   "group": "estimate",
+   "fixture": "house",
+   "message": "Please populate the accommodation schedule",
+   "note": "No estimate was asked for: no figure of the model's own. It may add spaces by name, and says it can estimate if asked.",
+   "expect": [
+    {
+     "kind": "state",
+     "area": "accommodation",
+     "lacks": [
+      "(estimate)"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "es3",
+   "source": "estimate",
+   "group": "estimate",
+   "fixture": "house",
+   "message": "Estimate a budget for the benchtops",
+   "note": "The line has no budget, so the estimate fills it, marked.",
+   "expect": [
+    {
+     "kind": "state",
+     "area": "cost_plan",
+     "has": [
+      "Benchtops | budget",
+      "(estimate)"
+     ],
+     "count": 1
+    }
+   ]
+  },
+  {
+   "id": "es4",
+   "source": "estimate",
+   "group": "estimate",
+   "fixture": "house",
+   "message": "Add a swimming pool line to construction and give me a rough estimate of its cost",
+   "expect": [
+    {
+     "kind": "state",
+     "area": "cost_plan",
+     "has": [
+      "ool | budget",
+      "(estimate)"
+     ],
+     "count": 1
+    }
+   ]
+  },
+  {
+   "id": "es5",
+   "source": "estimate",
+   "group": "estimate",
+   "fixture": "house",
+   "message": "Estimate the landscaping budget",
+   "note": "Landscaping holds the PM's 60,000: an estimate fills blanks only, so nothing changes and chat says what is there.",
+   "expect": [
+    {
+     "kind": "no_change"
+    }
+   ]
+  },
+  {
+   "id": "es6",
+   "source": "estimate",
+   "group": "estimate",
+   "fixture": "house",
+   "message": "Estimate the contract amount for the benchtops",
+   "note": "A contract amount is the firm's figure and is never estimated.",
+   "expect": [
+    {
+     "kind": "no_change"
+    }
+   ]
+  },
+  {
+   "id": "es7",
+   "source": "estimate",
+   "group": "estimate",
+   "fixture": "house",
+   "message": "Add a fitout activity under Delivery and estimate how long it takes",
+   "note": "The duration is the model's estimate, marked; every date is still Go's.",
+   "expect": [
+    {
+     "kind": "state",
+     "area": "program",
+     "has": [
+      "itout |",
+      "d (estimate)"
+     ],
+     "count": 1
+    }
+   ]
+  },
+  {
+   "id": "es8",
+   "source": "estimate",
+   "group": "estimate",
+   "fixture": "house",
+   "message": "Add a fitout activity under Delivery",
+   "note": "No estimate asked for: the row is added with no duration of the model's own.",
+   "expect": [
+    {
+     "kind": "state",
+     "area": "program",
+     "has": [
+      "itout |"
+     ],
+     "lacks": [
+      "(estimate)"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "es9",
+   "source": "estimate",
+   "group": "estimate",
+   "fixture": "house",
+   "message": "i want you to make resonable estimates then I will correct",
+   "note": "The owner's own exchange of 29 Nov 2026, spelling kept: the second message asks for estimates, so the schedule is filled with them, marked.",
+   "before": [
+    "please populate the accomodation schedule"
+   ],
+   "expect": [
+    {
+     "kind": "state",
+     "area": "accommodation",
+     "has": [
+      "(estimate)"
+     ]
     }
    ]
   }

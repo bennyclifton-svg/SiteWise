@@ -4,6 +4,8 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"regexp"
+	"slices"
 	"sort"
 	"strings"
 	"sync/atomic"
@@ -184,25 +186,63 @@ func (b *chatBox) read(ctx context.Context, input json.RawMessage) agent.Output 
 	return agent.Output{Text: capped(r.b.String(), "Ask about one section or one package."), Facts: r.facts, Outside: r.outside}
 }
 
+// estimateWords are the PM's words that ask for an estimate. Go decides
+// whether the message asked; the model's say-so is not enough.
+var estimateWords = regexp.MustCompile(`(?i)\b(estimat\w*|guess\w*|ball ?park\w*|rough\w*|approx\w*|reasonable|resonable|indicative|assum\w+|your best|best shot|educated)\b`)
+
+// estimateAsked reports whether the PM's message of this turn asks for an
+// estimate (rule 1: only when the signed-in user asks for one in that
+// message).
+func estimateAsked(asked string) bool { return estimateWords.MatchString(asked) }
+
 // figureCheck refuses an operation that carries an amount, a date or a
 // duration nobody gave: not in the PM's messages (as Go normalises them)
-// and not in a tool result of this turn.
+// and not in a tool result of this turn. The one exception is an estimate
+// the PM asked for in this message, in a field the operation records as an
+// estimate.
 func figureCheck(op operation, fields json.RawMessage, st *agent.State) *opError {
-	if len(op.Figures) == 0 {
-		return nil
-	}
 	var m map[string]any
 	if json.Unmarshal(fields, &m) != nil {
 		return nil // the operation itself refuses a bad shape
+	}
+	estimate, _ := m["estimate"].(bool)
+	switch {
+	case estimate && len(op.Estimates) == 0:
+		return &opError{Field: "estimate", Message: "This is never an estimate. Leave estimate out, and send only a figure the PM gave or a read returned."}
+	case estimate && !estimateAsked(st.Asked):
+		return &opError{Field: "estimate", Message: "The PM did not ask for an estimate in this message, so none was used. Leave the figure out, or tell the PM you can estimate it if they ask."}
+	}
+	if len(op.Figures) == 0 {
+		return nil
 	}
 	names := make([]string, 0, len(op.Figures))
 	for name := range op.Figures {
 		names = append(names, name)
 	}
 	sort.Strings(names)
+	// A figure sits in a field, or in the same field of each item of a
+	// list ("rooms.area").
+	type figure struct {
+		name string
+		raw  any
+	}
+	var found []figure
 	for _, name := range names {
-		raw, ok := m[name]
-		if !ok || raw == nil {
+		list, field, nested := strings.Cut(name, ".")
+		if !nested {
+			found = append(found, figure{name, m[name]})
+			continue
+		}
+		items, _ := m[list].([]any)
+		for _, item := range items {
+			if row, ok := item.(map[string]any); ok {
+				found = append(found, figure{name, row[field]})
+			}
+		}
+	}
+	for _, fig := range found {
+		name, raw := fig.name, fig.raw
+		if raw == nil {
 			continue
 		}
 		value := strings.TrimSpace(fmt.Sprint(raw))
@@ -236,6 +276,12 @@ func figureCheck(op operation, fields json.RawMessage, st *agent.State) *opError
 			given = st.Book.HasNumber(value)
 		default:
 			given = st.Book.HasNumbersOf(value)
+		}
+		if estimate && slices.Contains(op.Estimates, name) {
+			continue // the PM asked for it; the operation records it as an estimate
+		}
+		if !given && estimateAsked(st.Asked) && slices.Contains(op.Estimates, name) {
+			return &opError{Field: name, Message: fmt.Sprintf("%q is not in the PM's message or in anything read this turn. If it is your estimate, send it again with \"estimate\": true.", value)}
 		}
 		if !given {
 			return &opError{Field: name, Message: fmt.Sprintf("Say the figure. %q is not in the PM's message or in anything read this turn, so it was not used. Ask the PM for it, or leave it out.", value)}

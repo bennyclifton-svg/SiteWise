@@ -142,7 +142,7 @@ def load_files(report: Report) -> list[tuple[Path, str, list[dict]]]:
         parts = path.relative_to(KNOWLEDGE).parts[:-1]
         # RFP discipline files have their own shape and check (check_rfp).
         if path.parent.name in ("tables", PROFILE_DIR) or WORKS_DIR in parts or set(CATALOGUE_DIRS) & set(parts) or "rfp" in parts \
-                or PROGRAM_DIR in parts or "chat" in parts or "contracts" in parts:
+                or PROGRAM_DIR in parts or "chat" in parts or "contracts" in parts or "correspondence" in parts:
             # knowledge/chat holds the chat agent's prompt and search words,
             # not building knowledge; the Go loader reads it (LoadChatWords).
             # knowledge/contracts has its own shape and check (check_contracts).
@@ -1513,6 +1513,58 @@ def check_trades(report: Report, known: dict) -> None:
             report.error(f"{rel} [bundle {b.get('id', '?') if isinstance(b, dict) else '?'}]", "needs two or more listed trades, never Main Works")
 
 
+CORRESPONDENCE_RESULTS = {
+    "rfi": {"answered", "more_information"},
+    "letter": {"answered"},
+    "eot_claim": {"granted", "granted_in_part", "rejected", "more_information"},
+    "variation_claim": {"approved", "rejected", "more_information"},
+    "delay_notice": set(),
+    "instruction": set(),
+}
+
+
+def check_correspondence(report: Report, path: Path | None = None) -> None:
+    """knowledge/correspondence/types.yaml (SCHEMA.md "Correspondence types").
+    The Go loader (internal/knowledge/correspondence.go) enforces the same
+    rules: one row per type Go knows, the results Go's rules know and no
+    others, and one line of guidance per field."""
+    path = path or KNOWLEDGE / "correspondence" / "types.yaml"
+    if not path.is_file():
+        return
+    try:
+        rel = path.relative_to(ROOT).as_posix()
+    except ValueError:
+        rel = path.as_posix()
+    try:
+        doc = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+    except yaml.YAMLError as e:
+        report.error(rel, f"invalid YAML: {e}")
+        return
+    if doc.get("version") != 1 or doc.get("status") not in {"draft", "reviewed"}:
+        report.error(rel, "needs version 1 and status draft or reviewed")
+    seen = set()
+    for t in doc.get("types") or []:
+        kind = t.get("kind")
+        if kind not in CORRESPONDENCE_RESULTS or kind in seen:
+            report.error(rel, f"type {kind!r} is unknown or listed twice")
+            continue
+        seen.add(kind)
+        for key in ("label", "plural", "period"):
+            if not str(t.get(key) or "").strip():
+                report.error(rel, f"type {kind}: needs {key}")
+        for field, line in (t.get("guidance") or {}).items():
+            if not str(line or "").strip() or len(str(line)) > 200:
+                report.error(rel, f"type {kind}: guidance for {field} is one line of at most 200 characters")
+        results = [r.get("id") for r in t.get("results") or []]
+        if set(results) != CORRESPONDENCE_RESULTS[kind] or len(results) != len(set(results)):
+            report.error(rel, f"type {kind}: results must be exactly {sorted(CORRESPONDENCE_RESULTS[kind])}")
+        for r in t.get("results") or []:
+            if not str(r.get("label") or "").strip():
+                report.error(rel, f"type {kind}: result {r.get('id')} needs a label")
+    if seen != set(CORRESPONDENCE_RESULTS):
+        report.error(rel, "every correspondence type needs a row")
+
+
 def check_contracts(report: Report, path: Path | None = None) -> None:
     """knowledge/contracts/security_of_payment.yaml (SCHEMA.md "Contracts").
     The Go loader (internal/knowledge/contracts.go) enforces the same rules:
@@ -2192,6 +2244,7 @@ def main() -> int:
     check_rfp(report)
     check_trades(report, known)
     check_contracts(report)
+    check_correspondence(report)
     check_cost_structure(report, args.seed_dir, cache)
     check_program(report, args.seed_dir, cache, refs)
     check_replacements(deprecated, known, report)

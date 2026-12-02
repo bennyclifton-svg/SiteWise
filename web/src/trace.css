@@ -141,6 +141,10 @@
 
   /* Sticky bars inside the working view stop below the paper. */
   .cockpit-scroll :is(.bar, .sw-rail) { top: calc(var(--trace-top, 160px) + 8px); }
+
+  /* The panel runs under the perspex band, so the expanded chat log starts
+     below it; otherwise its text sits under the title and the two compete. */
+  .project-main-panel .chat-open .chat-log { top: var(--trace-top, 160px); }
 }
 
 @media (max-width: 1100px) {

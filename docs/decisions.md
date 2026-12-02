@@ -924,7 +924,9 @@ Status: not finished; the plan is kept at `docs/plans/2026-11-23-correspondence-
 
 **Not built:**
 
-- Slices 3 (outside people), 4 (partners, a builder as host) and 5 (list views, one-item export). The builder's own time bar for lodging. Sending a raised item by mail.
+- Built 2 December 2026 from `docs/plans/2026-12-02-correspondence-remaining-slices.md` (evidence `docs/evidence/2026-12-02-correspondence-remaining-slices.md`): responses and results on every item, instructions and variation claims, the approval limit, pre-filled raising and "another like", the type list as data, Send for any raised item, grouping, last activity, one-item PDF export, outside people (off unless `SITEWISE_PARTIES=1`) and partners at two levels for the register only.
+- Departures from the direction, each in that plan's section 3: a response is its own table, not `mail_messages`; signing in takes a second emailed link rather than one click; a whole-project partner reads the register and responses only, because "everything the host sees" and "no member route crosses organisations" cannot both hold (the owner's choice).
+- Still not built: Cost Plan variations and progress claims as rows in the one list; a party's attachments; a party lodging a progress claim (decision 30); documents, Cost Plan, Procurement, Program and Report for a partner; an emailed reply to a notice landing on the item; joining one firm's people into one organisation; the builder's own time bar for lodging; wet-day allowances; separable portions.
 
 ## Mail
 
@@ -1077,6 +1079,41 @@ Status: built, plan deleted. Merged to local main `3994871`. The `view` tool, `c
 - Decision 2, a file dropped on the strip: not in this wave. If done later, it goes through the ordinary upload, never through the model.
 - Decision 3, the decline log: counts for every org, message text read only for the owner's own org (plan default).
 - The key's `screen` group floor is for the owner to set.
+
+### 2026-11-29-chat-estimates
+
+Status: built 29 November 2026 (lane A), not deployed. It amends rule 1. The owner decided it in conversation on 29 November 2026, after chat refused "make reasonable estimates then I will correct" on the accommodation schedule; there was no plan file.
+
+**Decisions still binding:**
+
+- Owner, 29 Nov 2026: a wrong but plausible first draft that the PM corrects is worth more than a blank table that takes hours to fill, so the model may draw on what it knows. Rule 1 now reads: the model never supplies a rule number, a statutory period, or any figure that belongs to a document or another party. It supplies an estimate of an area, a quantity, a rate, a cost or a duration only when the signed-in user asks for one in that message; each is recorded as an estimate, fills blanks only, is undone in one step, and is shown as to check until the user edits or confirms it.
+- Go decides whether the message asked, not the model: `estimateAsked` in `internal/httpapi/chat_tools.go` matches the PM's words of this turn (estimate, guess, ballpark, rough, approximate, reasonable, indicative, assume, "your best"). An earlier message does not carry over.
+- An operation says which of its figure fields may be estimated (`operation.Estimates`), and the call says so with `"estimate": true`. Today that is three places: a level or an area on the accommodation schedule (`profile.add_room`, `profile.accommodation`), a budget on a cost line (`cost_plan.add_line`, `cost_plan.set_amount`), and a duration on a Program row (`program.edit` add and update). Every other figure field is checked as before. A date, a contract amount, a claimed amount, a variation, a retention and a tender figure are never estimates.
+- How each is recorded: `accommodation_lines.estimated` (the fields), `cost_values.origin = 'estimate'`, `program_activities.duration_origin = 'estimate'` (migration 097). The PM's own edit clears the mark. Confirming without retyping is `profile.accommodation` op `confirm`, `cost_plan.confirm_estimates`, entering the same amount again in the cost grid, and for a duration an update with the same duration.
+- Fills blanks only: an estimate is refused over a value a document, the building type or the PM gave; it may replace an earlier estimate. On Program it is refused over a duration whose origin is `user` or `document`, and may replace a library, profile or calculated one, because the Program has no blank durations.
+- An estimated budget counts as blank at award (`store.blankBudget`): the award adopts the contract sum over it, and undo puts the estimate back.
+- Estimates count in the screens' totals and dates like any other value. Go still does all arithmetic; the model supplies inputs only.
+- A request to fill a table reads that table ahead by rule (`fillAhead` in `chat_prefetch.go`), the one read made ahead of a command. Its three areas carry no text from outside.
+- A whole schedule is filled by one operation, `profile.fill_rooms` (existing lines by id, missing spaces by name; with `estimate` it skips cells that hold a value and says how many it left). A figure in a list is checked like any other (`Figures` key `rooms.area`).
+- The cap on one model reply went from 1,200 to 3,000 tokens (`internal/agent`): the first live run cut a schedule fill off twice. It bounds a runaway reply and does not slow a short one; no budget row changed.
+
+**Where the code departs from what was agreed:**
+
+- "Undone in one step" holds for up to 50 operations, one apply. A larger fill is several changes, each with its own Undo.
+- A level estimated with an area is marked as an estimate too, although a level is not a figure.
+
+**Not built:**
+
+- Nothing marks an estimate on what leaves the building. The project report, the cost plan export and the Program export and print show an estimated budget or duration as any other figure. The owner agreed that issued documents should label estimates or hold until they are confirmed; that needs its own change. The accommodation schedule is read only by the Profile, so its estimates do not leave.
+- Estimates in an answer's words (a question such as "what is typical") are not recorded; the prompt tells the model to say it is its own estimate.
+- A quantity and a rate on a cost line are in the rule but chat has no operation that sets them.
+- No answer key for the figures themselves: whether the model's estimates are any good is not measured. The command key has a draft `estimate` group (`es1` to `es9`, not owner-reviewed) that checks only when an estimate is made and that it is marked; `r17` no longer requires that chat offer no figure of its own. Live, 29 Nov 2026, `claude-haiku-5-5`, final prompt, five runs each: 43 of 45. Both misses were the model sending the same apply twice in one step (an empty one that was refused; a Program row added twice), which the estimate rule does not cause or catch.
+- The screens' marks (italic with a dotted to-check underline on the schedule and the cost grid, a dashed bar on the Program, Confirm estimate in the schedule's menu) were type-checked and built but not looked at in a browser.
+
+**Open questions:**
+
+- Whether `reports.Attention` should list estimates to check.
+- Whether the Program should offer Confirm for an estimated duration on the screen; today it is an edit or a chat instruction.
 
 ## Accounts
 

@@ -858,6 +858,22 @@ benchmarks:
     sources: [...]
 ```
 
+## Correspondence types (2026-12-02)
+
+`knowledge/correspondence/types.yaml` holds each correspondence type's
+words. Go keeps the kinds, the numbering and every rule
+(`internal/delivery`); the file holds what a person reads while raising or
+answering one. Go reads it (`internal/knowledge/correspondence.go`) and the
+register read serves it; `tools/check_knowledge.py` checks the same rules.
+
+| Field | Meaning |
+|---|---|
+| `kind` | `rfi`, `eot_claim`, `variation_claim`, `delay_notice`, `instruction` or `letter`; one row each |
+| `label`, `plural` | The type's name |
+| `period` | The default response period in words. SiteWise's own, never a contract's: no clause number |
+| `guidance` | One line per field, shown in the empty field |
+| `results` | The results Go's rules know for the kind, each with a `label` and its standard `words`, to keep or type over. The file words a result; it cannot add one |
+
 ## Contracts: Security of Payment (2026-11-19)
 
 `knowledge/contracts/security_of_payment.yaml` holds one row per state for

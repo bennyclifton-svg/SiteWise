@@ -80,6 +80,7 @@ export function Mark({ cell }: { cell: Cell }) {
 export function originWords(cell: Cell): string {
   const said: Record<string, string> = {
     user: "Set by you",
+    estimate: "Estimate from chat, to check: edit it, or confirm it from the line's menu",
     green: "From the documents",
     amber: "Picked by Jev from the documents",
     red: cell.tenders === "differ" ? "Tenderers differ" : "Sources differ",

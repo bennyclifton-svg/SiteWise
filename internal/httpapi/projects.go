@@ -73,6 +73,10 @@ type Deps struct {
 	AccountMail auth.AccountMailer
 	// Billing switches on paid plans and limits; nil is off.
 	Billing *Billing
+	// Parties switches on people from outside the host organisation: items
+	// addressed to outside addresses, their emailed links and the /party
+	// routes (SITEWISE_PARTIES=1). Off, those routes answer 404.
+	Parties bool
 	// Chat is the chat strip's model and prompt; nil is off for every org.
 	// Only chat.go and chat_tools.go use it.
 	Chat *Chat
@@ -273,6 +277,10 @@ func apiRoutes() map[string]func(http.ResponseWriter, *http.Request, Deps) {
 		"POST /projects/{id}/delivery":                       postDelivery,
 		"PATCH /projects/{id}/delivery/{item}":               patchDelivery,
 		"PUT /projects/{id}/delivery/settings":               putDeliverySettings,
+		"POST /projects/{id}/delivery/{item}/messages":       postItemMessage,
+		"POST /projects/{id}/delivery/{item}/approve":        postItemApproval,
+		"POST /projects/{id}/delivery/{item}/variation":      postItemVariation,
+		"GET /projects/{id}/delivery/{item}/export":          getDeliveryExport,
 		"POST /projects/{id}/delivery/imports":               postDeliveryImport,
 		"GET /projects/{id}/packages":                        getPackages,
 		"PATCH /projects/{id}/packages/{pkg}":                patchPackage,
@@ -344,6 +352,9 @@ func apiRoutes() map[string]func(http.ResponseWriter, *http.Request, Deps) {
 	// Guest links: the share routes are the PM's; the guest routes are the
 	// only ones that admit a link, and admit nothing else.
 	for pattern, h := range shareRoutes {
+		routes[pattern] = h
+	}
+	for pattern, h := range partyRoutes {
 		routes[pattern] = h
 	}
 	for pattern, h := range guestRoutes {
@@ -479,6 +490,10 @@ var routePaths = map[string]string{
 	"POST /projects/{id}/delivery":                                     pathDeliveryWrite,
 	"PATCH /projects/{id}/delivery/{item}":                             pathDeliveryWrite,
 	"PUT /projects/{id}/delivery/settings":                             pathDeliveryWrite,
+	"POST /projects/{id}/delivery/{item}/messages":                     pathDeliveryWrite,
+	"POST /projects/{id}/delivery/{item}/approve":                      pathDeliveryWrite,
+	"POST /projects/{id}/delivery/{item}/variation":                    pathDeliveryWrite,
+	"GET /projects/{id}/delivery/{item}/export":                        pathReportExport,
 	"POST /projects/{id}/delivery/imports":                             pathDeliveryImport,
 	"POST /projects/{id}/works":                                        pathWorksWrite,
 	"PATCH /projects/{id}/works/{wi}":                                  pathWorksWrite,
@@ -614,6 +629,10 @@ func deleteProject(w http.ResponseWriter, r *http.Request, deps Deps) {
 		return
 	}
 	res, err := deps.Store.DeleteProject(r.Context(), session.OrgID, projectID)
+	if errors.Is(err, store.ErrProjectHasParties) {
+		http.Error(w, "Another organisation holds a record on this project, so it cannot be deleted. Archive it instead: they keep what was addressed to them.", http.StatusConflict)
+		return
+	}
 	if errors.Is(err, store.ErrNotFound) {
 		http.Error(w, "not found", http.StatusNotFound)
 		return

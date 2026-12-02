@@ -180,12 +180,17 @@ func run(addr, data string, programFixture bool) error {
 	// Mail in and out: a test signing key and a sink;
 	// nothing leaves this process.
 	mailSink := &correspondence.Sink{}
+	// Account mail (a party's item link and sign-in link) is kept, never sent.
+	accountMail := &auth.Sink{}
 	// DKIM keys in a stub DNS: the spec asks for a signed raw message and
 	// posts it to the real webhook; nothing reaches the network.
 	mailKeys := mailintest.NewKeys()
 	srv, err := httpapi.New(httpapi.Options{
-		Mail:           httpapi.NewMailIn("in.e2e.test", "e2e-test-signing-key").WithDKIMLookup(mailKeys.Lookup),
-		MailSender:     mailSink,
+		Mail:       httpapi.NewMailIn("in.e2e.test", "e2e-test-signing-key").WithDKIMLookup(mailKeys.Lookup),
+		MailSender: mailSink,
+		// People from outside the host organisation are on here.
+		Parties:        true,
+		ResetMail:      accountMail,
 		MailFrom:       "sitewise@e2e.test",
 		MailSendOn:     true,
 		MailRetryDelay: 50 * time.Millisecond,
@@ -243,6 +248,17 @@ func run(addr, data string, programFixture bool) error {
 			raw = mailKeys.Sign(raw, domain)
 		}
 		_, _ = w.Write(raw)
+	})
+	// The newest account mail to an address, for a spec to open the link
+	// that was actually sent.
+	mux.HandleFunc("GET /__e2e/account-mail", func(w http.ResponseWriter, r *http.Request) {
+		body := ""
+		for _, m := range accountMail.Messages {
+			if m.To == r.URL.Query().Get("to") {
+				body = m.Body
+			}
+		}
+		_ = json.NewEncoder(w).Encode(map[string]string{"body": body})
 	})
 	// What the mail sink holds: recipients and subjects only.
 	mux.HandleFunc("GET /__e2e/mail-sent", func(w http.ResponseWriter, r *http.Request) {

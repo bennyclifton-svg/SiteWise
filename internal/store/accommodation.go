@@ -29,7 +29,7 @@ func (s *Store) AccommodationLines(ctx context.Context, org, project string) ([]
 	if !validUUID(org) || !validUUID(project) {
 		return nil, ErrNotFound
 	}
-	rows, err := s.pool.Query(ctx, `SELECT id::text, coalesce(line_key,''), name, level, coalesce(area_sqm::text,''), comment, set_fields, position, split, removed
+	rows, err := s.pool.Query(ctx, `SELECT id::text, coalesce(line_key,''), name, level, coalesce(area_sqm::text,''), comment, set_fields, estimated, position, split, removed
 FROM accommodation_lines WHERE org_id=$1::uuid AND project_id=$2::uuid ORDER BY created_at, id`, org, project)
 	if err != nil {
 		return nil, err
@@ -38,7 +38,7 @@ FROM accommodation_lines WHERE org_id=$1::uuid AND project_id=$2::uuid ORDER BY 
 	var out []profile.StoredLine
 	for rows.Next() {
 		var l profile.StoredLine
-		if err := rows.Scan(&l.ID, &l.Key, &l.Name, &l.Level, &l.Area, &l.Comment, &l.Set, &l.Position, &l.Split, &l.Removed); err != nil {
+		if err := rows.Scan(&l.ID, &l.Key, &l.Name, &l.Level, &l.Area, &l.Comment, &l.Set, &l.Estimated, &l.Position, &l.Split, &l.Removed); err != nil {
 			return nil, err
 		}
 		out = append(out, l)
@@ -46,10 +46,12 @@ FROM accommodation_lines WHERE org_id=$1::uuid AND project_id=$2::uuid ORDER BY 
 	return out, rows.Err()
 }
 
-// SetAccommodationField records the user's value for one field on each line.
-func (s *Store) SetAccommodationField(ctx context.Context, org, project string, refs []string, field, value string) error {
+// SetAccommodationField records a value for one field on each line: the
+// user's own, or with estimate an estimate they asked chat for. The user's
+// value clears the estimate mark; only a level or an area is ever estimated.
+func (s *Store) SetAccommodationField(ctx context.Context, org, project string, refs []string, field, value string, estimate bool) error {
 	col, ok := accommodationColumns[field]
-	if !ok {
+	if !ok || estimate && (field != "level" && field != "area" || value == "") {
 		return ErrInvalidInput
 	}
 	ids, keys, err := lineRefs(refs)
@@ -61,11 +63,16 @@ func (s *Store) SetAccommodationField(ctx context.Context, org, project string, 
 		param = "NULLIF($4,'')::numeric"
 	}
 	merged := `(SELECT array_agg(DISTINCT f ORDER BY f) FROM unnest(accommodation_lines.set_fields || ARRAY[$3::text]) f)`
+	// The estimate marks after this write, on a new line and on one there.
+	fresh, marks := `'{}'::text[]`, `array_remove(accommodation_lines.estimated, $3::text)`
+	if estimate {
+		fresh, marks = `ARRAY[$3::text]`, `array_append(array_remove(accommodation_lines.estimated, $3::text), $3::text)`
+	}
 	return s.accommodationTx(ctx, org, project, func(tx pgx.Tx) error {
 		if len(keys) > 0 {
-			if _, err := tx.Exec(ctx, fmt.Sprintf(`INSERT INTO accommodation_lines (org_id, project_id, line_key, %[1]s, set_fields)
-SELECT $1::uuid, $2::uuid, k, %[2]s, ARRAY[$3::text] FROM unnest($5::text[]) k
-ON CONFLICT (org_id, project_id, line_key) DO UPDATE SET %[1]s = excluded.%[1]s, set_fields = %[3]s, updated_at = now()`, col, param, merged),
+			if _, err := tx.Exec(ctx, fmt.Sprintf(`INSERT INTO accommodation_lines (org_id, project_id, line_key, %[1]s, set_fields, estimated)
+SELECT $1::uuid, $2::uuid, k, %[2]s, ARRAY[$3::text], %[4]s FROM unnest($5::text[]) k
+ON CONFLICT (org_id, project_id, line_key) DO UPDATE SET %[1]s = excluded.%[1]s, set_fields = %[3]s, estimated = %[5]s, updated_at = now()`, col, param, merged, fresh, marks),
 				org, project, field, value, keys); err != nil {
 				return err
 			}
@@ -73,10 +80,24 @@ ON CONFLICT (org_id, project_id, line_key) DO UPDATE SET %[1]s = excluded.%[1]s,
 		if len(ids) == 0 {
 			return nil
 		}
-		tag, err := tx.Exec(ctx, fmt.Sprintf(`UPDATE accommodation_lines SET %[1]s = %[2]s, set_fields = %[3]s, updated_at = now()
-WHERE org_id=$1::uuid AND project_id=$2::uuid AND id = ANY($5::uuid[]) AND line_key IS NULL`, col, param, merged),
+		tag, err := tx.Exec(ctx, fmt.Sprintf(`UPDATE accommodation_lines SET %[1]s = %[2]s, set_fields = %[3]s, estimated = %[4]s, updated_at = now()
+WHERE org_id=$1::uuid AND project_id=$2::uuid AND id = ANY($5::uuid[]) AND line_key IS NULL`, col, param, merged, marks),
 			org, project, field, value, ids)
 		return foundAll(tag.RowsAffected(), len(ids), err)
+	})
+}
+
+// ConfirmAccommodationEstimates makes each line's estimates the user's own:
+// the values stay and the marks go.
+func (s *Store) ConfirmAccommodationEstimates(ctx context.Context, org, project string, refs []string) error {
+	ids, keys, err := lineRefs(refs)
+	if err != nil {
+		return err
+	}
+	return s.accommodationTx(ctx, org, project, func(tx pgx.Tx) error {
+		_, err := tx.Exec(ctx, `UPDATE accommodation_lines SET estimated='{}', updated_at=now()
+WHERE org_id=$1::uuid AND project_id=$2::uuid AND estimated <> '{}' AND (line_key = ANY($3::text[]) OR (line_key IS NULL AND id = ANY($4::uuid[])))`, org, project, keys, ids)
+		return err
 	})
 }
 
@@ -89,7 +110,7 @@ func (s *Store) ResetAccommodationLines(ctx context.Context, org, project string
 		return err
 	}
 	return s.accommodationTx(ctx, org, project, func(tx pgx.Tx) error {
-		_, err := tx.Exec(ctx, `UPDATE accommodation_lines SET name='', level='', area_sqm=NULL, comment='', set_fields='{}', removed=false, updated_at=now()
+		_, err := tx.Exec(ctx, `UPDATE accommodation_lines SET name='', level='', area_sqm=NULL, comment='', set_fields='{}', estimated='{}', removed=false, updated_at=now()
 WHERE org_id=$1::uuid AND project_id=$2::uuid AND line_key = ANY($3::text[])`, org, project, keys)
 		return err
 	})

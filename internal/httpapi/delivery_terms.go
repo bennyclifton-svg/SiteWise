@@ -2,10 +2,12 @@ package httpapi
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"fmt"
 	"strings"
 
+	"sitewise/internal/invoices"
 	"sitewise/internal/store"
 )
 
@@ -42,6 +44,16 @@ func termsPatch(body map[string]json.RawMessage) (store.TermsPatch, error) {
 				o.Value = &d
 			}
 			p.AgreedCompletion = o
+		case "approval_limit_cents":
+			o := store.Optional[int64]{Present: true}
+			if !null {
+				var n int64
+				if err := json.Unmarshal(raw, &n); err != nil {
+					return p, fmt.Errorf("approval_limit_cents is a whole number of cents")
+				}
+				o.Value = &n
+			}
+			p.ApprovalLimit = o
 		case "principal_name", "principal_abn", "principal_email", "assessor_org", "assessor_company_no", "assessor_name":
 			// The parties a payment schedule names: text, null or "" to clear.
 			o := store.Optional[string]{Present: true}
@@ -90,6 +102,16 @@ func termsDone(f map[string]any) string {
 	say("rfi_response_days", "the RFI response time to %v working days", "the RFI response time back to the default")
 	say("eot_response_days", "the EOT response time to %v days", "the EOT response time back to the default")
 	say("agreed_completion", "the agreed completion date to %v", "the agreed completion date cleared")
+	if v, ok := f["approval_limit_cents"]; ok {
+		switch n := v.(type) {
+		case int64:
+			parts = append(parts, "the approval limit to $"+invoices.FormatCents(n))
+		case float64:
+			parts = append(parts, "the approval limit to $"+invoices.FormatCents(int64(n)))
+		default:
+			parts = append(parts, "the approval limit cleared")
+		}
+	}
 	say("principal_name", "the principal to %v", "the principal's name cleared")
 	say("principal_abn", "the principal's ABN to %v", "the principal's ABN cleared")
 	say("principal_email", "the principal's email to %v", "the principal's email cleared")
@@ -100,4 +122,13 @@ func termsDone(f map[string]any) string {
 		return "Set the project's terms."
 	}
 	return "Set " + strings.Join(parts, "; ") + "."
+}
+
+// sendTerms is delivery.settings's body: the approval limit the PM gave in
+// dollars, sent on as whole cents. Every other term passes as it is.
+func sendTerms(_ context.Context, _ Deps, _ opActor, _ string, f map[string]any) (sent, error) {
+	if _, err := liftMoney(f, "approval_limit", f, "approval_limit_cents"); err != nil {
+		return sent{}, err
+	}
+	return sent{Body: f}, nil
 }

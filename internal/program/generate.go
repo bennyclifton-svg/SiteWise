@@ -36,6 +36,7 @@ const (
 	ReviewAccepted = "accepted"
 
 	DurationUser        = "user"
+	DurationEstimate    = "estimate" // chat's estimate, asked for; to check
 	DurationDocument    = "document"
 	DurationProfile     = "profile"
 	DurationLibrary     = "library"
@@ -115,6 +116,10 @@ type GenInput struct {
 	IndexCost func(cost *big.Rat, priceDate, baseDate string) (*big.Rat, bool)
 	// UserDurations are durations the user typed, by source_key.
 	UserDurations map[string]int
+	// EstimateDurations are chat's estimates the user asked for and has
+	// not yet edited or confirmed, by source_key. A regeneration keeps
+	// them, still marked as estimates.
+	EstimateDurations map[string]int
 	// DocumentDurations are accepted document readings by source_key, and
 	// StageReadings are accepted readings for a stage by catalogue stage id
 	// (evidence follows the catalogue id, not the row).
@@ -1338,6 +1343,10 @@ func (g *gen) duration(i int) {
 	}
 	if d, ok := g.in.UserDurations[r.SourceKey]; ok && validDays(d) {
 		set(d, DurationUser, map[string]any{"user": true})
+		return
+	}
+	if d, ok := g.in.EstimateDurations[r.SourceKey]; ok && validDays(d) {
+		set(d, DurationEstimate, map[string]any{"estimate": true})
 		return
 	}
 	if rd, ok := g.in.DocumentDurations[r.SourceKey]; ok && validDays(rd.Days) {

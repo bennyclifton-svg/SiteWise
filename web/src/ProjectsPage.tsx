@@ -6,7 +6,7 @@
 
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { Pending } from "./Activity";
-import { api, ApiError, type Project } from "./api";
+import { api, ApiError, request, type Project } from "./api";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { GroundButton } from "./GroundButton";
 import { TraceBand } from "./TracePage";
@@ -141,6 +141,7 @@ export function ProjectsPage({ projects, loadError, onRetry, onOpen, onCreated, 
       <div className="trace-home-body">
         {loadError && <div className="home-load-error" role="alert">{loadError} <button className="btn" onClick={onRetry}>Retry projects</button></div>}
         {error && <p className="error-text" role="alert">{error}</p>}
+        <PartyLine />
 
         {projects === null && !loadError ? (
           <p className="pl-note"><Pending delayed>Loading projects…</Pending></p>
@@ -424,4 +425,18 @@ function RowMenu({ name, archived, onRename, onArchive, onDelete }: { name: stri
       )}
     </div>
   );
+}
+
+// PartyLine says when other organisations have addressed items to this
+// one, with the way to them. It shows nothing when there are none, or where
+// the server has outside parties off (the read answers 404).
+function PartyLine() {
+  const [n, setN] = useState(0);
+  useEffect(() => {
+    let stopped = false;
+    request<{ projects: unknown[] }>("GET", "/party/projects").then(v => { if (!stopped) setN(v.projects.length); }).catch(() => { /* off, or signed out: nothing to show */ });
+    return () => { stopped = true; };
+  }, []);
+  if (n === 0) return null;
+  return <p className="pl-note"><a href="/party">Items addressed to you on {n === 1 ? "another organisation's project" : `${n} projects hosted by other organisations`}</a></p>;
 }

@@ -64,6 +64,10 @@ const (
 	RuleEOTOverdue    = "register.eot_overdue"
 	RuleEOTDue        = "register.eot_due"
 	RuleLetterOverdue = "register.letter_overdue"
+	// A variation claim past the response date the PM typed, and a result
+	// above the project's approval limit waiting for the principal.
+	RuleVariationClaimOverdue = "register.variation_claim_overdue"
+	RuleApprovalHeld          = "register.approval_held"
 	// An open tender query past its due date (the
 	// RFI period, or the package's questions-close date if earlier).
 	RuleTenderQueryOverdue = "register.tender_query_overdue"
@@ -237,6 +241,9 @@ type AttentionRecord struct {
 	// none. Dates are Go's; the register shows the gate, not a due date.
 	Gate     string
 	GateDate string
+	// Held is a variation claim whose approved amount is above the
+	// project's approval limit and waits for the principal.
+	Held bool
 }
 
 // ConditionOpenBefore is the one definition of "open before a gate",
@@ -280,7 +287,7 @@ func ResponseOverdue(r AttentionRecord, kind string) bool {
 // Overdue is any register row past its response date: an RFI, an EOT
 // claim, a letter or a tender query.
 func Overdue(r AttentionRecord) bool {
-	return RFIOverdue(r) || ResponseOverdue(r, delivery.KindEOTClaim) || ResponseOverdue(r, delivery.KindLetter) || ResponseOverdue(r, delivery.KindTenderQuery)
+	return RFIOverdue(r) || ResponseOverdue(r, delivery.KindEOTClaim) || ResponseOverdue(r, delivery.KindLetter) || ResponseOverdue(r, delivery.KindTenderQuery) || ResponseOverdue(r, delivery.KindVariationClaim)
 }
 
 // EOTDueSoon is an Open EOT claim whose response date is today or within
@@ -396,6 +403,10 @@ func Attention(in AttentionInput) []AttentionItem {
 		"EOT claim is", "EOT claims are", " due for a response within two business days"))
 	out = appendIf(out, registerItem(in.Delivery, RuleLetterOverdue, func(r AttentionRecord) bool { return ResponseOverdue(r, delivery.KindLetter) },
 		"letter is", "letters are", " past the response date"))
+	out = appendIf(out, registerItem(in.Delivery, RuleVariationClaimOverdue, func(r AttentionRecord) bool { return ResponseOverdue(r, delivery.KindVariationClaim) && !r.Held },
+		"variation claim is", "variation claims are", " past the response date"))
+	out = appendIf(out, registerItem(in.Delivery, RuleApprovalHeld, func(r AttentionRecord) bool { return r.Held },
+		"variation claim is", "variation claims are", " approved above the approval limit and waiting for the principal"))
 	out = appendIf(out, registerItem(in.Delivery, RuleTenderQueryOverdue, func(r AttentionRecord) bool { return ResponseOverdue(r, delivery.KindTenderQuery) },
 		"tender query is", "tender queries are", " past its due date and not answered"))
 	out = appendIf(out, registerToCheckItem(in.Delivery))
@@ -844,6 +855,12 @@ func centsMoney(c int64) costs.Money {
 	return costs.Money(fmt.Sprintf("%s%d.%02d", sign, c/100, c%100))
 }
 
+// held reports a variation claim whose result waits for the principal.
+func held(it delivery.Item) bool {
+	r := delivery.VariationClaim(it.Content).Result
+	return r != nil && r.Held && delivery.Open(it.Kind, it.Status)
+}
+
 // AttentionRecordOf is one register row as the rules read it. Chat's
 // attention read and the project report both convert with it.
 func AttentionRecordOf(it delivery.Item) AttentionRecord {
@@ -855,5 +872,5 @@ func AttentionRecordOf(it delivery.Item) AttentionRecord {
 		target = *it.TargetDate
 	}
 	return AttentionRecord{ID: it.ID, Kind: it.Kind, Status: it.Status, TargetDate: target, LateDays: late, ToCheck: len(it.Readings) > 0,
-		Gate: delivery.Condition(it.Content).Stage}
+		Gate: delivery.Condition(it.Content).Stage, Held: held(it)}
 }

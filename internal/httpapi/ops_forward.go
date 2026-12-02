@@ -29,6 +29,7 @@ type forward struct {
 	Also                []string // other routes the same operation stands for
 	Undo, Click         bool
 	Figures             map[string]string
+	Estimates           []string // operation.Estimates
 	// Hold, when set, says why one call of an Undo operation waits for the
 	// PM's click (operation.Hold); "" applies it at once.
 	Hold func(ctx context.Context, d Deps, who opActor, project string, fields json.RawMessage) (string, error)
@@ -156,7 +157,7 @@ func routeRefusal(status int, body []byte) error {
 }
 
 func (fw forward) operation() operation {
-	op := operation{Name: fw.Name, About: fw.About, Fields: fw.Fields, Figures: fw.Figures, Click: fw.Click, NoUndo: !fw.Undo,
+	op := operation{Name: fw.Name, About: fw.About, Fields: fw.Fields, Figures: fw.Figures, Estimates: fw.Estimates, Click: fw.Click, NoUndo: !fw.Undo,
 		Routes: append([]string{fw.Route}, fw.Also...)}
 	if !fw.Undo && !fw.Click {
 		op.Hold = func(context.Context, Deps, opActor, string, json.RawMessage) (string, error) {

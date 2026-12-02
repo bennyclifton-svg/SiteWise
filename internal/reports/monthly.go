@@ -822,6 +822,7 @@ var registerKinds = []struct {
 	quiet      bool
 }{
 	{"rfi", "RFIs", false}, {"eot_claim", "EOT claims", true}, {"delay_notice", "delay notices", true}, {"letter", "letters", true},
+	{"variation_claim", "variation claims", true}, {"instruction", "instructions", true},
 	{"notice", "notices", false}, {"condition", "consent conditions", false}, {"action", "actions", false}, {"risk", "risks", false},
 	{"issue", "issues", false}, {"decision", "decisions", false}, {"approval", "approvals", false},
 }

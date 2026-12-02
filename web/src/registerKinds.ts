@@ -6,6 +6,7 @@ import { GATES, type ConditionDetails, type DeliveryRecord } from "./deliveryApi
 
 export const KIND: Record<string, [string, string]> = {
   rfi: ["RFI", "RFIs"], eot_claim: ["EOT claim", "EOT claims"], delay_notice: ["Notice of delay", "Notices of delay"], letter: ["Letter", "Letters"],
+  instruction: ["Instruction", "Instructions"], variation_claim: ["Variation claim", "Variation claims"],
   tender_query: ["Tender query", "Tender queries"],
   notice: ["Notice", "Notices"], action: ["Action", "Actions"], risk: ["Risk", "Risks"], issue: ["Issue", "Issues"],
   decision: ["Decision", "Decisions"], approval: ["Approval", "Approvals"], milestone: ["Hold point", "Hold points"],
@@ -14,6 +15,7 @@ export const KIND: Record<string, [string, string]> = {
 export const STATUSES: Record<string, string[]> = {
   rfi: ["draft", "open", "answered", "closed", "withdrawn"], notice: ["open", "closed", "withdrawn"],
   eot_claim: ["open", "assessed", "closed", "withdrawn"], delay_notice: ["open", "closed", "withdrawn"], letter: ["open", "answered", "closed", "withdrawn"],
+  instruction: ["open", "closed", "withdrawn"], variation_claim: ["open", "assessed", "closed", "withdrawn"],
   tender_query: ["open", "answered", "withdrawn"],
   action: ["not_started", "in_progress", "blocked", "complete", "cancelled"], risk: ["open", "mitigating", "closed"],
   issue: ["open", "in_progress", "resolved", "closed"], decision: ["open", "decided", "superseded"],
@@ -23,9 +25,9 @@ export const STATUSES: Record<string, string[]> = {
 export const CLOSED = new Set(["closed", "withdrawn", "complete", "cancelled", "resolved", "decided", "superseded", "approved", "rejected", "achieved", "satisfied", "not_applicable"]);
 export const words = (s: string) => s.replaceAll("_", " ");
 /** The kinds the PM records as they arrive, and their sheet. */
-export const RECEIVED = new Set(["eot_claim", "delay_notice", "letter"]);
+export const RECEIVED = new Set(["eot_claim", "delay_notice", "letter", "instruction", "variation_claim"]);
 /** Kinds that take Close, Withdraw and Reopen from the menu. */
-export const OWED = new Set(["rfi", "notice", "eot_claim", "delay_notice", "letter"]);
+export const OWED = new Set(["rfi", "notice", "eot_claim", "delay_notice", "letter", "instruction", "variation_claim"]);
 /** An EOT result in words: "2 of 5 days granted". */
 export function resultWords(r: { outcome: string; days_granted?: number | null } | null | undefined, claimed?: number | null): string {
   if (!r) return "";

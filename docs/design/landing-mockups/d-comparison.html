@@ -1,0 +1,279 @@
+<title>SiteWise Comparison Landing</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: one drawing sheet. Headline, then the comparison table as the whole first screen;
+   everything the page already has moves below it. Wireframe: greys, one blue for SiteWise,
+   one amber for review notes that are not part of the page. */
+:root {
+  --bg: #eceae6;
+  --sheet: #fbfaf8;
+  --ink: #23262b;
+  --soft: #646a73;
+  --line: #cfd2d6;
+  --box: #e3e5e8;
+  --sw: #2f5fa8;
+  --sw-tint: #e6edf8;
+  --note: #8a5a00;
+  --note-bg: #fdf1cf;
+  --note-line: #e0bd62;
+  --sans: "Instrument Sans", "Segoe UI", system-ui, sans-serif;
+  --mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #17191c; --sheet: #1f2226; --ink: #e6e8eb; --soft: #9aa1ab; --line: #3a3f46;
+    --box: #2b2f35; --sw: #8fb4ee; --sw-tint: #24324a; --note: #f0cc7a; --note-bg: #3a2f12;
+    --note-line: #7a6222; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #17191c; --sheet: #1f2226; --ink: #e6e8eb; --soft: #9aa1ab; --line: #3a3f46;
+  --box: #2b2f35; --sw: #8fb4ee; --sw-tint: #24324a; --note: #f0cc7a; --note-bg: #3a2f12;
+  --note-line: #7a6222; color-scheme: dark;
+}
+body {
+  background: var(--bg); color: var(--ink); font-family: var(--sans); font-size: 15px; line-height: 1.45;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 20px 48px;
+}
+.wrap { max-width: 980px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+.sheet { background: var(--sheet); border: 1px solid var(--line); display: flex; flex-direction: column; }
+.sheet > * { padding: 24px; border-bottom: 1px dashed var(--line); }
+.sheet > *:last-child { border-bottom: 0; }
+
+.wf-note {
+  font-family: var(--mono); font-size: 12px; color: var(--note); background: var(--note-bg);
+  border: 1px solid var(--note-line); padding: 8px 10px;
+}
+.wf-tag {
+  font-family: var(--mono); font-size: 10.5px; color: var(--note); background: var(--note-bg);
+  border: 1px solid var(--note-line); padding: 0 4px; white-space: nowrap;
+}
+
+.top { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.logo { border: 1.5px solid var(--ink); padding: 4px 12px; font-weight: 600; letter-spacing: .02em; }
+.top nav { display: flex; align-items: center; gap: 16px; color: var(--soft); font-size: 14px; }
+.btn { border: 1.5px solid var(--ink); background: var(--ink); color: var(--sheet); padding: 8px 16px; font-weight: 600; font-size: 14px; display: inline-block; }
+.btn.small { padding: 5px 12px; }
+
+.open { display: flex; flex-direction: column; gap: 12px; }
+h1 { font-size: clamp(26px, 4.6vw, 42px); line-height: 1.1; margin: 0; font-weight: 700; text-wrap: balance; max-width: 22ch; }
+.lede { margin: 0; color: var(--soft); max-width: 62ch; font-size: 16px; }
+.act { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; color: var(--soft); font-size: 14px; }
+
+.compare { padding-inline: 0 !important; }
+.compare > .pad { padding-inline: 24px; }
+.scroll { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+col.c { width: 118px; }
+th, td { padding: 9px 8px; border-bottom: 1px solid var(--line); text-align: center; vertical-align: middle; }
+th:first-child, td:first-child { text-align: left; padding-left: 24px; }
+thead th { font-size: 14px; font-weight: 700; border-bottom: 1.5px solid var(--ink); vertical-align: bottom; }
+thead th small { display: block; font-weight: 400; color: var(--soft); font-size: 11.5px; }
+.sw { background: var(--sw-tint); }
+thead th.sw { color: var(--sw); border-top: 3px solid var(--sw); }
+tr.group th {
+  text-align: left; font-size: 11.5px; letter-spacing: .08em; text-transform: uppercase;
+  color: var(--soft); background: var(--box); padding-top: 12px;
+}
+tr.group th span { text-transform: none; letter-spacing: 0; font-weight: 400; margin-left: 6px; }
+td.f b { font-weight: 600; display: block; }
+td.f i { font-style: normal; color: var(--soft); font-size: 13px; display: block; }
+.m { display: inline-flex; width: 22px; height: 22px; border-radius: 50%; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; line-height: 1; }
+.m.y { background: var(--ink); color: var(--sheet); }
+.sw .m.y { background: var(--sw); }
+.m.p { border: 1.5px solid var(--ink); background: linear-gradient(90deg, var(--ink) 50%, transparent 50%); }
+.m.n { color: var(--soft); font-weight: 400; }
+.cell { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.cell small { font-size: 11px; color: var(--soft); line-height: 1.2; }
+tfoot td { font-weight: 700; border-bottom: 0; border-top: 1.5px solid var(--ink); font-variant-numeric: tabular-nums; }
+tfoot td:first-child { font-weight: 600; }
+.key { display: flex; gap: 18px; flex-wrap: wrap; color: var(--soft); font-size: 13px; align-items: center; padding-top: 14px; }
+.key span { display: inline-flex; align-items: center; gap: 6px; }
+.fine { color: var(--soft); font-size: 12.5px; margin: 10px 0 0; max-width: 80ch; }
+
+.ph { background: var(--box); border: 1px dashed var(--soft); color: var(--soft); display: flex; align-items: center; justify-content: center; text-align: center; padding: 16px; font-size: 14px; }
+.below { display: flex; flex-direction: column; gap: 12px; }
+.below h2 { margin: 0; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--soft); font-weight: 600; }
+
+.plans { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; }
+.plan { display: flex; flex-direction: column; gap: 6px; padding: 16px; border: 1px solid var(--line); border-bottom: 0; margin-top: 18px; }
+.plan + .plan { border-left: 0; }
+.plan.pick { margin-top: 0; padding-top: 34px; border: 1.5px solid var(--ink); border-bottom: 0; background: var(--sw-tint); }
+.plan b { font-size: 15px; }
+.plan .amt { font-size: 30px; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.plan .amt small { font-size: 13px; font-weight: 400; color: var(--soft); }
+.plan i { font-style: normal; color: var(--soft); font-size: 13px; }
+.plan ul { margin: 6px 0 10px; padding: 0; list-style: none; font-size: 14px; display: flex; flex-direction: column; gap: 3px; flex: 1; }
+.plan .btn { text-align: center; }
+.btn.ghost { background: transparent; color: var(--ink); }
+.ground { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 2px solid var(--ink); margin-top: -12px; }
+.ground span { height: 12px; }
+.ground .hatch { background: repeating-linear-gradient(-45deg, var(--ink) 0 1px, transparent 1px 5px); }
+@media (max-width: 620px) {
+  .plans { grid-template-columns: 1fr; }
+  .plan, .plan.pick { margin-top: 0; padding-top: 16px; border: 1px solid var(--line); border-bottom: 0; }
+  .plan.pick { border: 1.5px solid var(--ink); }
+  .ground { grid-template-columns: 1fr; }
+  .ground span:not(.hatch) { display: none; }
+}
+.review { border: 1px solid var(--note-line); background: var(--note-bg); color: var(--ink); padding: 20px 24px; }
+.review h2 { margin: 0 0 8px; font-size: 16px; }
+.review ol { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; max-width: 78ch; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+@media (max-width: 620px) {
+  .sheet > * { padding: 16px; }
+  .compare > .pad { padding-inline: 16px; }
+  col.c { width: 58px; }
+  th:first-child, td:first-child { padding-left: 16px; }
+  th, td { padding: 8px 3px; }
+  thead th { font-size: 11.5px; }
+  thead th small, .cell small { display: none; }
+  td.f b { font-size: 14px; }
+  td.f i { font-size: 12px; }
+  .top nav .wide { display: none; }
+}
+</style>
+
+<div class="wrap">
+  <div class="wf-note">WIREFRAME for review. Grey boxes stand in for the real Trace styling. Amber notes and tags like this one are for you and are not on the page. Wording is a first draft.</div>
+
+  <div class="sheet">
+    <header class="top">
+      <span class="logo">sitewise</span>
+      <nav>
+        <span class="wide">Compare</span>
+        <span class="wide">What it builds</span>
+        <span class="wide">Pricing</span>
+        <span>Sign in</span>
+        <span class="btn small">Start free</span>
+      </nav>
+    </header>
+
+    <section class="open">
+      <h1>Procore and Aconex store your documents. SiteWise reads them.</h1>
+      <p class="lede">Everything you keep in those systems, plus the work done for you.</p>
+      <div class="act">
+        <span class="btn">Start a project free</span>
+        <span>Your first project is free. No sales call.</span>
+      </div>
+    </section>
+
+    <section class="compare">
+      <div class="scroll">
+        <table>
+          <colgroup><col><col class="c"><col class="c"><col class="c"></colgroup>
+          <thead>
+            <tr>
+              <th scope="col"><span class="sr">Feature</span></th>
+              <th scope="col" class="sw">SiteWise</th>
+              <th scope="col">Procore</th>
+              <th scope="col">Aconex<small>Oracle</small></th>
+            </tr>
+          </thead>
+          <tbody id="rows"></tbody>
+          <tfoot>
+            <tr><td>Of <span id="n"></span> rows, does it in full</td><td class="sw" id="ts"></td><td id="tp"></td><td id="ta"></td></tr>
+          </tfoot>
+        </table>
+      </div>
+      <div class="pad">
+        <div class="key">
+          <span><span class="m y">✓</span> Does it</span>
+          <span><span class="m p"></span> In part, or as a paid add-on</span>
+          <span><span class="m n">–</span> Does not</span>
+          <span><span class="wf-tag">check</span> I am not sure of this cell</span>
+        </div>
+        <p class="fine">Compared on [date] from each company's public product pages. Procore and Aconex are trade marks of their owners. Tell us if a row is out of date and we will fix it.</p>
+      </div>
+    </section>
+
+    <section class="below">
+      <h2>Below the table (already built, unchanged)</h2>
+      <div class="ph" style="min-height:150px">The auto-playing stage: profile filling in, then cost plan, program, tenders</div>
+      <h2 style="margin-top:12px">Pricing, reworked: three plans standing on one ground line</h2>
+      <div class="plans">
+        <div class="plan">
+          <b>Free</b><span class="amt">$0</span>
+          <i>Try it on a real job</i>
+          <ul><li>1 project</li><li>50 documents a month</li><li>1 user</li></ul>
+          <span class="btn ghost">Start free</span>
+        </div>
+        <div class="plan pick">
+          <b>Starter</b><span class="amt">$50 <small>a month</small></span>
+          <i>One manager, several jobs</i>
+          <ul><li>5 projects</li><li>500 documents a month</li><li>1 user</li></ul>
+          <span class="btn">Start free</span>
+        </div>
+        <div class="plan">
+          <b>Team</b><span class="amt">$200 <small>a month</small></span>
+          <i>A small office</i>
+          <ul><li>Unlimited projects</li><li>3,000 documents a month</li><li>Up to 5 users</li></ul>
+          <span class="btn ghost">Start free</span>
+        </div>
+      </div>
+      <div class="ground"><span></span><span class="hatch"></span><span></span></div>
+      <p class="fine" style="margin:0">Australian dollars, ex GST. Pay yearly and get two months free. Procore and Aconex: price on application.</p>
+      <div class="wf-note">The ground line runs under all three; the pen hatch from the logo sits only under the plan we point people to, the same rule as the primary button. "Who it is for" lines are my draft.</div>
+      <div class="ph" style="min-height:36px">Footer: Pricing, Terms, Privacy</div>
+    </section>
+  </div>
+
+  <section class="review">
+    <h2>For your decision before this is built</h2>
+    <ol>
+      <li><b>The Procore and Aconex cells are from my general knowledge, not checked today.</b> Each one needs a source (their product page) before the page goes live. A wrong cell about a named competitor is a misleading comparison under the Australian Consumer Law. The ones tagged "check" are where I am least sure.</li>
+      <li><b>The last group, "On site", shows what they have and SiteWise does not.</b> I recommend keeping it, short. Readers who know Procore will look for the site app first, and a table that admits it is believed on the other rows. Say the word and it comes off.</li>
+      <li><b>One SiteWise claim is ahead of the live server:</b> project mail is built but not switched on. Chat and Security of Payment dates are left off this shorter table for the same reason.</li>
+      <li><b>No logos.</b> The two competitors are named in plain words only.</li>
+    </ol>
+  </section>
+</div>
+
+<script>
+// y = does it, p = in part, n = does not. c = cells I am unsure of. t = review tag on the SiteWise row.
+const groups = [
+  ["Keeps the job", "", [
+    ["Documents, mail and transmittals", "", "y","y","y", "", "mail not live"],
+    ["RFIs, notices and EOT claims", "", "y","y","y", "pa"],
+    ["Tendering, release to award", "", "y","y","y"],
+    ["Cost plan, variations and claims", "", "y","y","p", "", "", "","add-on"],
+    ["Program", "", "y","p","n", "p", "", "imports only","sold separately"],
+  ]],
+  ["Does the work", "", [
+    ["Files a document in about a second", "", "y","p","n", "pa", "", "drawings only",""],
+    ["Builds the project profile from your documents", "", "y","n","n"],
+    ["Writes every RFP and RFT", "", "y","n","n"],
+    ["Compares tenders line by line", "", "y","p","p", "pa"],
+    ["Checks every invoice and claim", "", "y","n","n", "p"],
+    ["Builds the program for you", "", "y","n","n"],
+    ["Public price. First project free", "", "y","n","n", "", "", "quote","quote"],
+  ]],
+  ["On site", "keep or cut: your call", [
+    ["Phone app, site diaries, defects, safety", "", "n","y","y"],
+    ["Drawing markup and BIM", "", "n","y","y"],
+  ]],
+];
+const label = { y: "Does it", p: "In part", n: "Does not" };
+const glyph = { y: "✓", p: "", n: "–" };
+const mark = (v, small, check, sw) =>
+  `<td${sw ? ' class="sw"' : ""}><span class="cell"><span class="m ${v}" aria-hidden="true">${glyph[v]}</span><span class="sr">${label[v]}</span>` +
+  (small ? `<small>${small}</small>` : "") + (check ? `<span class="wf-tag">check</span>` : "") + `</span></td>`;
+let html = "", tally = { s: 0, p: 0, a: 0 }, n = 0;
+for (const [name, sub, rows] of groups) {
+  html += `<tr class="group"><th colspan="4" scope="colgroup">${name}<span>${sub}</span></th></tr>`;
+  for (const [f, note, s, p, a, c = "", tag = "", ps = "", as = ""] of rows) {
+    n++; if (s === "y") tally.s++; if (p === "y") tally.p++; if (a === "y") tally.a++;
+    html += `<tr><td class="f"><b>${f}${tag ? ` <span class="wf-tag">${tag}</span>` : ""}</b>${note ? `<i>${note}</i>` : ""}</td>` +
+      mark(s, "", false, true) + mark(p, ps, c.includes("p")) + mark(a, as, c.includes("a")) + `</tr>`;
+  }
+}
+document.getElementById("rows").innerHTML = html;
+document.getElementById("n").textContent = n;
+document.getElementById("ts").textContent = tally.s;
+document.getElementById("tp").textContent = tally.p;
+document.getElementById("ta").textContent = tally.a;
+</script>

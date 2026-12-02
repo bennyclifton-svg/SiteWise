@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"sitewise/internal/delivery"
+	"sitewise/internal/invoices"
 	"sitewise/internal/reports"
 	"sitewise/internal/store"
 )
@@ -18,7 +19,7 @@ import (
 // The register from chat. The read prints Go's figures: numbers, due dates, days late
 // and who holds a row. The operations run the register's own routes.
 
-var kindWords = map[string]string{"rfi": "RFI", "eot_claim": "EOT claim", "delay_notice": "Notice of delay", "letter": "Letter", "tender_query": "Tender query", "notice": "Notice", "condition": "Condition", "action": "Action", "risk": "Risk", "issue": "Issue", "decision": "Decision", "approval": "Approval", "milestone": "Hold point"}
+var kindWords = map[string]string{"rfi": "RFI", "eot_claim": "EOT claim", "delay_notice": "Notice of delay", "letter": "Letter", "instruction": "Instruction", "variation_claim": "Variation claim", "tender_query": "Tender query", "notice": "Notice", "condition": "Condition", "action": "Action", "risk": "Risk", "issue": "Issue", "decision": "Decision", "approval": "Approval", "milestone": "Hold point"}
 
 // completionLine is the agreed completion date and the days granted, in
 // SiteWise's words; unknown is said plainly.
@@ -235,11 +236,11 @@ func conditionNoOne(it delivery.Item, _ opActor) bool {
 // kind's reference ("EOT-4", "NOD 2", "LTR#1").
 var (
 	rfiRef    = regexp.MustCompile(`(?i)^\s*RFI[\s\-#]*0*(\d+)\s*$`)
-	numberRef = regexp.MustCompile(`(?i)^\s*(RFI|NOD|EOT|LTR|TQ)[\s\-#]*0*(\d+)\s*$`)
+	numberRef = regexp.MustCompile(`(?i)^\s*(RFI|NOD|EOT|LTR|TQ|INS|VC)[\s\-#]*0*(\d+)\s*$`)
 )
 
 // refKinds maps a reference's prefix to its kind.
-var refKinds = map[string]string{"RFI": "rfi", "NOD": delivery.KindDelayNotice, "EOT": delivery.KindEOTClaim, "LTR": delivery.KindLetter, "TQ": delivery.KindTenderQuery}
+var refKinds = map[string]string{"RFI": "rfi", "NOD": delivery.KindDelayNotice, "EOT": delivery.KindEOTClaim, "LTR": delivery.KindLetter, "TQ": delivery.KindTenderQuery, "INS": delivery.KindInstruction, "VC": delivery.KindVariationClaim}
 
 // registerItem finds one live row by its id, its short id or its number in
 // its own kind's run (RFI-007, EOT-4): each kind numbers from 1, so the
@@ -339,6 +340,9 @@ func sendRegisterAdd(ctx context.Context, d Deps, who opActor, project string, f
 		f["system_id"] = sys
 		delete(f, "system")
 	}
+	if err := likeItem(ctx, d, who, project, f); err != nil {
+		return sent{}, err
+	}
 	kind := fieldText(f, "kind")
 	if kind == "rfi" {
 		if err := rfiAddressing(ctx, d, who, f); err != nil {
@@ -367,6 +371,76 @@ func sendRegisterAdd(ctx context.Context, d Deps, who opActor, project string, f
 		return sent{}, refuse("raised_on", "Only an RFI has a raised date.")
 	}
 	return sent{Body: f}, nil
+}
+
+// likeWords are the fields "another like NOD-6" copies: who it is from and
+// to, and its words. Dates, figures, the result and every link stay
+// behind, so the new item is the PM's to date and count.
+var likeWords = []string{"direction", "raised_by", "cause", "body", "description", "question", "to", "cc", "subject"}
+
+// likeItem fills a new row from the one it is like (the field like, a row's
+// id or number): its kind, title, who it is with, its package and system,
+// and its words. A field the caller gave is kept. With no like, a
+// correspondence item takes who it is from and to from the last one of its
+// kind and direction on the project, so raising the next one is half done.
+func likeItem(ctx context.Context, d Deps, who opActor, project string, f map[string]any) error {
+	ref := fieldText(f, "like")
+	delete(f, "like")
+	kind := fieldText(f, "kind")
+	var src delivery.Item
+	if ref != "" {
+		it, err := registerItem(ctx, d, who, project, ref)
+		if err != nil {
+			return err
+		}
+		if kind != "" && kind != it.Kind {
+			return refuse("like", "%s is not the same kind of item.", ref)
+		}
+		src = it
+		f["kind"] = it.Kind
+	} else if claimKind(kind) {
+		items, err := d.Store.ReadDelivery(ctx, who.OrgID, project)
+		if err != nil {
+			return err
+		}
+		given, _ := f["details"].(map[string]any)
+		direction := fieldText(f, "direction")
+		if direction == "" {
+			direction = fieldText(given, "direction")
+		}
+		out := direction == delivery.DirectionOut || direction == "raised"
+		for _, it := range items {
+			if it.Kind == kind && delivery.Raised(it.Content) == out && (src.ID == "" || it.LastActivity > src.LastActivity) {
+				src = it
+			}
+		}
+		if src.ID == "" {
+			return nil
+		}
+	} else {
+		return nil
+	}
+	var details map[string]any
+	_ = json.Unmarshal(src.Details, &details)
+	set := func(k string, v any) {
+		if _, given := f[k]; !given && v != nil && v != "" {
+			f[k] = v
+		}
+	}
+	if ref == "" {
+		// The last one of its kind gives only who it is from and to.
+		set("raised_by", details["raised_by"])
+		set("owner_text", src.OwnerText)
+		return nil
+	}
+	set("title", src.Title)
+	set("owner_text", src.OwnerText)
+	set("package_id", src.PackageID)
+	set("system_id", src.SystemID)
+	for _, k := range likeWords {
+		set(k, details[k])
+	}
+	return nil
 }
 
 // sendRegisterEdit is delivery.edit's: the row by id or RFI number, its
@@ -472,17 +546,42 @@ func sendRegisterEdit(ctx context.Context, d Deps, who opActor, project string, 
 	return sent{Path: map[string]string{"item": it.ID}, Body: f}, nil
 }
 
-// claimKind is a correspondence kind: a notice of delay, an
-// EOT claim or a letter.
+// claimKind is a correspondence kind: a notice of delay, an EOT claim, a
+// letter, an instruction or a variation claim.
 func claimKind(kind string) bool {
-	return kind == delivery.KindDelayNotice || kind == delivery.KindEOTClaim || kind == delivery.KindLetter
+	switch kind {
+	case delivery.KindDelayNotice, delivery.KindEOTClaim, delivery.KindLetter, delivery.KindInstruction, delivery.KindVariationClaim:
+		return true
+	}
+	return false
+}
+
+// liftMoney moves a dollar amount the PM gave (claimed, approved) into
+// whole cents under its details key. The amount is the PM's; Go only
+// changes its unit.
+func liftMoney(f map[string]any, field string, into map[string]any, key string) (bool, error) {
+	v, ok := f[field]
+	if !ok {
+		return false, nil
+	}
+	delete(f, field)
+	if v == nil {
+		into[key] = nil
+		return true, nil
+	}
+	c, found, err := invoices.ParseCents(fmt.Sprint(v))
+	if err != nil || !found {
+		return false, refuse(field, "%s is an amount in dollars, as the PM gave it.", field)
+	}
+	into[key] = c
+	return true, nil
 }
 
 // claimFields are a received item's own fields, given as their own fields
 // so each date and number is checked like any other figure; resultFields
 // are an EOT claim's result.
 var (
-	claimFields  = []string{"direction", "ref", "raised_by", "received_on", "cause", "delay_from", "delay_to", "days_claimed", "body", "answer", "message"}
+	claimFields  = []string{"direction", "ref", "raised_by", "received_on", "cause", "delay_from", "delay_to", "days_claimed", "body", "answer", "message", "description"}
 	resultFields = []string{"outcome", "days_granted", "reasons", "assessed_on"}
 )
 
@@ -495,7 +594,7 @@ func liftClaimFields(ctx context.Context, d Deps, who opActor, project string, f
 		_ = json.Unmarshal(current, &details)
 	}
 	if given, ok := f["details"].(map[string]any); ok {
-		for _, k := range append(append([]string{}, claimFields...), "result", "days_granted", "assessed_on") {
+		for _, k := range append(append([]string{}, claimFields...), "result", "days_granted", "assessed_on", "claimed_cents", "approved_cents", "variation_id") {
 			if _, hidden := given[k]; hidden {
 				return refuse("details", "Give %s as its own field, not inside details.", k)
 			}
@@ -539,7 +638,21 @@ func liftClaimFields(ctx context.Context, d Deps, who opActor, project string, f
 		delete(f, "notice")
 		lifted = true
 	}
+	if moved, err := liftMoney(f, "claimed", details, "claimed_cents"); err != nil {
+		return err
+	} else if moved {
+		lifted = true
+	}
 	result, _ := details["result"].(map[string]any)
+	if _, ok := f["approved"]; ok {
+		if result == nil {
+			result = map[string]any{}
+		}
+		if _, err := liftMoney(f, "approved", result, "approved_cents"); err != nil {
+			return err
+		}
+		lifted = true
+	}
 	for _, k := range resultFields {
 		if v, ok := f[k]; ok {
 			if result == nil {

@@ -16,6 +16,11 @@ const (
 	KindDelayNotice = "delay_notice"
 	KindEOTClaim    = "eot_claim"
 	KindLetter      = "letter"
+	// An instruction is recorded and owes no response. A variation claim
+	// holds what was claimed; the Cost Plan's variation is the record of the
+	// money once the PM adds it there.
+	KindInstruction    = "instruction"
+	KindVariationClaim = "variation_claim"
 )
 
 // Prefix is a numbered kind's prefix as the screen shows it (EOT-4).
@@ -31,6 +36,10 @@ func Prefix(kind string) string {
 		return "LTR"
 	case KindTenderQuery:
 		return "TQ"
+	case KindInstruction:
+		return "INS"
+	case KindVariationClaim:
+		return "VC"
 	}
 	return ""
 }
@@ -70,7 +79,8 @@ func Raised(c Content) bool {
 	var d struct {
 		Direction string `json:"direction"`
 	}
-	if c.Kind == KindEOTClaim || c.Kind == KindLetter || c.Kind == KindDelayNotice {
+	switch c.Kind {
+	case KindEOTClaim, KindLetter, KindDelayNotice, KindInstruction, KindVariationClaim:
 		_ = json.Unmarshal(c.Details, &d)
 	}
 	return d.Direction == DirectionOut
@@ -116,6 +126,9 @@ type DelayNoticeDetails struct {
 	Cause      string  `json:"cause"`
 	DelayFrom  *string `json:"delay_from"`
 	MessageID  string  `json:"message_id,omitempty"`
+	// SentMessageID is the message the item went out on. Go's: set when the
+	// PM's Send queues it, never typed.
+	SentMessageID string `json:"sent_message_id,omitempty"`
 }
 
 // EOTClaimDetails is an extension of time claim. Its due date is
@@ -134,6 +147,12 @@ type EOTClaimDetails struct {
 	MessageID   string     `json:"message_id,omitempty"`
 	DueTyped    bool       `json:"due_typed,omitempty"`
 	Result      *EOTResult `json:"result,omitempty"`
+	// VariationItemID is the variation claim whose time this claim carries
+	// (decision 29: a variation's time is a linked EOT claim).
+	VariationItemID string `json:"variation_item_id,omitempty"`
+	// SentMessageID is the message the item went out on. Go's: set when the
+	// PM's Send queues it, never typed.
+	SentMessageID string `json:"sent_message_id,omitempty"`
 }
 
 // LetterDetails is a letter owed a response.
@@ -147,6 +166,29 @@ type LetterDetails struct {
 	Answer     string  `json:"answer"`
 	MessageID  string  `json:"message_id,omitempty"`
 	DueTyped   bool    `json:"due_typed,omitempty"`
+	// SentMessageID is the message the item went out on. Go's: set when the
+	// PM's Send queues it, never typed.
+	SentMessageID string `json:"sent_message_id,omitempty"`
+}
+
+// SentMessage is the message a register item went out on, for any kind
+// that can be sent; "" when it has not gone.
+func SentMessage(c Content) string {
+	var d struct {
+		ID string `json:"sent_message_id"`
+	}
+	_ = json.Unmarshal(c.Details, &d)
+	return d.ID
+}
+
+// Sendable are the kinds the PM's Send carries: an RFI and the
+// correspondence kinds.
+func Sendable(kind string) bool {
+	switch kind {
+	case "rfi", KindEOTClaim, KindLetter, KindDelayNotice, KindInstruction, KindVariationClaim:
+		return true
+	}
+	return false
 }
 
 // EOT reads an EOT claim's details; anything else reads as none.
@@ -185,6 +227,10 @@ func ReceivedOn(c Content) *string {
 		return Letter(c).ReceivedOn
 	case KindDelayNotice:
 		return DelayNotice(c).ReceivedOn
+	case KindInstruction:
+		return Instruction(c).ReceivedOn
+	case KindVariationClaim:
+		return VariationClaim(c).ReceivedOn
 	}
 	return nil
 }
@@ -226,7 +272,7 @@ func (d EOTClaimDetails) check(status string) error {
 		return err
 	}
 	if !bounded(d.Ref, 100) || !bounded(d.RaisedBy, 200) || !bounded(d.Cause, 8000) ||
-		(d.MessageID != "" && !uuidLike(d.MessageID)) || (d.NoticeID != "" && !uuidLike(d.NoticeID)) {
+		(d.MessageID != "" && !uuidLike(d.MessageID)) || (d.NoticeID != "" && !uuidLike(d.NoticeID)) || (d.VariationItemID != "" && !uuidLike(d.VariationItemID)) {
 		return fmt.Errorf("invalid EOT claim details")
 	}
 	if err := checkDates(d.ReceivedOn, d.DelayFrom, d.DelayTo); err != nil {

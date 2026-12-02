@@ -17,6 +17,9 @@ type DeliveryTerms struct {
 	RFIDays          *int
 	EOTDays          *int
 	AgreedCompletion *string
+	// ApprovalLimitCents is the amount above which an approved variation
+	// claim waits for the principal's approval. Nil is no limit.
+	ApprovalLimitCents *int64
 	// The parties a payment schedule names, typed once per project: the
 	// principal, and
 	// the principal's representative who assesses and approves.
@@ -85,8 +88,8 @@ func deliveryTerms(ctx context.Context, tx pgx.Tx, org, project string) (Deliver
 	var t DeliveryTerms
 	var rfi, eot *int16
 	var agreed *time.Time
-	err := tx.QueryRow(ctx, `SELECT rfi_response_days, eot_response_days, agreed_completion, principal_name, principal_abn, principal_email, assessor_org, assessor_company_no, assessor_name
-FROM delivery_settings WHERE org_id=$1::uuid AND project_id=$2::uuid`, org, project).Scan(&rfi, &eot, &agreed,
+	err := tx.QueryRow(ctx, `SELECT rfi_response_days, eot_response_days, agreed_completion, approval_limit_cents, principal_name, principal_abn, principal_email, assessor_org, assessor_company_no, assessor_name
+FROM delivery_settings WHERE org_id=$1::uuid AND project_id=$2::uuid`, org, project).Scan(&rfi, &eot, &agreed, &t.ApprovalLimitCents,
 		&t.PrincipalName, &t.PrincipalABN, &t.PrincipalEmail, &t.AssessorOrg, &t.AssessorCompanyNo, &t.AssessorName)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return t, nil
@@ -116,6 +119,7 @@ type TermsPatch struct {
 	RFIDays          Optional[int]
 	EOTDays          Optional[int]
 	AgreedCompletion Optional[string]
+	ApprovalLimit    Optional[int64]
 	// The schedule's parties: text, cleared by null or by an empty value.
 	PrincipalName, PrincipalABN, PrincipalEmail  Optional[string]
 	AssessorOrg, AssessorCompanyNo, AssessorName Optional[string]
@@ -166,7 +170,10 @@ func (s *Store) SetDeliveryTerms(ctx context.Context, org, project, actor string
 	if v := p.PrincipalEmail.Value; v != nil && strings.TrimSpace(*v) != "" && !strings.Contains(*v, "@") {
 		return fmt.Errorf("%w: the principal's email is not an email address", ErrInvalidDelivery)
 	}
-	if !p.RFIDays.Present && !p.EOTDays.Present && !p.AgreedCompletion.Present && !parties {
+	if v := p.ApprovalLimit.Value; v != nil && (*v < 0 || *v > delivery.MaxCents) {
+		return fmt.Errorf("%w: the approval limit is an amount from 0", ErrInvalidDelivery)
+	}
+	if !p.RFIDays.Present && !p.EOTDays.Present && !p.AgreedCompletion.Present && !p.ApprovalLimit.Present && !parties {
 		return fmt.Errorf("%w: nothing to set", ErrInvalidDelivery)
 	}
 	if v := p.RFIDays.Value; v != nil && (*v < 1 || *v > 60) {
@@ -211,6 +218,9 @@ func (s *Store) SetDeliveryTerms(ctx context.Context, org, project, actor string
 	if p.AgreedCompletion.Present {
 		t.AgreedCompletion = p.AgreedCompletion.Value
 	}
+	if p.ApprovalLimit.Present {
+		t.ApprovalLimitCents = p.ApprovalLimit.Value
+	}
 	for _, f := range p.partyFields(&t) {
 		if !f.patch.Present {
 			continue
@@ -222,13 +232,13 @@ func (s *Store) SetDeliveryTerms(ctx context.Context, org, project, actor string
 		}
 	}
 	// IS DISTINCT FROM keeps a no-op from counting as a change for Undo.
-	_, err = tx.Exec(ctx, `INSERT INTO delivery_settings(org_id,project_id,rfi_response_days,eot_response_days,agreed_completion,principal_name,principal_abn,principal_email,assessor_org,assessor_company_no,assessor_name)
- SELECT org_id,id,$3,$4,$5::text::date,$6,$7,$8,$9,$10,$11 FROM projects WHERE org_id=$1::uuid AND id=$2::uuid
- ON CONFLICT (org_id,project_id) DO UPDATE SET rfi_response_days=EXCLUDED.rfi_response_days,eot_response_days=EXCLUDED.eot_response_days,agreed_completion=EXCLUDED.agreed_completion,
+	_, err = tx.Exec(ctx, `INSERT INTO delivery_settings(org_id,project_id,rfi_response_days,eot_response_days,agreed_completion,approval_limit_cents,principal_name,principal_abn,principal_email,assessor_org,assessor_company_no,assessor_name)
+ SELECT org_id,id,$3,$4,$5::text::date,$12,$6,$7,$8,$9,$10,$11 FROM projects WHERE org_id=$1::uuid AND id=$2::uuid
+ ON CONFLICT (org_id,project_id) DO UPDATE SET rfi_response_days=EXCLUDED.rfi_response_days,eot_response_days=EXCLUDED.eot_response_days,agreed_completion=EXCLUDED.agreed_completion,approval_limit_cents=EXCLUDED.approval_limit_cents,
   principal_name=EXCLUDED.principal_name,principal_abn=EXCLUDED.principal_abn,principal_email=EXCLUDED.principal_email,assessor_org=EXCLUDED.assessor_org,assessor_company_no=EXCLUDED.assessor_company_no,assessor_name=EXCLUDED.assessor_name
- WHERE (delivery_settings.rfi_response_days,delivery_settings.eot_response_days,delivery_settings.agreed_completion,delivery_settings.principal_name,delivery_settings.principal_abn,delivery_settings.principal_email,delivery_settings.assessor_org,delivery_settings.assessor_company_no,delivery_settings.assessor_name)
-  IS DISTINCT FROM (EXCLUDED.rfi_response_days,EXCLUDED.eot_response_days,EXCLUDED.agreed_completion,EXCLUDED.principal_name,EXCLUDED.principal_abn,EXCLUDED.principal_email,EXCLUDED.assessor_org,EXCLUDED.assessor_company_no,EXCLUDED.assessor_name)`,
-		org, project, t.RFIDays, t.EOTDays, t.AgreedCompletion, t.PrincipalName, t.PrincipalABN, t.PrincipalEmail, t.AssessorOrg, t.AssessorCompanyNo, t.AssessorName)
+ WHERE (delivery_settings.rfi_response_days,delivery_settings.eot_response_days,delivery_settings.agreed_completion,delivery_settings.approval_limit_cents,delivery_settings.principal_name,delivery_settings.principal_abn,delivery_settings.principal_email,delivery_settings.assessor_org,delivery_settings.assessor_company_no,delivery_settings.assessor_name)
+  IS DISTINCT FROM (EXCLUDED.rfi_response_days,EXCLUDED.eot_response_days,EXCLUDED.agreed_completion,EXCLUDED.approval_limit_cents,EXCLUDED.principal_name,EXCLUDED.principal_abn,EXCLUDED.principal_email,EXCLUDED.assessor_org,EXCLUDED.assessor_company_no,EXCLUDED.assessor_name)`,
+		org, project, t.RFIDays, t.EOTDays, t.AgreedCompletion, t.PrincipalName, t.PrincipalABN, t.PrincipalEmail, t.AssessorOrg, t.AssessorCompanyNo, t.AssessorName, t.ApprovalLimitCents)
 	if err != nil {
 		return err
 	}

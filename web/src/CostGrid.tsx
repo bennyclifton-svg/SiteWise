@@ -401,7 +401,8 @@ function MoneyCell({ item, metric, editable, onSave, onDetailed }: { onDetailed:
     const raw = draft.replace(/[,\s$]/g, "");
     if (raw !== "" && !/^-?\d+(\.\d{1,2})?$/.test(raw)) { setInvalid(true); return false; }
     const amount = raw === "" ? null : raw;
-    if (amount === (v?.value_state === "known" ? v.amount : null)) { active.current = false; setDraft(null); return true; }
+    // Entering an estimate's own amount again confirms it, so that still saves.
+    if (amount === (v?.value_state === "known" ? v.amount : null) && v?.origin !== "estimate") { active.current = false; setDraft(null); return true; }
     saving.current = true;
     const ok = await onSave(amount);
     saving.current = false;
@@ -423,7 +424,10 @@ function MoneyCell({ item, metric, editable, onSave, onDetailed }: { onDetailed:
     }} />;
   // A share of the construction budget reads as a suggestion until edited.
   const spread = metric === "budget" && v?.origin === "assumption" && !!v.provenance?.spread;
-  return <button type="button" className={`cost-cell${spread ? " cost-spread" : ""}`} data-metric={metric} aria-label={label} disabled={!editable} title={spread ? v!.rationale : undefined}
+  // An estimate from chat reads as to check until the PM edits or re-enters it.
+  const estimate = metric === "budget" && v?.value_state === "known" && v.origin === "estimate";
+  return <button type="button" className={`cost-cell${spread ? " cost-spread" : ""}${estimate ? " cost-estimate" : ""}`} data-metric={metric} aria-label={estimate ? `${label}, an estimate to check` : label} disabled={!editable}
+    title={estimate ? "Estimate from chat, to check. Edit it, or press Enter on it to confirm." : spread ? v!.rationale : undefined}
     onClick={e => { e.stopPropagation(); if (editable) { active.current = true; setDraft(v?.value_state === "known" ? v.amount ?? "" : ""); } }}>{cell(v)}</button>;
 }
 

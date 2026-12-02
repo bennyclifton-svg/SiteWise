@@ -201,6 +201,7 @@ type Catalog struct {
 	rfp             rfpData
 	layout          layoutData
 	sopActs         []SOPAct
+	correspondence  []CorrespondenceType
 }
 
 // Load reads knowledge/ (or a fixture with the same layout).
@@ -322,6 +323,9 @@ func Load(root string) (*Catalog, error) {
 		return nil, err
 	}
 	if err := c.loadContracts(root); err != nil {
+		return nil, err
+	}
+	if err := c.loadCorrespondence(root); err != nil {
 		return nil, err
 	}
 	sort.Slice(c.evidence, func(i, j int) bool { return c.evidence[i].ID < c.evidence[j].ID })

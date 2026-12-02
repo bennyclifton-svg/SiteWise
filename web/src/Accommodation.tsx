@@ -7,7 +7,7 @@
 
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { ConflictPop, originWords, Sources } from "./ProfileFields";
-import { IconBin, IconMore, IconPlus, IconRename, IconSubdivide, IconTag, IconUndo } from "./icons";
+import { IconBin, IconCheck, IconMore, IconPlus, IconRename, IconSubdivide, IconTag, IconUndo } from "./icons";
 import { profileApi, type Accommodation as Table, type AccommodationEdit, type LineField, type ScheduleLine } from "./profileApi";
 import { RevisionMark } from "./RunMarks";
 import { InlineCellEditor, type CommitKey } from "./table/InlineCellEditor";
@@ -116,7 +116,17 @@ export function Accommodation({ projectId, table, markOf, onChange, onJump, onEr
       const l = lineOf(id);
       return id.includes("#") && l && FIELDS.some((f) => l[f.field].band === "user");
     });
+    // An estimate from chat stays to check until it is edited or confirmed here.
+    const estimated = ids.filter((id) => {
+      const l = lineOf(id);
+      return l && FIELDS.some((f) => l[f.field].band === "estimate");
+    });
     const out: MenuItem[] = [];
+    if (estimated.length > 0) {
+      out.push({ label: estimated.length === 1 ? "Confirm estimate" : `Confirm estimates on ${estimated.length} lines`, icon: <IconCheck />, disabled: busy,
+        onSelect: () => void run({ op: "confirm", lines: estimated }) });
+      out.push("sep");
+    }
     if (one) out.push({ label: "Rename", icon: <IconRename />, disabled: busy, onSelect: () => setEdit({ id: one.id, field: "name" }) });
     out.push({ label: ids.length === 1 ? "Set level" : `Set level for ${ids.length} lines`, icon: <IconTag />, disabled: busy,
       onSelect: () => setEdit({ id: ids.find((id) => order.includes(id)) ?? ids[0], field: "level", many: ids.length > 1 ? ids : undefined }) });

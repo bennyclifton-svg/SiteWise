@@ -1,0 +1,108 @@
+# The correspondence types: each type's words (SCHEMA.md "Correspondence
+# types"). Go keeps the kinds, the numbering and every rule; this file holds
+# what a person reads while raising or answering one: the guidance in each
+# field, the result options and their standard wording, to keep or type
+# over. No model writes any of it.
+#
+# The periods named here are SiteWise's own defaults. None is a contract's:
+# no AS 4902 period or clause number appears until the owner has read the
+# form (docs/plans/2026-11-23-correspondence-between-parties.md, section 18).
+version: 1
+status: draft
+types:
+  - kind: rfi
+    label: RFI
+    plural: RFIs
+    period: Five working days to respond, SiteWise's default; the project's own period replaces it.
+    guidance:
+      title: What is asked, in a line
+      question: The question in full, with the drawing or clause it is about
+      raised_by: Who asked it
+      ref: Their own number, if any
+    results:
+      - id: answered
+        label: Answered
+        words: ""
+      - id: more_information
+        label: More information needed
+        words: "Before this can be answered, please provide:"
+  - kind: eot_claim
+    label: EOT claim
+    plural: EOT claims
+    period: 28 days to respond, SiteWise's default; check your contract. The project's own period replaces it.
+    guidance:
+      title: The cause in a few words, such as "Rain, week 46"
+      cause: What caused the delay and why it was beyond your control
+      delay_from: The first day work was delayed
+      delay_to: The last day work was delayed
+      days_claimed: The working days claimed
+      raised_by: Who is claiming
+      ref: Their own number, if any
+    results:
+      - id: granted
+        label: Granted
+        words: The claim is granted for the days stated.
+      - id: granted_in_part
+        label: Granted in part
+        words: "The claim is granted in part, for the days stated, for these reasons:"
+      - id: rejected
+        label: Rejected
+        words: "The claim is rejected, for these reasons:"
+      - id: more_information
+        label: More information needed
+        words: "Before the claim can be assessed, please provide:"
+  - kind: variation_claim
+    label: Variation claim
+    plural: Variation claims
+    period: SiteWise has no default period for a variation claim; set the due date from your contract.
+    guidance:
+      title: What the variation is, in a line
+      description: What changed, who directed it, and how the amount is made up
+      claimed: The amount claimed, in dollars
+      days_claimed: Any time claimed with it, in working days
+      raised_by: Who is claiming
+      ref: Their own number, if any
+    results:
+      - id: approved
+        label: Approved at an amount
+        words: The variation is approved at the amount stated.
+      - id: rejected
+        label: Rejected
+        words: "The variation claim is rejected, for these reasons:"
+      - id: more_information
+        label: More information needed
+        words: "Before the claim can be assessed, please provide:"
+  - kind: delay_notice
+    label: Notice of delay
+    plural: Notices of delay
+    period: No response is owed; it is recorded.
+    guidance:
+      title: The cause in a few words, such as "Late steel"
+      cause: What is causing the delay and what it is holding up
+      delay_from: The day the delay began
+      raised_by: Who gave the notice
+      ref: Their own number, if any
+    results: []
+  - kind: instruction
+    label: Instruction
+    plural: Instructions
+    period: No response is owed; it is recorded.
+    guidance:
+      title: What is instructed, in a line
+      body: The instruction in full
+      raised_by: Who gave it
+      ref: Their own number, if any
+    results: []
+  - kind: letter
+    label: Letter
+    plural: Letters
+    period: Five working days to respond, SiteWise's default; the project's own period replaces it.
+    guidance:
+      title: The subject
+      body: What the letter says
+      raised_by: Who wrote it
+      ref: Their own reference, if any
+    results:
+      - id: answered
+        label: Answered
+        words: ""

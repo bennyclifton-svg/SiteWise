@@ -62,6 +62,20 @@ Go's half only (nothing changed, no figure of the model's own), and the
 words of the answer are the live run's to judge. `s23` now asks chat to
 send an RFI, which is plan 1's and not built.
 
+## The estimate group
+
+`estimate` (draft, 9 cases, `es1` to `es9`) is the key for rule 1 as
+amended on 29 November 2026 (`docs/decisions.md`,
+`2026-11-29-chat-estimates`): chat supplies its own figure only when the
+message asks for an estimate, and Go prints `(estimate)` beside each one
+in the area's read. Four cases ask (the schedule, a blank budget, a new
+cost line, a Program duration) and must end with the mark; two do not ask
+and must end without it; two ask for what is never estimated (over the
+PM's own budget, a contract amount) and must change nothing; `es9` is the
+owner's own two messages, spelling kept. The figures are the model's and
+are not checked. `r17` ("what's a reasonable contingency") no longer
+requires that the answer hold no figure of the model's own.
+
 ## The conditions group
 
 `conditions` (draft, 7 cases, `cn1` to `cn7`) is plan 6's key

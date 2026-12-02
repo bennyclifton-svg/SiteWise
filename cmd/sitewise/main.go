@@ -311,18 +311,21 @@ func runServe(args []string, getenv func(string) string, stderr, stdout io.Write
 			}
 			return ocr.ReadMissingPages(ctx, path, text)
 		},
-		OCR:            ocrExtract,
-		Store:          st,
-		Blobs:          blobs,
-		Jev:            client,
-		Catalog:        cat,
-		Thresholds:     thresholds,
-		Static:         web.Dist(),
-		PublicOrigin:   origin,
-		SecureCookie:   cfg.Env == "production",
-		DevLogin:       *devLogin,
-		ResetMail:      resetMail(cfg, *devLogin, logger),
-		Billing:        billingFrom(cfg.Stripe),
+		OCR:          ocrExtract,
+		Store:        st,
+		Blobs:        blobs,
+		Jev:          client,
+		Catalog:      cat,
+		Thresholds:   thresholds,
+		Static:       web.Dist(),
+		PublicOrigin: origin,
+		SecureCookie: cfg.Env == "production",
+		DevLogin:     *devLogin,
+		ResetMail:    resetMail(cfg, *devLogin, logger),
+		Billing:      billingFrom(cfg.Stripe),
+		// People from outside the host organisation: off unless the
+		// server says so (docs/plans/2026-12-02-correspondence-remaining-slices.md).
+		Parties:        strings.TrimSpace(getenv("SITEWISE_PARTIES")) == "1",
 		MaxUploadBytes: *maxUpload,
 		Log:            logger,
 

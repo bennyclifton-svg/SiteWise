@@ -50,8 +50,9 @@ type ChatPick struct {
 // its log line. It holds place ids and a time, never the PM's words.
 type picked struct {
 	// How is "jev" (Jev's pick was used), "keywords" (the keyword list was
-	// used because Jev picked nothing, failed or is off) or "" (nothing was
-	// read ahead: a command, or a question that names no place).
+	// used because Jev picked nothing, failed or is off), "fill" (a request
+	// to fill a table read that table, by rule) or "" (nothing was read
+	// ahead: a command, or a question that names no place).
 	How string `json:"how,omitempty"`
 	// Jev is what the Jev call came to: "picked", "none", "late", "failed"
 	// or "" when it was not made.

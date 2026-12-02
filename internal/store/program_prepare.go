@@ -501,10 +501,13 @@ func questionKey(profileKey string) string {
 // keeps them (7.2 step 8: a user value wins).
 func genInputFor(in engine.GenInput, p Program, acts []ProgramActivity) engine.GenInput {
 	in.WorkingWeek = p.WorkingWeek
-	in.UserDurations = map[string]int{}
+	in.UserDurations, in.EstimateDurations = map[string]int{}, map[string]int{}
 	for _, a := range acts {
 		if a.SourceKey != "" && a.DurationOrigin == "user" && a.DurationDays != nil {
 			in.UserDurations[string(a.SourceKey)] = *a.DurationDays
+		}
+		if a.SourceKey != "" && a.DurationOrigin == engine.DurationEstimate && a.DurationDays != nil {
+			in.EstimateDurations[string(a.SourceKey)] = *a.DurationDays
 		}
 	}
 	return in

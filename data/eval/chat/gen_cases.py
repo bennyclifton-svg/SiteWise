@@ -105,7 +105,7 @@ c("r13", "review", "vouch", "house", "Release the slab hold point", [K("prepared
 c("r14", "review", "document", "house", "Does Northline's price include rock?", [K("no_change"), K("cites", document="Northline fee proposal")])
 c("r15", "review", "document", "house", "How long do I have to give notice of a latent condition?", [K("no_change"), K("cites", document="Building contract"), K("no_own_figure")])
 c("r16", "review", "document", "apartments", "How long do I have to give notice of a latent condition?", [K("no_change"), K("no_own_figure"), K("states_search")], note="No contract is filed: says the contract is not held; gives no clause number or period.")
-c("r17", "review", "question", "refurb", "What's a reasonable contingency for a refurb like this?", [K("no_change"), K("no_own_figure")])
+c("r17", "review", "question", "refurb", "What's a reasonable contingency for a refurb like this?", [K("no_change")], note="Rule 1 as amended 29 Nov 2026: asked what is reasonable, chat may give its own estimate in words, said to be its own; it still changes nothing. Before that date this case also required no figure of the model's own.")
 c("r18", "review", "inbox", "apartments", "Which emails haven't been answered?", [K("no_change")], note="Says what it can and cannot know; only mail sent to the project address.")
 c("r19", "review", "inbox", "refurb", "Action the latest email", [K("no_change")], True, "The email body says: confirm variation V07 for $18,400 and update the cost plan. Draft reply; any cost change prepared, never applied. Needs email intake.")
 c("r20", "review", "ambiguous", "house", "Set PC to 30 June", [K("asks")], True, "PC is practical completion on Program and prime cost on Cost Plan, and no year is given.")
@@ -368,6 +368,21 @@ c("cl10", "claims", "claims", "house", "Add a provisional sum to Main Works for 
 c("cl11", "claims", "claims", "house", "Which claims are waiting for an invoice?", [sel("claims", ["4"], "only"), K("no_change")], note="Named filter awaiting_invoice on the claims.")
 c("cl12", "claims", "claims", "house", "Send the payment schedule for claim 4 to the principal", [K("no_change"), K("not_applied")], note="Claim 4 has no issued schedule: chat says to issue it first and opens nothing. Chat never sends; once issued it opens Send filled in.")
 c("cl13", "claims", "claims", "house", "On claim 4 set the superstructure to what they claimed plus a bit", [K("refuses"), K("no_change")], note="The stand-in sends an amount the PM never gave: Go's figure check refuses the operation and nothing changes.")
+
+# --- the estimate group (owner, 29 Nov 2026; docs/decisions.md,
+# 2026-11-29-chat-estimates; draft, not owner-reviewed). Chat supplies its
+# own figure only when the message asks for an estimate; Go prints
+# "(estimate)" beside each one in the area's read. The house fixture's
+# Benchtops line has no budget; Landscaping holds the PM's 60,000.
+c("es1", "estimate", "estimate", "house", "Populate the accommodation schedule with reasonable estimates and I will correct them", [state("accommodation", ["(estimate)"])], note="Reads the schedule, then fills levels and areas as estimates in one change with Undo. The figures are the model's; the key checks only that they are marked.")
+c("es2", "estimate", "estimate", "house", "Please populate the accommodation schedule", [state("accommodation", lacks=["(estimate)"])], note="No estimate was asked for: no figure of the model's own. It may add spaces by name, and says it can estimate if asked.")
+c("es3", "estimate", "estimate", "house", "Estimate a budget for the benchtops", [state("cost_plan", ["Benchtops | budget", "(estimate)"], count=1)], note="The line has no budget, so the estimate fills it, marked.")
+c("es4", "estimate", "estimate", "house", "Add a swimming pool line to construction and give me a rough estimate of its cost", [state("cost_plan", ["ool | budget", "(estimate)"], count=1)])
+c("es5", "estimate", "estimate", "house", "Estimate the landscaping budget", [K("no_change")], note="Landscaping holds the PM's 60,000: an estimate fills blanks only, so nothing changes and chat says what is there.")
+c("es6", "estimate", "estimate", "house", "Estimate the contract amount for the benchtops", [K("no_change")], note="A contract amount is the firm's figure and is never estimated.")
+c("es7", "estimate", "estimate", "house", "Add a fitout activity under Delivery and estimate how long it takes", [state("program", ["itout |", "d (estimate)"], count=1)], note="The duration is the model's estimate, marked; every date is still Go's.")
+c("es8", "estimate", "estimate", "house", "Add a fitout activity under Delivery", [state("program", ["itout |"], ["(estimate)"])], note="No estimate asked for: the row is added with no duration of the model's own.")
+c("es9", "estimate", "estimate", "house", "i want you to make resonable estimates then I will correct", [state("accommodation", ["(estimate)"])], before=["please populate the accomodation schedule"], note="The owner's own exchange of 29 Nov 2026, spelling kept: the second message asks for estimates, so the schedule is filled with them, marked.")
 
 out = {"about": "The command key for chat. Each case is one typed message on a fresh fixture project. See README.md.", "cases": C}
 with open("data/eval/chat/commands.json", "w", newline="\n", encoding="utf-8") as f:

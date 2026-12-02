@@ -165,6 +165,15 @@ SELECT site_id::text FROM projects WHERE org_id = $1::uuid AND id = $2::uuid FOR
 	if err != nil {
 		return res, err
 	}
+	// Another organisation holds a record on this project: it is archived,
+	// never deleted, so that record stays readable.
+	var parties bool
+	if err := tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM project_grants WHERE org_id=$1::uuid AND project_id=$2::uuid)`, orgID, projectID).Scan(&parties); err != nil {
+		return res, err
+	}
+	if parties {
+		return res, ErrProjectHasParties
+	}
 	// The immutability triggers allow this transaction to remove frozen and
 	// issued rows. The setting is local, so it ends with the transaction.
 	if _, err := tx.Exec(ctx, `SELECT set_config('sitewise.deleting_project', '1', true)`); err != nil {

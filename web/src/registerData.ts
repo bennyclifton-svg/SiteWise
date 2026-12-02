@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { ApiError, request } from "./api";
-import { deliveryApi, type AlsoOpen, type DeliveryRecord, type OpCall, type RegisterView } from "./deliveryApi";
+import { deliveryApi, type AlsoOpen, type DeliveryRecord, type OpCall, type RegisterView, type ResponseBody } from "./deliveryApi";
 import { opMessage } from "./registerKinds";
 
 // One read of the register for the two places that show it (owner,
@@ -10,6 +10,8 @@ import { opMessage } from "./registerKinds";
 // in the other. No read or write here calls Jev or the model.
 
 export interface RegisterData {
+  /** The project these rows are on. */
+  projectId: string;
   /** Every row; the list filters by system itself, so the open sheet keeps its row. */
   view: RegisterView | null;
   /** The also-open line for the System filter, from the filtered read. */
@@ -30,6 +32,16 @@ export interface RegisterData {
   addToRFP: (row: DeliveryRecord) => Promise<void>;
   /** Read conditions: Go checks the notice and queues the background read. */
   readNotice: (documentId: string) => Promise<boolean>;
+  /** Writes a response on an item. Frozen once written, so it has no Undo. */
+  respond: (row: DeliveryRecord, body: ResponseBody, label: string) => Promise<boolean>;
+  /** Records the principal's approval of a held result. */
+  approve: (row: DeliveryRecord) => Promise<boolean>;
+  /** Puts a variation claim on the Cost Plan, on a package's live contract. */
+  toCostPlan: (row: DeliveryRecord, pkg: string) => Promise<boolean>;
+  /** Sets who an item is addressed to; with notify it is the press of Lodge. */
+  address: (row: DeliveryRecord, body: { to: string[]; cc: string[]; responder: string; notify: boolean }) => Promise<boolean>;
+  /** What the last response or approval did, for the sheet's notice. */
+  said: string;
 }
 
 const READ_FAILED = "The register could not be read. Reload to try again.";
@@ -74,6 +86,7 @@ export function useRegisterData(projectId: string, tick: number, enabled: boolea
     setBusy(true); setError("");
     try {
       const out = await deliveryApi.ops(projectId, ops);
+      setSaid("");
       setLast(out.change_id ? { change: out.change_id, label, from } : null);
       setN(x => x + 1);
       return true;
@@ -114,8 +127,31 @@ export function useRegisterData(projectId: string, tick: number, enabled: boolea
     } finally { setBusy(false); }
   }, [projectId, onSignedOut]);
 
+  // A write outside the operations call: a response, an approval, a claim
+  // to the Cost Plan. None has an Undo, so the Undo line is cleared.
+  const [said, setSaid] = useState("");
+  const act = useCallback(async (call: () => Promise<unknown>, label: string) => {
+    setBusy(true); setError(""); setSaid("");
+    try { await call(); setLast(null); setSaid(label); setN(x => x + 1); return true; }
+    catch (e) {
+      if (e instanceof ApiError && e.status === 401) onSignedOut();
+      else if (e instanceof ApiError && e.status === 409) setError("This item changed while you were writing. It was read again; try once more.");
+      else if (e instanceof ApiError && e.status === 403) setError("Only an owner of the organisation can record this.");
+      else setError(e instanceof ApiError && e.message ? opMessage(e.message) : "Not saved. Try again.");
+      setN(x => x + 1);
+      return false;
+    } finally { setBusy(false); }
+  }, [onSignedOut]);
+  const respond = useCallback((row: DeliveryRecord, body: ResponseBody, label: string) =>
+    act(() => deliveryApi.respond(projectId, row.id, { ...body, version: row.version }), label), [act, projectId]);
+  const approve = useCallback((row: DeliveryRecord) => act(() => deliveryApi.approve(projectId, row.id, row.version), "Recorded the principal's approval."), [act, projectId]);
+  const toCostPlan = useCallback((row: DeliveryRecord, pkg: string) => act(() => deliveryApi.toCostPlan(projectId, row.id, row.version, pkg), "Added to the Cost Plan's variations."), [act, projectId]);
+
+  const address = useCallback((row: DeliveryRecord, body: { to: string[]; cc: string[]; responder: string; notify: boolean }) =>
+    act(() => deliveryApi.address(projectId, row.id, body), body.notify ? "Lodged. Each outside address has been sent its link." : "Saved who it is addressed to."), [act, projectId]);
+
   const rowOf = useCallback((id: string) => view?.items.find(r => r.id === id), [view]);
-  return { view, alsoOpen, system, setSystem, error, setError, busy, last, clearLast: () => setLast(null), undo, run, reload, rowOf, addToRFP, readNotice };
+  return { projectId, view, alsoOpen, system, setSystem, error, setError, busy, last, clearLast: () => setLast(null), undo, run, reload, rowOf, addToRFP, readNotice, respond, approve, toCostPlan, address, said };
 }
 
 /** delivery.edit for each row, with the version the screen holds. */
