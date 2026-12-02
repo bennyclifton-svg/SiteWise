@@ -238,6 +238,9 @@ func (n *names) view(v agent.View) chateval.View {
 		}
 	case "claim":
 		out.Fields = map[string]string{"claim": n.name("claims", v.Fields["claim"])}
+	case "respond":
+		// The item by its number; the words as written.
+		out.Fields = map[string]string{"item": n.name("register", v.Fields["item"]), "body": v.Fields["body"]}
 	case "report":
 		// The project report is the project's one report: the key names it
 		// so, and names whether its issue form opened.

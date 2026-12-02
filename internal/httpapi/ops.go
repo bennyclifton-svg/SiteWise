@@ -47,7 +47,13 @@ type operation struct {
 	// under way, before any card exists, and returns the card's own words.
 	// It reads; it never writes.
 	Card func(ctx context.Context, d Deps, who opActor, project string, fields json.RawMessage) (string, error)
-	Run  func(ctx context.Context, d Deps, who opActor, project string, fields json.RawMessage) (summary string, err error)
+	// Press is the verb of an act that leaves the building or freezes a
+	// record ("Respond", "Send", "Issue"): always a card, alone in its batch,
+	// confirmed by the PM's click or "send it" (ops_press.go). PressCard
+	// gives the card's lines and the exact words that go; Card is its text.
+	Press     string
+	PressCard func(ctx context.Context, d Deps, who opActor, project string, fields json.RawMessage) (pressWords, error)
+	Run       func(ctx context.Context, d Deps, who opActor, project string, fields json.RawMessage) (summary string, err error)
 	// Batch takes every call of a batch in one store write that has its own
 	// undo (Program, tender tables). An operation has Run or Batch.
 	Batch func(ctx context.Context, d Deps, who opActor, project string, in opBatch) (opApplied, error)
@@ -167,6 +173,9 @@ func checkBatch(in opBatch) ([]operation, *opError) {
 			return nil, &opError{Index: i, Field: "op", Message: "There is no operation named " + call.Op + "."}
 		case opArea(op.Name) != in.Area:
 			return nil, &opError{Index: i, Field: "op", Message: op.Name + " belongs to area " + opArea(op.Name) + "; send it in its own apply."}
+		case op.Press != "" && len(in.Calls) > 1:
+			// One press, one card: what the PM confirms is exactly what goes.
+			return nil, &opError{Index: i, Field: "op", Message: op.Name + " goes on its own card; send it in its own apply."}
 		case op.Click && !in.Clicked:
 			return nil, &opError{Index: i, NeedsClick: true, Message: "This is yours to confirm: " + op.About}
 		case i > 0 && (op.Batch != nil || ops[0].Batch != nil) && op.Name != in.Calls[0].Op:

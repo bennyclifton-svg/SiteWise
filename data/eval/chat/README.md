@@ -165,6 +165,19 @@ and names the report dialog's fields `report` ("project report") and
 `issue`. `TestScreenCasesScoredOffline` scores seven of them with the
 stand-in model; `pr7` is the model's words alone.
 
+## The press group
+
+`press` (draft, 5 cases, `pp1` to `pp5`) is Slice 1 of
+`docs/plans/2026-12-02-chat-press-voice.md`: a response on RFI-001 is a
+card, never applied at once (`pp1`); "Send it" after it presses the card
+with no model call and leaves the RFI answered (`pp2`); an address nobody
+gave is refused before any card (`pp3`); asked to see the form, chat opens
+the item's sheet with the words in (`pp4`); "Cancel that" dismisses the
+card with no model call (`pp5`). `TestScreenCasesScoredOffline` scores all
+five with the stand-in model. Whether the live model prepares the press
+when asked for the act, and opens the form when asked to see it, is not yet
+measured.
+
 ## The three fixtures
 
 Built by `cmd/chat-eval` from `cmd/chat-eval/fixtures.go`. Stage names are the seven common stages (Brief and concept, Schematic design, Planning, Design development, Tender documentation, Design finalisation, Delivery); "Design" alone names three of them, so a case that means one says which.

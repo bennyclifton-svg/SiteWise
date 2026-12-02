@@ -330,6 +330,13 @@ func (b *chatBox) apply(ctx context.Context, st *agent.State, input json.RawMess
 			bad.Index = i
 			return refused(bad)
 		}
+		if bad := pressAddressCheck(ctx, b.d, b.who, b.project, op, in.Calls[i].Fields, st.Asked); bad != nil {
+			bad.Index = i
+			return refused(bad)
+		}
+	}
+	if ops[0].Press != "" {
+		return b.preparePress(ctx, st, in.opBatch, ops[0], in.Final)
 	}
 	// A prepared read checks its ids and whether it is already under way
 	// before any card exists (ops_reads.go).
@@ -371,6 +378,30 @@ func (b *chatBox) apply(ctx context.Context, st *agent.State, input json.RawMess
 	}
 	card := agent.Card{Kind: "prepared", Area: in.Area, Lines: lines, Prepared: id, Why: why}
 	return agent.Output{Text: "Prepared, not applied: it waits for the PM's click. " + why, Cards: []agent.Card{card}, Final: in.Final}
+}
+
+// preparePress makes a press's card: always a card, even when the turn read
+// nothing, with the act's verb, the exact words and who receives them. It
+// is stored with the card's own text, which the press checks again.
+func (b *chatBox) preparePress(ctx context.Context, st *agent.State, in opBatch, op operation, final bool) agent.Output {
+	words, err := op.PressCard(ctx, b.d, b.who, b.project, in.Calls[0].Fields)
+	if err != nil {
+		e := asOpError(0, err)
+		return agent.Output{Text: "Refused, nothing was prepared. Operation 1 (" + op.Name + "): " + e.Message, IsError: true, Refused: true}
+	}
+	why := ""
+	if st.Outside {
+		why = "This used text from " + st.Why + "; check every word before you press."
+	}
+	raw, _ := json.Marshal(in.Calls)
+	id, err := b.d.Store.AddChatPrepared(ctx, b.who.OrgID, store.ChatPrepared{TurnID: b.turn, Area: in.Area, Ops: raw, Summary: words.String(), Why: why})
+	if err != nil {
+		b.d.Log.Printf("chat: storing a prepared press failed: %v", err)
+		return toolError("The card could not be prepared.")
+	}
+	card := agent.Card{Kind: "prepared", Area: in.Area, Lines: words.Lines, Prepared: id, Why: why, Refs: cardRefs(in.Calls),
+		Act: op.Press, Head: pressHead(op.Press, false), Words: words.Words, Final: op.NoUndo}
+	return agent.Output{Text: "Prepared, not done: the card shows exactly what will go and waits for the PM's press (the button, or \"send it\"). " + strings.Join(words.Lines, " "), Cards: []agent.Card{card}, Final: final}
 }
 
 // describeOps says in plain words what a prepared batch would do, from the

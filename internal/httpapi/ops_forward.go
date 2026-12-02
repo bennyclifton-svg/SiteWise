@@ -43,6 +43,10 @@ type forward struct {
 	// Card, when set, checks the fields when chat prepares the card and
 	// gives the card's own words (operation.Card).
 	Card func(ctx context.Context, d Deps, who opActor, project string, f map[string]any) (string, error)
+	// Press and PressCard make this a press (operation.Press): it is a
+	// click, and its card is PressCard's.
+	Press     string
+	PressCard func(ctx context.Context, d Deps, who opActor, project string, f map[string]any) (pressWords, error)
 }
 
 type sent struct {
@@ -159,7 +163,7 @@ func routeRefusal(status int, body []byte) error {
 func (fw forward) operation() operation {
 	op := operation{Name: fw.Name, About: fw.About, Fields: fw.Fields, Figures: fw.Figures, Estimates: fw.Estimates, Click: fw.Click, NoUndo: !fw.Undo,
 		Routes: append([]string{fw.Route}, fw.Also...)}
-	if !fw.Undo && !fw.Click {
+	if !fw.Undo && !fw.Click && fw.Press == "" {
 		op.Hold = func(context.Context, Deps, opActor, string, json.RawMessage) (string, error) {
 			return "This cannot be undone from chat yet, so it waits for your click.", nil
 		}
@@ -174,6 +178,20 @@ func (fw forward) operation() operation {
 				return "", err
 			}
 			return fw.Card(ctx, d, who, project, f)
+		}
+	}
+	if fw.Press != "" {
+		op.Press, op.Click = fw.Press, true
+		op.PressCard = func(ctx context.Context, d Deps, who opActor, project string, raw json.RawMessage) (pressWords, error) {
+			f, err := forwardFields(raw)
+			if err != nil {
+				return pressWords{}, err
+			}
+			return fw.PressCard(ctx, d, who, project, f)
+		}
+		op.Card = func(ctx context.Context, d Deps, who opActor, project string, raw json.RawMessage) (string, error) {
+			w, err := op.PressCard(ctx, d, who, project, raw)
+			return w.String(), err
 		}
 	}
 	op.Run = func(ctx context.Context, d Deps, who opActor, project string, raw json.RawMessage) (string, error) {

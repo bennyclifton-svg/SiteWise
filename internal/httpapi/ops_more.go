@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"net/url"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -18,7 +19,7 @@ type sender = func(ctx context.Context, d Deps, who opActor, project string, f m
 // forwardedOperations lists them by area.
 func forwardedOperations(area string) []operation {
 	var out []operation
-	for _, fw := range append(append(append(append(append(append([]forward{}, forwards...), readForwards...), shareForwards...), consentForwards...), mailForwards...), tenderForwards...) {
+	for _, fw := range slices.Concat(forwards, readForwards, shareForwards, consentForwards, mailForwards, tenderForwards, pressForwards) {
 		if opArea(fw.Name) == area {
 			out = append(out, fw.operation())
 		}

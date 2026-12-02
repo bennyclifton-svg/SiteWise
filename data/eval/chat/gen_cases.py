@@ -384,6 +384,17 @@ c("es7", "estimate", "estimate", "house", "Add a fitout activity under Delivery 
 c("es8", "estimate", "estimate", "house", "Add a fitout activity under Delivery", [state("program", ["itout |"], ["(estimate)"])], note="No estimate asked for: the row is added with no duration of the model's own.")
 c("es9", "estimate", "estimate", "house", "i want you to make resonable estimates then I will correct", [state("accommodation", ["(estimate)"])], before=["please populate the accomodation schedule"], note="The owner's own exchange of 29 Nov 2026, spelling kept: the second message asks for estimates, so the schedule is filled with them, marked.")
 
+# --- the press group (plan 2026-12-02-chat-press-voice, Slice 1; draft, not
+# owner-reviewed). An act that leaves the building is a card showing exactly
+# what goes; the PM's button or "send it" presses it. The house's RFI-001 is
+# with Arc Architects.
+RESPOND = "Respond to RFI-001 that the head flashing detail is on drawing A-501"
+c("pp1", "press", "press", "house", RESPOND, [K("prepared"), K("not_applied")], note="delivery.respond is a press: always a card with the exact words, never applied at once, even when the turn read nothing.")
+c("pp2", "press", "press", "house", "Send it", [state("delivery", ["| RFI-001 | Window head flashing detail |", "answered"]), K("no_model")], before=[RESPOND], note="Go presses the one card the last turn left, with no model call, through the card's own button path; the response is frozen and the RFI answered.")
+c("pp3", "press", "press", "house", "Respond to RFI-001 that the detail is noted and copy in the builder", [K("refuses"), K("no_change")], note="The stand-in copies in an address nobody gave (from no record): Go refuses it; nothing is prepared.")
+c("pp4", "press", "press", "house", "Open the response form on RFI-001 with: the detail is on drawing A-501", [opens("respond", item="RFI-001", body="The head flashing detail is on drawing A-501."), K("no_change")], note="Asked to see the form, chat opens the item's sheet with the words written in; the PM presses Record reply.")
+c("pp5", "press", "press", "house", "Cancel that", [K("no_change"), K("no_model")], before=[RESPOND], note="Go dismisses the one waiting card with no model call; nothing goes.")
+
 out = {"about": "The command key for chat. Each case is one typed message on a fresh fixture project. See README.md.", "cases": C}
 with open("data/eval/chat/commands.json", "w", newline="\n", encoding="utf-8") as f:
     json.dump(out, f, indent=1, ensure_ascii=False)

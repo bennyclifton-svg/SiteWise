@@ -3,9 +3,9 @@
 // own form, so nobody decides a claim by accident. A response is frozen
 // once sent: a later one supersedes it. Nothing here calls Jev or the model.
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { centsWords, type DeliveryRecord, type ItemMessage } from "./deliveryApi";
-import { Band } from "./RegisterSheet";
+import { Band, type SheetFill } from "./RegisterSheet";
 import type { RegisterData } from "./registerData";
 import { resultWords } from "./registerKinds";
 
@@ -29,10 +29,12 @@ export function messageResult(m: ItemMessage, row: DeliveryRecord): string {
   return "Answered";
 }
 
-export function Responses({ row, data, onOpenDocument }: { row: DeliveryRecord; data: RegisterData; onOpenDocument: (id: string) => void }) {
+export function Responses({ row, data, onOpenDocument, fill }: { row: DeliveryRecord; data: RegisterData; onOpenDocument: (id: string) => void; fill?: SheetFill }) {
   const messages = row.messages ?? [];
   const out = (row.details as { direction?: string }).direction === "out";
   const [body, setBody] = useState("");
+  // Chat opened the form with its words written in, unsent, for the PM to check.
+  useEffect(() => { if (fill?.reply !== undefined) setBody(fill.reply); }, [fill]);
   const [to, setTo] = useState("");
   const [from, setFrom] = useState("");
   const closed = row.status === "withdrawn";

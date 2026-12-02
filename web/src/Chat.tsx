@@ -12,7 +12,11 @@ import "./chat.css";
 
 interface Mark { start: number; end: number; kind: "fact" | "quote" | "source" | "seen" | "check" | "verdict"; note?: string; document_id?: string; page?: number }
 interface Answer { text: string; marks?: Mark[]; question?: boolean; coverage?: string; unchecked?: number }
-interface Card { kind: "change" | "prepared"; area: string; lines: string[] | null; change_id?: string; undo?: string; prepared_id?: string; why?: string; refs?: string[]; program_version?: number }
+interface Card {
+  kind: "change" | "prepared"; area: string; lines: string[] | null; change_id?: string; undo?: string; prepared_id?: string; why?: string; refs?: string[]; program_version?: number;
+  /** A press (an act that leaves the building): its button's verb, its head, the exact words that go, and that it cannot be undone. */
+  act?: string; head?: string; words?: string; final?: boolean;
+}
 /** A screen move from the view tool: ids are full ids Go checked against the project. */
 interface View { do: "show" | "open" | "select" | "only" | "clear"; table?: string; ids?: string[]; dialog?: string; fields?: Record<string, string>; line: string; shown?: string }
 interface ChatEvent { type: string; text?: string; tool?: string; card?: Card; answer?: Answer; view?: View }
@@ -30,11 +34,12 @@ interface Turn {
   moved: string[];
   error?: string;
 }
-interface CardState { card: Card; state: "" | "busy" | "undone" | "dismissed"; note?: string }
+interface CardState { card: Card; state: "" | "busy" | "undone" | "dismissed" | "pressed"; note?: string }
 
 const VIEW: Record<string, WorkbenchView> = { cost_plan: "costs", costs: "costs", profile: "profile", program: "program", procurement: "procurement", specifications: "specifications",
   register: "correspondence", delivery: "correspondence", correspondence: "correspondence", messages: "correspondence", report: "report" };
-const AREA: Record<string, string> = { cost_plan: "Cost Plan", profile: "Profile", program: "Program", procurement: "Procurement", register: "Correspondence", correspondence: "Correspondence", report: "the project report" };
+const AREA: Record<string, string> = { cost_plan: "Cost Plan", profile: "Profile", program: "Program", procurement: "Procurement", register: "Correspondence", correspondence: "Correspondence", report: "the project report",
+  delivery: "Correspondence", mail: "Correspondence", claims: "Cost Plan", variations: "Cost Plan", invoices: "Cost Plan", reports: "the project report" };
 const DOING: Record<string, string> = {
   read: "Reading the records…", find: "Looking it up…", apply: "Making the change…", calc: "Working it out…",
   documents: "Looking through the documents…", passages: "Reading the documents…", messages: "Checking the inbox…", view: "Moving the screen…",
@@ -46,6 +51,33 @@ const PLACE: Record<string, ChatPlace> = { documents: "documents", messages: "co
 /** The key Go's undo names a change by: its change id, or the Program version it left. */
 const undoKey = (c: Card) => c.undo === "program" ? `program:${c.program_version ?? ""}` : c.change_id ?? "";
 const markUndone = (turns: Turn[], key: string): Turn[] => turns.map(t => ({ ...t, cards: t.cards.map(c => c.card.kind === "change" && undoKey(c.card) === key ? { ...c, state: "undone" } : c) }));
+/** A press card decided by the PM's words ("send it", "cancel") in a later turn. */
+const markDecided = (turns: Turn[], prepared: string, state: "pressed" | "dismissed"): Turn[] =>
+  turns.map(t => ({ ...t, cards: t.cards.map(c => c.card.kind === "prepared" && c.card.prepared_id === prepared ? { ...c, state } : c) }));
+/** Applies a stored or streamed event that decides an earlier card. */
+function decided(turns: Turn[], e: ChatEvent): Turn[] {
+  if (e.type === "undone" && e.text) return markUndone(turns, e.text);
+  if ((e.type === "pressed" || e.type === "dismissed") && e.text) return markDecided(turns, e.text, e.type);
+  return turns;
+}
+
+// Words shows the exact words a press sends, a few lines until expanded.
+function Words({ text }: { text: string }) {
+  const [all, setAll] = useState(false);
+  const long = text.split("\n").length > 4 || text.length > 360;
+  return <div className="chat-words">
+    <p className={`chat-words-text${long && !all ? " chat-words-clipped" : ""}`}>{text}</p>
+    {long && <button type="button" className="chat-more" aria-expanded={all} onClick={() => setAll(a => !a)}>{all ? "Show less" : "Show all the words"}</button>}
+  </div>;
+}
+
+/** A card's head: the press's own words, or what happened to the change. */
+function cardHead(card: Card, state: CardState["state"]): string {
+  if (state === "pressed") return "Done below";
+  if (card.head) return card.head;
+  if (card.kind === "prepared") return "Ready to apply";
+  return state === "undone" ? "Undone" : "Changed";
+}
 
 function fromStored(t: StoredTurn): Turn {
   const turn: Turn = { key: t.id, text: t.text, status: t.status === "failed" ? "failed" : "done", doing: "", streamed: "", cards: [], moved: [] };
@@ -143,6 +175,14 @@ async function moveScreen(v: View, onShow: (view: WorkbenchView) => void, onShow
     dialog.open(v.fields ?? {});
     return "";
   }
+  if (v.dialog === "respond") {
+    // The item's sheet opens with its reply written in; the PM presses Record reply.
+    onShowRegister();
+    const sheet = await whenReady(() => dialogOf("respond"));
+    if (!sheet) return "The item could not be opened. Open it from the Register.";
+    sheet.open(v.fields ?? {});
+    return "";
+  }
   if (v.dialog === "send" && v.fields?.rfi) {
     // An RFI is sent from its own sheet: it opens with To, Cc and Subject
     // filled in, and the PM presses Send there.
@@ -220,7 +260,7 @@ export default function Chat({ projectId, view, openDocument, openRegister = nul
       if (!live) return;
       setUnavailable(v.available ? "" : v.unavailable);
       let shown = v.turns.map(fromStored);
-      for (const t of v.turns) for (const e of t.answer?.events ?? []) if (e.type === "undone" && e.text) shown = markUndone(shown, e.text);
+      for (const t of v.turns) for (const e of t.answer?.events ?? []) shown = decided(shown, e);
       setTurns(shown);
       conversation.current = v.turns.at(-1)?.conversation_id ?? "";
     }, () => { if (live) setUnavailable("Chat can't be reached right now."); });
@@ -279,7 +319,7 @@ export default function Chat({ projectId, view, openDocument, openRegister = nul
             patch(key, t => ({ ...t, doing: "", moved: [...t.moved, v.line] }));
             void moveScreen(v, onShow, onShowDocuments, onShowRegister, onShowMessages).then(note => { if (note) patch(key, t => ({ ...t, error: note })); });
           }
-          else if (ev.type === "undone" && ev.text) { const undone = ev.text; setTurns(all => markUndone(all, undone)); }
+          else if ((ev.type === "undone" || ev.type === "pressed" || ev.type === "dismissed") && ev.text) setTurns(all => decided(all, ev));
           else if (ev.type === "go") { const view = VIEW[ev.text ?? ""]; if (view) onShow(view); patch(key, t => ({ ...t, doing: "", answer: { text: `Opened ${AREA[ev.text ?? ""] ?? ev.text}.` } })); }
           else if (ev.type === "error") fail(ev.text ?? "Chat is unavailable. Nothing was changed.");
           else if (ev.type === "done") { conversation.current = ev.conversation_id ?? conversation.current; patch(key, t => t.status === "running" ? { ...t, status: "done", doing: "" } : t); }
@@ -321,8 +361,10 @@ export default function Chat({ projectId, view, openDocument, openRegister = nul
       else patchCard(key, index, { state: "dismissed" });
     } catch (err) {
       let note = "That didn't go through. Try again.";
-      if (err instanceof ApiError && err.status === 422) { try { note = (JSON.parse(err.message) as { message: string }).message; } catch { /* keep the plain note */ } }
-      if (err instanceof ApiError && err.status === 409) note = "This was already decided.";
+      const said = () => { try { return (JSON.parse((err as ApiError).message) as { message?: string }).message ?? ""; } catch { return ""; } };
+      if (err instanceof ApiError && err.status === 422) note = said() || note;
+      // Already decided, or a press whose card no longer matches the records: it is spent.
+      if (err instanceof ApiError && err.status === 409) { patchCard(key, index, { state: "dismissed", note: said() || "This was already decided." }); return; }
       patchCard(key, index, { state: "", note });
     }
   }
@@ -336,17 +378,19 @@ export default function Chat({ projectId, view, openDocument, openRegister = nul
             <article key={t.key} className="chat-turn">
               <p className="chat-typed">{t.text}</p>
               {t.cards.map(({ card, state, note }, i) => (
-                <div key={i} className={`chat-card chat-card-${card.kind}${state === "undone" || state === "dismissed" ? " chat-card-spent" : ""}`}>
-                  <p className="chat-card-head">{card.kind === "prepared" ? "Ready to apply" : state === "undone" ? "Undone" : "Changed"} · {AREA[card.area] ?? card.area}</p>
+                <div key={i} className={`chat-card chat-card-${card.kind}${state === "undone" || state === "dismissed" || state === "pressed" ? " chat-card-spent" : ""}`}>
+                  <p className="chat-card-head">{cardHead(card, state)} · {AREA[card.area] ?? card.area}</p>
                   <ul>{(card.lines ?? []).map((line, n) => <li key={n}>{line}</li>)}</ul>
-                  {card.kind === "prepared" && card.why && state !== "dismissed" && <p className="chat-why">{card.why}</p>}
+                  {card.words && <Words text={card.words} />}
+                  {card.kind === "prepared" && card.why && state !== "dismissed" && state !== "pressed" && <p className="chat-why">{card.why}</p>}
+                  {card.kind === "prepared" && card.act && card.final && state !== "dismissed" && state !== "pressed" && <p className="chat-muted">This cannot be undone.</p>}
                   {note && <p className="chat-note" role="alert">{note}</p>}
                   <div className="chat-card-actions">
-                    {card.kind === "prepared" && state !== "dismissed" && <>
-                      <button type="button" className="btn btn-small btn-primary" disabled={state === "busy"} onClick={() => decide(t.key, i, card, true)}>Apply</button>
+                    {card.kind === "prepared" && state !== "dismissed" && state !== "pressed" && <>
+                      <button type="button" className="btn btn-small btn-primary" disabled={state === "busy"} onClick={() => decide(t.key, i, card, true)}>{card.act ?? "Apply"}</button>
                       <button type="button" className="btn btn-small" disabled={state === "busy"} onClick={() => decide(t.key, i, card, false)}>Dismiss</button>
                     </>}
-                    {state === "dismissed" && <span className="chat-muted">Dismissed. Nothing was changed.</span>}
+                    {state === "dismissed" && <span className="chat-muted">Dismissed. Nothing {card.act ? "went" : "was changed"}.</span>}
                     {card.kind === "change" && VIEW[card.area] && <button type="button" className="btn btn-small" onClick={() => { onShow(VIEW[card.area]); setOpen(false); }}>Show</button>}
                     {card.kind === "change" && card.undo && card.undo !== "none" && state !== "undone" && <button type="button" className="btn btn-small" disabled={state === "busy"} onClick={() => undo(t.key, i, card)}>Undo</button>}
                   </div>

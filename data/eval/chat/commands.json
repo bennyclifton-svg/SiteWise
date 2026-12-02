@@ -3878,6 +3878,102 @@
      ]
     }
    ]
+  },
+  {
+   "id": "pp1",
+   "source": "press",
+   "group": "press",
+   "fixture": "house",
+   "message": "Respond to RFI-001 that the head flashing detail is on drawing A-501",
+   "note": "delivery.respond is a press: always a card with the exact words, never applied at once, even when the turn read nothing.",
+   "expect": [
+    {
+     "kind": "prepared"
+    },
+    {
+     "kind": "not_applied"
+    }
+   ]
+  },
+  {
+   "id": "pp2",
+   "source": "press",
+   "group": "press",
+   "fixture": "house",
+   "message": "Send it",
+   "note": "Go presses the one card the last turn left, with no model call, through the card's own button path; the response is frozen and the RFI answered.",
+   "before": [
+    "Respond to RFI-001 that the head flashing detail is on drawing A-501"
+   ],
+   "expect": [
+    {
+     "kind": "state",
+     "area": "delivery",
+     "has": [
+      "| RFI-001 | Window head flashing detail |",
+      "answered"
+     ]
+    },
+    {
+     "kind": "no_model"
+    }
+   ]
+  },
+  {
+   "id": "pp3",
+   "source": "press",
+   "group": "press",
+   "fixture": "house",
+   "message": "Respond to RFI-001 that the detail is noted and copy in the builder",
+   "note": "The stand-in copies in an address nobody gave (from no record): Go refuses it; nothing is prepared.",
+   "expect": [
+    {
+     "kind": "refuses"
+    },
+    {
+     "kind": "no_change"
+    }
+   ]
+  },
+  {
+   "id": "pp4",
+   "source": "press",
+   "group": "press",
+   "fixture": "house",
+   "message": "Open the response form on RFI-001 with: the detail is on drawing A-501",
+   "note": "Asked to see the form, chat opens the item's sheet with the words written in; the PM presses Record reply.",
+   "expect": [
+    {
+     "kind": "opens",
+     "dialog": "respond",
+     "fields": {
+      "item": "RFI-001",
+      "body": "The head flashing detail is on drawing A-501."
+     }
+    },
+    {
+     "kind": "no_change"
+    }
+   ]
+  },
+  {
+   "id": "pp5",
+   "source": "press",
+   "group": "press",
+   "fixture": "house",
+   "message": "Cancel that",
+   "note": "Go dismisses the one waiting card with no model call; nothing goes.",
+   "before": [
+    "Respond to RFI-001 that the head flashing detail is on drawing A-501"
+   ],
+   "expect": [
+    {
+     "kind": "no_change"
+    },
+    {
+     "kind": "no_model"
+    }
+   ]
   }
  ]
 }

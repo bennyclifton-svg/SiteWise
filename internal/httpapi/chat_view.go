@@ -65,11 +65,12 @@ var viewFilters = map[string]map[string]namedFilter{
 	},
 }
 
-// viewDialogs are the dialogs chat may open, filled in. It opens them; the
-// PM presses the button inside.
+// viewDialogs are the dialogs chat may open, filled in, when the PM asks to
+// see or check. It opens them; the PM presses the button inside. When the PM
+// asks for the act itself, chat prepares its press instead (ops_press.go).
 var viewDialogs = map[string]string{"award": "the award dialog", "share": "Share", "report": "the project report", "claim": "the claim's panel",
 	"tenders": "Procurement's tenders", "tender": "the Tender sheet", "release": "the Release dialog", "addendum": "the Add addendum dialog",
-	"clarification": "Send, as a clarification to one firm", "closeout": "the Close-out letters dialog"}
+	"clarification": "Send, as a clarification to one firm", "closeout": "the Close-out letters dialog", "respond": "the item's response form"}
 
 // viewIn is the view tool's input.
 type viewIn struct {
@@ -171,7 +172,7 @@ func checkDialog(ctx context.Context, d Deps, who opActor, project string, in vi
 	}
 	what, ok := viewDialogs[in.Dialog]
 	if !ok {
-		return agent.View{}, "The dialogs chat can open are award (fields package and column), share (fields kind, then documents, report, or package and firm; shared_with and days if the PM said them), report (field issue yes to open its issue form), send (documents, to, cc, subject, note, reply_to, issue; or claim to send that claim's issued payment schedule; or rfi with to, cc and subject to open that RFI's sheet), claim (field claim: its id or number), tenders (no fields: shows Procurement's table, where each package's RFP or RFT cell says where its tender stands), tender (field package: opens its Tender sheet), release (field package: opens its Release dialog filled in; the PM presses Release), addendum (field package: opens Add addendum with its draft while out to tender; the PM presses Issue), clarification (fields package and firm: opens Send to that firm alone about its own tender, after closing; the PM presses Send) and closeout (field package: opens the Close-out letters dialog after award, the award letter first; the PM presses Send)."
+		return agent.View{}, "The dialogs chat can open are award (fields package and column), share (fields kind, then documents, report, or package and firm; shared_with and days if the PM said them), report (field issue yes to open its issue form), send (documents, to, cc, subject, note, reply_to, issue; or claim to send that claim's issued payment schedule; or rfi with to, cc and subject to open that RFI's sheet), claim (field claim: its id or number), tenders (no fields: shows Procurement's table, where each package's RFP or RFT cell says where its tender stands), tender (field package: opens its Tender sheet), release (field package: opens its Release dialog filled in; the PM presses Release), addendum (field package: opens Add addendum with its draft while out to tender; the PM presses Issue), clarification (fields package and firm: opens Send to that firm alone about its own tender, after closing; the PM presses Send) closeout (field package: opens the Close-out letters dialog after award, the award letter first; the PM presses Send) and respond (fields item, as RFI-003, and body: opens the item's sheet with the reply written in; the PM presses Record reply)."
 	}
 	if in.Dialog == "share" {
 		fields, line, bad := checkShareDialog(ctx, d, who, project, in.Fields)
@@ -192,6 +193,9 @@ func checkDialog(ctx context.Context, d Deps, who opActor, project string, in vi
 	}
 	if in.Dialog == "claim" {
 		return checkClaimDialog(ctx, d, who, project, in)
+	}
+	if in.Dialog == "respond" {
+		return checkRespondDialog(ctx, d, who, project, in.Fields)
 	}
 	// Procurement's table shows every tender; it names nothing, so there is
 	// nothing to check (tender assembly 4.6).
@@ -289,6 +293,21 @@ func checkReportDialog(ctx context.Context, d Deps, who opActor, project string,
 		line = "Opened the project report's issue form. Press Freeze and issue PDF there to issue it."
 	}
 	return agent.View{Do: "open", Dialog: "report", Fields: fields, Line: line}, ""
+}
+
+// checkRespondDialog opens an item's sheet with its reply box filled in, by
+// the same reading the press uses (readResponse), so what the form shows is
+// what delivery.respond would send. The PM presses Record reply there.
+func checkRespondDialog(ctx context.Context, d Deps, who opActor, project string, f map[string]string) (agent.View, string) {
+	r, err := readResponse(ctx, d, who, project, map[string]any{"item": f["item"], "body": f["body"]})
+	if err != nil {
+		return agent.View{}, asOpError(-1, err).Message + " Nothing on screen was changed."
+	}
+	if len(r.body) > 20000 {
+		return agent.View{}, "The response is too long. Nothing on screen was changed."
+	}
+	return agent.View{Do: "open", Dialog: "respond", Fields: map[string]string{"item": r.item.ID, "body": r.body},
+		Line: "Opened " + itemWords(r.item) + " with the response written in. Press Record reply there to send it."}, ""
 }
 
 // checkClaimDialog opens one progress claim's panel with its assessment in

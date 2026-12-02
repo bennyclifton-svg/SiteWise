@@ -18,6 +18,7 @@ import type { RegisterData } from "./registerData";
 import { resultWords } from "./registerKinds";
 import { dialogOf } from "./chatView";
 import { stamp } from "./ItemThread";
+import type { SheetFill } from "./RegisterSheet";
 
 interface Props {
   row: DeliveryRecord;
@@ -25,6 +26,8 @@ interface Props {
   projectId: string;
   onOpenMessage: (id: string) => void;
   onOpenDocument: (id: string) => void;
+  /** What chat wrote into the reply box (dialog respond). */
+  fill?: SheetFill;
 }
 
 const OUTCOMES: [EOTResult["outcome"], string][] = [["granted", "Granted"], ["granted_in_part", "Granted in part"], ["rejected", "Rejected"], ["more_information", "More information needed"]];
@@ -46,7 +49,7 @@ function wordingOf<K extends string>(data: RegisterData, kind: string, fallback:
   return out;
 }
 
-export function ClaimDetail({ row, data, projectId, onOpenMessage, onOpenDocument }: Props) {
+export function ClaimDetail({ row, data, projectId, onOpenMessage, onOpenDocument, fill }: Props) {
   const d = row.details as Details;
   const save = (fields: Record<string, unknown>, label = "Saved.") =>
     data.run([{ op: "delivery.edit", fields: { item: row.id, ...fields } }], label, "sheet");
@@ -158,7 +161,7 @@ export function ClaimDetail({ row, data, projectId, onOpenMessage, onOpenDocumen
     {kind === "eot_claim" && <ResultForm key={`r-${JSON.stringify(d.result ?? null)}`} row={row} data={data} out={out} />}
     {kind === "variation_claim" && <VariationResultForm key={`r-${JSON.stringify(d.result ?? null)}`} row={row} data={data} out={out} projectId={projectId} />}
     <Addressed key={`a-${(row.addressees ?? []).map(x => x.role + x.email).join("|")}`} row={row} data={data} />
-    <Responses row={row} data={data} onOpenDocument={onOpenDocument} />
+    <Responses row={row} data={data} onOpenDocument={onOpenDocument} fill={fill} />
   </>;
 }
 

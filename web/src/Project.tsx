@@ -770,6 +770,12 @@ export function Project({ projectId, catalog, projects, navigate, onSignedOut, o
     setSheetFill(prev => ({ n: (prev?.n ?? 0) + 1, to: f.to, cc: f.cc, subject: f.subject, warning: f.warning }));
     openRegisterItem(f.rfi);
   } }), [openRegisterItem]);
+  // Chat's respond opens the item's sheet with the reply written in; the PM presses Record reply.
+  useEffect(() => registerDialog("respond", { open: f => {
+    if (!f.item) return;
+    setSheetFill(prev => ({ n: (prev?.n ?? 0) + 1, reply: f.body ?? "" }));
+    openRegisterItem(f.item);
+  } }), [openRegisterItem]);
   useEffect(() => registerHost("register", showRegisterPanel), [showRegisterPanel]);
   useEffect(() => registerHost("documents", showDocumentsPanel), [showDocumentsPanel]);
   useEffect(() => registerHost("messages", showMessagesPanel), [showMessagesPanel]);

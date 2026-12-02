@@ -76,14 +76,17 @@ func chatSystem(prompt string) string {
 	b.WriteString("\n\n# Operations\n\nEach is sent in apply as {\"op\": name, \"fields\": {…}}. Ids are the short ids shown in the outline and in reads.\n")
 	for _, op := range operations() {
 		click := ""
-		if op.Click {
+		switch {
+		case op.Press != "":
+			click = " (a press: always a card; the PM presses " + op.Press + " or says \"send it\"; it cannot be undone)"
+		case op.Click:
 			click = " (waits for the PM's click)"
 		}
 		fmt.Fprintf(&b, "\n- %s%s: %s Fields: %s.", op.Name, click, op.About, op.Fields)
 	}
-	b.WriteString("\n\nAn operation marked as waiting for the PM's click, or one that cannot be undone from chat, is still sent with apply: SiteWise prepares it. Awards are made in the award dialog on Procurement; view opens it on the firm and the PM presses Award.\n")
+	b.WriteString("\n\nAn operation marked as waiting for the PM's click, or one that cannot be undone from chat, is still sent with apply: SiteWise prepares it. A press is always a card showing exactly what goes; the PM presses its button or says \"send it\". Awards are made in the award dialog on Procurement; view opens it on the firm and the PM presses Award. A guest link is made in Share; view opens it filled in.\n")
 	b.WriteString("Not available from chat: uploading or re-reading a document, editing a report's wording, combining packages. Say \"" + declineWords + "\" and name the screen.\n")
-	b.WriteString("Never from chat: sign-in, billing, team and invitations, deleting or archiving a project, issuing anything.\n")
+	b.WriteString("Never from chat: sign-in, billing, team and invitations, deleting or archiving a project, naming a partner organisation, recording the principal's approval.\n")
 	return b.String()
 }
 
@@ -290,6 +293,12 @@ func postChat(w http.ResponseWriter, r *http.Request, d Deps) {
 		finish(agent.Result{}, "done")
 		return
 	}
+	// "Send it" or "cancel" while the last turn's one press card waits:
+	// Go's, with no model call (chat_press.go).
+	if word := confirmation(in.Text); word != "" && pressByWords(context.WithoutCancel(ctx), r, d, who, project, earlier, word == "press", emit) {
+		finish(agent.Result{}, "done")
+		return
+	}
 	name := ""
 	if p, err := d.Store.GetProject(ctx, s.OrgID, project); err == nil {
 		name = p.Name
@@ -443,48 +452,14 @@ func postChatPrepared(w http.ResponseWriter, r *http.Request, d Deps) {
 	if !ok {
 		return
 	}
-	project, id := r.PathValue("id"), r.PathValue("prepared")
-	state := "applied"
-	if strings.HasSuffix(r.URL.Path, "/dismiss") {
-		state = "dismissed"
-	}
-	p, err := d.Store.TakeChatPrepared(r.Context(), s.OrgID, project, s.UserID, id, state)
+	apply := !strings.HasSuffix(r.URL.Path, "/dismiss")
+	card, bad := decidePrepared(r.Context(), r, d, opActor{s.OrgID, s.UserID}, r.PathValue("id"), r.PathValue("prepared"), apply)
 	switch {
-	case errors.Is(err, store.ErrNotFound):
-		http.NotFound(w, r)
-		return
-	case errors.Is(err, store.ErrConflict):
-		http.Error(w, "already "+p.State, http.StatusConflict)
-		return
-	case err != nil:
-		http.Error(w, "chat failed", http.StatusInternalServerError)
-		return
-	}
-	if state == "dismissed" {
-		writeJSON(w, http.StatusOK, map[string]any{"dismissed": true})
-		return
-	}
-	batch := opBatch{Area: p.Area, TurnID: p.TurnID, Via: "chat", Clicked: true}
-	if err := json.Unmarshal(p.Ops, &batch.Calls); err != nil {
-		http.Error(w, "chat failed", http.StatusInternalServerError)
-		return
-	}
-	// The operations read the current values now, not those of the turn
-	// that prepared them.
-	done, bad := applyOps(withOpRequest(r.Context(), r), d, opActor{s.OrgID, s.UserID}, project, batch)
-	if bad != nil {
-		if err := d.Store.ReopenChatPrepared(r.Context(), s.OrgID, id); err != nil {
-			d.Log.Printf("chat: reopening a prepared change failed: %v", err)
-		}
+	case bad != nil:
 		writeOpError(w, bad)
-		return
+	case !apply:
+		writeJSON(w, http.StatusOK, map[string]any{"dismissed": true})
+	default:
+		writeJSON(w, http.StatusOK, card)
 	}
-	if d.Broker != nil {
-		d.Broker.Wake(s.OrgID)
-	}
-	card := agent.Card{Kind: "change", Area: p.Area, ChangeID: done.ChangeID, Undo: done.Undo.Kind}
-	for _, res := range done.Results {
-		card.Lines = append(card.Lines, res.Summary)
-	}
-	writeJSON(w, http.StatusOK, card)
 }

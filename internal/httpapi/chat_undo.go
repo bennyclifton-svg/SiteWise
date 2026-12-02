@@ -39,6 +39,8 @@ func idList(ids []string) string {
 func viewSaid(v agent.View) string {
 	t := viewTables[v.Table]
 	switch {
+	case v.Dialog == "respond":
+		return "[Opened the response form of item " + shortID(v.Fields["item"]) + ", not sent]"
 	case v.Dialog != "":
 		return "[Opened " + viewDialogs[v.Dialog] + ": package " + shortID(v.Fields["package"]) + ", column " + shortID(v.Fields["column"]) + "]"
 	case v.Do == "select":

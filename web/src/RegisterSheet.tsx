@@ -22,8 +22,8 @@ import { cond, GATE_WORDS, KIND, RECEIVED, STATUSES } from "./registerKinds";
 import { FirmAddresses, split } from "./SendDialog";
 import "./register.css";
 
-/** What chat filled in when it opened an RFI to send (dialog send with rfi). */
-export interface SheetFill { n: number; to?: string; cc?: string; subject?: string; warning?: string }
+/** What chat filled in when it opened an RFI to send (dialog send with rfi), or an item's reply (dialog respond). */
+export interface SheetFill { n: number; to?: string; cc?: string; subject?: string; warning?: string; reply?: string }
 
 interface Props {
   data: RegisterData;
@@ -247,7 +247,7 @@ function RfiSheet({ row, crumbs, data, projectId, documents, transmittal, onOpen
           basis: { document_ids: docs } }} />
     </section>
     <Addressed key={`a-${(row.addressees ?? []).map(x => x.role + x.email).join("|")}`} row={row} data={data} />
-    <Responses row={row} data={data} onOpenDocument={onOpenDocument} />
+    <Responses row={row} data={data} onOpenDocument={onOpenDocument} fill={fill} />
     <section className="report-section register-history-band">
       <div className="report-section-head section-band"><h3>Mail and history</h3></div>
       <Timeline lines={lines} render={l => <>
@@ -308,7 +308,7 @@ function AnswerForm({ initial, busy, onSave, onCancel }: { initial: string; busy
 
 // OtherSheet is a notice, a consent condition or one of the older kinds:
 // today's detail, in the sheet, with its history.
-function OtherSheet({ row, crumbs, data, projectId, documents, onOpenDocument, onOpenMessage }: Props & { row: DeliveryRecord; crumbs: ReactNode }) {
+function OtherSheet({ row, crumbs, data, projectId, documents, onOpenDocument, onOpenMessage, fill }: Props & { row: DeliveryRecord; crumbs: ReactNode }) {
   const query = row.kind === "tender_query";
   // A tender query is withdrawn or reopened here; it is answered by its
   // addendum, or privately on its sheet.
@@ -322,7 +322,7 @@ function OtherSheet({ row, crumbs, data, projectId, documents, onOpenDocument, o
   return <>
     <Head row={row} data={data} crumbs={crumbs} extra={extra} projectId={projectId} />
     <Notice data={data} />
-    {RECEIVED.has(row.kind) ? <ClaimDetail row={row} data={data} projectId={projectId} onOpenMessage={onOpenMessage} onOpenDocument={onOpenDocument} />
+    {RECEIVED.has(row.kind) ? <ClaimDetail row={row} data={data} projectId={projectId} onOpenMessage={onOpenMessage} onOpenDocument={onOpenDocument} fill={fill} />
       : query ? <QueryDetail row={row} data={data} />
       : row.kind === "condition"
       ? <ConditionDetail row={row} busy={data.busy} documents={documents} onOpenDocument={onOpenDocument}

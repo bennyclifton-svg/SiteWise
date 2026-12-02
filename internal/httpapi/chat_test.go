@@ -84,6 +84,10 @@ type chatEvent struct {
 		Undo     string   `json:"undo"`
 		Prepared string   `json:"prepared_id"`
 		Why      string   `json:"why"`
+		Act      string   `json:"act"`
+		Head     string   `json:"head"`
+		Words    string   `json:"words"`
+		Final    bool     `json:"final"`
 	} `json:"card"`
 	Answer *struct {
 		Text      string `json:"text"`

@@ -155,6 +155,19 @@ JOIN chat_turns t ON t.org_id=p.org_id AND t.id=p.turn_id
 JOIN chat_conversations c ON c.org_id=t.org_id AND c.id=t.conversation_id
 WHERE p.org_id=$1::uuid AND c.project_id=$2::uuid AND c.user_id=$3::uuid AND p.id=$4::uuid`
 
+// ChatPreparedOf reads one prepared change for the user it was prepared
+// for, without deciding it; ErrNotFound for anyone else.
+func (s *Store) ChatPreparedOf(ctx context.Context, org, project, user, id string) (ChatPrepared, error) {
+	var p ChatPrepared
+	var ops []byte
+	err := s.pool.QueryRow(ctx, chatPreparedSQL, org, project, user, id).Scan(&p.ID, &p.TurnID, &p.Area, &ops, &p.Summary, &p.Why, &p.State)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return p, ErrNotFound
+	}
+	p.Ops = ops
+	return p, err
+}
+
 // TakeChatPrepared marks a waiting change applied or dismissed and returns
 // it, for the user it was prepared for. It is ErrNotFound for anyone else
 // and ErrConflict when it was already decided, so a double click applies

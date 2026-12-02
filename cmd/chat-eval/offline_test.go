@@ -247,6 +247,10 @@ func scripts(n *names) map[string]func(llm.Conversation, int) llm.Turn {
 		// Days and a date nobody gave: the figure check must refuse them.
 		"Record an EOT claim from Acme Builders for the rain": apply("delivery", "delivery.add", map[string]any{"kind": "eot_claim", "title": "Rain", "raised_by": "Acme Builders", "received_on": "2026-11-20", "days_claimed": 7}),
 		// The register panel: a row opens as a sheet; an RFI is sent from it.
+		// Presses (plan 2026-12-02): a card, pressed by "send it" with no model call.
+		"Respond to RFI-001 that the head flashing detail is on drawing A-501":   apply("delivery", "delivery.respond", map[string]any{"item": "RFI-001", "body": "The head flashing detail is on drawing A-501.", "outcome": "answered"}),
+		"Respond to RFI-001 that the detail is noted and copy in the builder":    apply("delivery", "delivery.respond", map[string]any{"item": "RFI-001", "body": "Noted.", "cc": "site@builder.example"}),
+		"Open the response form on RFI-001 with: the detail is on drawing A-501": view(map[string]any{"do": "open", "dialog": "respond", "fields": map[string]string{"item": "RFI-001", "body": "The head flashing detail is on drawing A-501."}}),
 		"Open RFI-001":                          view(map[string]any{"do": "open", "table": "register", "ids": short("register", "RFI-001")}),
 		"Send RFI-002 to eng@northline.example": view(map[string]any{"do": "open", "dialog": "send", "fields": map[string]string{"rfi": "RFI-002", "to": "eng@northline.example"}}),
 
@@ -373,7 +377,7 @@ func TestScreenCasesScoredOffline(t *testing.T) {
 	}
 	scored := 0
 	for _, c := range cases {
-		if (c.Group != "screen" && c.Group != "register" && c.Group != "report" && c.Group != "shares" && c.Group != "conditions" && c.Group != "mail" && c.Group != "claims") || slices.Contains(modelOnly, c.ID) {
+		if (c.Group != "screen" && c.Group != "register" && c.Group != "report" && c.Group != "shares" && c.Group != "conditions" && c.Group != "mail" && c.Group != "claims" && c.Group != "press") || slices.Contains(modelOnly, c.ID) {
 			continue
 		}
 		scored++

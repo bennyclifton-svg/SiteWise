@@ -121,6 +121,14 @@ type Card struct {
 	// ProgramVersion is the Program's version just after a Program change,
 	// so an undo typed later can tell whether anything has moved since.
 	ProgramVersion int64 `json:"program_version,omitempty"`
+	// A press card (an act that leaves the building or freezes a record):
+	// Act is its button's verb ("Respond", "Send"), Head the card's head
+	// ("Ready to respond", or "Responded" once done), Words the exact words
+	// that go, shown whole, and Final that it cannot be undone.
+	Act   string `json:"act,omitempty"`
+	Head  string `json:"head,omitempty"`
+	Words string `json:"words,omitempty"`
+	Final bool   `json:"final,omitempty"`
 }
 
 // View is one move of the screen: show a table, select or show only some of

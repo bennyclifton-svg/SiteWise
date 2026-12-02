@@ -148,6 +148,42 @@
   text-decoration: line-through;
 }
 
+/* The exact words a press sends: set off by a rule, clipped to a few lines
+   until the PM asks for all of them. */
+.chat-words-text {
+  max-width: 68ch;
+  margin: 0.375rem 0 0;
+  padding-left: 0.75rem;
+  border-left: 2px solid var(--sw-border-default);
+  font-size: 0.875rem;
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
+
+.chat-words-clipped {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  line-clamp: 4;
+}
+
+.chat-more {
+  margin: 0.25rem 0 0 0.75rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--sw-link);
+  font: inherit;
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+
+.chat-more:focus-visible {
+  outline: 2px solid var(--sw-action-focus);
+  outline-offset: 2px;
+}
+
 .chat-card-actions {
   display: flex;
   flex-wrap: wrap;
