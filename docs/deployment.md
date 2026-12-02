@@ -26,8 +26,17 @@ a symlink to the live one; files live in `/var/lib/sitewise/files`; logs via
 ## State of the live server
 
 Live since 8 Nov 2026 (first release `79a8d5f`, fresh empty database, no
-local data copied). Current release: `d18c31c`, deployed 29 Nov 2026 19:16;
-it ran migrations 095 and 096 (tender assembly) and carries chat's
+local data copied). Current release: `988836a`, deployed 3 Dec 2026 00:52;
+it ran migrations 097 to 100 (chat estimates, item responses, parties,
+lodged items) and carries chat's presses, plans, voice and the brief
+(`docs/plans/2026-12-02-chat-press-voice.md`). Outside people stay off:
+`SITEWISE_PARTIES` is not set, and `/api/party/…` answers 404. Dump before
+it: `/root/sitewise-before-988836a.dump`; roll back to `d18c31c` by
+restoring that dump, not by symlink, once a response has been written.
+After the deploy only `/healthz`, the start-up log, the new tables and the
+row counts (1 project, 58 documents) were checked; nobody signed in, spoke
+to it or pressed a card. The release before it was `d18c31c`, deployed
+29 Nov 2026 19:16; it ran migrations 095 and 096 (tender assembly) and carries chat's
 read-ahead pick by Jev, on for the owner's org only
 (`SITEWISE_CHAT_PICK_ORGS`; the start-up log says `chat pick: on`). Its
 `-chat-data` flag is in `sitewise.service` and in the `provisional.conf`
