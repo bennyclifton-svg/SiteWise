@@ -66,7 +66,14 @@ export function Account({ onSignedOut }: { onSignedOut: () => void }) {
   const owner = account.role === "owner";
   return (
     <div className="account">
-      <TraceBand title="Account" meta={`${account.email} · ${owner ? "Account owner" : "Team member"}`} />
+      <TraceBand
+        title="Account"
+        meta={`${account.email} · ${owner ? "Account owner" : "Team member"}`}
+        actions={account.admin && <a className="btn" href="/admin" onClick={(e) => {
+          e.preventDefault();
+          window.dispatchEvent(new CustomEvent("sitewise:navigate", { detail: "/admin" }));
+        }}>Admin</a>}
+      />
       <div className="trace-home-body">
         {returned && <p className="account-note" role="status">Thank you. Your plan updates here as soon as Stripe confirms the payment.</p>}
         {!account.email_verified && <VerifyBanner />}
@@ -173,6 +180,7 @@ function PlanSummary({ account }: { account: AccountData }) {
   if (account.status === "past_due") status = "Your last payment did not go through. Update your card in Manage billing to keep your plan.";
   else if (account.cancel_at_period_end && account.paid_until) status = `Cancelled. Your plan stays active until ${date(account.paid_until)}, then moves to Free.`;
   else if (account.paid_until && account.plan.id !== "free") status = `Renews on ${date(account.paid_until)}, billed ${account.interval === "year" ? "yearly" : "monthly"}.`;
+  else if (account.plan_set_until) status = `Set by SiteWise until ${date(account.plan_set_until)}.`;
   else if (lapsed) status = "Your subscription has ended. Your projects and documents are all still here; choose a plan to add more.";
   return (
     <section className="account-section" aria-labelledby="plan-heading">

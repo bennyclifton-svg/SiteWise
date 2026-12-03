@@ -77,6 +77,9 @@ type Deps struct {
 	// addressed to outside addresses, their emailed links and the /party
 	// routes (SITEWISE_PARTIES=1). Off, those routes answer 404.
 	Parties bool
+	// Admins are the lower-case addresses of SiteWise's own administrators
+	// (SITEWISE_ADMIN_EMAILS). Empty, every /admin route answers 404.
+	Admins []string
 	// Chat is the chat strip's model and prompt; nil is off for every org.
 	// Only chat.go and chat_tools.go use it.
 	Chat *Chat
@@ -344,6 +347,9 @@ func apiRoutes() map[string]func(http.ResponseWriter, *http.Request, Deps) {
 		routes[pattern] = h
 	}
 	for pattern, h := range billingRoutes {
+		routes[pattern] = h
+	}
+	for pattern, h := range adminRoutes {
 		routes[pattern] = h
 	}
 	for pattern, h := range chatRoutes() {

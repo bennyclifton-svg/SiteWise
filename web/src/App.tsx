@@ -12,11 +12,14 @@ import { TracePage } from "./TracePage";
 
 // The landing page is its own chunk: a signed-in user never loads it.
 const Landing = lazy(() => import("./landing/Landing"));
+// SiteWise's own administrator is the only person who loads this.
+const Admin = lazy(() => import("./Admin"));
 
-type Route = { name: "home" } | { name: "account" } | { name: "project"; id: string };
+type Route = { name: "home" } | { name: "account" } | { name: "admin" } | { name: "project"; id: string };
 
 function parseRoute(path: string): Route {
   if (/^\/account\/?$/.test(path)) return { name: "account" };
+  if (/^\/admin\/?$/.test(path)) return { name: "admin" };
   const m = path.match(/^\/projects\/([0-9a-fA-F-]{36})\/?$/);
   return m ? { name: "project", id: m[1] } : { name: "home" };
 }
@@ -200,7 +203,8 @@ export function App() {
         />
       ) : (
         <TracePage onHome={() => navigate("/")}>
-          {route.name === "account" ? <Account onSignedOut={signedOut} /> : <ProjectsPage
+          {route.name === "admin" ? <Suspense fallback={null}><Admin onSignedOut={signedOut} onAccount={() => navigate("/account")} /></Suspense>
+            : route.name === "account" ? <Account onSignedOut={signedOut} /> : <ProjectsPage
             projects={projects}
             loadError={projectsError}
             onRetry={loadProjects}

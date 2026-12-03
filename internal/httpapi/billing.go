@@ -118,6 +118,10 @@ type accountView struct {
 	Plans             []billing.Plan `json:"plans"`
 	// Model is the org's switch for sending project text to the model.
 	Model modelJSON `json:"model"`
+	// PlanSetUntil is when a plan SiteWise set without payment ends.
+	PlanSetUntil *time.Time `json:"plan_set_until,omitempty"`
+	// Admin shows the Admin link; it is sent only to an administrator.
+	Admin bool `json:"admin,omitempty"`
 }
 
 func getAccount(w http.ResponseWriter, r *http.Request, deps Deps) {
@@ -152,6 +156,7 @@ func getAccount(w http.ResponseWriter, r *http.Request, deps Deps) {
 		SubscribedPlan: b.Plan, Status: b.Status, Interval: b.Interval, PaidUntil: b.PaidUntil,
 		CancelAtPeriodEnd: b.CancelAtPeriodEnd, HasCustomer: b.CustomerID != "",
 		Usage: usage, Plans: billing.Plans(),
+		PlanSetUntil: b.OverrideUntil, Admin: isAdmin(deps, profile),
 	})
 }
 

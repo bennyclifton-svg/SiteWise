@@ -103,6 +103,11 @@ func signIn(w http.ResponseWriter, r *http.Request, deps Deps) {
 		http.Error(w, msgWrongPassword, http.StatusUnauthorized)
 		return
 	}
+	// Said only to someone who proved the password, so it reveals nothing.
+	if account.Suspended {
+		http.Error(w, "This account is suspended. Contact SiteWise to restore it.", http.StatusForbidden)
+		return
+	}
 	session, err := deps.Store.StartSession(r.Context(), account.OrgID, account.UserID)
 	if err != nil {
 		deps.Log.Printf("sign in: %v", err)
@@ -150,6 +155,12 @@ func sendReset(deps Deps, email string) {
 		deps.Log.Printf("password reset: %v", err)
 		return
 	}
+	sendResetTo(ctx, deps, account)
+}
+
+// sendResetTo mails one known user a reset link. The administrator's page
+// uses it too, for a user who has no password yet.
+func sendResetTo(ctx context.Context, deps Deps, account store.Account) {
 	raw, hash, err := auth.NewToken()
 	if err != nil {
 		deps.Log.Printf("password reset: %v", err)

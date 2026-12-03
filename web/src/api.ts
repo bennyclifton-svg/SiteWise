@@ -207,6 +207,10 @@ export interface Account {
   has_customer: boolean;
   usage: { documents_this_month: number; storage_bytes: number; projects: number; seats: number };
   plans: Plan[];
+  /** When a plan SiteWise set without payment ends; absent otherwise. */
+  plan_set_until?: string;
+  /** Sent only to SiteWise's own administrator: shows the Admin link. */
+  admin?: boolean;
 }
 
 export interface TeamMember {

@@ -325,7 +325,9 @@ func runServe(args []string, getenv func(string) string, stderr, stdout io.Write
 		Billing:      billingFrom(cfg.Stripe),
 		// People from outside the host organisation: off unless the
 		// server says so (docs/plans/2026-12-02-correspondence-remaining-slices.md).
-		Parties:        strings.TrimSpace(getenv("SITEWISE_PARTIES")) == "1",
+		Parties: strings.TrimSpace(getenv("SITEWISE_PARTIES")) == "1",
+		// SiteWise's own administrators, by sign-in address; none is off.
+		Admins:         httpapi.AdminEmails(getenv("SITEWISE_ADMIN_EMAILS")),
 		MaxUploadBytes: *maxUpload,
 		Log:            logger,
 

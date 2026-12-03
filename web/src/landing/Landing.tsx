@@ -56,12 +56,14 @@ export default function Landing({ onStart, onSignIn }: { onStart: () => void; on
             <div className="landing-price-table">
               <table>
                 <thead>
-                  <tr><th>Plan</th><th className="num">Projects</th><th className="num">Documents a month</th><th className="num landing-wide">Users</th><th className="num">Price, ex GST</th></tr>
+                  {/* One column per plan (owner, 3 December 2026). */}
+                  <tr><th scope="col">Plan</th><th scope="col">Free</th><th scope="col">Starter</th><th scope="col">Team</th></tr>
                 </thead>
                 <tbody>
-                  <tr><th>Free</th><td className="num">1</td><td className="num">50</td><td className="num landing-wide">1</td><td className="num amt">$0</td></tr>
-                  <tr><th>Starter</th><td className="num">5</td><td className="num">500</td><td className="num landing-wide">1</td><td className="num amt">$50 a month</td></tr>
-                  <tr><th>Team</th><td className="num">Unlimited</td><td className="num">3,000</td><td className="num landing-wide">Up to 5</td><td className="num amt">$200 a month</td></tr>
+                  <tr><th scope="row">Price, ex GST</th><td className="amt">$0</td><td className="amt">$50 a month</td><td className="amt">$200 a month</td></tr>
+                  <tr><th scope="row">Projects</th><td>1</td><td>5</td><td>Unlimited</td></tr>
+                  <tr><th scope="row">Documents a month</th><td>50</td><td>500</td><td>3,000</td></tr>
+                  <tr><th scope="row">Users</th><td>1</td><td>1</td><td>Up to 5</td></tr>
                 </tbody>
               </table>
             </div>

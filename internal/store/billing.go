@@ -19,10 +19,18 @@ type OrgBilling struct {
 	CancelAtPeriodEnd bool
 	CustomerID        string
 	SubscriptionID    string
+	// Override is a plan SiteWise's administrator set without payment, read
+	// only while its end date is ahead; OverrideUntil is that date.
+	Override      string
+	OverrideUntil *time.Time
 }
 
-// Effective is the plan whose limits apply now.
+// Effective is the plan whose limits apply now. A plan the administrator
+// set wins until it ends; Stripe's plan and status are untouched beneath it.
 func (b OrgBilling) Effective() billing.Plan {
+	if b.Override != "" {
+		return billing.Lookup(b.Override)
+	}
 	return billing.Lookup(billing.Effective(b.Plan, b.Status))
 }
 
@@ -41,9 +49,11 @@ func (s *Store) OrgBilling(ctx context.Context, orgID string) (OrgBilling, error
 	var customer, sub *string
 	err := s.pool.QueryRow(ctx, `
 		SELECT plan, billing_status, billing_interval, paid_until, cancel_at_period_end,
-		       stripe_customer_id, stripe_subscription_id
+		       stripe_customer_id, stripe_subscription_id,
+		       CASE WHEN plan_override_until > now() THEN plan_override ELSE '' END,
+		       CASE WHEN plan_override <> '' AND plan_override_until > now() THEN plan_override_until END
 		FROM orgs WHERE id = $1`, orgID).
-		Scan(&b.Plan, &b.Status, &b.Interval, &b.PaidUntil, &b.CancelAtPeriodEnd, &customer, &sub)
+		Scan(&b.Plan, &b.Status, &b.Interval, &b.PaidUntil, &b.CancelAtPeriodEnd, &customer, &sub, &b.Override, &b.OverrideUntil)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return OrgBilling{}, ErrNotFound
 	}

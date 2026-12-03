@@ -197,6 +197,22 @@ party's attachments, a party's progress claim, documents and the other
 screens for a partner, and an emailed reply to a notice landing on the
 item.
 
+SiteWise's own administration (`docs/plans/2026-12-03-admin-page.md`, built 3
+December 2026, lane C) is off unless the server sets `SITEWISE_ADMIN_EMAILS`;
+off, and to anyone that setting does not name, every `/admin` route answers
+404. An administrator is a signed-in member whose confirmed address the
+server names; nothing in the database makes one. The `/admin` routes
+(`internal/httpapi/admin.go`, `internal/store/admin.go`) are the one place a
+member session reads across organisations, and they read accounts and
+counts only, never a project's contents. No password is seen or set there:
+the person is mailed the ordinary reset link. Every write needs a reason and
+is recorded in `admin_actions`, which a trigger keeps from edit or delete. A
+suspended organisation has no working members (`Store.Member`); a plan set
+without payment sits beside Stripe's and ends on its date
+(`OrgBilling.Effective`). None of it calls Jev or the LLM, and chat has no
+operation for it. Not built: deleting or exporting an account, signing in
+as a customer, a second sign-in factor.
+
 Variations sit on the Cost Plan's Variations tab. Progress claims and
 invoices share its Claims / Invoices tab, one table (29 November 2026,
 `docs/decisions.md` (`2026-11-29-claims-invoices-one-table`); earlier plans

@@ -21,6 +21,8 @@ type Account struct {
 	UserID       string
 	Email        string
 	PasswordHash []byte
+	// Suspended is set when SiteWise's administrator suspended the org.
+	Suspended bool
 }
 
 // CreateAccount makes a new org with one owner who signs in by password, and
@@ -62,9 +64,10 @@ func (s *Store) CreateAccount(ctx context.Context, email string, hash []byte, te
 func (s *Store) AccountByEmail(ctx context.Context, email string) (Account, error) {
 	var a Account
 	err := s.pool.QueryRow(ctx, `
-		SELECT org_id::text, id::text, email, password_hash FROM users
-		WHERE lower(email) = $1 AND password_hash IS NOT NULL`, email).
-		Scan(&a.OrgID, &a.UserID, &a.Email, &a.PasswordHash)
+		SELECT u.org_id::text, u.id::text, u.email, u.password_hash, o.suspended_at IS NOT NULL
+		FROM users u JOIN orgs o ON o.id = u.org_id
+		WHERE lower(u.email) = $1 AND u.password_hash IS NOT NULL`, email).
+		Scan(&a.OrgID, &a.UserID, &a.Email, &a.PasswordHash, &a.Suspended)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Account{}, ErrNotFound
 	}

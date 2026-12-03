@@ -586,16 +586,18 @@ func (s *Store) LookupSession(ctx context.Context, sessionID string) (Session, t
 	return Session{ID: sessionID, OrgID: row.OrgID, UserID: row.UserID}, row.ExpiresAt, nil
 }
 
-// Member reports whether the user has a membership in orgID.
+// Member reports whether the user has a working membership in orgID. A
+// suspended organisation has none (migration 101): every member route asks
+// here, so this is the one place suspension is enforced, in the same single
+// round trip as before.
 func (s *Store) Member(ctx context.Context, orgID, userID string) (bool, error) {
-	ok, err := s.q.MembershipExists(ctx, db.MembershipExistsParams{OrgID: orgID, UserID: userID})
-	if errors.Is(err, pgx.ErrNoRows) {
-		return false, nil
-	}
-	if err != nil {
-		return false, err
-	}
-	return ok, nil
+	var ok bool
+	err := s.pool.QueryRow(ctx, `
+		SELECT EXISTS (
+		  SELECT 1 FROM memberships m JOIN orgs o ON o.id = m.org_id
+		  WHERE m.org_id = $1::uuid AND m.user_id = $2::uuid AND o.suspended_at IS NULL)`,
+		orgID, userID).Scan(&ok)
+	return ok, err
 }
 
 // GetProject loads a project visible to orgID.
