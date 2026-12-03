@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/mail"
+	"regexp"
 	"strings"
 
 	"sitewise/internal/agent"
@@ -523,16 +524,69 @@ func guardSendFields(f map[string]string, asked string, contacts []store.MailCon
 }
 
 // namedAddresses are the recorded addresses of the project's firms that the
-// PM's message names.
+// PM's message names, by the firm's name or by the role it is awarded.
 func namedAddresses(asked string, contacts []store.MailContact) map[string]bool {
 	asked = strings.ToLower(asked)
 	named := map[string]bool{}
+	// roles: each word of an awarded package's title, and whose it is.
+	roles := map[string]map[string]bool{}
 	for _, c := range contacts {
-		if n := strings.ToLower(strings.TrimSpace(c.Name)); n != "" && strings.Contains(asked, n) {
-			named[strings.ToLower(c.Email)] = true
+		n := strings.ToLower(strings.TrimSpace(c.Name))
+		if n == "" {
+			continue
+		}
+		email := strings.ToLower(c.Email)
+		if strings.Contains(asked, n) || saysName(asked, spokenFirmName(n)) {
+			named[email] = true
+		}
+		for _, w := range strings.Fields(strings.ToLower(c.Role)) {
+			if roles[w] == nil {
+				roles[w] = map[string]bool{}
+			}
+			roles[w][email] = true
+		}
+	}
+	// "The planner" is the firm awarded Town Planner, "the civil engineer"
+	// the one awarded Civil. A word names a role only when one appointed
+	// firm holds it: with two surveyors appointed, "the surveyor" names
+	// neither.
+	for w, emails := range roles {
+		if len(w) >= 5 && len(emails) == 1 && saysName(asked, w) {
+			for e := range emails {
+				named[e] = true
+			}
 		}
 	}
 	return named
+}
+
+// legalEnding is a company's legal ending, which nobody says or types: the
+// firm recorded as "Axis Studio Pty Ltd" is named by "Axis Studio".
+var legalEnding = regexp.MustCompile(`[\s,]+(pty\.?\s+ltd\.?|pty\.?\s+limited|p/l|ltd\.?|limited|inc\.?)$`)
+
+// spokenFirmName is a lower-case firm name without its legal ending.
+func spokenFirmName(name string) string {
+	return strings.TrimSpace(legalEnding.ReplaceAllString(name, ""))
+}
+
+// saysName reports whether the PM's lower-case message holds the name as
+// whole words. A name under four letters is too short to count as said.
+func saysName(asked, name string) bool {
+	if len(name) < 4 {
+		return false
+	}
+	edge := func(r byte) bool { return !(r >= 'a' && r <= 'z' || r >= '0' && r <= '9') }
+	for from := 0; ; {
+		i := strings.Index(asked[from:], name)
+		if i < 0 {
+			return false
+		}
+		start, end := from+i, from+i+len(name)
+		if (start == 0 || edge(asked[start-1])) && (end == len(asked) || edge(asked[end])) {
+			return true
+		}
+		from = start + 1
+	}
 }
 
 // chosenAddress reports an address the PM chose: itself in the PM's own

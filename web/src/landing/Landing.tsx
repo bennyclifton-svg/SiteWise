@@ -3,20 +3,22 @@
 // (Stage.tsx): the profile filling in as a real Update
 // does, then the cost plan, the program and the tenders. Shown to a
 // signed-out visitor at "/", and to anyone at "/welcome". It reads nothing
-// from the server. The screens are a sample project (T05 from
-// testing/synthetic).
+// from the server. The screens are a sample project: the Seven Hills
+// Townhouses (docs/landing_demo_corpus). Every time it states was measured
+// on that project (speed.ts).
 
 import { useEffect } from "react";
 import { GroundButton } from "../GroundButton";
 import { Wordmark } from "../Wordmark";
 import { Stage } from "./Stage";
 import { Told } from "./Told";
+import { SPEED, took } from "./speed";
 import "./landing.css";
 
 export default function Landing({ onStart, onSignIn }: { onStart: () => void; onSignIn: () => void }) {
   useEffect(() => {
     const title = document.title;
-    document.title = "SiteWise: run your project by telling it what to do";
+    document.title = "SiteWise: tenders, RFIs and claims, done by asking";
     return () => { document.title = title; };
   }, []);
 
@@ -24,7 +26,7 @@ export default function Landing({ onStart, onSignIn }: { onStart: () => void; on
     <div className="landing">
       <a className="sr-only skip-link" href="#main">Skip to content</a>
       <header className="landing-top landing-wrap">
-        <Wordmark height={30} />
+        <Wordmark height={36} />
         <span className="sr-only">SiteWise</span>
         <nav aria-label="Main">
           <a className="landing-wide" href="#stage">What it builds</a>
@@ -37,11 +39,18 @@ export default function Landing({ onStart, onSignIn }: { onStart: () => void; on
       <main id="main" className="landing-wrap">
         <div className="landing-sheet">
           <section className="landing-open perspex" aria-labelledby="landing-title">
-            <h1 id="landing-title">Run your project by telling it what to do.</h1>
+            <h1 id="landing-title">Tenders, RFIs and claims, done by asking.</h1>
             <Told />
             <div className="landing-open-side">
-              <p className="landing-lede">Type it or say it. SiteWise does the steps it can take back, then shows you exactly what will go out, for one press.</p>
-              <p className="landing-lede landing-lede-2">Drop in the folder you already have: it files every drawing, report and quote in about a second, and builds the job from them.</p>
+              <p className="landing-lede">Type it or say it. SiteWise does the work and shows you what it did. Nothing is sent until you approve it.</p>
+              <p className="landing-lede landing-lede-2">Drop in the folder you already have. It files every drawing, report and quote, and builds the job from them.</p>
+              {/* The sample project's own measured times, and the Starter plan's price per document. */}
+              <dl className="landing-speed">
+                <div><dt>{took(SPEED.folderMs)}</dt><dd>to file a folder of {SPEED.folderDocs} documents</dd></div>
+                <div><dt>{took(SPEED.updateMs)}</dt><dd>to read them into the project profile</dd></div>
+                <div><dt>10¢</dt><dd>a document on Starter: 500 a month for $50</dd></div>
+              </dl>
+              <p className="landing-speed-note">Times measured on the sample project shown here.</p>
               <div className="landing-act">
                 <GroundButton primary className="landing-cta" onClick={onStart}>Start a project free</GroundButton>
                 <span>Your first project is free.</span>

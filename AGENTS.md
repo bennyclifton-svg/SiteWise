@@ -448,6 +448,12 @@ named after its plan. Plans that are not finished stay in `docs/plans/`.
   server names an org): `docs/plans/2026-11-29-chat-jev-picker.md` (read
   "Results" and "Not done"), evidence in
   `docs/evidence/2026-11-29-chat-jev-picker.md`.
+- The landing page's chat examples (`web/src/landing/toldScript.ts`) are
+  turns played through the real chat on the Seven Hills sample, 4 December
+  2026: `docs/evidence/2026-12-04-landing-examples-played.md` (read "Still
+  owed"). Add an example only after playing it. A tender on an RFP
+  SiteWise drafted cannot be released until the owner marks
+  `knowledge/rfp/` reviewed; a tender on the PM's own filed document can.
 - Invoices (Cost Plan panel): sections `2026-10-15-invoice-intake` and
   `2026-10-16-invoice-intake-implementation`,
   `docs/evidence/2026-10-16-invoice-intake.md`.

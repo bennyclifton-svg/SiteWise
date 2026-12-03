@@ -19,7 +19,7 @@ func procurementOperations() []operation {
 	return []operation{
 		{Name: "procurement.tender", About: "One edit to a package's tender comparison. Edits of a batch are for one package and apply together.",
 			Fields: `package (id); op (add_adjustment|set_adjustment|remove_adjustment|set_adjustment_amount|apply_adjustment|move_line|take_out_line|edit_line); ` +
-				`add_adjustment: label, note; set_adjustment_amount: adjustment (id), submission (the firm's column id), amount; ` +
+				`add_adjustment: label, note; set_adjustment_amount: adjustment (its id, or new for the one an add_adjustment earlier in the same apply makes), submission (the firm's column id), amount; ` +
 				`apply_adjustment: adjustment, submission, applied (true|false); move_line: line (id), row (a row key); take_out_line: line; ` +
 				`check_column: submission, checked (true) — the PM vouches for the column, so SiteWise prepares it for their click`,
 			Figures: map[string]string{"amount": "money"},
@@ -42,7 +42,23 @@ func packageByRef(pkgs []procurement.Package, ref string) (procurement.Package, 
 
 func decodeTender(call opCall) (tenderEdit, error) {
 	var e tenderEdit
-	dec := json.NewDecoder(bytes.NewReader(call.Fields))
+	// The model sometimes writes a switch as the word: "applied": "true".
+	fields := call.Fields
+	var loose map[string]any
+	if json.Unmarshal(fields, &loose) == nil {
+		for _, k := range []string{"applied", "checked", "counted"} {
+			switch s, _ := loose[k].(string); strings.ToLower(strings.TrimSpace(s)) {
+			case "true", "yes":
+				loose[k] = true
+			case "false", "no":
+				loose[k] = false
+			}
+		}
+		if b, err := json.Marshal(loose); err == nil {
+			fields = b
+		}
+	}
+	dec := json.NewDecoder(bytes.NewReader(fields))
 	dec.DisallowUnknownFields()
 	if err := dec.Decode(&e); err != nil {
 		return e, refuse("", "The fields are not in the shape a tender edit takes.")
@@ -91,6 +107,9 @@ func tenderBatch(ctx context.Context, d Deps, who opActor, project string, in op
 	if table.Tender == nil {
 		return opApplied{}, &opError{Index: -1, Message: fmt.Sprintf("%q has no tender comparison yet.", pkg.Title)}
 	}
+	if err := wholeTenderRefs(table.Tender, ops); err != nil {
+		return opApplied{}, err
+	}
 	change, err := d.Store.ApplyTenderOps(ctx, who.OrgID, project, pkg.ID, who.UserID, table.Tender.Version, ops)
 	if err != nil {
 		return opApplied{}, err
@@ -103,6 +122,49 @@ func tenderBatch(ctx context.Context, d Deps, who opActor, project string, in op
 		out.Results = append(out.Results, opResult{Op: in.Calls[i].Op, Summary: tenderSummary(op, pkg.Title)})
 	}
 	return out, nil
+}
+
+// wholeTenderRefs makes whole ids of the short ones chat's read printed: a
+// firm's column, a line, an add or sub. The store takes only whole ids, so
+// without this every edit chat named by a read's id was refused. "new" is
+// left alone: it names the add or sub an earlier edit of the same batch
+// makes, whose id nobody has yet (store.ApplyTenderOps).
+func wholeTenderRefs(t *store.TenderTable, ops []store.TenderOp) error {
+	var columns, lines, adjustments []string
+	for _, c := range t.Columns {
+		columns = append(columns, c.SubmissionID)
+		for _, l := range c.Lines {
+			lines = append(lines, l.ID)
+		}
+	}
+	for _, a := range t.Adjustments {
+		adjustments = append(adjustments, a.ID)
+	}
+	whole := func(i int, field, what string, ids []string, ref *string) error {
+		if *ref == "" || field == "adjustment" && *ref == store.NewAdjustment {
+			return nil
+		}
+		id, err := byRef(ids, func(s string) string { return s }, *ref, what)
+		if err != nil {
+			e := asOpError(i, err)
+			e.Field = field
+			return e
+		}
+		*ref = id
+		return nil
+	}
+	for i := range ops {
+		if err := whole(i, "submission", "firm's column", columns, &ops[i].Submission); err != nil {
+			return err
+		}
+		if err := whole(i, "line", "tender line", lines, &ops[i].Line); err != nil {
+			return err
+		}
+		if err := whole(i, "adjustment", "add or sub", adjustments, &ops[i].Adjustment); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func tenderSummary(op store.TenderOp, pkg string) string {

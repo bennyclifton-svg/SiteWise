@@ -67,8 +67,9 @@ var tenderForwards = []forward{
 	{Name: "procurement.set_tender", Undo: true, About: "Before Release: assemble a package's tender: its closing date and time or none, the late switch, the questions close, the tender document (the package's RFP or RFT, or one of the project's documents) and the documents it sends.",
 		Fields: `package (id); closes_on (YYYY-MM-DD as the PM said it, or null for no closing date); closes_time (HH:MM, 24-hour, Sydney; leave it out when the PM gave no time: 5:00 pm is the default); accept_late (true or false); ` +
 			`questions_close (YYYY-MM-DD as the PM said it, or null for SiteWise's default, 7 working days before closing); ` +
-			`tender_document (report for the package's RFP or RFT, or a document id from documents for the PM's own); ` +
-			`documents (the whole list the tender sends, document ids from documents; [] for none), or add_documents and remove_documents (document ids) to change the list it has`,
+			`tender_document (report for the package's RFP or RFT; for the PM's own document, its id from documents, or words of its name such as "request for tender" when one filed document holds them); ` +
+			`documents (the whole list the tender sends, document ids from documents; [] for none), or add_documents and remove_documents (document ids) to change the list it has; ` +
+			`add_kinds (filing kinds, as ["drawing", "report"]: every current filed document of those kinds is added, so "attach the drawings and reports" or "the tender set" needs no ids)`,
 		Figures: map[string]string{"closes_on": "date", "closes_time": "time", "questions_close": "date"},
 		Route:   "PATCH /projects/{id}/packages/{pkg}/tender",
 		Send: func(ctx context.Context, d Deps, who opActor, project string, f map[string]any) (sent, error) {
@@ -304,13 +305,23 @@ func startTenderHold(ctx context.Context, d Deps, who opActor, project string, r
 func tenderAssemblyFields(ctx context.Context, d Deps, who opActor, project, pkg string, f map[string]any, body map[string]any) error {
 	_, whole := f["documents"]
 	adds, removes := refList(f["add_documents"]), refList(f["remove_documents"])
+	kinds := kindList(f["add_kinds"])
 	choice := fieldText(f, "tender_document")
-	if !whole && len(adds) == 0 && len(removes) == 0 && choice == "" {
+	if !whole && len(adds) == 0 && len(removes) == 0 && len(kinds) == 0 && choice == "" {
 		return nil
 	}
 	views, err := chatDocumentViews(ctx, d, who.OrgID, project)
 	if err != nil {
 		return err
+	}
+	// "The drawings and reports" is a set Go can list; the model need not
+	// carry forty ids, or stop to ask which.
+	for _, k := range kinds {
+		ids := currentOfKind(views, k)
+		if len(ids) == 0 {
+			return refuse("add_kinds", "No current filed document is a %s. Kinds are as documents lists them: drawing, report, specification, schedule.", k)
+		}
+		adds = append(adds, ids...)
 	}
 	resolve := func(field string, refs []string) ([]string, error) {
 		ids := make([]string, 0, len(refs))
@@ -327,11 +338,11 @@ func tenderAssemblyFields(ctx context.Context, d Deps, who opActor, project, pkg
 	case strings.EqualFold(choice, "report"):
 		body["request"] = map[string]string{"kind": "report"}
 	case choice != "":
-		ids, err := resolve("tender_document", []string{choice})
+		id, err := tenderDocumentRef(views, choice)
 		if err != nil {
 			return err
 		}
-		body["request"] = map[string]string{"kind": "document", "document_id": ids[0]}
+		body["request"] = map[string]string{"kind": "document", "document_id": id}
 	}
 	if whole {
 		if len(adds) > 0 || len(removes) > 0 {
@@ -371,6 +382,70 @@ func tenderAssemblyFields(ctx context.Context, d Deps, who opActor, project, pkg
 	}
 	body["document_ids"] = list
 	return nil
+}
+
+// tenderDocumentRef is the PM's own tender document: an id from documents,
+// or words of its name ("request for tender") when exactly one current filed
+// document holds them. Go finds it, so the model need not read the titles
+// first, and a turn that read nothing from outside still applies at once.
+func tenderDocumentRef(views []store.DocumentView, ref string) (string, error) {
+	if v, err := byRef(views, func(v store.DocumentView) string { return v.ID }, ref, "tender_document"); err == nil {
+		return v.ID, nil
+	}
+	old := supersededBy(views)
+	var found []string
+	for _, v := range views {
+		if _, gone := old[v.ID]; gone || v.Status != store.StatusFiled {
+			continue
+		}
+		title := v.Filename
+		for _, f := range v.Fields {
+			if f.Field == "title" && strings.TrimSpace(f.Value) != "" {
+				title = f.Value
+			}
+		}
+		if hasWords(title+" "+v.Number, ref) {
+			found = append(found, v.ID)
+		}
+	}
+	switch len(found) {
+	case 1:
+		return found[0], nil
+	case 0:
+		return "", refuse("tender_document", "No filed document is named %q. Find it with documents and give its id.", ref)
+	}
+	return "", refuse("tender_document", "%d filed documents are named %q. Find the one with documents and give its id.", len(found), ref)
+}
+
+// kindList reads filing kinds as chat sends them: a list, or "drawing,
+// report" in one string.
+func kindList(v any) []string {
+	var out []string
+	for _, r := range refList(v) {
+		for _, k := range strings.Split(r, ",") {
+			if k = strings.ToLower(strings.TrimSpace(k)); k != "" {
+				out = append(out, k)
+			}
+		}
+	}
+	return out
+}
+
+// currentOfKind are the filed documents of one kind, current revisions only.
+func currentOfKind(views []store.DocumentView, kind string) []string {
+	old := supersededBy(views)
+	var ids []string
+	for _, v := range views {
+		if _, gone := old[v.ID]; gone || v.Status != store.StatusFiled {
+			continue
+		}
+		for _, f := range v.Fields {
+			if f.Field == "kind" && f.Value != "" && matches(f.Value, kind) {
+				ids = append(ids, v.ID)
+			}
+		}
+	}
+	return ids
 }
 
 // refList reads a list of ids, or one id, as chat sends it.

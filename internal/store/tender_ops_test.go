@@ -501,3 +501,32 @@ func TestSlotsAndFirmOrder(t *testing.T) {
 	order.Order = []string{a, other}
 	refusedOps(t, s, pkg, "not in this package", order)
 }
+
+// One batch adds an add or sub, prices it for one firm and applies it, as
+// chat's "add $4,200 to firm A for the tanks" does: the later edits name
+// the row "new", because its id does not exist until the batch runs.
+func TestBatchNamesTheAdjustmentItAdds(t *testing.T) {
+	s, pkg, _, a, b := twoFirms(t)
+	beforeA, beforeB := likeForLike(t, s, pkg, a), likeForLike(t, s, pkg, b)
+	add, price, apply := top("add_adjustment"), top("set_adjustment_amount"), top("apply_adjustment")
+	add.Label = tsp("Rainwater tanks")
+	price.Adjustment, price.Submission, price.Amount = store.NewAdjustment, a, tsp("4200")
+	apply.Adjustment, apply.Submission, apply.Applied = store.NewAdjustment, a, tbp(true)
+	// Before anything is added there is no "new" to name.
+	refusedOps(t, s, pkg, "No add or sub was added", price)
+	change := mustOps(t, s, pkg, add, price, apply)
+	tanks, ok := adjustmentNamed(t, s, pkg, "Rainwater tanks")
+	if !ok || tanks.Amounts[a].Cents == nil || *tanks.Amounts[a].Cents != 420000 || tanks.Amounts[a].State != "applied" {
+		t.Fatalf("the new row: %+v", tanks)
+	}
+	if likeForLike(t, s, pkg, a) != beforeA+420000 || likeForLike(t, s, pkg, b) != beforeB {
+		t.Fatalf("like for like a %d b %d", likeForLike(t, s, pkg, a), likeForLike(t, s, pkg, b))
+	}
+	// The three edits are one change, so one Undo takes them all back.
+	if _, err := s.UndoChange(context.Background(), orgA, projectA, userA, change); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := adjustmentNamed(t, s, pkg, "Rainwater tanks"); ok || likeForLike(t, s, pkg, a) != beforeA {
+		t.Fatal("undo left the add or sub")
+	}
+}

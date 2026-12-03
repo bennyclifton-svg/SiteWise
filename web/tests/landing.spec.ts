@@ -3,17 +3,24 @@ import { expect, test } from "@playwright/test";
 // The public front door: a signed-out visitor at "/" sees the sample project
 // being built, and its one action leads to the create-account panel.
 
-const HEADLINE = "Run your project by telling it what to do.";
+const HEADLINE = "Tenders, RFIs and claims, done by asking.";
 const STEPS = ["Builds your project profile.", "Builds your cost plan.", "Builds your program.", "Sets up and evaluates your tenders."];
 
 test("a signed-out visitor sees the landing page and can start an account", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1, name: HEADLINE })).toBeVisible();
-  // The opening shows chat being told what to do; a dot shows that example finished.
-  await page.getByRole("button", { name: /^Example 3 of 8/ }).click();
-  await expect(page.locator(".told-turn:not(.told-reserve) .told-card")).toContainText("Ready to issue and send");
+  // The opening shows chat being told what to do; a dot shows that example
+  // finished. The fourth answers council on noise: one plan of two steps.
+  await page.getByRole("button", { name: /^Example 4 of 12, Planning/ }).click();
+  await expect(page.locator(".told-turn:not(.told-reserve) .told-card")).toContainText("2 steps ready");
+  // The times the page states are the sample project's measured ones.
+  await expect(page.locator(".landing-speed")).toContainText("48 documents");
   // The profile plays first, as an Update: the strip shows documents being read.
+  // The stage waits until it is on screen, and the opening now fills the first
+  // screen at this size, so scroll down to it as a visitor does.
   await expect(page.getByRole("tab", { name: STEPS[0] })).toHaveAttribute("aria-selected", "true");
+  await expect(page.locator(".lp-strip[data-mode=rest]")).toBeVisible();
+  await page.locator("#stage").scrollIntoViewIfNeeded();
   await expect(page.locator(".lp-strip[data-mode=run]")).toBeVisible({ timeout: 5000 });
   // Each step can be chosen; Pause holds the stage where it is.
   await page.getByRole("tab", { name: STEPS[3] }).click();

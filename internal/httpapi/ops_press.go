@@ -371,6 +371,9 @@ func readResponse(ctx context.Context, d Deps, who opActor, project string, f ma
 		case delivery.KindEOTClaim:
 			if n, ok := f["days_granted"].(float64); ok {
 				r.result["days_granted"] = int(n)
+			} else if n, ok := wholeNumber(f["days_granted"]).(int); ok {
+				// "3" as text is still three days, not none.
+				r.result["days_granted"] = n
 			}
 			r.result["reasons"] = fieldText(f, "reasons")
 		case delivery.KindVariationClaim:

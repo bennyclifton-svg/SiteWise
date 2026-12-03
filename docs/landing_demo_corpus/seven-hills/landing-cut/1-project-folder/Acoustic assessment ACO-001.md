@@ -22,7 +22,7 @@ Attended and unattended noise measurements were made over seven days. Wianamatta
 
 - Standard construction achieves the internal noise goals: 6.38 mm laminated glazing to the street-facing bedrooms and 4 mm float glass elsewhere
 - Separating walls between townhouses are to achieve Rw + Ctr 50 or better
-- Air conditioning outdoor units are to be located as shown on M-300, with a sound power level no greater than 65 dB(A), to meet the night-time criterion at the nearest neighbour
+- Air conditioning outdoor units are to be located as shown on M-100, with a sound power level no greater than 65 dB(A), to meet the night-time criterion at the nearest neighbour
 
 ## Construction noise
 

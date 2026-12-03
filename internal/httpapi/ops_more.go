@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"sitewise/internal/procurement"
+	"sitewise/internal/store"
 )
 
 // The forwarded operations. Each runs the screen's own handler (ops_forward.go). One with Undo applies at once;
@@ -47,6 +48,35 @@ func pkgOf(ctx context.Context, d Deps, who opActor, project string, f map[strin
 		return found[0], nil
 	}
 	return procurement.Package{}, refuse("package", "Name the package by its id from the outline.")
+}
+
+// spokenFirm is the directory firm a PM means by the first words of its
+// name: "Basinworks" for "Basinworks Engineering Pty Ltd". It answers only
+// when no firm has the typed name as its own and exactly one firm's name
+// begins with it; otherwise the name goes as typed, as the screen sends it.
+func spokenFirm(ctx context.Context, d Deps, who opActor, name string) (store.Firm, bool) {
+	name = strings.ToLower(strings.TrimSpace(name))
+	if len(name) < 4 {
+		return store.Firm{}, false
+	}
+	firms, err := d.Store.ReadFirms(ctx, who.OrgID, name)
+	if err != nil {
+		return store.Firm{}, false
+	}
+	var begins []store.Firm
+	for _, f := range firms {
+		n := strings.ToLower(f.Name)
+		if n == name || spokenFirmName(n) == name {
+			return store.Firm{}, false
+		}
+		if strings.HasPrefix(n, name+" ") {
+			begins = append(begins, f)
+		}
+	}
+	if len(begins) != 1 {
+		return store.Firm{}, false
+	}
+	return begins[0], true
 }
 
 // firmOn finds a firm on a package's row by name or id.
@@ -155,6 +185,10 @@ var forwards = []forward{
 				return sent{}, err
 			}
 			f["_title"] = p.Title
+			if firm, ok := spokenFirm(ctx, d, who, fieldText(f, "name")); ok {
+				f["name"] = firm.Name
+				return sent{Path: map[string]string{"pkg": p.ID}, Body: map[string]any{"firm_id": firm.ID}}, nil
+			}
 			return sent{Path: map[string]string{"pkg": p.ID}, Body: map[string]any{"name": fieldText(f, "name")}}, nil
 		},
 		Done: func(f map[string]any) string {

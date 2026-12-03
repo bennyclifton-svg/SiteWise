@@ -244,8 +244,9 @@ WHERE org_id=$1::uuid AND project_id=$2::uuid AND direction='out' AND number IS 
 }
 
 // MailContact is a firm of this project with an email, as the project's own
-// records hold it.
-type MailContact struct{ Name, Email string }
+// records hold it. Role is the title of a live package it is awarded
+// ("Town Planner"), or "": a PM writes to "the planner", not to a firm name.
+type MailContact struct{ Name, Email, Role string }
 
 // ProjectMailContacts are the firms invited, quoted or awarded on this
 // project that have an email (review MEDIUM-4).
@@ -253,7 +254,9 @@ func (s *Store) ProjectMailContacts(ctx context.Context, org, project string) ([
 	if !validUUID(org) || !validUUID(project) {
 		return nil, ErrNotFound
 	}
-	rows, err := s.pool.Query(ctx, `SELECT DISTINCT f.name, lower(f.email) FROM firms f
+	rows, err := s.pool.Query(ctx, `SELECT DISTINCT f.name, lower(f.email), COALESCE(a.title,'') FROM firms f
+LEFT JOIN LATERAL (SELECT p.title FROM submissions u JOIN packages p ON p.org_id=u.org_id AND p.project_id=u.project_id AND p.id=u.package_id
+  WHERE u.org_id=f.org_id AND u.project_id=$2::uuid AND u.firm_id=f.id AND u.status='awarded' AND p.retired_at IS NULL) a ON true
 WHERE f.org_id=$1::uuid AND f.email<>''
   AND (EXISTS(SELECT 1 FROM package_invitations i WHERE i.org_id=f.org_id AND i.project_id=$2::uuid AND i.firm_id=f.id)
     OR EXISTS(SELECT 1 FROM submissions u WHERE u.org_id=f.org_id AND u.project_id=$2::uuid AND u.firm_id=f.id))`, org, project)
@@ -264,7 +267,7 @@ WHERE f.org_id=$1::uuid AND f.email<>''
 	var out []MailContact
 	for rows.Next() {
 		var c MailContact
-		if err := rows.Scan(&c.Name, &c.Email); err != nil {
+		if err := rows.Scan(&c.Name, &c.Email, &c.Role); err != nil {
 			return nil, err
 		}
 		out = append(out, c)

@@ -301,8 +301,9 @@ func (d *Draft) ownFirm() string {
 	return d.ev.HeaderFirm
 }
 
-// settleFirm matches the directory by ABN or name. A match fills every firm
-// field from the directory, so no firm question is asked.
+// settleFirm matches the directory by ABN or name. A match takes every firm
+// field the directory holds, so no firm question is asked; a contact detail
+// it leaves blank is read from the document by rule.
 func (d *Draft) settleFirm() {
 	abns := d.ev.ABNs
 	if u := d.by[FieldFirmABN]; u.DecidedBy == ByUser && u.Value != "" {
@@ -337,6 +338,11 @@ func (d *Draft) settleFirm() {
 			for field, v := range map[string]string{FieldFirmName: f.Name, FieldFirmABN: f.ABN, FieldFirmAddress: f.Address, FieldFirmContact: f.Contact, FieldFirmEmail: f.Email, FieldFirmPhone: f.Phone} {
 				d.rule(field, v)
 			}
+			// A firm the PM named as an invitee is in the directory by its
+			// name alone. Its own proposal's contact details fill what the
+			// directory leaves blank, by the rules a new firm's are read
+			// by; rule keeps every detail the directory holds.
+			d.ruleContactDetails()
 			return
 		}
 	}
@@ -367,6 +373,18 @@ func (d *Draft) settleFirm() {
 		}
 		if abn := invoices.NormalizeABN(f["ABN"]); abn != "" && invoices.ValidABN(abn) {
 			d.rule(FieldFirmABN, abn)
+		}
+	}
+	d.ruleContactDetails()
+}
+
+// ruleContactDetails settles the firm's contact details the document leaves
+// in no doubt: a response form's labelled cells, then the one candidate of
+// each. A detail already decided stays.
+func (d *Draft) ruleContactDetails() {
+	if f := d.ev.FormFirm; f != nil {
+		for field, label := range map[string]string{FieldFirmContact: "Contact", FieldFirmEmail: "Email", FieldFirmPhone: "Phone", FieldFirmAddress: "Address"} {
+			d.rule(field, strings.TrimSpace(f[label]))
 		}
 	}
 	if e := d.firmEmails(); len(e) == 1 {

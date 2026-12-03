@@ -56,7 +56,7 @@ func chatTools() []llm.Tool {
 		{Name: "read", Description: "Read one area of this project as SiteWise holds it, with ids. Figures carry a tag like [f3].",
 			Schema: object([]string{"area"}, map[string]any{
 				"area": str("the area", readAreas...),
-				"part": str("optional: a package id for its tender lines (procurement), or the package whose Tender sheet to read (tender: who was sent it, who opened it, who declined, the closing); for delivery (the register) a kind such as rfi, a top-level system id such as envelope, or overdue"),
+				"part": str("optional: a package id for its tender lines (procurement), or the package whose Tender sheet to read (tender: who was sent it, who opened it, who declined, the closing); for delivery (the register) a kind such as rfi or condition (the consent's conditions), a gate for the conditions met before it (before_cc, before_work, during_works, before_occupation, before_subdivision), a top-level system id such as envelope, or overdue"),
 			})},
 		{Name: "find", Description: "Find firms, packages, cost lines, Program rows and documents by name.",
 			Schema: object([]string{"words"}, map[string]any{"words": str("words from the name")})},
@@ -69,14 +69,16 @@ func chatTools() []llm.Tool {
 			})},
 		{Name: "calc", Description: "Arithmetic done by SiteWise. Use it for every sum, difference, percentage, GST conversion and date shift; never work one out yourself. The result carries a tag.",
 			Schema: object([]string{"op"}, map[string]any{
-				"op":     str("sum, difference (a minus b), percentage (a as a share of b), percent_of (a percent of b), ratio (a over b), gst_ex (take GST out of a), gst_inc (add GST to a), working_days (a duration to working days), shift_date (a date moved by working days), add_days (a date moved by calendar days)", "sum", "difference", "percentage", "percent_of", "ratio", "gst_ex", "gst_inc", "working_days", "shift_date", "add_days"),
+				"op":     str("sum, difference (a minus b), lowest (two or more values put in order, lowest first, with how far each is above the lowest; give names), percentage (a as a share of b), percent_of (a percent of b), ratio (a over b), gst_ex (take GST out of a), gst_inc (add GST to a), working_days (a duration to working days), shift_date (a date moved by working days), add_days (a date moved by calendar days)", "sum", "difference", "lowest", "percentage", "percent_of", "ratio", "gst_ex", "gst_inc", "working_days", "shift_date", "add_days"),
 				"values": map[string]any{"type": "array", "items": map[string]any{"type": "string"}, "description": "the numbers, as read or as the PM typed them"},
 				"date":   str("shift_date and add_days: the date, YYYY-MM-DD; today's date when the PM counts from today"),
 				"span":   str("working_days, shift_date and add_days: the duration, e.g. \"2 weeks\""),
+				"before": map[string]any{"type": "boolean", "description": "shift_date and add_days: true to count back from the date (\"a week before the 18th\")"},
+				"names":  map[string]any{"type": "array", "items": map[string]any{"type": "string"}, "description": "lowest: what each value is (a firm, a line), in the same order as values"},
 			})},
 		{Name: "documents", Description: "List the project's filed documents: title, kind, discipline, number, revision, pages, whether current or superseded. With about, SiteWise finds the documents about a subject by title, text and building-system labels, strongest first, each with why it is included; superseded revisions are left out unless superseded is true.",
 			Schema: object(nil, map[string]any{
-				"words":      str("words in the title"),
+				"words":      str("words in its name: title, number, revision (\"rev D\"), kind or discipline; separate alternatives with commas"),
 				"kind":       str("filing kind, e.g. specification, report, drawing, contract, correspondence"),
 				"discipline": str("discipline, e.g. mechanical"),
 				"about":      str("what the documents are about, e.g. the basement; separate alternatives with commas"),

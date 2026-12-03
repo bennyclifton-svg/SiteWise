@@ -134,7 +134,15 @@ type tenderBatch struct {
 	status                   map[string]string
 	lines, before            map[string][]tender.Line
 	dirty                    []string
+	// added is the add or sub this batch made, which a later edit of the
+	// batch names as NewAdjustment.
+	added string
 }
+
+// NewAdjustment names the add or sub an earlier edit of the same batch
+// added: its id does not exist until the batch runs, so "add it, price it
+// for one firm and apply it" could not be one batch without a name for it.
+const NewAdjustment = "new"
 
 func (b *tenderBatch) load(ctx context.Context) error {
 	var err error
@@ -364,6 +372,12 @@ type adjustmentRow struct {
 
 func (b *tenderBatch) adjustment(ctx context.Context, id string) (adjustmentRow, error) {
 	var a adjustmentRow
+	if id == NewAdjustment {
+		if b.added == "" {
+			return a, tenderInvalid("No add or sub was added before this edit. Give its id.")
+		}
+		id = b.added
+	}
 	err := b.tx.QueryRow(ctx, `SELECT id::text, origin, reason, COALESCE(row_key,''), dismissed_at IS NOT NULL FROM tender_adjustments
 WHERE org_id=$1::uuid AND package_id::text=$2 AND id::text=$3 FOR UPDATE`, b.org, b.pkg, id).Scan(&a.ID, &a.Origin, &a.Reason, &a.Row, &a.Dismissed)
 	if errors.Is(err, pgx.ErrNoRows) || (err == nil && a.Dismissed) {
@@ -409,7 +423,8 @@ func (b *tenderBatch) adjust(ctx context.Context, op TenderOp) error {
 	}
 	switch op.Op.Op {
 	case "add_adjustment":
-		_, err := b.insertAdjustment(ctx, text(op.Label), text(op.Note), tender.ReasonOther, text(op.Row))
+		id, err := b.insertAdjustment(ctx, text(op.Label), text(op.Note), tender.ReasonOther, text(op.Row))
+		b.added = id
 		return err
 	case "set_adjustment":
 		a, err := b.adjustment(ctx, op.Adjustment)

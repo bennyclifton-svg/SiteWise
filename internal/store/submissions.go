@@ -708,6 +708,32 @@ func gstColumn(g string) string {
 // the directory firm with the decided ABN or name, else a new draft firm
 // from the decided details. No firm name, no firm.
 func (s *Store) resolveFirm(ctx context.Context, tx pgx.Tx, org string, match *proposals.Firm, decs map[string]proposals.Decision) (string, error) {
+	id, err := s.matchFirm(ctx, tx, org, match, decs)
+	if err != nil || id == "" {
+		return id, err
+	}
+	return id, fillFirmBlanks(ctx, tx, org, id, decs)
+}
+
+// fillFirmBlanks gives a directory firm the contact details its own proposal
+// printed, where the directory holds none: a firm the PM named as an invitee
+// has only a name until its proposal arrives. A detail already held is never
+// replaced.
+func fillFirmBlanks(ctx context.Context, tx pgx.Tx, org, firm string, decs map[string]proposals.Decision) error {
+	_, err := tx.Exec(ctx, `UPDATE firms SET
+  address = CASE WHEN address = '' THEN $3 ELSE address END,
+  contact = CASE WHEN contact = '' THEN $4 ELSE contact END,
+  email = CASE WHEN email = '' THEN $5 ELSE email END,
+  phone = CASE WHEN phone = '' THEN $6 ELSE phone END,
+  version = version + 1, updated_at = now()
+WHERE org_id=$1::uuid AND id=$2::uuid
+  AND (address = '' AND $3 <> '' OR contact = '' AND $4 <> '' OR email = '' AND $5 <> '' OR phone = '' AND $6 <> '')`,
+		org, firm, clipText(decs[proposals.FieldFirmAddress].Value, 500), clipText(decs[proposals.FieldFirmContact].Value, 200),
+		clipText(decs[proposals.FieldFirmEmail].Value, 254), clipText(decs[proposals.FieldFirmPhone].Value, 50))
+	return err
+}
+
+func (s *Store) matchFirm(ctx context.Context, tx pgx.Tx, org string, match *proposals.Firm, decs map[string]proposals.Decision) (string, error) {
 	if match != nil {
 		return match.ID, nil
 	}

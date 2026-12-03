@@ -2,15 +2,18 @@
 // view after another. Profile first, as a replay of a real Update (documents
 // taken three at a time, values written the moment a passage settles them,
 // in a different order each time), then the cost plan, the program and the
-// tenders, then round again. Every chapter runs on one clock, so it pauses
+// tenders (every quote landing on its row, then the builder's evaluation
+// read line by line to its award), then round again. Each view states the
+// time measured for it on the sample project (speed.ts). Every chapter runs on one clock, so it pauses
 // as a whole: off screen, in a hidden tab, or when the visitor presses Pause.
 // With reduced motion nothing is covered and nothing advances by itself.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { GroundButton } from "../GroundButton";
 import { layCovers, type Covers, type Shot } from "./shotMotion";
-import { docsAt, findAt, makeReplay, type Replay } from "./profileReplay";
-import { QUOTE_COUNT, procurementShot, tenderShot } from "./tenderShots";
+import { FOLDER, docsAt, findAt, makeReplay, scopeCells, type ProfileShot, type Replay } from "./profileReplay";
+import { PROCUREMENT, PROCUREMENT_END, QUOTE_COUNT, TENDER, procurementTimes } from "./tenderShots";
+import { SPEED, took } from "./speed";
 import shots from "./shots.json";
 import profilePng from "./profile.webp";
 import costPng from "./cost.webp";
@@ -19,16 +22,19 @@ import procurementPng from "./procurement.webp";
 import tenderPng from "./tender.webp";
 
 type Id = "profile" | "cost" | "program" | "tenders";
-export const CHAPTERS: { id: Id; title: string; text: string; view: string }[] = [
-  { id: "profile", view: "Project profile", title: "Builds your project profile.", text: "Press Update and it reads the whole set: the site and planning, the building, the client and the scope of works, system by system. Each value is written as soon as a document settles it." },
-  { id: "cost", view: "Cost plan", title: "Builds your cost plan.", text: "Authority fees, each consultant, construction and contingency. Award a consultant and their fee drops in by stage; drop in an invoice and claimed to date follows." },
-  { id: "program", view: "Program", title: "Builds your program.", text: "Stages and activities from approvals to completion, with every date worked out. Drag a bar and every date after it moves." },
-  { id: "tenders", view: "Procurement", title: "Sets up and evaluates your tenders.", text: "It writes the RFP for each consultant and trade. Drop the quotes on the row and the prices line up stage by stage, ready to award." },
+export const JOB = "11 townhouses, 14–18 Wianamatta Avenue, Seven Hills";
+/** speed is the time measured for that view on the sample project. */
+export const CHAPTERS: { id: Id; title: string; text: string; view: string; speed: string }[] = [
+  { id: "profile", view: "Project profile", title: "Builds your project profile.", text: "Press Update and it reads the whole folder: the site and planning, the 11 townhouses, the client and the scope of works, system by system. Each value is written as soon as a document settles it.", speed: `${SPEED.folderDocs} documents filed in ${took(SPEED.folderMs)}` },
+  { id: "cost", view: "Cost plan", title: "Builds your cost plan.", text: "Authority fees, each consultant, the builder's contract and contingency. Award a tender and its price drops in line by line; drop in an invoice and claimed to date follows.", speed: `Opens in ${took(SPEED.costMs)}` },
+  { id: "program", view: "Program", title: "Builds your program.", text: "Stages and activities from the brief to the end of defects, with every date worked out. Drag a bar and every date after it moves.", speed: `28 activities dated in ${took(SPEED.programMs)}` },
+  { id: "tenders", view: "Procurement", title: "Sets up and evaluates your tenders.", text: "It writes the RFP or RFT for each row and reads every quote dropped on it. Then three builders line up item by item: it shows the detention tank one left out, takes your $420,000 to close the gap, and names the lowest like for like.", speed: `3 tenders compared in ${took(SPEED.tenderMs)}` },
 ];
 
 const HOLD = 2600; // the finished screen stays a moment before the next one
 const PRESS = 450; // when Update is pressed in the profile replay
-const TENDER_IN = 4200; // when the tender comparison comes up over the table
+const TENDER_IN = PROCUREMENT_END; // when the builder's evaluation comes up over the table
+const PROFILE = shots.profile as unknown as ProfileShot;
 
 function stillMotion() {
   return window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
@@ -45,7 +51,7 @@ export function Stage() {
   const [paused, setPaused] = useState(false);
   const [shown, setShown] = useState(true);
   const [length, setLength] = useState(Infinity);
-  const [replay, setReplay] = useState<Replay>(() => makeReplay(shots.profile as Shot));
+  const [replay, setReplay] = useState<Replay>(() => makeReplay(PROFILE));
 
   const stage = useRef<HTMLDivElement>(null);
   const frames = useRef<Record<string, HTMLDivElement | null>>({});
@@ -63,10 +69,10 @@ export function Stage() {
       if (frame) laid[key] = layCovers(frame, shot);
     };
     lay("profile", replay.shot);
-    lay("cost", shots.cost as Shot);
-    lay("program", shots.program as Shot);
-    lay("procurement", procurementShot(shuffled(QUOTE_COUNT)));
-    lay("tender", tenderShot());
+    lay("cost", shots.cost as unknown as Shot);
+    lay("program", shots.program as unknown as Shot);
+    lay("procurement", PROCUREMENT);
+    lay("tender", TENDER);
     covers.current = laid;
     return () => Object.values(laid).forEach(c => c.destroy());
     // The profile's covers are the same boxes every round; only their times change.
@@ -81,7 +87,7 @@ export function Stage() {
     const anims: Animation[] = [];
     let end = 0;
     if (id === "profile") {
-      const r = first.current ? replay : makeReplay(shots.profile as Shot);
+      const r = first.current ? replay : makeReplay(PROFILE);
       first.current = false;
       if (r !== replay) setReplay(r);
       if (c.profile) anims.push(...c.profile.play(r.times));
@@ -90,12 +96,12 @@ export function Stage() {
       if (c[id]) { anims.push(...c[id].play()); end = c[id].end(); }
     } else {
       // The table fills as quotes land, a fresh order each time; then the
-      // architect's comparison comes up over it and is read.
-      if (c.procurement) anims.push(...c.procurement.play(procurementShot(shuffled(QUOTE_COUNT)).boxes.map(b => b[5])));
+      // builder's evaluation comes up over it and is read to its award.
+      if (c.procurement) anims.push(...c.procurement.play(procurementTimes(shuffled(QUOTE_COUNT))));
       if (c.tender) {
-        const tender = tenderShot();
-        anims.push(...c.tender.play(tender.boxes.map(b => b[5] + TENDER_IN)));
-        end = c.tender.end(tender.boxes.map(b => b[5] + TENDER_IN));
+        const times = TENDER.boxes.map(b => b[5] + TENDER_IN);
+        anims.push(...c.tender.play(times));
+        end = c.tender.end(times);
       }
       if (tenderCard.current) {
         anims.push(tenderCard.current.animate(
@@ -203,7 +209,8 @@ export function Stage() {
           <div key={c.id} className="stage-view" data-on={i === active || undefined} aria-hidden={i !== active}>
             <div className="stage-band">
               <span className="stage-band-view">{c.view}</span>
-              <span className="stage-band-job">House alterations, 41 Tallowwood Avenue</span>
+              <span className="stage-band-job">{JOB}</span>
+              <span className="stage-took" title="Measured on this sample project"><Stopwatch />{c.speed}</span>
               {c.id === "profile" && (
                 <GroundButton primary small icon="refresh" tabIndex={-1} aria-hidden="true" busy={!still && i === active && t >= PRESS && t < replay.end - 300}>
                   Update
@@ -214,18 +221,18 @@ export function Stage() {
               <>
                 <figure className="landing-shot">
                   <div className="landing-shot-frame" ref={el => { frames.current.profile = el; }}>
-                    <img src={profilePng} width={2000} height={1200} alt="The sample project's profile filling in as its documents are read: a one-sentence summary of a house extension in Concord, site and planning, the building, delivery, and the scope of works by building system." />
+                    <img src={profilePng} width={PROFILE.width} height={PROFILE.height} alt="The sample project's profile filling in as its documents are read: a one-sentence summary of 11 two-storey townhouses in Blacktown for Wianamatta Developments, then site and planning, the building, delivery, and the scope of works by building system." />
                   </div>
                 </figure>
                 <Strip replay={replay} t={i === active ? t : Infinity} />
               </>
             )}
-            {c.id === "cost" && <Screen frameKey="cost" frames={frames} src={costPng} shot={shots.cost as Shot} alt="Cost plan being set up: fees and charges and consultant lines, then the architect's four stage fees and the BASIX fees arriving in the approved contract column." />}
-            {c.id === "program" && <Screen frameKey="program" frames={frames} src={programPng} shot={shots.program as Shot} alt="Program being drawn: activities with days, start, finish and predecessors, and each bar of the Gantt chart from November 2026 to mid 2027." />}
+            {c.id === "cost" && <Screen frameKey="cost" frames={frames} src={costPng} shot={shots.cost as unknown as Shot} alt="Cost plan being set up: authority fees, five consultants with their awarded fees, the builder's $9,340,000 contract in seven lines, contingency, and a total budget of $10,522,000." />}
+            {c.id === "program" && <Screen frameKey="program" frames={frames} src={programPng} shot={shots.program as unknown as Shot} alt="Program being drawn: 28 stages and activities with days, start, finish and predecessors, and each bar of the Gantt chart from April 2025 to the end of defects in July 2028." />}
             {c.id === "tenders" && (
               <div className="landing-pair">
-                <Screen frameKey="procurement" frames={frames} src={procurementPng} shot={{ width: 2000, height: 1000 } as Shot} alt="Procurement: one row per consultant, from architect to town planner, with quotes landing in the firm cells and the awarded firms ticked." />
-                <Screen frameKey="tender" frames={frames} src={tenderPng} shot={{ width: 2000, height: 1039 } as Shot} figureRef={tenderCard} alt="Tender evaluation for the architect: the firm's price against each stage of the RFP, totalling $44,000 excluding GST, awarded." />
+                <Screen frameKey="procurement" frames={frames} src={procurementPng} shot={PROCUREMENT} alt="Procurement: a row each for the architect, building services, civil, structural, town planner and the main works, each with its RFP or RFT, three firms' prices and the awarded firm ticked." />
+                <Screen frameKey="tender" frames={frames} src={tenderPng} shot={TENDER} figureRef={tenderCard} alt="Tender evaluation for the main works: Redgum, Ironbark and Calderline priced item by item. Redgum left out the on-site detention tank that the others priced, so $420,000 is added to its $9,080,000. Like for like: Redgum $9,500,000, Ironbark $9,340,000 (lowest, awarded), Calderline $9,460,000." />
               </div>
             )}
           </div>
@@ -265,7 +272,7 @@ function Strip({ replay, t }: { replay: Replay; t: number }) {
     return (
       <div className="lp-strip" data-mode="rest">
         <Ring done={0} total={total} />
-        <p>Included for profile: {total} of 19 documents</p>
+        <p>Included for profile: {total} of {FOLDER} documents</p>
         <p className="lp-next">{total} documents ready to read. Select Update to start.</p>
       </div>
     );
@@ -274,12 +281,12 @@ function Strip({ replay, t }: { replay: Replay; t: number }) {
   const done = states.filter(s => s.state === "done").length;
   if (done === total && t >= replay.end - 300) {
     const passages = replay.docs.reduce((n, d) => n + d.units, 0);
-    const cells = replay.shot.boxes.filter(b => b[6] === "pop").length;
+    const cells = scopeCells(replay.shot);
     return (
       <div className="lp-strip" data-mode="done">
         <Ring done={total} total={total} />
         <p><b>Update finished.</b> Read {total} documents, {passages} passages.</p>
-        <p className="lp-chips"><span><b>{replay.filled}</b> filled</span><span><b>{cells}</b> systems added</span><span><b>1</b> of yours read again, kept</span></p>
+        <p className="lp-chips"><span><b>{replay.filled}</b> filled</span><span><b>{cells}</b> systems added</span><span>the whole folder of {FOLDER}: <b>{took(SPEED.updateMs)}</b></span></p>
       </div>
     );
   }
@@ -319,6 +326,15 @@ function Strip({ replay, t }: { replay: Replay; t: number }) {
         {find && <p className="lp-find" key={find.at}><b>{find.what}</b> · <q>{find.excerpt}</q> · <span>{find.where}</span></p>}
       </div>
     </div>
+  );
+}
+
+function Stopwatch() {
+  return (
+    <svg viewBox="0 0 16 16" aria-hidden="true">
+      <circle cx="8" cy="9" r="5.2" />
+      <path d="M8 6.2V9l1.8 1.2M6.5 1.8h3" />
+    </svg>
   );
 }
 

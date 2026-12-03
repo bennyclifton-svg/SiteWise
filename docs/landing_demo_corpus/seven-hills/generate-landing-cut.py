@@ -511,7 +511,7 @@ Attended and unattended noise measurements were made over seven days. Wianamatta
 
 - Standard construction achieves the internal noise goals: 6.38 mm laminated glazing to the street-facing bedrooms and 4 mm float glass elsewhere
 - Separating walls between townhouses are to achieve Rw + Ctr 50 or better
-- Air conditioning outdoor units are to be located as shown on M-300, with a sound power level no greater than 65 dB(A), to meet the night-time criterion at the nearest neighbour
+- Air conditioning outdoor units are to be located as shown on M-100, with a sound power level no greater than 65 dB(A), to meet the night-time criterion at the nearest neighbour
 
 ## Construction noise
 
@@ -1064,8 +1064,9 @@ def write_commercial() -> tuple[int, int]:
 
 README = """# Seven Hills: the landing cut
 
-Written by `../generate-landing-cut.py`. Do not edit by hand; change the
-script and run it again.
+Folders 1 to 3 are written by `../generate-landing-cut.py`. Do not edit
+them by hand; change the script and run it again. Folder 4 is written by
+hand and the script leaves it alone.
 
 Everything here is invented: the address, land, firms, people, ABNs,
 numbers and advice.
@@ -1075,6 +1076,7 @@ numbers and advice.
 | 1 | `1-project-folder/` | {folder} | The folder is dropped on an empty project and filed. Update fills the profile. |
 | 2 | `2-fee-proposals/` | {proposals} | Fee proposals land on their consultant rows, three firms a row. One firm per row is awarded and the fees reach the cost plan. |
 | 3 | `3-invoices/` | {invoices} | Invoices are dropped on Cost Plan, read and mapped. Claimed to date fills in. |
+| 4 | `4-chat-examples/` | 2 | Council's request for additional information and the project manager's own request for tender, filed before the chat examples that read them were played. |
 
 The appointed firm on each row is the middle-priced one: Axis Studio
 ($286,000), Civic Pattern Planning ($48,000), Northline Structures
@@ -1084,8 +1086,11 @@ is $720,000 excluding GST in all. Each has invoiced its first stages (two for th
 
 
 def main() -> None:
-    if ROOT.exists():
-        shutil.rmtree(ROOT)
+    # 4-chat-examples is written by hand, so only the folders this script
+    # writes are cleared.
+    for name in ("1-project-folder", "2-fee-proposals", "3-invoices"):
+        if (ROOT / name).exists():
+            shutil.rmtree(ROOT / name)
     folder = write_folder()
     proposals, invoices = write_commercial()
     (ROOT / "README.md").write_text(README.format(folder=folder, proposals=proposals, invoices=invoices), encoding="utf-8", newline="\n")

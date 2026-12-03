@@ -79,7 +79,7 @@ func readRegister(ctx context.Context, d Deps, who opActor, project, part string
 	view, err := d.Store.ReadRegister(ctx, who.OrgID, project, q, todaySydney())
 	if err != nil {
 		if errors.Is(err, store.ErrInvalidDelivery) {
-			return refuse("part", "part is a kind (rfi, notice, risk…), a top-level system id, or overdue.")
+			return refuse("part", "part is a kind (rfi, condition, notice, risk…), a gate (before_cc, before_occupation…), a top-level system id, or overdue.")
 		}
 		return err
 	}
@@ -358,6 +358,17 @@ func sendRegisterAdd(ctx context.Context, d Deps, who opActor, project string, f
 		if err := liftClaimFields(ctx, d, who, project, f, nil); err != nil {
 			return sent{}, err
 		}
+		// A claim or notice the PM dictates has a cause, not a title:
+		// "five days of wet weather". The row is named by it.
+		if fieldText(f, "title") == "" {
+			details, _ := f["details"].(map[string]any)
+			for _, k := range []string{"cause", "description", "body"} {
+				if t := strings.TrimSpace(fieldText(details, k)); t != "" {
+					f["title"] = clipWords(t, 120)
+					break
+				}
+			}
+		}
 	} else if kind == delivery.KindTenderQuery {
 		pkg, _ := f["package_id"].(string)
 		if pkg == "" {
@@ -576,8 +587,17 @@ func sendRegisterEdit(ctx context.Context, d Deps, who opActor, project string, 
 		}
 	}
 	if claimKind(it.Kind) {
+		_, decides := f["outcome"]
+		outcome := fieldText(f, "outcome")
 		if err := liftClaimFields(ctx, d, who, project, f, it.Details); err != nil {
 			return sent{}, err
+		}
+		// An EOT claim decided is assessed: a result left on an open row
+		// counted no days, so "grant three days" moved nothing and the
+		// date after EOTs stayed where it was.
+		if _, said := f["status"]; decides && !said && it.Kind == delivery.KindEOTClaim && it.Status == "open" &&
+			(outcome == delivery.OutcomeGranted || outcome == delivery.OutcomeGrantedInPart || outcome == delivery.OutcomeRejected) {
+			f["status"] = "assessed"
 		}
 	}
 	if it.Kind == delivery.KindTenderQuery {
@@ -661,6 +681,11 @@ func liftClaimFields(ctx context.Context, d Deps, who opActor, project string, f
 			details["message_id"] = v
 			continue
 		}
+		if k == "days_claimed" {
+			if v = wholeNumber(v); notWhole(v) {
+				return refuse(k, "Give days_claimed as a whole number of days.")
+			}
+		}
 		if k == "direction" {
 			// Chat may say it in words; the row keeps in or out.
 			switch strings.ToLower(strings.TrimSpace(fmt.Sprint(v))) {
@@ -704,6 +729,11 @@ func liftClaimFields(ctx context.Context, d Deps, who opActor, project string, f
 			if result == nil {
 				result = map[string]any{}
 			}
+			if k == "days_granted" {
+				if v = wholeNumber(v); notWhole(v) {
+					return refuse(k, "Give days_granted as a whole number of days.")
+				}
+			}
 			result[k] = v
 			delete(f, k)
 			lifted = true
@@ -716,6 +746,37 @@ func liftClaimFields(ctx context.Context, d Deps, who opActor, project string, f
 		f["details"] = details
 	}
 	return nil
+}
+
+// wholeNumber reads a count the model wrote as text ("2") as the number it
+// is. The row's days are whole numbers, and the text was refused with Go's
+// own decoding error.
+func wholeNumber(v any) any {
+	if s, ok := v.(string); ok {
+		if n, err := strconv.Atoi(strings.TrimSpace(s)); err == nil {
+			return n
+		}
+	}
+	return v
+}
+
+// notWhole reports a count still in words after wholeNumber ("a week"): the
+// row would refuse it with a decoding error nobody can act on.
+func notWhole(v any) bool {
+	_, text := v.(string)
+	return text
+}
+
+// clipWords cuts text to at most n characters, at a word.
+func clipWords(s string, n int) string {
+	if len(s) <= n {
+		return s
+	}
+	cut := strings.LastIndex(s[:n], " ")
+	if cut <= 0 {
+		cut = n
+	}
+	return strings.TrimSpace(s[:cut]) + "…"
 }
 
 // sendRegisterAccept is delivery.accept's: the reading by its id from the

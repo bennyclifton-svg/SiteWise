@@ -10,9 +10,10 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { GroundButton } from "../GroundButton";
-import { PROJECT, SCENES, sameSnap, snapAt, timeline, words, type Scene, type Snap } from "./toldScript";
+import { PROJECT, SCENES, sameSnap, sceneIndex, snapAt, timeline, words, type Scene, type Snap } from "./toldScript";
 
-const STILL_SCENES = [0, 5, 1]; // RFI-003, EOT-2, the brief
+// Still: an answer to council, an extension of time, and the brief.
+const STILL_SCENES = ["council-noise", "eot", "brief"].map(sceneIndex);
 
 function stillMotion() {
   return window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
@@ -83,11 +84,13 @@ export function Told() {
       onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setHeld(h => ({ ...h, focus: false })); }}
     >
       <p className="sr-only">
-        For example, you type “{SCENES[0].ask}” SiteWise reads the report, drafts the answer and shows you one card with
-        the words and who will receive them. You press Send once. You can also say it out loud.
+        For example, you type “{SCENES[0].ask}” SiteWise shows you one card: start the tender with its RFP drafted,
+        invite the three firms, set the closing date. You press Apply once. Anything that leaves the building, such
+        as releasing a tender or sending a response, waits on a card for your press. You can also say it out loud.
+        The examples follow one job, {PROJECT}, from its consultant tenders into construction.
       </p>
       <div className="told-pane" aria-hidden="true">
-        <div className="told-head"><b>Chat</b><span>{PROJECT}</span></div>
+        <div className="told-head"><b>Chat</b><span>{PROJECT}</span>{!still && <span className="told-phase" key={scene.phase}>{scene.phase}</span>}</div>
         {still ? (
           <div className="told-log told-still">
             {STILL_SCENES.map(i => <Turn key={i} scene={SCENES[i]} snap={ready(i)} />)}
@@ -110,8 +113,9 @@ export function Told() {
             <button
               key={i}
               type="button"
-              aria-label={`Example ${i + 1} of ${SCENES.length}: ${s.ask}`}
+              aria-label={`Example ${i + 1} of ${SCENES.length}, ${s.phase}: ${s.ask}`}
               aria-current={i === at || undefined}
+              data-first={(i > 0 && SCENES[i - 1].phase !== s.phase) || undefined}
               onClick={() => choose(i)}
             ><i /></button>
           ))}
@@ -137,7 +141,7 @@ function Turn({ scene, snap, reserve, out, past }: { scene: Scene; snap: Snap; r
           {scene.steps.slice(0, snap.steps).map(st => (
             <li key={st.text} data-kind={st.kind ?? "tick"}>
               {(st.kind ?? "tick") === "tick" && <Tick />}
-              {st.kind === "point" && <span className="told-point" />}
+              {(st.kind === "point" || st.kind === "fact") && <span className="told-point" />}
               <span>{st.text}</span>
               {st.undo && <span className="told-undo">Undo</span>}
             </li>
@@ -145,10 +149,16 @@ function Turn({ scene, snap, reserve, out, past }: { scene: Scene; snap: Snap; r
         </ul>
       )}
       {scene.answer && snap.answer && <p className="told-answer">{scene.answer}</p>}
+      {scene.took && snap.answer && <p className="told-took"><Clock />{scene.took}</p>}
       {c && snap.card && (
         <div className="told-card" data-pressed={snap.pressed || undefined} data-done={snap.done || undefined}>
           <p className="told-card-head">{snap.done ? c.doneHead : c.head}</p>
           {c.lines.map(l => <p key={l} className="told-card-line">{l}</p>)}
+          {c.plan && (
+            <ol className="told-plan">
+              {c.plan.map((l, i) => <li key={l}><span className="told-plan-no">{snap.done ? <Tick /> : i + 1}</span><span>{l}</span></li>)}
+            </ol>
+          )}
           {c.quote && <p className="told-quote">“{c.quote}”</p>}
           {c.then && <p className="told-card-line told-then">{c.then}</p>}
           <div className="told-actions">
@@ -213,6 +223,15 @@ function Tick() {
   return (
     <svg className="told-tick" viewBox="0 0 16 16" aria-hidden="true">
       <path d="m3.5 8.5 3 3 6-7" pathLength="1" />
+    </svg>
+  );
+}
+
+function Clock() {
+  return (
+    <svg className="told-clock" viewBox="0 0 16 16" aria-hidden="true">
+      <circle cx="8" cy="9" r="5.2" />
+      <path d="M8 6.2V9l1.8 1.2M6.5 1.8h3" />
     </svg>
   );
 }

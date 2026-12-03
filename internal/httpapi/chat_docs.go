@@ -81,6 +81,27 @@ func (d docInfo) name() string {
 	return n
 }
 
+// disciplineWords are the discipline as filed and as a PM says it: the
+// architect's drawings are "the architectural set".
+func (d docInfo) disciplineWords() string {
+	s := strings.ReplaceAll(d.Discipline, "_", " ")
+	if strings.Contains(s, "architect") {
+		s += " architectural"
+	}
+	return s
+}
+
+// searchText is what a search by a document's name reads. A PM names a
+// document by more than its title: "the revision D architectural set" is a
+// revision, a discipline and a kind, and no title holds any of them.
+func (d docInfo) searchText() string {
+	s := d.Title + " " + d.Number + " " + d.Kind + " " + d.disciplineWords()
+	if d.Revision != "" {
+		s += " rev " + d.Revision + " revision " + d.Revision
+	}
+	return s
+}
+
 // status is what an answer must say about the document it quotes.
 func (d docInfo) status() string {
 	var parts []string
@@ -163,9 +184,13 @@ func (b *chatBox) documents(ctx context.Context, input json.RawMessage) agent.Ou
 		b.d.Log.Printf("chat documents failed: %v", err)
 		return toolError("The documents could not be listed.")
 	}
+	// A title is matched on any alternative, each widened with the builder's
+	// synonyms: a PM says "the RFI" of a letter titled "Request for
+	// additional information".
+	words := strings.Join(b.alternatives(in.Words), ",")
 	var lines []string
 	for _, d := range docs {
-		if !hasWords(d.Title+" "+d.Number, in.Words) || !matches(d.Kind, in.Kind) || !matches(d.Discipline, in.Discipline) {
+		if !hasWords(d.searchText(), words) || !matches(d.Kind, in.Kind) || !matches(d.disciplineWords(), in.Discipline) {
 			continue
 		}
 		lines = append(lines, docLine(d))
@@ -202,18 +227,51 @@ func orDash(s string) string {
 	return s
 }
 
+// matches is a loose filter: the model says "drawings" of the kind "drawing".
 func matches(value, want string) bool {
-	return want == "" || strings.Contains(strings.ToLower(value), strings.ToLower(strings.TrimSpace(want)))
+	value, want = strings.ToLower(value), strings.ToLower(strings.TrimSpace(want))
+	return want == "" || strings.Contains(value, want) || (value != "" && strings.Contains(want, value))
 }
 
+// hasWords reports whether text holds the words. Commas separate
+// alternatives, as they do in a passages search, and one is enough: the model
+// asks for "request for information, RFI, council" meaning any of them. With
+// every word required, a title holding the first alternative matched nothing.
 func hasWords(text, words string) bool {
 	text = strings.ToLower(text)
-	for _, w := range strings.Fields(strings.ToLower(words)) {
-		if !strings.Contains(text, strings.Trim(w, ",.")) {
-			return false
+	any := false
+	for _, alt := range strings.Split(strings.ToLower(words), ",") {
+		fields := strings.Fields(alt)
+		if len(fields) == 0 {
+			continue
+		}
+		any = true
+		all := true
+		for _, w := range fields {
+			if !holdsWord(text, strings.Trim(w, ".")) {
+				all = false
+				break
+			}
+		}
+		if all {
+			return true
 		}
 	}
-	return true
+	return !any
+}
+
+// holdsWord reports whether lower-case text holds the word. One or two
+// characters must stand alone: the "d" of "rev D" is in nearly every title.
+func holdsWord(text, w string) bool {
+	if len(w) > 2 {
+		return strings.Contains(text, w)
+	}
+	for _, t := range strings.FieldsFunc(text, func(r rune) bool { return !unicode.IsLetter(r) && !unicode.IsDigit(r) }) {
+		if t == w {
+			return true
+		}
+	}
+	return false
 }
 
 // Finding documents by what they are about. Go ranks them,
@@ -437,7 +495,7 @@ func aboutLine(m docMatch, systems []string) string {
 func rankAbout(set docSet, docs []docInfo, hits map[string]store.DocumentHits, in docsInput) docSet {
 	var all []docMatch
 	for _, d := range docs {
-		if !matches(d.Kind, in.Kind) || !matches(d.Discipline, in.Discipline) || !hasWords(d.Title+" "+d.Number, in.Words) {
+		if !matches(d.Kind, in.Kind) || !matches(d.disciplineWords(), in.Discipline) || !hasWords(d.searchText(), in.Words) {
 			continue
 		}
 		m := docMatch{Doc: d, Title: titleNames(d.Title+" "+d.Number, set.Terms), Passages: hits[d.ID].Passages, Labelled: hits[d.ID].Labelled}
@@ -985,18 +1043,68 @@ func (b *chatBox) find(ctx context.Context, input json.RawMessage) agent.Output 
 	}
 	if docs, err := b.projectDocs(ctx); err == nil {
 		for _, d := range docs {
-			if hasWords(d.Title+" "+d.Number, in.Words) {
+			if hasWords(d.searchText(), in.Words) {
 				lines = append(lines, "document "+docLine(d))
 				out.Outside = "the titles of filed documents"
 			}
 		}
 	}
 	if len(lines) == 0 {
+		// No name holds every word. The PM's words for a document are rarely
+		// its title ("council's RFI" for "Request for additional
+		// information"), so the closest titles are offered, by any word or
+		// its synonym, before the model says the thing is not held.
+		if close := b.closestDocuments(ctx, in.Words); len(close) > 0 {
+			out.Outside = "the titles of filed documents"
+			out.Text = fmt.Sprintf("Nothing is named exactly %q. Closest filed documents by title (id | title | kind | discipline | number, revision | pages | status):\n%s\n", in.Words, strings.Join(close, "\n"))
+			return out
+		}
 		out.Text = fmt.Sprintf("Nothing in this project is named %q.", in.Words)
 		return out
 	}
 	out.Text = capped(strings.Join(lines, "\n")+"\n", "Use more words.")
 	return out
+}
+
+// closestDocuments are the filed documents whose title or number holds any
+// of the words or a builder's synonym for one, most words first, eight at
+// most. Words under three letters ("DA", "on") say too little to count.
+func (b *chatBox) closestDocuments(ctx context.Context, words string) []string {
+	var terms []string
+	for _, w := range strings.FieldsFunc(words, func(r rune) bool { return r == ' ' || r == ',' || r == ';' || r == '\n' }) {
+		if w = strings.TrimSuffix(strings.TrimSuffix(strings.Trim(w, "."), "'s"), "’s"); len(w) >= 3 {
+			terms = append(terms, b.alternatives(w)...)
+		}
+	}
+	docs, err := b.projectDocs(ctx)
+	if err != nil || len(terms) == 0 {
+		return nil
+	}
+	type scored struct {
+		line string
+		n    int
+	}
+	var found []scored
+	for _, d := range docs {
+		n := 0
+		for _, t := range terms {
+			if hasWords(d.searchText(), t) {
+				n++
+			}
+		}
+		if n > 0 && d.SupersededBy == "" {
+			found = append(found, scored{docLine(d), n})
+		}
+	}
+	sort.SliceStable(found, func(i, j int) bool { return found[i].n > found[j].n })
+	if len(found) > 8 {
+		found = found[:8]
+	}
+	lines := make([]string, len(found))
+	for i, f := range found {
+		lines[i] = f.line
+	}
+	return lines
 }
 
 // chatDocumentViews is the project's documents as chat may see them: a

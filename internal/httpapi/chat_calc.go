@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"math/big"
+	"sort"
 	"strings"
 	"time"
 
@@ -23,6 +24,10 @@ func (b *chatBox) calc(ctx context.Context, st *agent.State, input json.RawMessa
 		Values []string `json:"values"`
 		Date   string   `json:"date"`
 		Span   string   `json:"span"`
+		// Before counts back from the date: "a week before council's date".
+		Before bool `json:"before"`
+		// Names label the values of lowest, in the same order.
+		Names []string `json:"names"`
 	}
 	_ = json.Unmarshal(input, &in)
 	nums := make([]*big.Rat, 0, len(in.Values))
@@ -67,6 +72,38 @@ func (b *chatBox) calc(ctx context.Context, st *agent.State, input json.RawMessa
 			total.Add(total, n)
 		}
 		return result(money(total), dollars(costs.Money(money(total))), "Sum of "+list(", "))
+	case "lowest":
+		// Which of several figures is lowest is arithmetic too: the model
+		// has ranked three tender sums wrongly. Go orders them and works out
+		// how far each is above the lowest.
+		if len(nums) < 2 {
+			return toolError("lowest takes two or more values.")
+		}
+		if len(in.Names) != 0 && len(in.Names) != len(nums) {
+			return toolError("Give one name for each value, in the same order.")
+		}
+		order := make([]int, len(nums))
+		for i := range order {
+			order[i] = i
+		}
+		sort.SliceStable(order, func(i, j int) bool { return nums[order[i]].Cmp(nums[order[j]]) < 0 })
+		name := func(i int) string {
+			if len(in.Names) > 0 && strings.TrimSpace(in.Names[i]) != "" {
+				return strings.TrimSpace(in.Names[i]) + " "
+			}
+			return ""
+		}
+		// No tag: each amount is printed once, as the model will repeat it.
+		parts := make([]string, len(order))
+		for k, i := range order {
+			parts[k] = name(i) + dollars(costs.Money(money(nums[i])))
+			if d := new(big.Rat).Sub(nums[i], nums[order[0]]); k > 0 && d.Sign() > 0 {
+				parts[k] += " (" + dollars(costs.Money(money(d))) + " above the lowest)"
+			} else if k > 0 {
+				parts[k] += " (equal lowest)"
+			}
+		}
+		return agent.Output{Text: "Lowest first: " + strings.Join(parts, "; ") + ". Calculated by SiteWise: write these amounts as they are, with no tag."}
 	case "difference":
 		if bad := need(2); bad != nil {
 			return *bad
@@ -128,6 +165,9 @@ func (b *chatBox) calc(ctx context.Context, st *agent.State, input json.RawMessa
 		if err != nil || !dateGiven(st, in.Date) {
 			return toolError("Give date as YYYY-MM-DD: today, a date from a read or from the PM.")
 		}
+		if in.Before {
+			n = -n
+		}
 		switch unit {
 		case "week":
 			from = from.AddDate(0, 0, 7*n)
@@ -137,7 +177,7 @@ func (b *chatBox) calc(ctx context.Context, st *agent.State, input json.RawMessa
 			from = from.AddDate(0, 0, n)
 		}
 		iso := from.Format("2006-01-02")
-		return result(iso, iso, fmt.Sprintf("%s moved by %s, calendar days", in.Date, in.Span))
+		return result(iso, iso, fmt.Sprintf("%s moved %s by %s, calendar days", in.Date, movedWord(in.Before), in.Span))
 	case "working_days", "shift_date":
 		week := 5
 		if prog, err := b.d.Store.LoadProgram(ctx, b.who.OrgID, b.project); err == nil {
@@ -157,17 +197,29 @@ func (b *chatBox) calc(ctx context.Context, st *agent.State, input json.RawMessa
 		}
 		// A plain shift over the working week; public holidays are in the
 		// Program's own calendar, which computes the real dates.
+		step := 1
+		if in.Before {
+			step = -1
+		}
 		for left := days; left > 0; {
-			from = from.AddDate(0, 0, 1)
+			from = from.AddDate(0, 0, step)
 			wd := (int(from.Weekday()) + 6) % 7 // Monday is 0
 			if wd < week {
 				left--
 			}
 		}
 		iso := from.Format("2006-01-02")
-		return result(iso, iso, fmt.Sprintf("%s moved by %s on a %d-day week, public holidays not counted", in.Date, in.Span, week))
+		return result(iso, iso, fmt.Sprintf("%s moved %s by %s on a %d-day week, public holidays not counted", in.Date, movedWord(in.Before), in.Span, week))
 	}
 	return toolError("calc does not know %q.", in.Op)
+}
+
+// movedWord is the word for which way a date was moved.
+func movedWord(before bool) string {
+	if before {
+		return "back"
+	}
+	return "on"
 }
 
 // dateGiven reports whether a date may be counted from: one the PM gave or
