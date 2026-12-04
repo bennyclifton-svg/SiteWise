@@ -60,3 +60,18 @@ test("a link from an email opens the sign-in panel, not the landing page", async
   await page.goto("/#reset=0123456789abcdef");
   await expect(page.getByRole("heading", { name: "Choose a new password" })).toBeVisible();
 });
+
+test("How it works opens from the landing page and runs under the server's policy", async ({ page }) => {
+  const blocked: string[] = [];
+  page.on("console", m => { if (/Content Security Policy/i.test(m.text())) blocked.push(m.text()); });
+  await page.goto("/");
+  await page.getByRole("link", { name: "How it works" }).click();
+  await expect(page).toHaveURL(/\/how-it-works\.html$/);
+  await expect(page.getByRole("heading", { level: 1, name: "How does it work?" })).toBeVisible();
+  // The register is complete at rest, then replays: a sheet goes back to queued.
+  await expect(page.locator("#reg li")).toHaveCount(12);
+  await expect(page.locator("#reg li[data-state=queued]").first()).toBeVisible({ timeout: 5000 });
+  await page.getByRole("link", { name: "What it builds" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: HEADLINE })).toBeVisible();
+  expect(blocked).toEqual([]);
+});

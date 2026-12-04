@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<!-- How it works: a static page, linked from the landing page's top bar.
+     Every time it states is the sample project's measured one
+     (web/src/landing/speed.ts); its twelve asks are the landing page's
+     played examples (web/src/landing/toldScript.ts). Keep them in step. -->
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How SiteWise works</title>
+<meta name="description" content="One model of your building: documents are read into it by a fast model, the cost plan, program and tenders are drawn from it, and you can change any part of it.">
+<link rel="icon" href="/brand/sitewise-datum.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/brand/brand.css">
+<link rel="stylesheet" href="/how/how.css">
+<script src="/how/how.js" defer></script>
+</head>
+<body>
+<header class="top wrap">
+  <a class="mark" href="/" aria-label="SiteWise home"><span class="wordmark"></span></a>
+  <nav aria-label="Main">
+    <a class="wide-only" href="/">What it builds</a>
+    <a class="wide-only" href="#top" aria-current="page">How it works</a>
+    <a href="/signin">Sign in</a>
+    <a class="btn" href="/signup">Start free</a>
+  </nav>
+</header>
+
+<main class="wrap" id="top">
+<div class="sheet">
+
+  <section class="open pad" aria-labelledby="title">
+    <h1 id="title">How does it work?</h1>
+    <p class="open-lede">Under every screen is <b>one model of your building</b>. Your documents are read into it, your cost plan, program and tenders are drawn from it, and you can change any part of it by hand.</p>
+  </section>
+
+  <!-- ============ the machine ============ -->
+  <section class="model pad" aria-label="Documents are read into the building, and the screens fill from it">
+    <div>
+      <div class="col-head"><span>Document register</span><span id="reg-count">12 of 48</span></div>
+      <ol class="reg" id="reg">
+        <li data-sys="site"><i class="lp-sheet"><i class="lp-hatch"></i><i class="lp-ink"></i></i><span class="reg-name">Client development brief</span><span class="reg-as">Brief</span></li>
+        <li data-sys="site"><i class="lp-sheet"><i class="lp-hatch"></i><i class="lp-ink"></i></i><span class="reg-name">Detail and level survey report</span><span class="reg-as">Survey</span></li>
+        <li data-sys="site substructure"><i class="lp-sheet"><i class="lp-hatch"></i><i class="lp-ink"></i></i><span class="reg-name">Geotechnical investigation GEO-001</span><span class="reg-as">Report</span></li>
+        <li data-sys="fire-passive fire-active access-egress"><i class="lp-sheet"><i class="lp-hatch"></i><i class="lp-ink"></i></i><span class="reg-name">NCC 2022 compliance report BCA-001</span><span class="reg-as">Report</span></li>
+        <li data-sys="structure substructure"><i class="lp-sheet"><i class="lp-hatch"></i><i class="lp-ink"></i></i><span class="reg-name">S-101 Ground floor slab and framing plan</span><span class="reg-as">Dwg C</span></li>
+        <li data-sys="hydraulic site"><i class="lp-sheet"><i class="lp-hatch"></i><i class="lp-ink"></i></i><span class="reg-name">C-201 On-site detention tank plan</span><span class="reg-as">Dwg C</span></li>
+        <li data-sys="mechanical"><i class="lp-sheet"><i class="lp-hatch"></i><i class="lp-ink"></i></i><span class="reg-name">M-100 Mechanical services plans</span><span class="reg-as">Dwg B</span></li>
+        <li data-sys="envelope interiors hydraulic electrical"><i class="lp-sheet"><i class="lp-hatch"></i><i class="lp-ink"></i></i><span class="reg-name">Outline specification SP-001</span><span class="reg-as">Spec</span></li>
+        <li data-sys="mechanical envelope"><i class="lp-sheet"><i class="lp-hatch"></i><i class="lp-ink"></i></i><span class="reg-name">Acoustic assessment ACO-001</span><span class="reg-as">Report B</span></li>
+        <li data-sys="envelope interiors"><i class="lp-sheet"><i class="lp-hatch"></i><i class="lp-ink"></i></i><span class="reg-name">Fee proposal, Axis Studio</span><span class="reg-as">Quote</span></li>
+        <li data-sys="substructure structure envelope"><i class="lp-sheet"><i class="lp-hatch"></i><i class="lp-ink"></i></i><span class="reg-name">Pre-tender cost plan QS-001</span><span class="reg-as">Cost C</span></li>
+        <li data-sys="site access-egress"><i class="lp-sheet"><i class="lp-hatch"></i><i class="lp-ink"></i></i><span class="reg-name">Council request DA/2025/0733</span><span class="reg-as">Letter</span></li>
+      </ol>
+      <div class="run"><b>230 ms</b>to file one document. The sample folder of 48 took 2.0 s.</div>
+    </div>
+
+    <div class="section-draw">
+      <div class="draw-scroll">
+      <svg id="draw" viewBox="0 78 760 312" role="img" aria-label="A building in section, labelled with the thirteen systems SiteWise files against. Each system lights up as a document that belongs to it is read.">
+        <defs>
+          <pattern id="hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="7" stroke="#1F1F1F" stroke-width="1.1"/></pattern>
+          <pattern id="hatchfine" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)"><line x1="0" y1="0" x2="0" y2="4" stroke="#1F1F1F" stroke-width="1"/></pattern>
+        </defs>
+        <g class="sys" data-sys="site">
+          <path class="s" d="M0 320H214M546 320H760"/>
+          <rect x="0" y="321" width="214" height="20" fill="url(#hatch)" opacity=".5"/>
+          <rect x="546" y="321" width="214" height="20" fill="url(#hatch)" opacity=".5"/>
+        </g>
+        <g class="sys" data-sys="substructure">
+          <rect class="f" x="214" y="320" width="332" height="10"/>
+          <rect class="f" x="214" y="330" width="24" height="24"/>
+          <rect class="f" x="368" y="330" width="24" height="24"/>
+          <rect class="f" x="522" y="330" width="24" height="24"/>
+        </g>
+        <g class="sys" data-sys="structure">
+          <rect class="f" x="220" y="226" width="320" height="8"/>
+          <rect class="f" x="220" y="136" width="320" height="8"/>
+          <path class="s thick" d="M226 144V226M226 234V320M534 144V226M534 234V320"/>
+        </g>
+        <g class="sys" data-sys="envelope">
+          <path class="s" d="M215 320V124H545V320"/>
+          <rect class="w" x="212" y="166" width="6" height="40"/>
+          <rect class="w" x="212" y="256" width="6" height="40"/>
+          <rect class="w" x="542" y="166" width="6" height="40"/>
+        </g>
+        <g class="sys" data-sys="interiors">
+          <path class="s thin" d="M480 144V226M480 234V320"/>
+          <path class="s thin dash" d="M232 152H374M386 152H528M232 242H374M386 242H528"/>
+          <path class="s thin" d="M480 290H500M500 290A20 20 0 0 1 480 310"/>
+        </g>
+        <g class="sys" data-sys="fire-passive">
+          <rect class="f" x="376" y="144" width="8" height="82"/>
+          <rect class="f" x="376" y="234" width="8" height="86"/>
+          <rect x="376" y="144" width="8" height="176" fill="url(#hatchfine)" opacity=".6"/>
+        </g>
+        <g class="sys" data-sys="fire-active">
+          <path class="s thin" d="M270 152v5M330 152v5M440 152v5M508 152v5M270 242v5M330 242v5M508 242v5"/>
+          <circle class="s thin" cx="270" cy="159" r="2.2"/><circle class="s thin" cx="330" cy="159" r="2.2"/><circle class="s thin" cx="440" cy="159" r="2.2"/><circle class="s thin" cx="508" cy="159" r="2.2"/>
+          <circle class="s thin" cx="270" cy="249" r="2.2"/><circle class="s thin" cx="330" cy="249" r="2.2"/><circle class="s thin" cx="508" cy="249" r="2.2"/>
+        </g>
+        <g class="sys" data-sys="mechanical">
+          <rect class="f" x="440" y="104" width="52" height="20"/>
+          <circle class="s thin" cx="466" cy="114" r="6.5"/>
+          <path class="s thin" d="M450 124V148H400M450 148H470"/>
+        </g>
+        <g class="sys" data-sys="hydraulic">
+          <path class="s" d="M207 128V338H96"/>
+          <path class="s thin" d="M201 128H213"/>
+          <path class="s thin" d="M300 320V306H312V320M306 306V300"/>
+        </g>
+        <g class="sys" data-sys="electrical">
+          <rect class="f" x="549" y="266" width="12" height="28"/>
+          <path class="s thin dash" d="M549 274H538V238H240"/>
+          <path class="s thin" d="M300 242V254M296 254H304"/>
+        </g>
+        <g class="sys" data-sys="comms-security">
+          <path class="s" d="M290 124V92M282 98H298M285 106H295"/>
+          <path class="s thin" d="M545 150l10 4l-2 6l-8 -3"/>
+        </g>
+        <g class="sys" data-sys="vertical-transport">
+          <path class="s thin" d="M394 144V320M428 144V320"/>
+          <rect class="w" x="398" y="262" width="26" height="54"/>
+          <path class="s thin" d="M398 262L424 316M424 262L398 316M411 262V144"/>
+        </g>
+        <g class="sys" data-sys="access-egress">
+          <polyline class="s" points="236,320 236,306 246,306 246,292 256,292 256,278 266,278 266,264 276,264 276,250 286,250 286,234 300,234"/>
+          <path class="s thin" d="M236 290L286 220"/>
+        </g>
+        <g class="lab" data-sys="comms-security"><text x="176" y="98" text-anchor="end">Comms &amp; security</text><line x1="182" y1="94" x2="286" y2="100"/><circle cx="286" cy="100" r="2.4"/></g>
+        <g class="lab" data-sys="envelope"><text x="176" y="142" text-anchor="end">Envelope</text><line x1="182" y1="138" x2="215" y2="150"/><circle cx="215" cy="150" r="2.4"/></g>
+        <g class="lab" data-sys="structure"><text x="176" y="186" text-anchor="end">Structure</text><line x1="182" y1="182" x2="226" y2="215"/><circle cx="226" cy="215" r="2.4"/></g>
+        <g class="lab" data-sys="hydraulic"><text x="176" y="230" text-anchor="end">Hydraulic</text><line x1="182" y1="226" x2="207" y2="246"/><circle cx="207" cy="246" r="2.4"/></g>
+        <g class="lab" data-sys="access-egress"><text x="176" y="274" text-anchor="end">Access &amp; egress</text><line x1="182" y1="270" x2="246" y2="299"/><circle cx="246" cy="299" r="2.4"/></g>
+        <g class="lab" data-sys="site"><text x="120" y="308" text-anchor="end">Site</text><line x1="126" y1="306" x2="150" y2="320"/><circle cx="150" cy="320" r="2.4"/></g>
+        <g class="lab" data-sys="substructure"><text x="176" y="378" text-anchor="end">Substructure</text><line x1="182" y1="372" x2="226" y2="346"/><circle cx="226" cy="346" r="2.4"/></g>
+        <g class="lab" data-sys="mechanical"><text x="586" y="98">Mechanical</text><line x1="580" y1="94" x2="492" y2="112"/><circle cx="492" cy="112" r="2.4"/></g>
+        <g class="lab" data-sys="fire-active"><text x="586" y="142">Fire, active</text><line x1="580" y1="138" x2="510" y2="158"/><circle cx="510" cy="158" r="2.4"/></g>
+        <g class="lab" data-sys="fire-passive"><text x="586" y="186">Fire, passive</text><line x1="580" y1="182" x2="384" y2="196"/><circle cx="384" cy="196" r="2.4"/></g>
+        <g class="lab" data-sys="interiors"><text x="586" y="218">Interiors</text><line x1="580" y1="216" x2="480" y2="262"/><circle cx="480" cy="262" r="2.4"/></g>
+        <g class="lab" data-sys="electrical"><text x="586" y="254">Electrical</text><line x1="580" y1="252" x2="561" y2="270"/><circle cx="561" cy="270" r="2.4"/></g>
+        <g class="lab" data-sys="vertical-transport"><text x="586" y="378">Vertical transport</text><line x1="580" y1="372" x2="424" y2="300"/><circle cx="424" cy="300" r="2.4"/></g>
+      </svg>
+      </div>
+      <p class="live" id="live" aria-hidden="true"><b>All 12 read.</b><span>Every document sits on the part of the building it is about.</span></p>
+      <p class="caption"><b>The model is the building, not a folder tree.</b> Thirteen systems, from the ground to the roof plant. A drawing, a report, a quote and a consent condition all land on the same ones, so nobody builds a folder structure and nobody files.</p>
+    </div>
+
+    <div>
+      <div class="col-head"><span>What fills in</span></div>
+      <ul class="outs" id="outs">
+        <li><span>Profile<small>what the building is</small></span>
+          <div class="mini m-profile" aria-hidden="true"><i></i><i class="b"></i><i></i><i class="b"></i><i></i><i class="b"></i><i></i><i class="b"></i></div></li>
+        <li><span>Cost Plan<small>a line per system</small></span>
+          <div class="mini m-cost" aria-hidden="true"><i class="b"></i><i class="b blue"></i><i class="b"></i><i class="b blue"></i><i class="b"></i><i class="b blue"></i><i class="b"></i><i class="b blue"></i></div></li>
+        <li><span>Program<small>dated, stage by stage</small></span>
+          <div class="mini m-program" aria-hidden="true"><i class="b"></i><i class="b blue"></i><i class="b"></i><i class="b blue"></i></div></li>
+        <li><span>Procurement<small>RFPs, tenders, award</small></span>
+          <div class="mini m-proc" aria-hidden="true"><i></i><i class="b"></i><i class="b"></i><i class="b"></i><i></i><i class="b"></i><i class="b"></i><i class="b"></i><i></i><i class="b"></i><i class="b blue"></i><i class="b"></i></div></li>
+        <li><span>Correspondence<small>RFIs, EOTs, notices</small></span>
+          <div class="mini m-corr" aria-hidden="true"><i class="b"></i><i class="b blue"></i><i class="b"></i><i class="b blue"></i><i class="b"></i><i class="b blue"></i></div></li>
+        <li><span>Report<small>in your format</small></span>
+          <div class="mini m-report" aria-hidden="true"><i class="b"></i><i class="b"></i><i class="b"></i><i class="b"></i><i class="b"></i><i class="b blue"></i></div></li>
+      </ul>
+      <div class="run"><b>6 ms</b>for the server to open the cost plan once it is filled.</div>
+    </div>
+  </section>
+
+  <!-- ============ two models ============ -->
+  <section class="band flip pad">
+    <div class="band-words">
+      <span class="tag">Two kinds of AI, in tandem</span>
+      <h2>A fast model does the grunt work. A language model does the writing.</h2>
+      <p>At the core is Jev, TypeSafe's System One. It is small, quick and cheap, built to pick an answer from a list. It files every document and reads it into fields, asking many small questions at once. That is where the speed comes from.</p>
+      <p>Wrapped around it is a language model, called only a few times: to lay a tender out line by line, to draft an RFI response or an addendum, to write up a comparison, to answer you in chat.</p>
+      <p>Every dollar, date and total between them is arithmetic in code, and neither model sends anything on its own.</p>
+      <p class="versus">You have seen what a general chatbot does with a set of drawings. This is the opposite design: the smallest model that can do each job, and no model where a calculation will do.</p>
+    </div>
+    <div class="fig">
+      <div class="fig-head"><span>Who does what</span><span>Measured on the sample project</span></div>
+      <div class="fig-body">
+        <div class="tandem">
+          <svg viewBox="0 0 240 240" role="img" aria-label="Jev at the core making many small calls, a language model around it making a few, and you around both.">
+            <circle cx="120" cy="120" r="116" fill="#fff" stroke="#1F1F1F" stroke-width="1.3" stroke-dasharray="2 4"/>
+            <circle cx="120" cy="120" r="100" fill="#E8F0FE" stroke="#0B57D0" stroke-width="1.5"/>
+            <circle cx="120" cy="120" r="64" fill="#1F1F1F"/>
+            <g id="jdots"></g><g id="ldots"></g>
+            <rect x="96" y="107" width="48" height="26" rx="13" fill="#1F1F1F"/>
+            <text x="120" y="125" text-anchor="middle" fill="#fff">Jev</text>
+          </svg>
+          <dl class="roles">
+            <div><dt><i></i>Jev, the core</dt><dd>Files and reads every document. Many small calls, all at once.</dd></div>
+            <div><dt><i class="l"></i>Language model, the wrap</dt><dd>Reads tenders, drafts, answers. A few calls, and off until you switch it on.</dd></div>
+            <div><dt><i class="c"></i>Code</dt><dd>Every figure, date, total and due day.</dd></div>
+            <div><dt><i class="y"></i>You</dt><dd>Every send, release and issue waits for your press.</dd></div>
+          </dl>
+        </div>
+        <dl class="stats">
+          <div><dt>230 ms</dt><dd>one document filed</dd></div>
+          <div><dt>2.0 s</dt><dd>a folder of 48 filed</dd></div>
+          <div><dt>21 s</dt><dd>48 read into the profile</dd></div>
+          <div><dt>2.2 s</dt><dd>one message to a tender ready to release</dd></div>
+        </dl>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ then you ask ============ -->
+  <section class="wide pad">
+    <span class="tag">What the language model is for</span>
+    <h2>Then you ask for the bespoke things.</h2>
+    <p>Because the project is already filed and read, a plain instruction can run a whole chain of work. These twelve were played through the real chat on the sample project, in the order a job runs.</p>
+    <ul class="asks">
+      <li><em>Consultant tender</em>Write the civil engineer's RFP, invite Catchment Works, Basinworks and Flowmark, and close in two weeks.<small><b>Ready to apply</b> · one card, three steps</small></li>
+      <li><em>Consultant tender</em>Compare the three architects. Has anyone left something out?<small><b>Answered</b> · from the three fee proposals</small></li>
+      <li><em>Planning</em>Council's RFI on the DA is in. Register it, then raise an RFI to the architect and one to the civil engineer, each due a week before council's date.<small><b>Ready to apply</b> · three register items</small></li>
+      <li><em>Planning</em>Answer council's point on air-conditioner noise from the acoustic report, attach the report and the mechanical plan, and send it.<small><b>Ready to send</b> · waits for your press</small></li>
+      <li><em>Planning</em>What does the consent need before the construction certificate?<small><b>Answered</b> · two open conditions</small></li>
+      <li><em>Design</em>Send the revision D architectural set to the planner and the civil engineer as a transmittal.<small><b>Ready to send</b> · six drawings</small></li>
+      <li><em>Design</em>Add the QS's pre-tender cost plan to the Cost Plan as construction budget lines.<small><b>Ready to apply</b> · 13 elements</small></li>
+      <li><em>Builder tender</em>Start the builder's tender on our RFT: attach the drawings and reports, close it on 29 January at 2 pm and release it to three builders.<small><b>Ready to release</b> · in 2.2 s</small></li>
+      <li><em>Builder tender</em>Redgum has asked whether the detention tank is in the tender. Answer yes, and issue it to all three as an addendum.<small><b>Ready to issue</b> · Addendum 1</small></li>
+      <li><em>Builder tender</em>Compare the three builders. Redgum left out the detention tank: add its clarification price, then tell me who is lowest like for like.<small><b>Answered</b> · $120,000 between first and second</small></li>
+      <li><em>Construction</em>Brief me.<small><b>Answered</b> · in 74 ms, no model call</small></li>
+      <li><em>Construction</em>Reject EOT-1: the crane is the builder's own plant.<small><b>Ready to respond</b> · waits for your press</small></li>
+    </ul>
+    <p class="wide-foot">Typed or spoken. <a href="/">Watch them play on the front page.</a></p>
+  </section>
+
+  <!-- ============ storage ============ -->
+  <section class="band pad">
+    <div class="band-words">
+      <span class="tag">Your data</span>
+      <h2>One simple database. Download it and leave whenever you like.</h2>
+      <p>Your project is rows in one ordinary database on a secured server, with your files kept exactly as you uploaded them. No vector store, no hidden memory, nothing you cannot see on a screen.</p>
+      <p>Simple is why it is fast, and simple is why it is yours. Download the lot at any time: every table and every file. If you leave, you take the whole job with you.</p>
+      <p class="versus">Ask your current platform how you would get a job out of it, and what shape it would be in.</p>
+    </div>
+    <div class="fig">
+      <div class="fig-head"><span>One project</span><span>one database</span></div>
+      <div class="fig-body db">
+        <div class="trow"><b>Documents</b><span>title · type · revision · system · file</span></div>
+        <div class="trow"><b>Profile</b><span>field · value · read from · checked</span></div>
+        <div class="trow"><b>Cost lines</b><span>system · budget · contract · claimed</span></div>
+        <div class="trow"><b>Packages</b><span>discipline · firms · quotes · award</span></div>
+        <div class="trow"><b>Register</b><span>RFI · EOT · notice · due · with</span></div>
+        <div class="take">
+          <b>Take everything</b>
+          <p>The database and every file, as one download.</p>
+          <span class="btn">Download</span>
+          <ul>
+            <li>seven-hills-townhouses.zip</li>
+            <li>&nbsp;&nbsp;database/ <span>every table, as CSV and SQL</span></li>
+            <li>&nbsp;&nbsp;documents/ <span>every file, as uploaded</span></li>
+            <li>&nbsp;&nbsp;issued/ <span>every report, schedule and RFP you issued</span></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ control ============ -->
+  <section class="band flip pad">
+    <div class="band-words">
+      <span class="tag">The controls</span>
+      <h2>You hold the pen.</h2>
+      <p>Anything SiteWise read, you can type over. Your value stays, and a later upload will not undo it. Anything it is unsure of is marked to check until you confirm it. Unknown stays blank instead of being guessed.</p>
+      <p>Chat can do the legwork, and each change comes with an Undo. Anything that leaves the building, a tender release, an RFI response, a payment schedule, waits as a card for your press.</p>
+    </div>
+    <div class="fig">
+      <div class="fig-head"><span>Where each value came from</span><span>Profile</span></div>
+      <div class="fig-body">
+        <table class="fields">
+          <tr><th>Site area</th><td class="val">3,240 m²</td><td class="from"><i class="dot doc"></i>Survey report</td></tr>
+          <tr><th>Dwellings</th><td class="val">11</td><td class="from"><i class="dot"></i>Typed by you</td></tr>
+          <tr class="chk-row"><th>Hydraulic budget</th><td><span class="val">$86,000</span></td><td class="from"><i class="dot chk"></i>Estimate you asked for <span class="chip">Confirm</span></td></tr>
+          <tr><th>Bushfire level</th><td class="val unk">Unknown</td><td class="from">No document says</td></tr>
+        </table>
+        <div class="press">
+          <span class="press-head">Waiting for you</span>
+          <span>Release the builder's tender to 3 firms, closing 2 pm Friday 29 January.</span>
+          <div class="press-row"><span class="btn">Release</span><span>Cancel</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ team ============ -->
+  <section class="band pad">
+    <div class="band-words">
+      <span class="tag">The team</span>
+      <h2>One project, everyone on it.</h2>
+      <p>Each person signs in as themselves and works on the same model, so the cost plan the director opens is the one the contract administrator just updated.</p>
+      <p>The people outside your office come in too. Consultants, the builder and trades sign in to answer what is addressed to them, and see only that. Firms pricing a tender get a link to that one tender. Your projects are walled off from every other organisation's.</p>
+    </div>
+    <div class="fig team">
+      <svg viewBox="0 0 680 340" role="img" aria-label="Five people in your organisation share one project. Consultants, the builder, trades and tenderers each reach only what is addressed to them.">
+        <rect x="14" y="14" width="350" height="312" rx="12" fill="#F2F6FC" stroke="#C7CCD3"/>
+        <text x="30" y="38">YOUR ORGANISATION</text>
+        <g fill="none" stroke="#0B57D0" stroke-width="1.3" stroke-dasharray="5 4">
+          <path d="M189 96V128M276 147L236 160M244 251L218 216M134 251L160 216M102 147L142 160"/>
+          <path d="M452 62H364M452 134H364M452 206H364M452 278H364"/>
+          <path d="M364 62L232 160M364 134L236 168M364 206L236 184M364 278L228 204" opacity=".45"/>
+        </g>
+        <circle cx="189" cy="176" r="48" fill="#fff" stroke="#1F1F1F" stroke-width="1.6"/>
+        <path d="M141 173A48 48 0 0 1 237 173Z" fill="#1F1F1F"/>
+        <text class="t-b" x="189" y="197" text-anchor="middle">The project</text>
+        <g fill="#fff" stroke="#1F1F1F" stroke-width="1.4"><circle cx="189" cy="78" r="16"/><circle cx="294" cy="141" r="16"/><circle cx="254" cy="266" r="16"/><circle cx="124" cy="266" r="16"/><circle cx="84" cy="141" r="16"/></g>
+        <g text-anchor="middle">
+          <text class="t-b" x="189" y="83">PM</text><text class="t-s" x="189" y="54">Project manager</text>
+          <text class="t-b" x="294" y="146">DM</text><text class="t-s" x="302" y="114">Design manager</text>
+          <text class="t-b" x="254" y="271">CA</text><text class="t-s" x="262" y="302">Contract admin</text>
+          <text class="t-b" x="124" y="271">SM</text><text class="t-s" x="116" y="302">Site manager</text>
+          <text class="t-b" x="84" y="146">D</text><text class="t-s" x="78" y="114">Director</text>
+        </g>
+        <g fill="#fff" stroke="#1F1F1F" stroke-width="1.4"><rect x="359" y="50" width="10" height="24"/><rect x="359" y="122" width="10" height="24"/><rect x="359" y="194" width="10" height="24"/><rect x="359" y="266" width="10" height="24"/></g>
+        <g fill="#fff" stroke="#5F6368" stroke-width="1.4"><circle cx="468" cy="62" r="15"/><circle cx="468" cy="134" r="15"/><circle cx="468" cy="206" r="15"/><circle cx="468" cy="278" r="15" stroke-dasharray="3 3"/></g>
+        <text class="t-b" x="494" y="59">Consultants</text><text class="t-s" x="494" y="76">their RFIs, letters and fees</text>
+        <text class="t-b" x="494" y="131">Builder</text><text class="t-s" x="494" y="148">claims, EOTs, notices, variations</text>
+        <text class="t-b" x="494" y="203">Trades</text><text class="t-s" x="494" y="220">their own package</text>
+        <text class="t-b" x="494" y="275">Tenderers</text><text class="t-s" x="494" y="292">one tender, by link, no account</text>
+      </svg>
+    </div>
+  </section>
+
+  <!-- ============ against what you know ============ -->
+  <section class="wide known pad">
+    <span class="tag">If you run jobs on Procore or Aconex</span>
+    <h2>They hold the record. SiteWise does the work.</h2>
+    <p>Those platforms are built to store and route what your team types into them. SiteWise starts one step earlier, with the documents you already have.</p>
+    <div class="known-table">
+      <table>
+        <thead><tr><th scope="col"></th><th scope="col">A document control platform</th><th scope="col">SiteWise</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Setting up a job</th><td>Build the folders, the registers and the fields first.</td><td>Drop the folder you have. 48 documents filed in 2.0 s.</td></tr>
+          <tr><th scope="row">Filing</th><td>Someone picks the type, discipline and revision for each upload.</td><td>Read off the document, for you to correct.</td></tr>
+          <tr><th scope="row">Cost plan and program</th><td>Typed in, or kept in a spreadsheet beside it.</td><td>Drafted from the profile, every line yours to edit.</td></tr>
+          <tr><th scope="row">A tender</th><td>A transmittal out and a stack of PDFs back.</td><td>Assembled, released, and the quotes laid side by side line by line.</td></tr>
+          <tr><th scope="row">Asking it something</th><td>Search, then read.</td><td>Ask in plain words. It answers from your records and quotes what it read.</td></tr>
+          <tr><th scope="row">Leaving</th><td>An export request.</td><td>One download: the database and every file.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ============ who built it ============ -->
+  <section class="author pad" aria-labelledby="author-title">
+    <div class="author-mark" aria-hidden="true">BC</div>
+    <div>
+      <span class="tag">Who built it</span>
+      <h2 id="author-title">Built by someone who has run these jobs.</h2>
+      <p>I am Benny Clifton, a civil and structural engineer. I have worked for contractors and for client-side project managers, so I have sat on both sides of the tender, the RFI and the progress claim.</p>
+      <p>SiteWise is the tool I wanted on those jobs: one that reads the documents first, and leaves the decisions with the person whose name is on them.</p>
+      <ul class="sectors" aria-label="Sectors worked in">
+        <li>Residential</li><li>Commercial</li><li>Industrial</li><li>Health</li><li>Hotel</li><li>Retail</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="close pad">
+    <div>
+      <h2>Bring a project and watch it file.</h2>
+      <p>Your first project is free.</p>
+    </div>
+    <a class="btn big" href="/signup">Start a project free</a>
+  </section>
+
+</div>
+</main>
+
+<footer class="foot wrap">
+  <span>SiteWise. For Australian project managers, designers and builders. Figures shown are a sample project.</span>
+  <nav aria-label="Legal"><a href="/legal/pricing.html">Pricing</a><a href="/legal/terms.html">Terms</a><a href="/legal/privacy.html">Privacy</a></nav>
+</footer>
+
+</body>
+</html>

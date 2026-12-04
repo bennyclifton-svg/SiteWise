@@ -30,7 +30,7 @@ export default function Landing({ onStart, onSignIn }: { onStart: () => void; on
         <span className="sr-only">SiteWise</span>
         <nav aria-label="Main">
           <a className="landing-wide" href="#stage">What it builds</a>
-          <a className="landing-wide" href="#pricing">Pricing</a>
+          <a className="landing-wide" href="/how-it-works.html">How it works</a>
           <button type="button" className="landing-link" onClick={onSignIn}>Sign in</button>
           <GroundButton primary small onClick={onStart}>Start free</GroundButton>
         </nav>
