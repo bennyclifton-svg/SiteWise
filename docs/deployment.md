@@ -26,7 +26,17 @@ a symlink to the live one; files live in `/var/lib/sitewise/files`; logs via
 ## State of the live server
 
 Live since 8 Nov 2026 (first release `79a8d5f`, fresh empty database, no
-local data copied). Current release: `ed4f727`, deployed 4 Dec 2026 17:54:
+local data copied). Current release: `202f7cc`, deployed 4 Dec 2026 23:55;
+it ran migration 102 (each org's OpenRouter model picks; OpenRouter stays
+off until `SITEWISE_OPENROUTER_KEY` is set, which it is not) and carries the
+landing page's 19 played chat examples and their card wording. Dump before
+it: `/root/sitewise-before-202f7cc.dump`; roll back to `ed4f727` by symlink
+only while no org has picked a model, else restore the dump. After the
+deploy `/healthz`, the start-up log (no error), the migration level, the row
+counts (1 project, 58 documents) and the two public pages were checked;
+nobody signed in. `tools/check.ps1` was not run as one script (other
+sessions' work was in the same commit); see the commit message for the
+checks run. The release before it was `ed4f727`, deployed 4 Dec 2026 17:54:
 no migration, only the public pages' top-bar links (roll back by symlink).
 The release before it was `3ba0a50`, deployed 4 Dec 2026 17:49;
 it ran migration 101 (the admin page's `admin_actions`; `/admin` stays 404
