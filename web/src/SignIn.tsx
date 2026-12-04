@@ -107,7 +107,10 @@ export function SignIn({ initialError, initialMode = "signin", onSignedIn }: { i
         </a>
         <span className="bar-spacer" />
         <nav className="site-nav" aria-label="Site">
-          <a href="/legal/pricing.html">Pricing</a>
+          {/* The way back to the public pages, for someone who has just signed out. */}
+          <a className="wide" href="/welcome">What it builds</a>
+          <a href="/how-it-works.html">How it works</a>
+          <a className="wide" href="/legal/pricing.html">Pricing</a>
           <a
             className="signin"
             href="/signin"

@@ -301,6 +301,7 @@
 /* ---------- Narrow screens: the sheet fills the width ---------- */
 
 @media (max-width: 720px) {
+  .site-nav .wide { display: none; }
   .trace-home-bar { height: 56px; padding: 0 16px; }
   .trace-home-sheet { margin: 0; border-radius: 0; min-height: calc(100vh - 56px); }
   .trace-band { padding: 20px 16px 16px; border-radius: 0; }

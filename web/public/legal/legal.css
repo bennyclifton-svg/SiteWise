@@ -85,6 +85,9 @@ a:hover { color: var(--accent-hover); }
   text-decoration: none;
 }
 
+/* A phone keeps How it works and Sign in; the logo is the way home. */
+@media (max-width: 720px) { .site-nav .wide { display: none; } }
+
 .site-nav a:hover { background: var(--tint); color: var(--ink); }
 .site-nav a[aria-current="page"] { background: var(--tint); color: var(--ink); }
 
