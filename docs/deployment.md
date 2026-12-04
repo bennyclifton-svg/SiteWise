@@ -26,7 +26,9 @@ a symlink to the live one; files live in `/var/lib/sitewise/files`; logs via
 ## State of the live server
 
 Live since 8 Nov 2026 (first release `79a8d5f`, fresh empty database, no
-local data copied). Current release: `3ba0a50`, deployed 4 Dec 2026 17:49;
+local data copied). Current release: `ed4f727`, deployed 4 Dec 2026 17:54:
+no migration, only the public pages' top-bar links (roll back by symlink).
+The release before it was `3ba0a50`, deployed 4 Dec 2026 17:49;
 it ran migration 101 (the admin page's `admin_actions`; `/admin` stays 404
 until `SITEWISE_ADMIN_EMAILS` is set) and carries the landing page on the
 Seven Hills sample and the static How it works page
