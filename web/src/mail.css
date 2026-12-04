@@ -1,30 +1,94 @@
-/* The repository's head and Messages list. The table is the register's: these rules only add
-   the head line, the toggle, the reply indent and the opened message. */
-.mail-head { display: grid; gap: 4px; padding: 6px 12px 4px; }
-.mail-address { margin: 0; font-size: 12px; color: var(--muted, #667); overflow-wrap: anywhere; }
-.mail-address code { font-size: 12px; }
-.mail-toggle { display: flex; gap: 2px; }
-.mail-toggle button { border: 1px solid var(--line, #d6d9de); background: transparent; padding: 2px 10px; font: inherit; font-size: 12px; cursor: pointer; }
-.mail-toggle button[aria-selected="true"] { background: var(--row-selected, #eceef1); font-weight: 600; }
-.mail-table col.mail-dir { width: 38px; }
-.mail-table col.mail-no { width: 62px; }
-.mail-table col.mail-date { width: 58px; }
-.mail-table col.mail-with { width: 22%; }
-.mail-table col.mail-pkg { width: 18%; }
-.mail-row[data-reply="true"] .mail-subject { padding-left: 18px; }
-.mail-row[data-held="true"] .reg-line { color: var(--muted, #667); }
-.mail-subject span:first-child { overflow: hidden; text-overflow: ellipsis; }
-.mail-mark { margin-left: 8px; font-size: 11px; color: var(--muted, #667); white-space: nowrap; }
-.mail-mark[data-tone="alert"] { color: var(--alert, #b42318); }
-.mail-chip { display: inline-flex; gap: 6px; align-items: center; margin-left: 8px; font-size: 11px; color: var(--origin-amber, #8a5a00); }
-.mail-pkg-select { width: 100%; font-size: 12px; }
-.mail-open td { padding: 6px 12px 10px; }
-.mail-body { display: grid; gap: 6px; }
-.mail-meta { margin: 0; font-size: 12px; color: var(--muted, #667); overflow-wrap: anywhere; }
-.mail-text { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; font-size: 13px; max-height: 320px; overflow: auto; }
-.mail-files { margin: 0; padding-left: 18px; font-size: 12px; }
-.mail-skipped { color: var(--muted, #667); }
-.mail-actions { margin: 0; }
+/* Messages as a mail client (docs/design/2026-12-05-messages-as-mail.md).
+   The list is the register's table (register.css): one row height, faint
+   rules, states from states.css. These rules add the bar above it, the
+   conversation row's cells and the reading view's cards. */
+
+/* The bar: All · Received · Sent · Held, the search, the address. */
+.mail-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; }
+.mail-filters { display: inline-flex; gap: 2px; }
+.mail-filter { border: 0; background: none; padding: 2px 8px; font: inherit; font-size: var(--fs-sm, 13px); color: var(--sw-text-secondary); cursor: pointer; border-radius: 3px; }
+.mail-filter:hover { background: var(--state-hover); }
+.mail-filter[aria-pressed="true"] { color: var(--sw-text-primary); background: var(--state-selected); }
+.mail-search { flex: 0 1 16rem; min-width: 9rem; font-size: var(--fs-sm, 13px); }
+.mail-address { margin: 0 0 0 auto; font-size: var(--fs-xs, 12px); color: var(--sw-text-secondary); overflow-wrap: anywhere; }
+.mail-address code { font-size: var(--fs-xs, 12px); }
+
+/* The list: one row per conversation. */
+.mail-list { table-layout: fixed; }
+.mail-list col.mail-col-who { width: 11rem; }
+.mail-list col.mail-col-clip { width: 2rem; }
+.mail-list col.mail-col-pkg { width: 7rem; }
+.mail-list col.mail-col-date { width: 5rem; }
+.mail-list td.mail-clip { padding-inline: 0; text-overflow: clip; }
+.mail-list tr.mail-thread { cursor: pointer; }
+.mail-list tr.mail-thread:focus-visible { outline: 2px solid var(--sw-focus, var(--azure)); outline-offset: -2px; }
+.mail-list td { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.mail-who { color: var(--sw-text-primary); }
+.mail-who-name { overflow: hidden; text-overflow: ellipsis; }
+.mail-count { margin-left: 6px; font-size: var(--fs-xs, 12px); color: var(--sw-text-secondary); }
+.mail-subject { color: var(--sw-text-primary); }
+.mail-snippet { color: var(--sw-text-secondary); }
+.mail-clip { color: var(--sw-text-secondary); text-align: center; }
+.mail-clip svg { width: 14px; height: 14px; vertical-align: -2px; }
+.mail-pkg { color: var(--sw-text-secondary); font-size: var(--fs-sm, 13px); }
+.mail-list .mail-date { text-align: right; font-variant-numeric: tabular-nums; color: var(--sw-text-secondary); }
+.mail-thread[data-held] td { color: var(--sw-text-secondary); }
+/* Marks sit before the subject, as a mail client's labels do, so the
+   ellipsis that cuts a long preview never cuts them. */
+.mail-mark { margin-right: 8px; font-size: var(--fs-xs, 11px); color: var(--sw-text-secondary); white-space: nowrap; }
+.mail-acts .mail-mark { margin-right: 0; }
+.mail-mark[data-tone="alert"] { color: var(--sw-error-text, #b42318); }
+.mail-mark[data-tone="check"] { color: var(--origin-check, #8a5a00); }
+.mail-chip { display: inline-flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: var(--fs-xs, 12px); color: var(--origin-check, #8a5a00); }
+
+/* The reading view: the conversation, oldest first, the newest open. */
+.mail-reading { display: flex; flex-direction: column; gap: 10px; max-width: 60rem; padding-bottom: 24px; }
+.mail-reading-head .register-chip { font-size: var(--fs-sm); padding: 1px 8px; border: 1px solid var(--sw-border-subtle); border-radius: 999px; }
+.mail-reading-head .register-chip[data-band="amber"] { box-shadow: none; border-color: var(--state-check-edge); color: var(--origin-check); }
+.mail-step { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; font-variant-numeric: tabular-nums; font-size: var(--fs-sm, 13px); }
+.mail-step button { padding: 0 4px; font-size: 1.1em; line-height: 1; }
+.mail-cards { display: flex; flex-direction: column; border-top: 1px solid var(--sw-border-subtle); }
+.mail-card { display: flex; flex-direction: column; gap: 8px; padding: 12px 4px 14px; border-bottom: 1px solid var(--sw-border-subtle); background: none; }
+.mail-card-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: start; }
+.mail-card-head[data-folds] { cursor: pointer; }
+.mail-avatar { display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--state-selected); color: var(--sw-text-primary); font-size: 14px; font-weight: 600; flex: none; }
+.mail-avatar[data-out] { background: var(--sw-surface); box-shadow: inset 0 0 0 1.5px var(--azure, #2f6fdb); color: var(--azure, #2f6fdb); }
+.mail-card-who { min-width: 0; }
+.mail-from, .mail-to { margin: 0; overflow-wrap: anywhere; }
+.mail-from { color: var(--sw-text-primary); }
+.mail-addr { font-weight: 400; color: var(--sw-text-secondary); }
+.mail-to { font-size: var(--fs-xs, 12px); color: var(--sw-text-secondary); }
+.mail-card-when { display: inline-flex; align-items: center; gap: 8px; font-size: var(--fs-xs, 12px); color: var(--sw-text-secondary); white-space: nowrap; }
+.mail-number { font-variant-numeric: tabular-nums; }
+.mail-icon-button { display: inline-grid; place-items: center; width: 26px; height: 26px; border: 0; border-radius: 50%; background: none; color: var(--sw-text-secondary); cursor: pointer; }
+.mail-icon-button:hover { background: var(--state-hover); color: var(--sw-text-primary); }
+.mail-text { margin: 0 0 0 42px; white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; font-size: var(--fs-md, 14px); line-height: 1.5; color: var(--ink-body, var(--sw-text-primary)); }
+.mail-card-folded { display: grid; grid-template-columns: auto 11rem minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 8px 4px; border: 0; border-bottom: 1px solid var(--sw-border-subtle); font: inherit; text-align: left; cursor: pointer; color: var(--sw-text-secondary); }
+.mail-card-folded:hover { background: var(--state-hover); }
+.mail-card-folded .mail-avatar { width: 24px; height: 24px; font-size: 12px; }
+.mail-folded-who { color: var(--sw-text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mail-folded-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mail-folded-date { font-size: var(--fs-xs, 12px); font-variant-numeric: tabular-nums; }
+
+/* A message's files as tiles: its type, its title, its number and revision. */
+.mail-tiles { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 0 42px; padding: 0; list-style: none; }
+.mail-tile { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto; column-gap: 8px; align-items: center; width: 14rem; padding: 6px 10px; border: 1px solid var(--sw-border-subtle); border-radius: 6px; background: var(--sw-surface); font: inherit; text-align: left; color: var(--sw-text-primary); cursor: pointer; }
+.mail-tile:hover { background: var(--state-hover); }
+.mail-tile[data-off] { cursor: default; color: var(--sw-text-secondary); }
+.mail-tile-type { grid-row: span 2; display: inline-grid; place-items: center; min-width: 2.25rem; height: 1.75rem; padding: 0 4px; border-radius: 3px; background: var(--state-selected); font-size: 10px; font-weight: 600; letter-spacing: .04em; color: var(--sw-text-secondary); }
+.mail-tile-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-sm, 13px); }
+.mail-tile-meta { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-xs, 11px); color: var(--sw-text-secondary); }
+.mail-tile-meta:empty { display: none; }
+
+.mail-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 0 0 0 42px; font-size: var(--fs-sm, 13px); }
+.mail-pkg-label { color: var(--sw-text-secondary); }
+/* Two classes, so it wins over sizing.css's field height, which loads later. */
+.mail-acts .mail-pkg-select { min-width: 12rem; height: 28px; min-height: 0; padding-block: 0; font-size: var(--fs-sm, 13px); }
+.mail-answer { display: flex; gap: 8px; margin: 4px 0 0 42px; }
+.mail-answer .btn svg, .mail-acts .cell-link svg { width: 14px; height: 14px; vertical-align: -2px; }
+
+/* Send and the claim and variation pickers. */
+.mail-skipped { color: var(--sw-text-secondary); }
 .send-dialog { display: grid; gap: 4px; min-width: min(480px, 80vw); }
 .send-dialog textarea { resize: vertical; }
 .send-docs-head { margin: 6px 0 0; font-size: 12px; color: var(--muted, #667); }

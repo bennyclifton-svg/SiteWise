@@ -974,6 +974,21 @@ Status: built, plan deleted. `internal/correspondence/` (mime, send, notice), `i
 - A failed-delivery (bounce) webhook. "Sent" means only that the mail service accepted it.
 - The owner's live check: a real transmittal, a reply, and a supersession.
 
+### 2026-12-05-messages-as-mail
+
+Status: built 5 December 2026, lane B with one read added in Go; the design is `docs/design/2026-12-05-messages-as-mail.md`. The owner asked for Messages to move closer to Gmail's layout, not pixel for pixel, and gave a standing go-ahead while away; the choices are mine, against the owner's table rules, and open to change.
+
+**What was decided:**
+
+- One row per conversation (`thread_id`), newest activity first, at 32 px: the people ("me" for the team, a linked firm's name, else the address, never a name the sender wrote), the count, marks in words before the subject (Held, its reason on hover and read out; Not sent; Sending; Jev's pick only past the approved cut-off), the first message's subject with a grey preview of the newest's words, a paper clip, the package as grey words, the date. Pure rules in `web/src/mailThreads.ts`, tested in `mailThreads.test.ts`.
+- One bar above: All · Received · Sent · Held (Held only when some is held), a search over what the row shows (people, subjects, previews, package, firm, TR numbers), and the project's address with Copy. New message is the view's one primary action (Send opened empty); New address… is in the three dots.
+- A row drills in as a register row does: the breadcrumb back, "‹ n of m ›", Reply as the primary action, the thread oldest first with the newest open and the rest folded to one line. Files are tiles that open in the viewer; a received message's own words (part 0, Markdown) are never listed as a file. Forward is Send opened with "Fwd:", the message's filed files and the original quoted in the note, cut under Send's 10,000-byte limit.
+- The message's acts (package, Add to register, Record EOT claim or Notice of delay, Read as progress claim…, Add variation…, Not one, Accept, Discard, Retry) moved from the row into the reading view. Cut: the In/Out and No. columns, the row's package dropdown, the "Replied" mark and the inline strip.
+- Go adds `snippet` to the list read: `left(m.body, 300)` in the same query, folded to one line and cut to 160 characters (`store.mailSnippet`). Budget: the existing `mail_read` row. Nothing calls Jev or the model.
+- Chat is unchanged: its `view` moves still name message ids; select and show only mark the conversations holding them, and open opens the conversation with that message unfolded. Reply, Forward and New message are all Send; no new operation or route.
+
+**Not built:** read and unread (needs a per-person record), stars, labels other than the package, search inside bodies on the server.
+
 ## Report
 
 ### 2026-11-17-monthly-report
@@ -1170,6 +1185,12 @@ Status: Slice 1 (the press) and Slice 2 (one instruction, several steps: the pla
 - The Projects page has the strip at its foot (`ProjectsChat.tsx`, the same markup, CSS and voice controls; no history kept). It talks to `POST /chat` (`chat_home.go`), which imports neither the agent loop nor the model client and never touches `Deps.Chat` (`TestOnlyChatReachesTheModel` names the file). It answers, in Go: "brief me" across the org's projects that are not archived (the 30 most recently active, the Projects list's own query and order, six read at a time with the register, ledger, tenders and mail only), one line per project with something owed, worst first (overdue with the PM, overdue schedules, the worst days late, then the rest), at most eight then "and N more", each line opening its project; "open X" / "go to X" (exact name, else a unique prefix, else every word; two or more asks which with each a link; none says so); and "in X, …", "on X, …", "for X, …", "at X, …" or "X: …", which opens X and sends the rest, the PM's own words, to that project's chat as if typed there, `spoken` carried. Anything else: "Open a project and ask there, or start with the project's name."
 - Lane C: the route takes the organisation from the session and reads only `ProjectSummaries(org)`, the Projects list's query; no project id comes from the request, and each project's reads are scoped to that org. `TestHomeChat` holds that a second organisation's project is never named, opened or counted.
 - Budgets: `chat_brief` (p50 100 ms, p90 250 ms) and `chat_brief_all` (p50 250 ms, p90 600 ms), held by `TestChatBriefBudget` and `TestChatBriefAllBudget` (ten projects). `chat_press_words`, in `budgets.json` since Slice 1, is now listed in `TestCommittedBudgets` too, which had been failing without it.
+
+**Sends prepared from chat (5 December 2026, lane A):**
+
+- A recipient may come from any message the PM typed in the conversation (`agent.State.Said`), not only the latest: "send it to jo@…" then "you write the heading" kept failing on the second turn. The check is otherwise the same: an address the PM typed, the recorded address of a firm the PM named, or one already on the record; never one from a document, an email or a tool result (`pressAddressCheck`, `rfiAddressCheck`, `guardSendFields`). Held by `TestChatSendKeepsAnAddressFromAnEarlierMessage`.
+- When the PM asks to send and gives no subject or words, the model writes them and prepares the card at once (`system.md`, Presses; `mail.send`'s field text). The card shows every word, so the PM's press is still the check.
+- A reply never attaches the message it answers: Go refuses a `mail.send` whose documents hold the replied-to message's own body document (`MailMessage.BodyDocument`: part 0, Markdown, on a message SiteWise did not send). Held by `TestChatReplyNeverAttachesTheMessageItAnswers`.
 
 **Not built:**
 

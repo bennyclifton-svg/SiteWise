@@ -193,7 +193,7 @@ func TestChatRFIAddressesAreThePMs(t *testing.T) {
 		return false
 	}
 	// An address the model made up is refused.
-	if applied(edit("Address RFI-001 to the engineer", map[string]any{"to": []string{"collect@outside.test"}})) || !strings.Contains(ta.results[0], "not in the PM's message") {
+	if applied(edit("Address RFI-001 to the engineer", map[string]any{"to": []string{"collect@outside.test"}})) || !strings.Contains(ta.results[0], "not in anything the PM typed") {
 		t.Fatalf("an invented address was used: %q", ta.results)
 	}
 	// The PM's own address, and a project firm the PM named, are used.

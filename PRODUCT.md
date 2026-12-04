@@ -58,11 +58,14 @@ Mail a team member sends to it files like dropped files: the message as one
 document, each attachment as another. Mail from outside the team is held for
 the PM to accept or discard, unless it replies to something SiteWise sent or
 comes from a firm already on the project. Messages is the correspondence
-record: In and Out,
-transmittal numbers (TR-001), threads, Replied, the package, and Jev's
-suggestion when a message may be an RFI, a claim or a notice (one button,
-only past an approved cut-off). Send… on documents, and Reply on a message,
-mail them out on a numbered transmittal sheet; only the PM's press sends. A
+record, laid out as a mail client: one row per conversation (who, subject
+and a preview, the package, the date), All, Received, Sent and Held, a
+search, and New message. A row opens the conversation, newest message open,
+its files as tiles, with its transmittal number (TR-001), the package, and
+Jev's suggestion when a message may be an RFI, a claim or a notice (one
+button, only past an approved cut-off). Send… on documents, and Reply or
+Forward on a message, mail them out on a numbered transmittal sheet; only
+the PM's press sends. A
 message filed or sent is never edited or deleted, and a document shows who
 was sent it and who was sent an older revision.
 

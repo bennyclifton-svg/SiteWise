@@ -126,6 +126,9 @@ type MailMessage struct {
 	References string     `json:"-"`
 	ReplyTo    string     `json:"-"`
 	Body       string     `json:"body,omitempty"`
+	// Snippet is the start of the body on one line, for the list's grey
+	// preview (docs/design/2026-12-05-messages-as-mail.md).
+	Snippet    string     `json:"snippet,omitempty"`
 	ReceivedAt time.Time  `json:"received_at"`
 	Status     string     `json:"status"`
 	HeldReason string     `json:"reason"`
@@ -154,6 +157,21 @@ type MailMessage struct {
 	NoticeRead string   `json:"-"`
 	NoticeBand string   `json:"-"`
 	NoticeP    *float64 `json:"-"`
+}
+
+// BodyDocument is the filed document a received message's own text became:
+// its part 0, in Markdown (mail_inbound.go). A message SiteWise sent has
+// none; its part 0 is the first thing it attached.
+func (m MailMessage) BodyDocument() string {
+	if m.SendStatus != "" {
+		return ""
+	}
+	for _, p := range m.Parts {
+		if p.N == 0 && p.ContentType == "text/markdown" {
+			return p.DocumentID
+		}
+	}
+	return ""
 }
 
 // Local parts the domain keeps for its own mailboxes: Mailgun's first route
@@ -499,7 +517,8 @@ const mailColumns = `m.id::text,m.message_id,m.sender,m.sender_name,m.subject,m.
  m.direction,m.number,m.thread_id::text,COALESCE(m.firm_id::text,'') AS firm_ref,COALESCE(f.name,'') AS firm_name,COALESCE(m.package_id::text,'') AS package_ref,COALESCE(k.title,'') AS package_title,m.linked_by,
  m.send_status,m.send_error,m.sent_at,m.version,m.reply_to,m.notice_read,m.notice_band,m.notice_confidence::float8 AS notice_p,m.pick_state,
  EXISTS(SELECT 1 FROM mail_messages r WHERE r.org_id=m.org_id AND r.project_id=m.project_id AND r.thread_id=m.thread_id
-  AND r.direction<>m.direction AND r.status='filed' AND r.received_at>m.received_at AND r.id<>m.id) AS replied`
+  AND r.direction<>m.direction AND r.status='filed' AND r.received_at>m.received_at AND r.id<>m.id) AS replied,
+ left(m.body, 300) AS snippet`
 
 const mailFrom = ` FROM mail_messages m
 LEFT JOIN firms f ON f.org_id=m.org_id AND f.id=m.firm_id
@@ -508,7 +527,20 @@ LEFT JOIN packages k ON k.org_id=m.org_id AND k.project_id=m.project_id AND k.id
 func mailDest(m *MailMessage) []any {
 	return []any{&m.ID, &m.MessageID, &m.Sender, &m.SenderName, &m.Subject, &m.To, &m.Cc, &m.InReplyTo, &m.References, &m.ReceivedAt, &m.Status, &m.HeldReason,
 		&m.Direction, &m.Number, &m.ThreadID, &m.FirmID, &m.Firm, &m.PackageID, &m.Package, &m.LinkedBy,
-		&m.SendStatus, &m.SendError, &m.SentAt, &m.Version, &m.ReplyTo, &m.NoticeRead, &m.NoticeBand, &m.NoticeP, &m.PickState, &m.Replied}
+		&m.SendStatus, &m.SendError, &m.SentAt, &m.Version, &m.ReplyTo, &m.NoticeRead, &m.NoticeBand, &m.NoticeP, &m.PickState, &m.Replied, &m.Snippet}
+}
+
+// snippetRunes is how much of a body the list previews.
+const snippetRunes = 160
+
+// mailSnippet folds a body's start to one line (oneLine) of at most
+// snippetRunes runes, with an ellipsis when it was cut.
+func mailSnippet(s string) string {
+	s = oneLine(s)
+	if r := []rune(s); len(r) > snippetRunes {
+		return strings.TrimSpace(string(r[:snippetRunes])) + "…"
+	}
+	return s
 }
 
 // finish fills what the screen shows from the raw row.
@@ -517,6 +549,7 @@ func (m *MailMessage) finish() {
 	if m.Direction == "out" {
 		m.With = m.To
 	}
+	m.Snippet = mailSnippet(m.Snippet)
 	if m.NoticeBand == "amber" && m.PickState == "" && m.NoticeRead != "" && m.NoticeRead != "none" {
 		m.Notice = m.NoticeRead
 	}

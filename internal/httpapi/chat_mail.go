@@ -501,8 +501,8 @@ const msgSendAfterOutside = "Filled in after reading a message or a document; ch
 
 // guardSendFields keeps, in a Send opened after the turn read outside text,
 // only recipients the PM chose (review MEDIUM-4): an address that is
-// itself in the PM's own message, or the address the project's own records
-// hold for a firm the PM's message names. An address from the outside text
+// itself in the PM's own messages of this conversation, or the address the
+// project's own records hold for a firm they name. An address from the outside text
 // is never kept because a name beside it matches. The warning line is
 // added.
 func guardSendFields(f map[string]string, asked string, contacts []store.MailContact) {
@@ -632,7 +632,7 @@ func rfiAddressCheck(ctx context.Context, d Deps, who opActor, project, op strin
 			}
 			for _, a := range list {
 				if !chosenAddress(a, asked, named) {
-					return &opError{Field: key, Message: fmt.Sprintf("%s is not in the PM's message, nor the recorded address of a firm the PM named. Ask the PM for the address.", a)}
+					return &opError{Field: key, Message: fmt.Sprintf("%s is not in anything the PM typed in this conversation, nor the recorded address of a firm the PM named. Ask the PM for the address.", a)}
 				}
 			}
 		}

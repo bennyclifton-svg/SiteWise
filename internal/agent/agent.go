@@ -55,6 +55,10 @@ type State struct {
 	// Asked is the PM's message of this turn. Tools read it to keep to the
 	// document or the firm the PM named.
 	Asked string
+	// Said is every message the PM typed in this conversation, this one
+	// last. A recipient may come from any of them, as a figure may: "send it
+	// to jo@x.example" then "you write the subject" still names Jo.
+	Said string
 	// Passages are the passages read this turn, by id, for the quote check.
 	Passages map[string]Passage
 	// Facts are the figures tools returned this turn, by tag.
@@ -332,6 +336,7 @@ func Run(ctx context.Context, m Model, box Toolbox, req Request, emit func(Event
 	// any small figure look given.
 	st.Seen.Add(req.Outline)
 	st.Asked = typed
+	st.Said = strings.Join(req.Typed, "\n")
 	res := Result{State: st}
 	history := append([]json.RawMessage{}, req.History...)
 	add := func(msg json.RawMessage) {

@@ -117,7 +117,7 @@ var pressForwards = []forward{
 		Done: func(f map[string]any) string { return fieldText(f, "_done") }},
 	{Name: "mail.send", Press: "Send",
 		About: "send a message from the project's address: documents (each as filed), a reply to a message, an issued report, a claim's issued payment schedule, or an RFI from its sheet. It leaves the building and cannot be taken back.",
-		Fields: `to, cc (addresses the PM gave, or firms the PM named); subject; note (the message's exact words); documents (document ids); reply_to (a message id from read messages: To and the subject follow it when left out); issue (an issued version of the project report, or latest for its latest issue, including one an earlier step of the same request issues);claim (a claim whose payment schedule is issued: To is its parties when left out); ` +
+		Fields: `to, cc (addresses the PM gave, or firms the PM named); subject (yours to write, short and plain, when the PM gave none); note (the message's exact words: the PM's when given, else yours, written as the PM would sign them); documents (document ids: on a reply that answers from documents, the ones the answer quotes; never the message replied to); reply_to (a message id from read messages: To and the subject follow it when left out); issue (an issued version of the project report, or latest for its latest issue, including one an earlier step of the same request issues);claim (a claim whose payment schedule is issued: To is its parties when left out); ` +
 			`rfi (an RFI's number: it goes to the To, Cc and subject saved on it, with its question and transmittal; set those with delivery.edit first)`,
 		Route: "POST /projects/{id}/transmittals",
 		Send: func(ctx context.Context, d Deps, who opActor, project string, f map[string]any) (sent, error) {
@@ -571,12 +571,14 @@ func readSend(ctx context.Context, d Deps, who opActor, project string, f map[st
 	if out["documents"] != "" {
 		docs = strings.Split(out["documents"], ",")
 	}
+	replyBody := ""
 	if ref := out["reply_to"]; ref != "" {
 		msg, err := messageRef(ctx, d, who, project, ref)
 		if err != nil {
 			return m, err
 		}
 		m.replyTo, m.replyWas = msg.ID, fmt.Sprintf("In reply to: the message %s %s of %s", direction(msg), msg.With, msg.ReceivedAt.In(store.SydneyLocation()).Format("2 Jan 2006"))
+		replyBody = msg.BodyDocument()
 	}
 	if ref := out["issue"]; ref != "" {
 		v, err := d.Store.IssuedVersionOf(ctx, who.OrgID, project, ref)
@@ -614,8 +616,18 @@ func readSend(ctx context.Context, d Deps, who opActor, project string, f map[st
 		return m, refuse("subject", "Give the subject.")
 	}
 	var err error
-	m.docs, err = filedDocuments(ctx, d, who, project, docs)
-	return m, err
+	if m.docs, err = filedDocuments(ctx, d, who, project, docs); err != nil {
+		return m, err
+	}
+	// A reply never carries the message it answers back as a file: the
+	// sender has it. Chat attached the question's own email instead of the
+	// report its answer quoted (5 December 2026).
+	for _, v := range m.docs {
+		if replyBody != "" && v.ID == replyBody {
+			return m, refuse("documents", "%s is the text of the message this replies to, so it is not attached. Attach the documents the answer quotes, or none.", documentName(v))
+		}
+	}
+	return m, nil
 }
 
 // latestReportIssue is the project report's latest issued version, or ""
@@ -905,12 +917,13 @@ func centsOr(c *int64) string {
 }
 
 // pressAddressCheck holds a press's recipients to the ones the PM chose:
-// an address in the PM's own message, the recorded address of a firm the
-// PM named, or one the record already holds for this act (who the item is
+// an address in one of the PM's own messages of this conversation (said),
+// the recorded address of a firm the PM named, or one the record already
+// holds for this act (who the item is
 // addressed to or raised by, the sender of the message replied to, the
 // claim's parties). Nothing a document, an email or a tool result says adds
 // a recipient. It refuses; it never quietly drops one.
-func pressAddressCheck(ctx context.Context, d Deps, who opActor, project string, op operation, raw json.RawMessage, asked string) *opError {
+func pressAddressCheck(ctx context.Context, d Deps, who opActor, project string, op operation, raw json.RawMessage, said string) *opError {
 	if op.Press == "" {
 		return nil
 	}
@@ -930,10 +943,10 @@ func pressAddressCheck(ctx context.Context, d Deps, who opActor, project string,
 				if err != nil {
 					return &opError{Field: key, Message: "The project's firms could not be read."}
 				}
-				named, recorded = namedAddresses(asked, contacts), pressRecorded(ctx, d, who, project, op.Name, f)
+				named, recorded = namedAddresses(said, contacts), pressRecorded(ctx, d, who, project, op.Name, f)
 			}
-			if !chosenAddress(a, asked, named) && !recorded[a] {
-				return &opError{Field: key, Message: fmt.Sprintf("%s is not in the PM's message, nor the recorded address of a firm the PM named, nor already on the record. Ask the PM for the address.", a)}
+			if !chosenAddress(a, said, named) && !recorded[a] {
+				return &opError{Field: key, Message: fmt.Sprintf("%s is not in anything the PM typed in this conversation, nor the recorded address of a firm the PM named, nor already on the record. Ask the PM for the address.", a)}
 			}
 		}
 	}

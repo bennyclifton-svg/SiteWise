@@ -54,13 +54,18 @@ test("the project's address, a held message accepted, and a transmittal sent and
   await panel.getByRole("tab", { name: "Register" }).click();
   await expect(messagesTab).toHaveText("Messages · 1 held", { timeout: 10_000 });
   await messagesTab.click();
+  // One row per conversation (5 December 2026); a click opens it in the
+  // reading view, with the breadcrumb back to Messages.
   const messages = page.getByRole("table", { name: /^Messages/ });
-  const wall = messages.locator("tbody").filter({ hasText: "Wall detail" });
+  const wall = messages.locator("tr.mail-thread").filter({ hasText: "Wall detail" });
   await expect(wall).toContainText("Not from your team");
-  await wall.locator("tr.reg-line").click();
-  await expect(wall.locator(".mail-text")).toHaveText("Please see the detail.");
-  await wall.getByRole("button", { name: "Accept" }).click();
-  await expect(wall).not.toContainText("Not from your team", { timeout: 10_000 });
+  await expect(wall).toContainText("Please see the detail.");
+  await wall.click();
+  const reading = page.getByRole("region", { name: "Conversation: Wall detail" });
+  await expect(reading.locator(".mail-text")).toHaveText("Please see the detail.");
+  await reading.getByRole("button", { name: "Accept" }).click();
+  await expect(reading).not.toContainText("Not from your team", { timeout: 10_000 });
+  await reading.getByRole("button", { name: "Back to Messages" }).click();
 
   // The documents beside it: the accepted body landed as a document (the
   // Messages table's rows share the reg-doc class, so look in the documents).
@@ -78,11 +83,13 @@ test("the project's address, a held message accepted, and a transmittal sent and
   const sent = (await (await page.request.get("/__e2e/mail-sent")).json()).sent as { to: string[]; subject: string }[];
   expect(sent.some(m => m.subject.includes("TR Wall detail") && m.to.includes("engineer@consult.test"))).toBeTruthy();
   await messagesTab.click();
-  const out = messages.locator("tbody").filter({ hasText: "TR-001" });
-  await expect(out).toContainText("Out");
-  await expect(out).toContainText("TR-001");
+  const out = messages.locator("tr.mail-thread").filter({ hasText: "TR Wall detail" });
+  await expect(out).toContainText("To engineer@consult.test");
+  await out.click();
+  await expect(page.getByRole("region", { name: "Conversation: TR Wall detail" })).toContainText("TR-001");
+  await page.getByRole("button", { name: "Back to Messages" }).click();
 
-  // The engineer replies: filed (A1), threaded under the transmittal, which says Replied.
+  // The engineer replies: filed (A1), and joins the transmittal's conversation.
   const record = await (await page.request.get(`/api/projects/${project}/mail`)).json();
   const tr = record.messages.find((m: { subject: string }) => m.subject === "TR Wall detail");
   const one = await (await page.request.get(`/api/projects/${project}/mail/${tr.id}`)).json();
@@ -92,8 +99,10 @@ test("the project's address, a held message accepted, and a transmittal sent and
     InReplyTo: await messageID(page.request, project, tr.id),
   });
   expect(reply.status()).toBe(200);
-  await expect(out).toContainText("Replied", { timeout: 10_000 });
-  await expect(messages.locator("tbody").filter({ hasText: "Re: TR Wall detail" })).toHaveAttribute("data-reply", "true");
+  await expect(out.locator(".mail-count")).toHaveText("2", { timeout: 10_000 });
+  await expect(out).toContainText("me, engineer@consult.test");
+  // The conversation keeps its first subject; the preview is the reply's words.
+  await expect(out).toContainText("TR Wall detail – Received.");
 
   // Frozen: there is no Delete on a message, and discard refuses a filed one.
   const discard = await page.request.post(`/api/projects/${project}/mail/${tr.id}/discard`, { headers: origin });
@@ -172,8 +181,11 @@ test("an RFI sent from its sheet, its reply in the history, used as the answer",
   await expect(history.locator("li").last()).toContainText("→ Answered");
   await history.scrollIntoViewIfNeeded();
   await page.screenshot({ path: "../docs/evidence/img/2026-11-25-correspondence-answered.png" });
-  // "Open the reply" opens it under its row in Correspondence's Messages.
+  // "Open the reply" opens its conversation in Correspondence's Messages, the reply unfolded.
   await history.locator('li[data-kind="reply"]').getByRole("button", { name: "Open the reply" }).click();
+  const conversation = page.getByRole("region", { name: "Conversation: RFI-001 Basement wall waterproofing membrane" });
+  await expect(conversation.locator(".mail-text").filter({ hasText: "Use the sheet membrane" })).toBeVisible();
+  // Its breadcrumb goes back to the Messages list.
+  await conversation.getByRole("button", { name: "Back to Messages" }).click();
   await expect(page.getByRole("tablist", { name: "Correspondence" }).getByRole("tab", { name: /^Messages/ })).toHaveAttribute("aria-selected", "true");
-  await expect(page.locator(".mail-text").filter({ hasText: "Use the sheet membrane" })).toBeVisible();
 });

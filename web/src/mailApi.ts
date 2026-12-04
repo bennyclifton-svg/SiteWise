@@ -23,6 +23,8 @@ export interface MailMessage {
   to: string;
   cc: string;
   body?: string;
+  /** The start of the body on one line, for the list's preview. */
+  snippet?: string;
   received_at: string;
   status: "filed" | "held";
   reason: string;

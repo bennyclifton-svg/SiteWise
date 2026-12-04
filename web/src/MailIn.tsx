@@ -1,23 +1,28 @@
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
 import { ApiError, request } from "./api";
 import { dialogOf, showingLine, useChatTable } from "./chatView";
 import { ConfirmDialog } from "./ConfirmDialog";
-import { HELD_WORDS, NOTICE_WORDS, readMail, readMessage, shortDay, transmittalNumber, type MailList, type MailMessage } from "./mailApi";
+import { IconAttach, IconForward, IconMail, IconReply, IconRetry } from "./icons";
+import { HELD_WORDS, NOTICE_WORDS, readMail, readMessage, transmittalNumber, type MailList, type MailMessage, type MailPart } from "./mailApi";
+import { filesOf, forwardFields, fullDate, groupThreads, inFilter, initial, listDate, matches, people, replyFields, senderLabel, threadOf, threadSubject, type MailFilter, type Thread } from "./mailThreads";
+import { BackButton, MoreMenu } from "./PageActions";
+import { PanelHead, PrimaryButton } from "./PanelHead";
 import { packageApi } from "./packageApi";
 import { invoiceApi, uploadInvoice, type Contract } from "./invoiceApi";
 import { sendState } from "./SendDialog";
 import { clickRow, emptySelection, selectAll, type Selection } from "./table/selection";
 import "./mail.css";
 
-// The repository's head and its Messages list. The address line shows only
-// when email intake is on; the Documents | Messages toggle only once the
-// project has a message. A message is a record: nothing here edits or deletes
-// one that is filed or sent. Bodies are shown as text, never as HTML.
+// Correspondence's Messages, laid out as a mail client
+// (docs/design/2026-12-05-messages-as-mail.md): a list of conversations, and
+// a reading view a row drills in to. A message is a record: nothing here
+// edits or deletes one that is filed or sent, and every word is shown as
+// text, never as HTML.
 
 /**
- * The chip's buttons. "Add to register" posts a notice row;
- * the other two go through the Cost Plan's own routes, each started only by
- * the PM's click: Read as progress claim sends a filed attachment's bytes to
+ * A received message's acts. "Add to register" posts a notice row; the
+ * other two go through the Cost Plan's own routes, each started only by the
+ * PM's click: Read as progress claim sends a filed attachment's bytes to
  * POST /invoices as the picked contract's progress claim (the one claim
  * fan-out already budgeted); Add variation posts the variation with the
  * message's body document linked.
@@ -44,15 +49,16 @@ export const CHIP_ACTIONS: Record<ChipAction, boolean> = { register: true, claim
 
 const CHIP_LABEL: Record<ChipAction, string> = { register: "Add to register", claim: "Read as progress claim", variation: "Add variation" };
 
+/** Correspondence's heading, with this view's three dots and primary action. */
+export type MailHead = (more?: ReactNode, action?: ReactNode) => ReactNode;
+
 interface Props {
   projectId: string;
   /** Moves when a mail event arrives. */
   tick: number;
-  /** The documents list, for the Documents side; Correspondence shows messages only. */
-  documents: ReactNode;
+  /** Correspondence's heading (its Register | Messages tabs); the reading view wears its own. */
+  head: MailHead;
   onOpenDocument: (id: string) => boolean;
-  /** Which side of the right-hand panel shows: the documents or the messages. */
-  side: "documents" | "messages";
   /** Whether the project has mail, so the panel's switch offers Messages. */
   onMail: (state: MailState) => void;
 }
@@ -60,7 +66,7 @@ interface Props {
 /** The project has mail when intake is on (an address) or any message exists. */
 export interface MailState { available: boolean; held: number }
 
-export function MailRepository({ projectId, tick, documents, onOpenDocument, side, onMail }: Props) {
+export function MailRepository({ projectId, tick, head, onOpenDocument, onMail }: Props) {
   const [list, setList] = useState<MailList | null>(null);
   const [copied, setCopied] = useState(false);
   const [rotate, setRotate] = useState(false);
@@ -77,53 +83,67 @@ export function MailRepository({ projectId, tick, documents, onOpenDocument, sid
     try { await request("POST", `/projects/${projectId}/mail/address`); setRotate(false); setNotice("The project has a new address."); await load(); }
     catch (e) { setNotice(e instanceof ApiError ? e.message : "The address could not be changed."); setRotate(false); }
   };
+  const newMessage = () => dialogOf("send")?.open({});
+  // The list's heading: New message as the one primary action, the address's acts in the three dots.
+  const listHead = head(
+    list?.address ? <MoreMenu label="Messages actions" items={[
+      { label: copied ? "Copied" : "Copy the project's address", icon: <IconMail />, onSelect: () => void copy() },
+      { label: "New address…", icon: null, onSelect: () => setRotate(true) },
+    ]} /> : undefined,
+    <PrimaryButton onClick={newMessage}>New message</PrimaryButton>,
+  );
+  const address = list?.address ? <p className="mail-address">
+    Email documents to <code>{list.address}</code>{" "}
+    <button type="button" className="cell-link" onClick={() => void copy()}>{copied ? "Copied" : "Copy"}</button>
+  </p> : null;
   return (
     <div className="mail-repository">
-      {/* The address line is the Messages side's only (owner, 20 November 2026). */}
-      {side === "messages" && <div className="mail-head">
-        {list?.address && <p className="mail-address">
-          Email documents to <code>{list.address}</code>{" "}
-          <button type="button" className="cell-link" onClick={() => void copy()}>{copied ? "Copied" : "Copy"}</button>{" · "}
-          <button type="button" className="cell-link" onClick={() => setRotate(true)}>New address…</button>
-        </p>}
-        {notice && <p className="reg-notice" role="status">{notice}</p>}
-      </div>}
-      {side === "messages"
-        ? hasMessages ? <Messages projectId={projectId} list={list!} reload={load} onOpenDocument={onOpenDocument} /> : <p className="reg-empty">{list?.address ? "No messages yet. Mail sent to the address above is filed here." : "No messages yet. What you send from SiteWise is kept here."}</p>
-        : documents}
+      {notice && <p className="reg-notice" role="status">{notice}</p>}
+      {hasMessages
+        ? <Messages projectId={projectId} list={list!} reload={load} onOpenDocument={onOpenDocument} head={listHead} address={address} />
+        : <>{listHead}{address}<p className="reg-empty">{list?.address ? "No messages yet. Mail sent to the address above is filed here." : "No messages yet. What you send from SiteWise is kept here."}</p></>}
       {rotate && <ConfirmDialog title="Give the project a new address" message="Replies to messages sent from the old address will not arrive. Mail to the old address stops at once." confirmLabel="New address" busy={false} onConfirm={() => void doRotate()} onCancel={() => setRotate(false)} />}
     </div>
   );
 }
 
-/** A thread's rows: its first message, then the replies under it. */
-function threads(messages: MailMessage[]): { m: MailMessage; reply: boolean }[] {
-  const by = new Map<string, MailMessage[]>();
-  for (const m of messages) by.set(m.thread_id, [...(by.get(m.thread_id) ?? []), m]);
-  const groups = [...by.values()].map(g => g.sort((a, b) => a.received_at.localeCompare(b.received_at)));
-  groups.sort((a, b) => b[b.length - 1].received_at.localeCompare(a[a.length - 1].received_at));
-  return groups.flatMap(g => g.map((m, i) => ({ m, reply: i > 0 })));
-}
+const FILTERS: { id: MailFilter; label: string }[] = [{ id: "all", label: "All" }, { id: "in", label: "Received" }, { id: "out", label: "Sent" }, { id: "held", label: "Held" }];
 
-function Messages({ projectId, list, reload, onOpenDocument }: { projectId: string; list: MailList; reload: () => Promise<void>; onOpenDocument: (id: string) => boolean }) {
-  const [open, setOpen] = useState<string | null>(null);
+/** What one open conversation shows: the thread, and the message chat or a click asked for. */
+interface Open { thread: string; message?: string }
+
+function Messages({ projectId, list, reload, onOpenDocument, head, address }: {
+  projectId: string; list: MailList; reload: () => Promise<void>; onOpenDocument: (id: string) => boolean; head: ReactNode; address: ReactNode;
+}) {
+  const [open, setOpen] = useState<Open | null>(null);
+  const [filter, setFilter] = useState<MailFilter>("all");
+  const [query, setQuery] = useState("");
+  // Selection holds conversations; chat is told the messages they hold.
   const [selection, setSelection] = useState<Selection>(emptySelection);
   const [only, setOnly] = useState<{ ids: Set<string>; shown?: string } | null>(null);
   const [packages, setPackages] = useState<{ id: string; title: string }[]>([]);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
   const [discard, setDiscard] = useState<MailMessage | null>(null);
+  const [pick, setPick] = useState<{ m: MailMessage; action: "claim" | "variation" } | null>(null);
   useEffect(() => {
     packageApi.list(projectId).then(o => setPackages(o.items.filter(p => !p.retired_at).map(p => ({ id: p.id, title: p.title })))).catch(() => setPackages([]));
   }, [projectId]);
-  const rows = useMemo(() => threads(list.messages).filter(r => !only || only.ids.has(r.m.id)), [list, only]);
-  const ids = rows.map(r => r.m.id);
+  const threads = useMemo(() => groupThreads(list.messages), [list]);
+  const heldCount = useMemo(() => threads.filter(t => inFilter(t, "held")).length, [threads]);
+  // A filter chosen while nothing is held any more falls back to All.
+  const shownFilter: MailFilter = filter === "held" && heldCount === 0 ? "all" : filter;
+  const rows = useMemo(() => threads.filter(t => only ? t.messages.some(m => only.ids.has(m.id)) : inFilter(t, shownFilter) && matches(t, query)), [threads, only, shownFilter, query]);
+  const rowIds = rows.map(t => t.id);
+  const selectedMessages = threads.filter(t => selection.ids.includes(t.id)).flatMap(t => t.messages.map(m => m.id));
+  const openThread = open ? threads.find(t => t.id === open.thread) : undefined;
   useChatTable("messages", "correspondence", {
-    select: s => setSelection(selectAll(s.filter(id => list.messages.some(m => m.id === id)))),
-    only: (s, shown) => setOnly({ ids: new Set(s), shown }),
+    select: ids => { setOpen(null); setSelection(selectAll(threads.filter(t => t.messages.some(m => ids.includes(m.id))).map(t => t.id))); },
+    only: (ids, shown) => { setOpen(null); setOnly({ ids: new Set(ids), shown }); },
     clear: () => { setOnly(null); setSelection(emptySelection); },
-    open: id => setOpen(id),
-  }, selection.ids, true);
+    open: id => { const t = threadOf(threads, id); if (t) setOpen({ thread: t.id, message: id }); },
+  }, selectedMessages, true);
+
   const act = async (fn: () => Promise<unknown>, done: string) => {
     setBusy(true); setNotice("");
     try { await fn(); setNotice(done); await reload(); }
@@ -142,103 +162,274 @@ function Messages({ projectId, list, reload, onOpenDocument }: { projectId: stri
       kind, title: m.subject || (kind === "eot_claim" ? "EOT claim" : "Notice of delay"), status: "open",
       details: { message_id: m.id, received_on: m.received_at.slice(0, 10), raised_by: (m.sender_name || m.with).slice(0, 200) },
     }), kind === "eot_claim" ? "Recorded the EOT claim." : kind === "delay_notice" ? "Recorded the notice of delay." : "Added to the register.");
-  const [pick, setPick] = useState<{ m: MailMessage; action: "claim" | "variation" } | null>(null);
   const runChip = (m: MailMessage, a: ChipAction = chipAction(m.notice ?? "")) => {
     if (a === "register") return addToRegister(m);
     setPick({ m, action: a });
   };
+  const acts: MessageActs = {
+    busy, packages, onOpenDocument,
+    package: (m, id) => void act(() => patch(m, { package_id: id }), "Saved."),
+    accept: m => void act(() => request("POST", `/projects/${projectId}/mail/${m.id}/accept`), "Accepted. Its files are filing."),
+    discard: m => setDiscard(m),
+    retry: m => void act(() => request("POST", `/projects/${projectId}/transmittals`, { retry: m.id }), "Sending again."),
+    register: (m, kind) => void addToRegister(m, kind),
+    chip: (m, a) => void runChip(m, a),
+    dismiss: m => void act(() => patch(m, { pick_state: "dismissed" }), "Dismissed."),
+  };
+  const dialogs = <>
+    {pick && <ContractPicker projectId={projectId} message={pick.m} action={pick.action} onClose={() => setPick(null)}
+      onDone={words => { setPick(null); setNotice(words); void reload(); }} />}
+    {discard && <ConfirmDialog title="Discard held message" message={`Discard the message from ${discard.sender} and its files? It can't be put back.`} confirmLabel="Discard" busy={busy}
+      onConfirm={() => { const m = discard; setDiscard(null); void act(() => request("POST", `/projects/${projectId}/mail/${m.id}/discard`), "Discarded."); }} onCancel={() => setDiscard(null)} />}
+  </>;
+
+  if (openThread) {
+    // Step through the conversations as the list shows them; one filtered
+    // out of the list (chat opened it) steps through them all.
+    const order = rowIds.includes(openThread.id) ? rows : threads;
+    const at = order.findIndex(t => t.id === openThread.id);
+    return <>
+      <ThreadView projectId={projectId} thread={openThread} focus={open?.message} acts={acts} notice={notice}
+        position={{ at, of: order.length, prev: order[at - 1]?.id, next: order[at + 1]?.id }}
+        onStep={id => setOpen({ thread: id })} onBack={() => { setOpen(null); setNotice(""); }} />
+      {dialogs}
+    </>;
+  }
+  const choose = (t: Thread, e: { ctrlKey: boolean; metaKey: boolean; shiftKey: boolean }) => {
+    const add = e.ctrlKey || e.metaKey || e.shiftKey;
+    setSelection(clickRow(selection, t.id, rowIds, { ctrl: e.ctrlKey || e.metaKey, shift: e.shiftKey }));
+    // A plain click opens the conversation, as a mail client does; Ctrl and Shift only select.
+    if (!add) { setOpen({ thread: t.id }); setNotice(""); }
+  };
   return (
     <div className="mail-messages">
-      <p className="reg-notice" role="status">{notice}</p>
+      {head}
+      <div className="mail-bar">
+        <div className="mail-filters" role="group" aria-label="Show">
+          {FILTERS.filter(f => f.id !== "held" || heldCount > 0).map(f => <button key={f.id} type="button" className="mail-filter" aria-pressed={shownFilter === f.id && !only}
+            onClick={() => { setOnly(null); setFilter(f.id); }}>{f.label}{f.id === "held" ? ` ${heldCount}` : ""}</button>)}
+        </div>
+        <input type="search" className="input mail-search" placeholder="Search messages" aria-label="Search messages" value={query} onChange={e => { setOnly(null); setQuery(e.target.value); }} />
+        {address}
+      </div>
+      {notice && <p className="reg-notice" role="status">{notice}</p>}
       {only && <p className="reg-filter">{showingLine("messages", only.ids.size, only.shown)} · <button type="button" className="cell-link" onClick={() => setOnly(null)}>Clear</button></p>}
-      <table className="reg-table mail-table" aria-label="Messages. Click to open.">
-        <colgroup><col className="mail-dir" /><col className="mail-no" /><col className="mail-date" /><col className="mail-with" /><col className="mail-subject" /><col className="mail-pkg" /></colgroup>
-        <thead><tr><th scope="col"><span className="sr-only">In or out</span></th><th scope="col">No.</th><th scope="col">Date</th><th scope="col">With</th><th scope="col">Subject</th><th scope="col">Package</th></tr></thead>
-        {rows.map(({ m, reply }) => {
-          const chosen = selection.ids.includes(m.id);
-          const action = m.notice ? chipAction(m.notice) : null;
-          return <tbody key={m.id} className="reg-doc mail-row" data-selected={chosen ? "true" : undefined} data-open={open === m.id ? "true" : undefined} data-reply={reply ? "true" : undefined} data-held={m.status === "held" ? "true" : undefined}>
-            <tr className="reg-line" tabIndex={0} onClick={e => { setSelection(clickRow(selection, m.id, ids, { ctrl: e.ctrlKey || e.metaKey, shift: e.shiftKey })); setOpen(o => o === m.id ? null : m.id); }}
-              onKeyDown={e => { if (e.key === "Enter") setOpen(o => o === m.id ? null : m.id); }}>
-              <td className="mail-dir">{m.direction === "out" ? "Out" : "In"}</td>
-              <td className="mail-no">{transmittalNumber(m.number)}</td>
-              <td className="mail-date">{shortDay(m.received_at)}</td>
-              <td className="mail-with" title={m.with}>{/* The address always; a name only beside it, as plain words (review LOW-3). */}
-                {m.with}{m.direction === "in" && m.sender_name ? <span className="mail-skipped"> {m.sender_name}</span> : null}{m.firm ? <span className="mail-skipped"> · {m.firm}</span> : null}</td>
-              <td className="mail-subject" title={m.subject}>
-                <span>{m.subject || "(no subject)"}</span>
-                {m.replied && <span className="mail-mark">Replied</span>}
-                {m.status === "held" && <span className="mail-mark" data-tone="held">Held · {HELD_WORDS[m.reason] ?? m.reason}</span>}
-                {sendState(m) && <span className="mail-mark" data-tone={m.send_status === "failed" ? "alert" : undefined}>{sendState(m)}</span>}
-                {action && CHIP_ACTIONS[action] && <span className="mail-chip" onClick={e => e.stopPropagation()}>
-                  Possible {NOTICE_WORDS[m.notice!] ?? "notice"} · to check{" "}
-                  <button type="button" className="btn btn-small" disabled={busy} onClick={() => void runChip(m)}>{m.notice === "eot_delay" ? "Record EOT claim" : CHIP_LABEL[action]}</button>{" "}
-                  {m.notice === "eot_delay" && <><button type="button" className="cell-link" disabled={busy} onClick={() => void addToRegister(m, "delay_notice")}>Notice of delay</button>{" "}</>}
-                  <button type="button" className="cell-link" disabled={busy} onClick={() => void act(() => patch(m, { pick_state: "dismissed" }), "Dismissed.")}>Not one</button>
-                </span>}
-              </td>
-              <td className="mail-pkg" onClick={e => e.stopPropagation()}>
-                {m.status === "filed" ? <select className="select mail-pkg-select" aria-label={`Package of ${m.subject}`} disabled={busy} value={m.package_id ?? ""}
-                  onChange={e => void act(() => patch(m, { package_id: e.target.value }), "Saved.")}>
-                  <option value="">—</option>
-                  {packages.map(p => <option key={p.id} value={p.id}>{p.title}</option>)}
-                </select> : null}
-              </td>
-            </tr>
-            {open === m.id && <tr className="mail-open"><td colSpan={6}><MessageBody projectId={projectId} message={m} busy={busy} onOpenDocument={onOpenDocument}
-              onAccept={() => void act(() => request("POST", `/projects/${projectId}/mail/${m.id}/accept`), "Accepted. Its files are filing.")}
-              onDiscard={() => setDiscard(m)}
-              onRetry={() => void act(() => request("POST", `/projects/${projectId}/transmittals`, { retry: m.id }), "Sending again.")}
-              onAddToRegister={() => void addToRegister(m)} onAction={a => void runChip(m, a)} /></td></tr>}
-          </tbody>;
-        })}
-      </table>
-      {pick && <ContractPicker projectId={projectId} message={pick.m} action={pick.action} onClose={() => setPick(null)}
-        onDone={words => { setPick(null); setNotice(words); void reload(); }} />}
-      {discard && <ConfirmDialog title="Discard held message" message={`Discard the message from ${discard.sender} and its files? It can't be put back.`} confirmLabel="Discard" busy={busy}
-        onConfirm={() => { const m = discard; setDiscard(null); void act(() => request("POST", `/projects/${projectId}/mail/${m.id}/discard`), "Discarded."); }} onCancel={() => setDiscard(null)} />}
+      <div className="register-scroll">
+        <table className="register-table mail-list" aria-label="Messages. Click to open.">
+          <colgroup><col className="mail-col-who" /><col /><col className="mail-col-clip" /><col className="mail-col-pkg" /><col className="mail-col-date" /></colgroup>
+          <thead><tr><th scope="col">With</th><th scope="col">Subject</th><th scope="col"><span className="sr-only">Files</span></th><th scope="col">Package</th><th scope="col" className="mail-date">Date</th></tr></thead>
+          <tbody>
+            {rows.map(t => <ThreadRow key={t.id} thread={t} selected={selection.ids.includes(t.id)} onClick={e => choose(t, e)}
+              onKey={e => { if (e.key === "Enter") { setOpen({ thread: t.id }); setNotice(""); } }} />)}
+            {rows.length === 0 && <tr className="register-empty"><td colSpan={5}>{query ? `No conversation holds "${query}".` : "Nothing here."}</td></tr>}
+          </tbody>
+        </table>
+      </div>
+      {dialogs}
     </div>
   );
 }
 
-function MessageBody({ projectId, message, busy, onOpenDocument, onAccept, onDiscard, onRetry, onAddToRegister, onAction }: {
-  projectId: string; message: MailMessage; busy: boolean; onOpenDocument: (id: string) => boolean;
-  onAccept: () => void; onDiscard: () => void; onRetry: () => void; onAddToRegister: () => void; onAction: (a: ChipAction) => void;
+/** The marks a conversation's row carries, in plain words. A held row says
+ * Held; its reason is the mark's hover and is read out, and the reading view
+ * shows it in full, so it never crowds the subject off a narrow row. */
+function rowMarks(t: Thread): { text: string; tone?: string; more?: string }[] {
+  const out: { text: string; tone?: string; more?: string }[] = [];
+  const held = t.messages.find(m => m.status === "held");
+  if (held) out.push({ text: "Held", tone: "held", more: HELD_WORDS[held.reason] ?? held.reason });
+  for (const m of t.messages) {
+    const s = sendState(m);
+    if (s && !out.some(o => o.text === s)) out.push({ text: s, tone: m.send_status === "failed" ? "alert" : undefined });
+  }
+  const pick = [...t.messages].reverse().find(m => m.notice && CHIP_ACTIONS[chipAction(m.notice)]);
+  if (pick) out.push({ text: `Possible ${NOTICE_WORDS[pick.notice!] ?? "notice"} · to check`, tone: "check" });
+  return out;
+}
+
+function ThreadRow({ thread: t, selected, onClick, onKey }: {
+  thread: Thread; selected: boolean; onClick: (e: MouseEvent) => void; onKey: (e: KeyboardEvent) => void;
+}) {
+  const m = t.latest;
+  const who = people(t);
+  const files = t.messages.some(x => filesOf(x).length > 0);
+  const pkg = m.package || t.messages.find(x => x.package)?.package || "";
+  return <tr className="mail-thread" tabIndex={0} aria-selected={selected || undefined} data-held={t.messages.some(x => x.status === "held") || undefined} onClick={onClick} onKeyDown={onKey}>
+    <td className="mail-who" title={who}>
+      <span className="mail-who-name">{who}</span>{t.messages.length > 1 && <span className="mail-count">{t.messages.length}</span>}
+    </td>
+    <td className="mail-subject-cell" title={threadSubject(t)}>
+      {rowMarks(t).map(k => <span key={k.text} className="mail-mark" data-tone={k.tone} title={k.more}>{k.text}{k.more && <span className="sr-only"> · {k.more}</span>}</span>)}
+      <span className="mail-subject">{threadSubject(t)}</span>
+      {m.snippet && <span className="mail-snippet"> – {m.snippet}</span>}
+    </td>
+    <td className="mail-clip">{files && <span title="Has files" aria-label="Has files"><IconAttach /></span>}</td>
+    <td className="mail-pkg" title={pkg}>{pkg}</td>
+    <td className="mail-date" title={fullDate(m.received_at)}>{listDate(m.received_at)}</td>
+  </tr>;
+}
+
+/** What a message's card may do; the list owns the state they change. */
+interface MessageActs {
+  busy: boolean;
+  packages: { id: string; title: string }[];
+  onOpenDocument: (id: string) => boolean;
+  package: (m: MailMessage, id: string) => void;
+  accept: (m: MailMessage) => void;
+  discard: (m: MailMessage) => void;
+  retry: (m: MailMessage) => void;
+  register: (m: MailMessage, kind?: "notice" | "eot_claim" | "delay_notice") => void;
+  chip: (m: MailMessage, a?: ChipAction) => void;
+  dismiss: (m: MailMessage) => void;
+}
+
+function ThreadView({ projectId, thread, focus, acts, notice, position, onStep, onBack }: {
+  projectId: string; thread: Thread; focus?: string; acts: MessageActs; notice: string;
+  position: { at: number; of: number; prev?: string; next?: string }; onStep: (id: string) => void; onBack: () => void;
+}) {
+  const latest = thread.latest;
+  // The newest message is open, and the one chat or a link asked for; the rest fold to one line.
+  const [unfolded, setUnfolded] = useState<Set<string>>(() => new Set([latest.id, ...(focus ? [focus] : [])]));
+  useEffect(() => { setUnfolded(new Set([thread.latest.id, ...(focus ? [focus] : [])])); }, [thread.id, thread.latest.id, focus]);
+  useEffect(() => {
+    if (!focus) return;
+    requestAnimationFrame(() => document.getElementById(`mail-card-${focus}`)?.scrollIntoView({ block: "nearest" }));
+  }, [focus]);
+  useEffect(() => {
+    // Escape goes back to the list, as the register's sheet does.
+    const key = (e: globalThis.KeyboardEvent) => { if (e.key === "Escape" && !(e.target as HTMLElement).closest("input,textarea,select,[role=menu],[role=dialog],.project-side-panel")) onBack(); };
+    document.addEventListener("keydown", key);
+    return () => document.removeEventListener("keydown", key);
+  }, [onBack]);
+  const toggle = (id: string) => setUnfolded(s => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
+  const reply = (m: MailMessage) => dialogOf("send")?.open(replyFields(m));
+  const forward = async (m: MailMessage) => {
+    const full = m.body !== undefined ? m : await readMessage(projectId, m.id).catch(() => m);
+    dialogOf("send")?.open(forwardFields(full));
+  };
+  const pkg = latest.package || thread.messages.find(x => x.package)?.package || "";
+  const pickMsg = [...thread.messages].reverse().find(m => m.notice && CHIP_ACTIONS[chipAction(m.notice)]);
+  const held = latest.status === "held";
+  const subject = threadSubject(thread);
+  return <section className="mail-reading" aria-label={`Conversation: ${subject}`}>
+    <PanelHead className="mail-reading-head"
+      crumbs={<BackButton to="Messages" onClick={onBack} title="Back to Messages (Esc)" here={subject} />}
+      title={subject}
+      action={held ? undefined : <PrimaryButton onClick={() => reply(latest)}>Reply</PrimaryButton>}
+      more={<MoreMenu label="Conversation actions" items={[
+        { label: "Reply", icon: <IconReply />, disabled: held, onSelect: () => reply(latest) },
+        { label: "Forward", icon: <IconForward />, disabled: held, onSelect: () => void forward(latest) },
+      ]} />}
+    >
+      {pkg && <span className="register-chip">{pkg}</span>}
+      {pickMsg && <span className="register-chip" data-band="amber">Possible {NOTICE_WORDS[pickMsg.notice!] ?? "notice"} · to check</span>}
+      {position.of > 1 && <span className="mail-step">
+        <button type="button" className="cell-link" aria-label="Newer conversation" disabled={!position.prev} onClick={() => position.prev && onStep(position.prev)}>‹</button>
+        {position.at + 1} of {position.of}
+        <button type="button" className="cell-link" aria-label="Older conversation" disabled={!position.next} onClick={() => position.next && onStep(position.next)}>›</button>
+      </span>}
+    </PanelHead>
+    {notice && <p className="reg-notice" role="status">{notice}</p>}
+    <div className="mail-cards">
+      {thread.messages.map(m => unfolded.has(m.id)
+        ? <MessageCard key={m.id} projectId={projectId} message={m} acts={acts} onFold={m.id === latest.id ? undefined : () => toggle(m.id)} onReply={() => reply(m)} />
+        : <FoldedCard key={m.id} message={m} onOpen={() => toggle(m.id)} />)}
+    </div>
+    {!held && <p className="mail-answer">
+      <button type="button" className="btn btn-small" onClick={() => reply(latest)}><IconReply /> Reply</button>
+      <button type="button" className="btn btn-small" onClick={() => void forward(latest)}><IconForward /> Forward</button>
+    </p>}
+  </section>;
+}
+
+function Avatar({ label, out }: { label: string; out: boolean }) {
+  return <span className="mail-avatar" data-out={out || undefined} aria-hidden="true">{initial(label)}</span>;
+}
+
+function FoldedCard({ message: m, onOpen }: { message: MailMessage; onOpen: () => void }) {
+  const who = senderLabel(m);
+  return <button type="button" id={`mail-card-${m.id}`} className="mail-card mail-card-folded" onClick={onOpen} aria-label={`Open the message from ${who}, ${fullDate(m.received_at)}`}>
+    <Avatar label={who} out={m.direction === "out"} />
+    <span className="mail-folded-who">{who}</span>
+    <span className="mail-folded-text">{m.snippet || m.subject}</span>
+    <span className="mail-folded-date">{listDate(m.received_at)}</span>
+  </button>;
+}
+
+/** "PDF", "DOCX", "MD": a file's type as its tile shows it. */
+function fileType(p: MailPart): string {
+  const ext = /\.([a-z0-9]{1,5})$/i.exec(p.filename)?.[1];
+  if (ext) return ext.toUpperCase();
+  return (p.content_type.split("/")[1] ?? "FILE").toUpperCase().slice(0, 5);
+}
+
+function MessageCard({ projectId, message, acts, onFold, onReply }: {
+  projectId: string; message: MailMessage; acts: MessageActs; onFold?: () => void; onReply: () => void;
 }) {
   const [m, setM] = useState<MailMessage>(message);
-  useEffect(() => { readMessage(projectId, message.id).then(setM).catch(() => undefined); }, [projectId, message.id, message.version, message.send_status, message.status]);
-  const files = m.parts.filter(p => p.n > 0 || m.direction === "out");
-  const reply = () => dialogOf("send")?.open({ reply_to: m.id, to: m.direction === "in" ? m.sender : m.to, subject: m.subject.toLowerCase().startsWith("re:") ? m.subject : `Re: ${m.subject}` });
-  return (
-    <div className="mail-body">
-      <p className="mail-meta">{m.direction === "out" ? `To ${m.to}` : `From ${m.sender_name ? `${m.sender_name} <${m.sender}>` : m.sender}`}{m.cc ? ` · Cc ${m.cc}` : ""}</p>
-      <pre className="mail-text">{m.body ?? ""}</pre>
-      {files.length > 0 && <ul className="mail-files">{files.map(p => <li key={p.n}>
-        {p.document_id ? <button type="button" className="cell-link" onClick={() => { if (!onOpenDocument(p.document_id!)) window.open(`/api/projects/${projectId}/mail/${m.id}/parts/${p.n}`); }}>{p.title || p.filename}</button>
-          : p.skipped === "listed" ? <span className="mail-skipped">{p.filename} (listed, download from link)</span>
-          : p.skipped ? <span className="mail-skipped">{p.filename} (not kept)</span>
-            : <a href={`/api/projects/${projectId}/mail/${m.id}/parts/${p.n}`}>{p.filename}</a>}
-        {p.revision ? <span className="mail-skipped"> · rev {p.revision}</span> : null}
-        {p.document_id && p.skipped === "listed" ? <span className="mail-skipped"> · listed, download from link</span> : null}
-      </li>)}</ul>}
-      {m.send_status === "failed" && <p className="send-error">Not sent: {m.send_error}</p>}
-      <p className="mail-actions">
-        {m.status === "held" ? <>
-          <button type="button" className="btn btn-small" disabled={busy || m.reason === "held_full"} onClick={onAccept}>Accept</button>{" "}
-          <button type="button" className="btn btn-small" disabled={busy} onClick={onDiscard}>Discard</button>
-        </> : <>
-          <button type="button" className="btn btn-small" onClick={reply}>Reply</button>{" "}
-          {m.send_status === "failed" && <button type="button" className="btn btn-small" disabled={busy} onClick={onRetry}>Retry</button>}{" "}
-          {/* The message's own actions, with or without a chip. */}
-          {m.direction === "in" && <>
-            <button type="button" className="cell-link" disabled={busy} onClick={onAddToRegister}>Add to register</button>{" · "}
-            <button type="button" className="cell-link" disabled={busy || !m.parts.some(p => p.n > 0 && p.document_id)} onClick={() => onAction("claim")}>Read as progress claim…</button>{" · "}
-            <button type="button" className="cell-link" disabled={busy} onClick={() => onAction("variation")}>Add variation…</button>
-          </>}
-        </>}
-      </p>
-    </div>
-  );
+  useEffect(() => { setM(message); readMessage(projectId, message.id).then(setM).catch(() => undefined); }, [projectId, message.id, message.version, message.send_status, message.status]);
+  // The list's copy carries the latest state; the read adds the body.
+  const view: MailMessage = { ...m, ...message, body: m.body, parts: m.parts.length ? m.parts : message.parts };
+  const who = senderLabel(view);
+  const files = filesOf(view);
+  const received = view.direction === "in" && view.status === "filed";
+  const action = view.notice ? chipAction(view.notice) : null;
+  const open = (p: MailPart) => { if (!p.document_id || !acts.onOpenDocument(p.document_id)) window.open(`/api/projects/${projectId}/mail/${view.id}/parts/${p.n}`); };
+  return <article id={`mail-card-${view.id}`} className="mail-card" data-held={view.status === "held" || undefined}>
+    <header className="mail-card-head" onClick={onFold} data-folds={onFold ? true : undefined}>
+      <Avatar label={who} out={view.direction === "out"} />
+      <div className="mail-card-who">
+        <p className="mail-from">
+          {/* The team's own message: "me", as the list says. Its From is SiteWise's
+              sending address, not the PM's, so it is not shown as theirs. */}
+          {view.direction === "out" ? <>me</>
+            // The address always; a name the sender wrote only beside it, as plain words (review LOW-3).
+            : <>{view.sender}{view.sender_name ? <span className="mail-addr"> {view.sender_name}</span> : null}{view.firm ? <span className="mail-addr"> · {view.firm}</span> : null}</>}
+        </p>
+        <p className="mail-to">to {view.to || "(not shown)"}{view.cc ? ` · cc ${view.cc}` : ""}</p>
+      </div>
+      <div className="mail-card-when">
+        {view.number ? <span className="mail-number">{transmittalNumber(view.number)}</span> : null}
+        <span>{fullDate(view.received_at)}</span>
+        {view.status === "filed" && <button type="button" className="mail-icon-button" aria-label="Reply to this message" title="Reply" onClick={e => { e.stopPropagation(); onReply(); }}><IconReply /></button>}
+      </div>
+    </header>
+    <pre className="mail-text">{view.body ?? view.snippet ?? ""}</pre>
+    {files.length > 0 && <ul className="mail-tiles" aria-label="Files">{files.map(p => <li key={p.n}>
+      {p.skipped && !p.document_id
+        ? <span className="mail-tile" data-off="true"><span className="mail-tile-type">{fileType(p)}</span><span className="mail-tile-name">{p.filename}</span><span className="mail-tile-meta">{p.skipped === "listed" ? "listed, download from link" : "not kept"}</span></span>
+        : <button type="button" className="mail-tile" onClick={() => open(p)} title={p.title || p.filename}>
+          <span className="mail-tile-type">{fileType(p)}</span>
+          <span className="mail-tile-name">{p.title || p.filename}</span>
+          <span className="mail-tile-meta">{[p.number, p.revision ? `rev ${p.revision}` : "", p.skipped === "listed" ? "listed, download from link" : ""].filter(Boolean).join(" · ")}</span>
+        </button>}
+    </li>)}</ul>}
+    {view.send_status === "failed" && <p className="send-error">Not sent: {view.send_error}{" "}
+      <button type="button" className="cell-link" disabled={acts.busy} onClick={() => acts.retry(view)}><IconRetry /> Retry</button></p>}
+    {view.status === "held" && <p className="mail-acts">
+      <span className="mail-mark" data-tone="held">Held · {HELD_WORDS[view.reason] ?? view.reason}</span>
+      <button type="button" className="btn btn-small" disabled={acts.busy || view.reason === "held_full"} onClick={() => acts.accept(view)}>Accept</button>
+      <button type="button" className="btn btn-small" disabled={acts.busy} onClick={() => acts.discard(view)}>Discard</button>
+    </p>}
+    {received && <p className="mail-acts">
+      {action && CHIP_ACTIONS[action] && <span className="mail-chip">
+        Possible {NOTICE_WORDS[view.notice!] ?? "notice"} · to check{" "}
+        <button type="button" className="btn btn-small" disabled={acts.busy} onClick={() => acts.chip(view)}>{view.notice === "eot_delay" ? "Record EOT claim" : CHIP_LABEL[action]}</button>
+        {view.notice === "eot_delay" && <button type="button" className="cell-link" disabled={acts.busy} onClick={() => acts.register(view, "delay_notice")}>Notice of delay</button>}
+        <button type="button" className="cell-link" disabled={acts.busy} onClick={() => acts.dismiss(view)}>Not one</button>
+      </span>}
+      <button type="button" className="cell-link" disabled={acts.busy} onClick={() => acts.register(view)}>Add to register</button>
+      <button type="button" className="cell-link" disabled={acts.busy || !view.parts.some(p => p.n > 0 && p.document_id)} onClick={() => acts.chip(view, "claim")}>Read as progress claim…</button>
+      <button type="button" className="cell-link" disabled={acts.busy} onClick={() => acts.chip(view, "variation")}>Add variation…</button>
+    </p>}
+    {view.status === "filed" && <p className="mail-acts">
+      <label className="mail-pkg-label" htmlFor={`mail-pkg-${view.id}`}>Package</label>
+      <select id={`mail-pkg-${view.id}`} className="select mail-pkg-select" aria-label={`Package of ${view.subject}`} disabled={acts.busy} value={view.package_id ?? ""}
+        onChange={e => acts.package(view, e.target.value)}>
+        <option value="">—</option>
+        {acts.packages.map(p => <option key={p.id} value={p.id}>{p.title}</option>)}
+      </select>
+    </p>}
+  </article>;
 }
 
 /** Picks the contract (and the line, or the attachment) for the claim and

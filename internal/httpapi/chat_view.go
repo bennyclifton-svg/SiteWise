@@ -100,7 +100,7 @@ func (b *chatBox) view(ctx context.Context, st *agent.State, input json.RawMessa
 		if err != nil {
 			return toolError("The project's firms could not be read.")
 		}
-		guardSendFields(v.Fields, st.Asked, contacts)
+		guardSendFields(v.Fields, st.Said, contacts)
 	}
 	return agent.Output{Text: "Done on the PM's screen: " + v.Line, Views: []agent.View{v}, Final: in.Final}
 }

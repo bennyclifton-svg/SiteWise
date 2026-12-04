@@ -333,11 +333,13 @@ func (b *chatBox) apply(ctx context.Context, st *agent.State, input json.RawMess
 			bad.Index = i
 			return refused(bad)
 		}
-		if bad := rfiAddressCheck(ctx, b.d, b.who, b.project, op.Name, in.Calls[i].Fields, st.Asked); bad != nil {
+		// Recipients may come from any message the PM typed in this
+		// conversation, never from a document, an email or a tool result.
+		if bad := rfiAddressCheck(ctx, b.d, b.who, b.project, op.Name, in.Calls[i].Fields, st.Said); bad != nil {
 			bad.Index = i
 			return refused(bad)
 		}
-		if bad := pressAddressCheck(ctx, b.d, b.who, b.project, op, in.Calls[i].Fields, st.Asked); bad != nil {
+		if bad := pressAddressCheck(ctx, b.d, b.who, b.project, op, in.Calls[i].Fields, st.Said); bad != nil {
 			bad.Index = i
 			return refused(bad)
 		}

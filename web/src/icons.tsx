@@ -313,3 +313,34 @@ export const IconSubdivide = () => (
     <path d="M2.5 9.5h3v4h-3zM10.5 9.5h3v4h-3z" />
   </Icon>
 );
+
+/** Reply: an arrow turning back over a line. */
+export const IconReply = () => (
+  <Icon>
+    <path d="M6.5 4L3 7.5 6.5 11" />
+    <path d="M3.5 7.5H9a4 4 0 014 4v1" />
+  </Icon>
+);
+
+/** Forward: the reply arrow, turned the other way. */
+export const IconForward = () => (
+  <Icon>
+    <path d="M9.5 4L13 7.5 9.5 11" />
+    <path d="M12.5 7.5H7a4 4 0 00-4 4v1" />
+  </Icon>
+);
+
+/** Attached: a paper clip. */
+export const IconAttach = () => (
+  <Icon>
+    <path d="M10.5 5v5.5a2.5 2.5 0 01-5 0V4.5a1.5 1.5 0 013 0V10" strokeLinecap="round" />
+  </Icon>
+);
+
+/** A message: an envelope. */
+export const IconMail = () => (
+  <Icon>
+    <path d="M2.5 4h11v8h-11z" />
+    <path d="M2.5 4.5L8 9l5.5-4.5" />
+  </Icon>
+);
