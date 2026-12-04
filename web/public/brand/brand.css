@@ -30,9 +30,13 @@
    the sheen is light from the top left. The element must be positioned
    (relative, absolute or sticky) for its cut edge. */
 .perspex {
+  /* A scratch in clear plastic is a bright line, not a dark one. The light
+     plate is nearly white, so its scores are laid three deep to show; the
+     dark plate reads one. */
+  --perspex-wear: url("/brand/perspex-wear.svg") top left / 1600px 260px repeat-x, url("/brand/perspex-wear.svg") top left / 1600px 260px repeat-x, url("/brand/perspex-wear.svg") top left / 1600px 260px repeat-x;
   background:
     linear-gradient(104deg, var(--trace-paper-sheen, rgba(255, 255, 255, .2)), transparent 38% 70%, color-mix(in srgb, var(--trace-paper-sheen, rgba(255, 255, 255, .2)) 40%, transparent)),
-    url("/brand/perspex-wear.svg") top left / 1600px 260px repeat-x,
+    var(--perspex-wear),
     var(--trace-paper, rgba(233, 238, 246, .62));
   -webkit-backdrop-filter: blur(12px) saturate(.9);
   backdrop-filter: blur(12px) saturate(.9);
@@ -51,23 +55,22 @@
   pointer-events: none;
 }
 /* The same wear, engraved: on a light plate white scores alone vanish, so
-   each one also gets its shadow, a darker copy one pixel lower. The dark
-   plate reads the white scores on their own, so it skips this layer. Sits
-   under the plate's content (the plate isolates its own stacking context). */
+   each one also gets its shadow, one soft cool copy a pixel lower. Any
+   heavier and the scores read as pencil, not scratches. The dark plate reads
+   the white scores on their own, so it skips this layer. Sits under the
+   plate's content (the plate isolates its own stacking context). */
 .perspex::before {
   content: "";
   position: absolute;
   inset: 0;
   z-index: -1;
   border-radius: inherit;
-  background:
-    url("/brand/perspex-wear.svg") 0 1px / 1600px 260px repeat-x,
-    url("/brand/perspex-wear.svg") 0 1px / 1600px 260px repeat-x,
-    url("/brand/perspex-wear.svg") 0 1px / 1600px 260px repeat-x;
-  filter: invert(1) contrast(1.4);
-  opacity: 1;
+  background: url("/brand/perspex-wear.svg") 0 1px / 1600px 260px repeat-x;
+  filter: invert(1) sepia(1) hue-rotate(180deg) saturate(2);
+  opacity: .9;
   pointer-events: none;
 }
+:root[data-theme="dark"] .perspex { --perspex-wear: url("/brand/perspex-wear.svg") top left / 1600px 260px repeat-x; }
 :root[data-theme="dark"] .perspex::before { display: none; }
 
 :root[data-theme="dark"] .perspex::after { box-shadow: 0 1px 0 rgba(0, 0, 0, .3), 0 10px 20px -12px rgba(0, 0, 0, .5); }

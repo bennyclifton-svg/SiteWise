@@ -42,11 +42,14 @@ const (
 // only place a tender page leaves the server, and it runs only for a
 // submission QueueTenderRead accepted, which needs the org's switch.
 type tenderReader struct {
-	store   *store.Store
-	blobs   *files.Store
-	ask     llm.Asker
-	render  tender.Renderer
-	model   string
+	store  *store.Store
+	blobs  *files.Store
+	ask    llm.Asker
+	render tender.Renderer
+	model  string
+	// models is the list an org's owner picks from; nil means model is the
+	// only one.
+	models  modelList
 	ocr     func(context.Context, string, identity.Text) (identity.Text, error)
 	broker  *events.Broker
 	log     *log.Logger
@@ -181,7 +184,15 @@ func (r *tenderReader) pass(ctx context.Context, orgID, id string) (tender.RawRe
 		}
 	}
 	pages := tender.PagesOf(text, missing)
-	raw, info, err := tender.Pass(ctx, r.ask, r.render, r.model, path, format == "pdf", pages, in.Rows)
+	model := r.model
+	if r.models != nil {
+		picks, err := r.store.ModelSettings(ctx, orgID)
+		if err != nil {
+			return none, tender.PassInfo{}, nil, nil, nil, err
+		}
+		model = pickedModel(r.models, picks.TenderModel, r.model)
+	}
+	raw, info, err := tender.Pass(ctx, r.ask, r.render, model, path, format == "pdf", pages, in.Rows)
 	return raw, info, pages, in.Rows, in.StatedEx, err
 }
 
@@ -296,7 +307,7 @@ func postTenderRead(w http.ResponseWriter, r *http.Request, deps Deps) {
 }
 
 // putAccountModel is the org's one switch for sending project text to the
-// model provider. Only the owner turns it.
+// model provider, and its two picks of model. Only the owner sets them.
 func putAccountModel(w http.ResponseWriter, r *http.Request, deps Deps) {
 	if !originOK(r, deps.PublicOrigin) {
 		http.Error(w, "origin rejected", http.StatusForbidden)
@@ -307,9 +318,11 @@ func putAccountModel(w http.ResponseWriter, r *http.Request, deps Deps) {
 		return
 	}
 	var in struct {
-		Enabled *bool `json:"enabled"`
+		Enabled     *bool   `json:"enabled"`
+		ChatModel   *string `json:"chat_model"`
+		TenderModel *string `json:"tender_model"`
 	}
-	if readProposalJSON(w, r, deps.MaxBodyBytes, &in) != nil || in.Enabled == nil {
+	if readProposalJSON(w, r, deps.MaxBodyBytes, &in) != nil || (in.Enabled == nil && in.ChatModel == nil && in.TenderModel == nil) {
 		http.Error(w, "invalid body", http.StatusBadRequest)
 		return
 	}
@@ -318,9 +331,26 @@ func putAccountModel(w http.ResponseWriter, r *http.Request, deps Deps) {
 		http.Error(w, "This server is not set up to use a model.", http.StatusConflict)
 		return
 	}
-	if err := deps.Store.SetModelEnabled(r.Context(), session.OrgID, session.UserID, *in.Enabled, time.Now()); err != nil {
-		readFailed(w, deps, "account model", err)
+	// Both picks are checked before either is saved.
+	if words, status := checkPick(r.Context(), deps, in.ChatModel, false); status != 0 {
+		http.Error(w, words, status)
 		return
+	}
+	if words, status := checkPick(r.Context(), deps, in.TenderModel, true); status != 0 {
+		http.Error(w, words, status)
+		return
+	}
+	if in.ChatModel != nil || in.TenderModel != nil {
+		if err := deps.Store.SetModelPicks(r.Context(), session.OrgID, in.ChatModel, in.TenderModel); err != nil {
+			readFailed(w, deps, "account model", err)
+			return
+		}
+	}
+	if in.Enabled != nil {
+		if err := deps.Store.SetModelEnabled(r.Context(), session.OrgID, session.UserID, *in.Enabled, time.Now()); err != nil {
+			readFailed(w, deps, "account model", err)
+			return
+		}
 	}
 	view, err := modelView(r.Context(), deps, session.OrgID)
 	if err != nil {
@@ -334,9 +364,102 @@ type modelJSON struct {
 	Available bool       `json:"available"`
 	Enabled   bool       `json:"enabled"`
 	EnabledAt *time.Time `json:"enabled_at"`
+	// Choice: the server sends its calls through OpenRouter, so the owner
+	// may pick. The picks are "" for the server's default, which the two
+	// default fields name.
+	Choice        bool   `json:"choice"`
+	ChatModel     string `json:"chat_model"`
+	TenderModel   string `json:"tender_model"`
+	DefaultChat   string `json:"default_chat_model,omitempty"`
+	DefaultTender string `json:"default_tender_model,omitempty"`
 }
 
 func modelView(ctx context.Context, deps Deps, orgID string) (modelJSON, error) {
-	at, err := deps.Store.ModelEnabledAt(ctx, orgID)
-	return modelJSON{Available: deps.TenderReader != nil, Enabled: at != nil, EnabledAt: at}, err
+	s, err := deps.Store.ModelSettings(ctx, orgID)
+	view := modelJSON{Available: deps.TenderReader != nil, Enabled: s.EnabledAt != nil, EnabledAt: s.EnabledAt}
+	if deps.Models == nil || err != nil {
+		return view, err
+	}
+	view.Choice, view.ChatModel, view.TenderModel = true, s.ChatModel, s.TenderModel
+	if deps.Chat != nil {
+		view.DefaultChat = deps.Chat.Name
+	}
+	if deps.TenderReader != nil {
+		view.DefaultTender = deps.TenderReader.model
+	}
+	return view, nil
+}
+
+// modelList is the list an owner picks from (llm.Catalogue).
+type modelList interface {
+	Models(ctx context.Context) ([]llm.Model, error)
+	Find(id string) (llm.Model, bool)
+	Loaded() bool
+}
+
+// An org's owner picks the model for chat and the model for tender reading
+// (docs/decisions.md, 2026-12-04-openrouter-model-picks). There is a pick
+// to make only while the server sends its model calls through OpenRouter;
+// otherwise both are the server's own.
+
+const modelListUnread = "The list of models could not be read. Try again in a minute."
+
+// pickedModel is the org's pick, or the server's default when there is no
+// pick or OpenRouter no longer lists it. It reads the list from memory.
+func pickedModel(models modelList, pick, fallback string) string {
+	if models == nil || pick == "" {
+		return fallback
+	}
+	// A pick OpenRouter has dropped would fail every call from here on.
+	if _, ok := models.Find(pick); !ok && models.Loaded() {
+		return fallback
+	}
+	return pick
+}
+
+// getAccountModels is the list the owner picks from. It answers from
+// memory; only a server that has not read the list yet fetches it here.
+func getAccountModels(w http.ResponseWriter, r *http.Request, deps Deps) {
+	if _, ok := ownerSession(w, r, deps); !ok {
+		return
+	}
+	if deps.Models == nil {
+		http.NotFound(w, r)
+		return
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), 5*time.Second)
+	defer cancel()
+	models, err := deps.Models.Models(ctx)
+	if err != nil {
+		deps.Log.Printf("account models: %v", err)
+		http.Error(w, modelListUnread, http.StatusServiceUnavailable)
+		return
+	}
+	writeJSON(w, http.StatusOK, struct {
+		Models []llm.Model `json:"models"`
+	}{models})
+}
+
+// checkPick refuses a pick that is not on the list. "" is the default.
+func checkPick(ctx context.Context, deps Deps, pick *string, images bool) (string, int) {
+	if pick == nil || *pick == "" {
+		return "", 0
+	}
+	if deps.Models == nil {
+		return "This server does not offer a choice of model.", http.StatusConflict
+	}
+	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
+	defer cancel()
+	if _, err := deps.Models.Models(ctx); err != nil {
+		deps.Log.Printf("account models: %v", err)
+		return modelListUnread, http.StatusServiceUnavailable
+	}
+	m, ok := deps.Models.Find(*pick)
+	switch {
+	case !ok:
+		return "That model is not on the list.", http.StatusBadRequest
+	case images && !m.Images:
+		return "Tender reading needs a model that reads page images.", http.StatusBadRequest
+	}
+	return "", 0
 }

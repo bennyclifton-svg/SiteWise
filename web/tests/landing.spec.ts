@@ -11,7 +11,7 @@ test("a signed-out visitor sees the landing page and can start an account", asyn
   await expect(page.getByRole("heading", { level: 1, name: HEADLINE })).toBeVisible();
   // The opening shows chat being told what to do; a dot shows that example
   // finished. The fourth answers council on noise: one plan of two steps.
-  await page.getByRole("button", { name: /^Example 4 of 12, Planning/ }).click();
+  await page.getByRole("button", { name: /^Example 4 of 19, Planning/ }).click();
   await expect(page.locator(".told-turn:not(.told-reserve) .told-card")).toContainText("2 steps ready");
   // The times the page states are the sample project's measured ones.
   await expect(page.locator(".landing-speed")).toContainText("48 documents");

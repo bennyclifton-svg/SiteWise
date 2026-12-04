@@ -262,7 +262,11 @@ func TestPassagesKeepToTheNamedDocument(t *testing.T) {
 	if strings.Contains(got, "Condition 14") || !strings.Contains(got, "Tree 4 (Eucalyptus saligna)") || !strings.Contains(got, "Searched only Arborist report, which the question names") {
 		t.Errorf("the search did not keep to the arborist report:\n%s", got)
 	}
-	if a := events[len(events)-2].Answer; a == nil || !strings.Contains(a.Coverage, "Only the matching passages were read") {
+	// The model is told nothing else was searched; the PM's line is not.
+	if !strings.Contains(got, "No other document was searched.") {
+		t.Errorf("the result does not say what was left unsearched:\n%s", got)
+	}
+	if a := events[len(events)-2].Answer; a == nil || !strings.Contains(a.Coverage, "Only the matching passages were read") || strings.Contains(a.Coverage, "No other document") {
 		t.Errorf("the answer must say only the hits were read: %+v", a)
 	}
 	ta.run(t, "What does the mechanical spec require for the BMS?", tool("passages", map[string]any{"words": "bms"}))

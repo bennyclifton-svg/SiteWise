@@ -42,6 +42,13 @@ hold the surfaces. They load after the surface stylesheets.
   `scripts/make-marks.mjs` and applied by CSS (masks and backgrounds). No
   runtime drawing, no Jev, no layout cost. Marks turn off for
   `prefers-contrast: more` and print.
+- **The blue head is a taped strip of paint** (owner, 4 Dec 2026): every
+  table head and section band (`src/table-heads.css`). The blue drifts a
+  little along its length; the strip is pale along its top edge with colour
+  gathered along its bottom, and its edges stay straight. It is CSS
+  gradients only (`--paint-*`), laid per cell so sticky heads keep it, and
+  it sits just above the point of not being seen: turn `--paint-more` and
+  `--paint-less` down before up. Flat for `prefers-contrast: more` and print.
 - **Profile.** A one-sentence summary built in code, a Sources note beside
   it, the Project as a title block whose choices are dropdowns ("Unknown"
   when unset), one line per value (label, value, then how it was decided;

@@ -40,6 +40,9 @@ type Request struct {
 	Schema    map[string]any // JSON schema the answer must follow
 	MaxTokens int64
 	Timeout   time.Duration // zero means two minutes
+	// Think lets the model reason first. The client sets it for a model
+	// that refuses to answer without.
+	Think bool
 }
 
 // Response is the model's answer.
@@ -56,13 +59,24 @@ type Asker interface {
 	Ask(ctx context.Context, req Request) (Response, error)
 }
 
+// OpenRouterURL is where OpenRouter answers in Anthropic's message format.
+const OpenRouterURL = "https://openrouter.ai/api"
+
 type Options struct {
-	APIKey        string
+	APIKey string
+	// OpenRouterKey, when set, sends every call through OpenRouter instead
+	// of straight to Anthropic, and APIKey is not used. Model ids are then
+	// OpenRouter's ("anthropic/claude-haiku-5.5").
+	OpenRouterKey string
+	// BaseURL overrides where calls go; tests point it at a stand-in.
+	BaseURL       string
 	Logger        *slog.Logger
 	MaxConcurrent int // zero means 4
 }
 
 type Client struct {
+	// models is OpenRouter's list; nil when calls go straight to Anthropic.
+	models    *Catalogue
 	send      func(context.Context, Request) (Response, error)
 	talk      func(context.Context, Conversation, func(string)) (Turn, error)
 	slots     chan struct{}
@@ -76,6 +90,20 @@ type Client struct {
 // New returns a client. With no key every Ask returns ErrOff.
 func New(opts Options) *Client {
 	var send func(context.Context, Request) (Response, error)
+	if opts.OpenRouterKey != "" {
+		base := opts.BaseURL
+		if base == "" {
+			base = OpenRouterURL
+		}
+		// OpenRouter takes its key as a bearer token.
+		// Project text goes only to providers that do not keep it to train on.
+		client := anthropic.NewClient(option.WithBaseURL(base), option.WithAuthToken(opts.OpenRouterKey), option.WithMaxRetries(1),
+			option.WithJSONSet("provider", map[string]any{"data_collection": "deny"}))
+		c := newWithSend(opts, sdkSend(client))
+		c.talk = sdkTalk(client)
+		c.models = NewCatalogue(base)
+		return c
+	}
 	if opts.APIKey != "" {
 		client := anthropic.NewClient(option.WithAPIKey(opts.APIKey), option.WithMaxRetries(1))
 		c := newWithSend(opts, sdkSend(client))
@@ -100,6 +128,22 @@ func newWithSend(opts Options, send func(context.Context, Request) (Response, er
 // On reports whether a key is configured.
 func (c *Client) On() bool { return c != nil && (c.send != nil || c.talk != nil) }
 
+// Models is the list an org chooses from, or nil when calls go straight to
+// Anthropic and there is nothing to choose.
+func (c *Client) Models() *Catalogue {
+	if c == nil {
+		return nil
+	}
+	return c.models
+}
+
+// mustThink reports whether the model refuses a request with reasoning
+// off. It answers from the list already in memory.
+func (c *Client) mustThink(model string) bool {
+	m, ok := c.models.Find(model)
+	return ok && m.MustReason
+}
+
 func (c *Client) Ask(ctx context.Context, req Request) (Response, error) {
 	if c == nil || c.send == nil {
 		return Response{}, ErrOff
@@ -116,6 +160,7 @@ func (c *Client) Ask(ctx context.Context, req Request) (Response, error) {
 	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 	began := c.now()
+	req.Think = req.Think || c.mustThink(req.Model)
 	res, err := c.send(ctx, req)
 	res.Latency = c.now().Sub(began)
 	c.settle(err)
@@ -206,7 +251,7 @@ func sdkSend(client anthropic.Client) func(context.Context, Request) (Response, 
 			Messages:  []anthropic.MessageParam{anthropic.NewUserMessage(blocks...)},
 			// Thinking off and low effort were the fastest set-up that held
 			// accuracy in the trial (design section 14).
-			Thinking: anthropic.ThinkingConfigParamUnion{OfDisabled: &anthropic.ThinkingConfigDisabledParam{}},
+			Thinking: thinking(req.Model, req.Think),
 			OutputConfig: anthropic.OutputConfigParam{
 				Effort: anthropic.OutputConfigEffortLow,
 				Format: anthropic.JSONOutputFormatParam{Schema: req.Schema},

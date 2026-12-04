@@ -21,7 +21,7 @@ func costOperations() []operation {
 	return []operation{
 		{Name: "cost_plan.add_line", About: "Add one cost line. A line with no amount is added with its amount unknown.",
 			Fields:  `label, or labels (a list) for several lines in the same place with no amount; section (construction|consultants|contingency|authority); system (construction: a system id); package (consultants: a package id); category (contingency: contingency|escalation|exclusions|other); amount (optional budget, ex or inc GST as the plan is); estimate (true when the amount is your estimate, which the PM asked for)`,
-			Figures: map[string]string{"amount": "money"}, Estimates: []string{"amount"}, Routes: []string{"POST /projects/{id}/cost-plan/items"}, Run: costAddLine},
+			Figures: map[string]string{"amount": "money"}, Estimates: []string{"amount"}, Routes: []string{"POST /projects/{id}/cost-plan/items"}, Run: costAddLine, Card: costAddLineCard},
 		{Name: "cost_plan.edit_line", About: "Rename one cost line.",
 			Fields: `line (id); label`, Routes: []string{"PATCH /projects/{id}/cost-plan/items/{item}"}, Run: costEditLine},
 		{Name: "cost_plan.set_amount", About: "Set or clear a line's budget or contract amount.",
@@ -62,6 +62,44 @@ func typedAmount(field, s string) (costs.Money, error) {
 }
 
 func costAddLine(ctx context.Context, d Deps, who opActor, project string, raw json.RawMessage) (string, error) {
+	in, labels, where, amount, err := costLinesToAdd(ctx, d, who, project, raw)
+	if err != nil {
+		return "", err
+	}
+	var names []string
+	for _, label := range labels {
+		in.Content.Label = label
+		p, err := d.Store.CreateCostItem(ctx, who.OrgID, project, who.UserID, in)
+		if err != nil {
+			return "", err
+		}
+		// Each write moves the plan on; the next one names the new version.
+		in.CostWrite = store.CostWrite{PlanVersionID: p.ID, Version: p.Version}
+		names = append(names, `"`+label+`"`)
+	}
+	return fmt.Sprintf("Added %s to %s, %s.", strings.Join(names, ", "), where, amount), nil
+}
+
+// costAddLineCard is the card's line for lines waiting for a click, in the
+// words the change will say once applied. Played, the QS's thirteen lines
+// were thirteen copies of the operation's description.
+func costAddLineCard(ctx context.Context, d Deps, who opActor, project string, raw json.RawMessage) (string, error) {
+	_, labels, where, amount, err := costLinesToAdd(ctx, d, who, project, raw)
+	if err != nil {
+		return "", err
+	}
+	names := make([]string, len(labels))
+	for i, label := range labels {
+		names[i] = `"` + label + `"`
+	}
+	return fmt.Sprintf("Add %s to %s, %s.", strings.Join(names, ", "), where, amount), nil
+}
+
+// costLinesToAdd reads cost_plan.add_line's fields into the write it makes:
+// the line, its labels, where it goes and its amount in words. It reads; it
+// never writes.
+func costLinesToAdd(ctx context.Context, d Deps, who opActor, project string, raw json.RawMessage) (store.CostItemInput, []string, string, string, error) {
+	var in store.CostItemInput
 	var f struct {
 		Label    string   `json:"label"`
 		Labels   []string `json:"labels"`
@@ -73,7 +111,7 @@ func costAddLine(ctx context.Context, d Deps, who opActor, project string, raw j
 		Estimate bool     `json:"estimate"`
 	}
 	if err := decodeFields(raw, &f); err != nil {
-		return "", err
+		return in, nil, "", "", err
 	}
 	// labels adds several lines to the same place in one operation, so
 	// "add stone and tapware" is short to write and quick to apply.
@@ -83,20 +121,20 @@ func costAddLine(ctx context.Context, d Deps, who opActor, project string, raw j
 	}
 	for i := range labels {
 		if labels[i] = strings.TrimSpace(labels[i]); labels[i] == "" {
-			return "", refuse("label", "A cost line needs a name.")
+			return in, nil, "", "", refuse("label", "A cost line needs a name.")
 		}
 	}
 	switch {
 	case len(labels) == 0:
-		return "", refuse("label", "A cost line needs a name.")
+		return in, nil, "", "", refuse("label", "A cost line needs a name.")
 	case len(labels) > 1 && f.Amount != nil:
-		return "", refuse("amount", "An amount belongs to one line. Send the line with an amount on its own.")
+		return in, nil, "", "", refuse("amount", "An amount belongs to one line. Send the line with an amount on its own.")
 	case len(labels) > 30:
-		return "", refuse("labels", "Add at most 30 lines in one operation.")
+		return in, nil, "", "", refuse("labels", "Add at most 30 lines in one operation.")
 	}
 	p, err := draftPlan(ctx, d, who, project)
 	if err != nil {
-		return "", err
+		return in, nil, "", "", err
 	}
 	c := costs.Content{Label: labels[0], Posting: true, Origin: "user", Meaning: "allowance"}
 	where := ""
@@ -123,17 +161,17 @@ func costAddLine(ctx context.Context, d Deps, who opActor, project string, raw j
 			}
 		}
 		if c.SystemID == "" {
-			return "", refuse("system", "A construction line belongs to one system: %s.", strings.Join(names, ", "))
+			return in, nil, "", "", refuse("system", "A construction line belongs to one system: %s.", strings.Join(names, ", "))
 		}
 		c.LineKind = "works"
 	case "consultants":
 		pkgs, err := d.Store.ReadPackages(ctx, who.OrgID, project)
 		if err != nil {
-			return "", err
+			return in, nil, "", "", err
 		}
 		pkg, err := packageByRef(pkgs, f.Package)
 		if err != nil {
-			return "", refuse("package", "A consultant line belongs to a package. %s", err.Error())
+			return in, nil, "", "", refuse("package", "A consultant line belongs to a package. %s", err.Error())
 		}
 		c.LineKind, c.PackageID, where = "fee", pkg.ID, "Consultants ("+pkg.Title+")"
 	case "contingency":
@@ -142,19 +180,19 @@ func costAddLine(ctx context.Context, d Deps, who opActor, project string, raw j
 			c.Category = "contingency"
 		}
 		if c.Category == "authority_fees" {
-			return "", refuse("category", "Authority fees go in section authority.")
+			return in, nil, "", "", refuse("category", "Authority fees go in section authority.")
 		}
 	case "authority":
 		c.LineKind, c.Category, where = "project_wide", "authority_fees", "Authority fees"
 	default:
-		return "", refuse("section", "Sections are %s.", strings.Join(costSections, ", "))
+		return in, nil, "", "", refuse("section", "Sections are %s.", strings.Join(costSections, ", "))
 	}
-	in := store.CostItemInput{CostWrite: store.CostWrite{PlanVersionID: p.ID, Version: p.Version}, Content: c}
+	in = store.CostItemInput{CostWrite: store.CostWrite{PlanVersionID: p.ID, Version: p.Version}, Content: c}
 	amount := "amount unknown"
 	if f.Amount != nil {
 		m, err := typedAmount("amount", *f.Amount)
 		if err != nil {
-			return "", err
+			return in, nil, "", "", err
 		}
 		in.Values = map[string]costs.Value{"budget": {Amount: &m, ValueState: "known", Origin: "user", Meaning: "allowance"}}
 		amount = "budget " + dollars(m)
@@ -163,18 +201,7 @@ func costAddLine(ctx context.Context, d Deps, who opActor, project string, raw j
 			amount += " as an estimate to check"
 		}
 	}
-	var names []string
-	for _, label := range labels {
-		in.Content.Label = label
-		p, err = d.Store.CreateCostItem(ctx, who.OrgID, project, who.UserID, in)
-		if err != nil {
-			return "", err
-		}
-		// Each write moves the plan on; the next one names the new version.
-		in.CostWrite = store.CostWrite{PlanVersionID: p.ID, Version: p.Version}
-		names = append(names, `"`+label+`"`)
-	}
-	return fmt.Sprintf("Added %s to %s, %s.", strings.Join(names, ", "), where, amount), nil
+	return in, labels, where, amount, nil
 }
 
 func costEditLine(ctx context.Context, d Deps, who opActor, project string, raw json.RawMessage) (string, error) {

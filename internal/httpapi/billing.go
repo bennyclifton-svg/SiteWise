@@ -66,6 +66,7 @@ func (b *Billing) planForPrice(price string) string {
 var billingRoutes = map[string]func(http.ResponseWriter, *http.Request, Deps){
 	"GET /account":              getAccount,
 	"PUT /account/model":        putAccountModel,
+	"GET /account/models":       getAccountModels,
 	"POST /billing/checkout":    postCheckout,
 	"POST /billing/portal":      postPortal,
 	"POST /stripe/webhook":      stripeWebhook,
@@ -89,6 +90,7 @@ func init() {
 	for pattern, path := range map[string]string{
 		"GET /account":              pathBillingRead,
 		"PUT /account/model":        pathBillingSession,
+		"GET /account/models":       pathBillingRead,
 		"POST /billing/checkout":    pathBillingSession,
 		"POST /billing/portal":      pathBillingSession,
 		"POST /stripe/webhook":      pathStripeWebhook,

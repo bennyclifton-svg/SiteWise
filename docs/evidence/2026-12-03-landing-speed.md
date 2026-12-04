@@ -81,10 +81,11 @@ cover from the live page at the same moment, and writes the `.webp` files and
 
 4 December 2026: the examples in `web/src/landing/toldScript.ts` were played
 through the real chat on the sample project, and the page shows only the
-twelve that worked, with the cards, figures and words chat returned
-(`docs/evidence/2026-12-04-landing-examples-played.md`). Two carry a time:
+nineteen that worked, with the cards, figures and words chat returned
+(`docs/evidence/2026-12-04-landing-examples-played.md`, the second run on a
+new project). Two carry a time:
 
 | What the page says | Figure | How it was taken |
 |---|---|---|
-| "Brief me" answered | 74 ms | As above. On the played project, five more runs took 57 to 182 ms. |
-| The builder's tender ready to release | 2,238 ms | `POST /projects/{id}/chat` with example 8's message, Enter to done: the tender started, its document and 36 attachments set, the closing set and the Release card prepared in one model round. One run, on a private server on the same machine. |
+| "Brief me" answered | 78 ms | `POST /projects/{id}/chat` with "Brief me" on the played project at the end of the run (Go, no model call), Enter to done: 10 calls, 58 to 189 ms, median 78 ms. The first run's five took 57 to 182 ms. |
+| The builder's tender ready to release | 2,471 ms | `POST /projects/{id}/chat` with example 8's message, Enter to done: the tender's document, 36 attachments and closing set with Undo and the Release card prepared, in one model round. One run, on a private server on the same machine. The first run took 2,238 ms. |

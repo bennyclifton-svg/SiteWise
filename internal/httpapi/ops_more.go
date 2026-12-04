@@ -37,15 +37,27 @@ func pkgOf(ctx context.Context, d Deps, who opActor, project string, f map[strin
 	if p, err := packageByRef(pkgs, ref); err == nil {
 		return p, nil
 	}
-	// A package may also be named by its title.
-	var found []procurement.Package
-	for _, p := range pkgs {
-		if p.RetiredAt == nil && strings.EqualFold(p.Title, ref) {
-			found = append(found, p)
+	// A package may also be named by its title, or by its discipline
+	// (consultant.civil): that is how a batch names the package the tender
+	// it starts on a discipline makes, which has no id until it runs. The
+	// outline prints a package as "Architect: Axis Studio Pty Ltd", so the
+	// title may come with its firms after a colon.
+	title, _, _ := strings.Cut(ref, ": ")
+	for _, same := range []func(procurement.Package) bool{
+		func(p procurement.Package) bool {
+			return strings.EqualFold(p.Title, ref) || strings.EqualFold(p.Title, title)
+		},
+		func(p procurement.Package) bool { return p.DisciplineID != "" && p.DisciplineID == ref },
+	} {
+		var found []procurement.Package
+		for _, p := range pkgs {
+			if p.RetiredAt == nil && same(p) {
+				found = append(found, p)
+			}
 		}
-	}
-	if len(found) == 1 {
-		return found[0], nil
+		if len(found) == 1 {
+			return found[0], nil
+		}
 	}
 	return procurement.Package{}, refuse("package", "Name the package by its id from the outline.")
 }
@@ -85,11 +97,20 @@ func firmOn(ctx context.Context, d Deps, who opActor, project, pkg, name string)
 	if err != nil {
 		return "", "", "", err
 	}
+	// The firm's own name or id first: "Basinworks" is that firm even when
+	// "Basinworks Engineering Pty Ltd" is on the same row. Words of a name
+	// are tried only when no firm is called exactly that.
 	n := 0
-	for _, c := range board[pkg] {
-		if strings.EqualFold(c.FirmName, name) || c.FirmID == name || (len(name) >= 4 && strings.Contains(strings.ToLower(c.FirmName), strings.ToLower(name))) {
-			id, submission, shown = c.FirmID, c.SubmissionID, c.FirmName
-			n++
+	for _, whole := range []bool{true, false} {
+		for _, c := range board[pkg] {
+			own := strings.EqualFold(c.FirmName, name) || c.FirmID == name
+			if whole && own || !whole && len(name) >= 4 && strings.Contains(strings.ToLower(c.FirmName), strings.ToLower(name)) {
+				id, submission, shown = c.FirmID, c.SubmissionID, c.FirmName
+				n++
+			}
+		}
+		if n > 0 {
+			break
 		}
 	}
 	if n != 1 {
@@ -190,6 +211,13 @@ var forwards = []forward{
 				return sent{Path: map[string]string{"pkg": p.ID}, Body: map[string]any{"firm_id": firm.ID}}, nil
 			}
 			return sent{Path: map[string]string{"pkg": p.ID}, Body: map[string]any{"name": fieldText(f, "name")}}, nil
+		},
+		Card: func(ctx context.Context, d Deps, who opActor, project string, f map[string]any) (string, error) {
+			title := packageTitleFor(ctx, d, who, project, fieldText(f, "package"))
+			if title == "" || fieldText(f, "name") == "" {
+				return "", nil
+			}
+			return fmt.Sprintf("Invite %s to %s.", fieldText(f, "name"), title), nil
 		},
 		Done: func(f map[string]any) string {
 			return fmt.Sprintf("Invited %s to %s.", fieldText(f, "name"), fieldText(f, "_title"))
@@ -401,11 +429,11 @@ var forwards = []forward{
 
 	// ---- Delivery records
 	{Name: "delivery.add", Undo: true, About: "Add a register row: an RFI (saved as Draft; nothing is sent), a notice of delay, an extension of time claim, a variation claim (what was claimed; it moves nothing in the Cost Plan), an instruction, a letter owed a response, a tender query (a tenderer's question on a package out to tender, typed in by the PM), a notice, a risk, an approval, a decision, an issue or an action. SiteWise numbers RFIs, notices of delay (NOD-1), EOT claims (EOT-1), letters (LTR-1), instructions (INS-1), variation claims (VC-1) and tender queries (TQ-1) and works out their due dates.",
-		Fields: `like (another like this one: a row's id or number such as NOD-6; the new row takes its kind, title, who it is from and to and its words, never its dates or figures; any field given here replaces what is copied); kind (rfi|delay_notice|eot_claim|variation_claim|instruction|letter|tender_query|notice|risk|approval|decision|issue|action); for a tender query: package (required), question (the question as asked), firm (the firm that asked, by name; optional), raised_by (who asked in the PM's words when no firm is named, such as a phone call), asked_on (only a date the PM gave; today otherwise); it is answered to every tenderer through procurement.draft_addendum, never here; for a notice of delay, an EOT claim or a letter: direction (in when another party sent it to the PM, the default; out when the PM raises or lodges it with another party, such as a builder lodging an EOT claim with the principal), ref (the sender's own number), raised_by (who sent it; leave it out when the PM raised it), received_on (the date it was received, or lodged when raised; only a date the PM gave), cause, delay_from and delay_to (dates the PM gave), days_claimed (only a number the PM gave), notice (an EOT claim's notice of delay, e.g. NOD-2), body (a letter's or an instruction's words), description (what a variation claim is for), claimed (a variation claim's amount in dollars; only an amount the PM gave), message (a message id from read messages it came on); owner_text on these is who must respond: left out when the PM answers a received one; the other party when the PM raised it; title (an RFI's subject); owner_text (who it is with; leave it out for an RFI to a package and SiteWise fills the appointed firm); package (a package id or title); system (a top-level system id, e.g. envelope); status; for an RFI: question (its wording), ref (the sender's number), raised_by, raised_on (only a date the PM gave), to and cc (addresses the PM gave, or firms the PM named), subject; target_date (only a date the PM gave or calc worked out; SiteWise works out an RFI's due date from raised_on); owner (me: the row is the PM's own, as a reminder is)`,
+		Fields: `like (another like this one: a row's id or number such as NOD-6; the new row takes its kind, title, who it is from and to and its words, never its dates or figures; any field given here replaces what is copied); kind (rfi|delay_notice|eot_claim|variation_claim|instruction|letter|tender_query|notice|risk|approval|decision|issue|action); for a tender query: package (required), question (the question as asked), firm (the firm that asked, by name; optional), raised_by (who asked in the PM's words when no firm is named, such as a phone call), asked_on (only a date the PM gave; today otherwise); it is answered to every tenderer through procurement.draft_addendum, never here; for a notice of delay, an EOT claim or a letter: direction (in when another party sent it to the PM, the default; out when the PM raises or lodges it with another party, such as a builder lodging an EOT claim with the principal), ref (the sender's own number), raised_by (who sent it; leave it out when the PM raised it), received_on (the date it was received, or lodged when raised; only a date the PM gave); a notice of delay also takes cause and delay_from (a date the PM gave) and holds no number of days: say them in the cause; an EOT claim takes cause, delay_from and delay_to (dates the PM gave), days_claimed (only a number the PM gave) and notice (its notice of delay, e.g. NOD-2); body (a letter's or an instruction's words), description (what a variation claim is for), claimed (a variation claim's amount in dollars; only an amount the PM gave), message (a message id from read messages it came on); owner_text on these is who must respond: left out when the PM answers a received one; the other party when the PM raised it; title (an RFI's subject); owner_text (who it is with; leave it out for an RFI to a package and SiteWise fills the appointed firm); package (a package id or title); system (a top-level system id, e.g. envelope); status; for an RFI: question (its wording; one RFI per firm the PM names, so "an RFI to Axis on the deep soil and the crossover" is one RFI holding both matters), ref (the sender's number), raised_by, raised_on (only a date the PM gave), to and cc (addresses the PM gave, or firms the PM named), subject; a request for information another party sent the PM ("council's RFI is in: register it") is an RFI too, with raised_by, ref and owner me; target_date (only a date the PM gave, one calc worked out, or the date the sender's own document asks for the response by, read this turn: a request council wants answered by 18 December is due 18 December; SiteWise works out an RFI's due date from raised_on); owner (me: the row is the PM's own to answer or do, as a reminder is, or a request another party sent the PM; never together with owner_text)`,
 		Figures: map[string]string{"target_date": "date", "forecast_date": "date", "actual_date": "date", "baseline_date": "date", "raised_on": "date",
 			"received_on": "date", "delay_from": "date", "delay_to": "date", "assessed_on": "date", "asked_on": "date", "days_claimed": "number", "days_granted": "number", "claimed": "money"},
 		Route: "POST /projects/{id}/delivery", Send: sendRegisterAdd, Card: registerAddCard,
-		Done: func(f map[string]any) string { return "Added " + quoted(fieldText(f, "title")) + " to the register." }},
+		Done: registerAdded},
 	{Name: "delivery.edit", Undo: true, About: "Change a register row: close (settle), withdraw or reopen it, record an EOT claim's result (outcome granted|granted_in_part|rejected|more_information, days_granted, reasons; status assessed once decided), record a variation claim's result (outcome approved|rejected|more_information, approved, reasons; an amount above the project's approval limit waits for the principal and SiteWise says so), set who it is with, its due date or its system, edit an RFI's wording, dismiss possible answers; for a consent condition set its gate, who acts and whether evidence is needed, link a document as its evidence, or mark it not applicable.",
 		Fields: `item (a row id from read delivery, a number such as RFI-004, EOT-2, NOD-1 or LTR-3, or a condition number such as condition 46); status (an RFI: draft|open|answered|closed|withdrawn; an EOT claim: open|assessed|closed|withdrawn; a variation claim (item VC-2): open|assessed|closed|withdrawn, with description, claimed and its result's approved (dollars; only an amount the PM gave); a letter: open|answered|closed|withdrawn; a notice, a notice of delay or an instruction: open|closed|withdrawn; a tender query (item TQ-3): open|withdrawn, and answered only when it is private; it also takes question, firm, raised_by, asked_on, private (true: the answer is commercially sensitive to the firm that asked and goes to that firm alone, never in an addendum) with private_reason (required with private, in the PM's words); an EOT claim or letter also takes direction (in|out), ref, raised_by, received_on, cause, delay_from, delay_to, days_claimed, notice, body, answer; an EOT claim's result: outcome, days_granted (only a number the PM gave), reasons (needed when fewer days than claimed, or rejected), assessed_on; a condition: open|evidence_filed|not_applicable, never satisfied, which is delivery.satisfy); title; owner_text; target_date; system; package; question; ref; raised_on; answer; documents (an RFI's attached documents: the whole list of document ids from documents, replacing what is attached); to, cc (who the RFI's sheet sends it to: a list of addresses the PM gave, or firms the PM named, which SiteWise turns into their recorded addresses; the whole list, replacing what is there); subject (the sheet's subject line); for a condition: gate (before_cc|before_work|during_works|before_occupation|before_subdivision|ongoing|throughout), discipline (who acts, a discipline id), evidence_needed (true|false), link_evidence (a document id from documents: its evidence); dismiss_readings (reading ids from read delivery); retired`,
 		Figures: map[string]string{"target_date": "date", "forecast_date": "date", "actual_date": "date", "baseline_date": "date", "raised_on": "date",
@@ -420,7 +448,7 @@ var forwards = []forward{
 		Fields:  `any of: rfi_response_days (a whole number of working days, 1 to 60, as the PM said it); eot_response_days (calendar days, 1 to 120, as the PM said it); agreed_completion (only a date the PM gave); approval_limit (dollars, only an amount the PM gave); principal_name; principal_abn (as the PM typed it); principal_email; assessor_org (the principal's representative); assessor_company_no (its ACN or ABN, as the PM typed it); assessor_name (who approves payment schedules)`,
 		Figures: map[string]string{"rfi_response_days": "number", "eot_response_days": "number", "agreed_completion": "date", "approval_limit": "money"},
 		Route:   "PUT /projects/{id}/delivery/settings", Send: sendTerms,
-		Done:    termsDone},
+		Done: termsDone},
 	{Name: "delivery.verify", Click: true, About: "mark a delivery record as verified by you.",
 		Fields: `item (id); version`, Route: "PATCH /projects/{id}/delivery/{item}",
 		Send: func(_ context.Context, _ Deps, _ opActor, _ string, f map[string]any) (sent, error) {

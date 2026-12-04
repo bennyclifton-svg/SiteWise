@@ -100,17 +100,28 @@ ${saved.line}` : saved.line } });
             {row.map((cell, c) => {
               const isTyped = !!f.typed?.[c];
               const open = editing?.row === r && editing.col === c;
-              return <td key={c} data-tone={f.tones?.[c] || undefined} data-changed={f.changed?.[c] || undefined}
+              const start = () => setEditing({ row: r, col: c, text: f.kind === "placeholder" && /^(TBD|Nil to report)$/.test(cell) ? "" : cell });
+              const source = c === row.length - 1 && f.source && <span className="rt-source">Words read from a filed document</span>;
+              return <td key={c} data-open={open || undefined} data-tone={f.tones?.[c] || undefined} data-changed={f.changed?.[c] || undefined}
+                // The whole cell opens, not only the lines its words reach.
+                onClick={e => { if (e.target === e.currentTarget && !busy && !editing) start(); }}
                 onDragOver={e => { if (e.dataTransfer.types.includes("Files")) { e.preventDefault(); e.stopPropagation(); } }}
                 onDrop={e => { if (!e.dataTransfer.files.length) return; e.preventDefault(); e.stopPropagation(); void dropImage(r, c, e.dataTransfer.files); }}
                 title={isTyped && f.base?.[c] !== undefined ? `SiteWise has: ${f.base[c] || "nothing"}` : undefined}>
                 {open
-                  ? <textarea className="rt-edit" aria-label={`${table.columns[c]}, ${row[0] || "row"}`} autoFocus rows={Math.max(1, editing.text.split("\n").length)} value={editing.text} disabled={busy}
-                      onChange={e => setEditing({ ...editing, text: e.target.value })} onKeyDown={keys} onBlur={() => void save()} />
-                  : <button type="button" className="rt-cell" disabled={busy || !!editing} aria-label={`Edit ${table.columns[c]}, ${row[0] || "row"}`}
-                      onClick={() => setEditing({ row: r, col: c, text: f.kind === "placeholder" && /^(TBD|Nil to report)$/.test(cell) ? "" : cell })}>
+                  ? <>
+                      {/* The field lies over a hidden copy of its own words, and the copy is what sizes
+                          the cell (reports.css): nothing moves when it opens, and the row grows as the
+                          PM types. The copy is built as the closed cell is (the dot, then a block of
+                          words), or the table would give its columns other widths. The zero-width
+                          space gives a last, empty line its height. */}
+                      <div className="rt-cell rt-mirror" aria-hidden="true">{isTyped && <span className="rt-dot" />}<span className="rt-line">{editing.text}{"​"}</span>{source}</div>
+                      <textarea className="rt-edit field-plain" aria-label={`${table.columns[c]}, ${row[0] || "row"}`} autoFocus value={editing.text} disabled={busy}
+                        onChange={e => setEditing({ ...editing, text: e.target.value })} onKeyDown={keys} onBlur={() => void save()} />
+                    </>
+                  : <button type="button" className="rt-cell" disabled={busy || !!editing} aria-label={`Edit ${table.columns[c]}, ${row[0] || "row"}`} onClick={start}>
                       {isTyped && <span className="rt-dot" data-origin="user" aria-label="Your words" />}<CellText text={cell} reportId={reportId} />
-                      {c === row.length - 1 && f.source && <span className="rt-source">Words read from a filed document</span>}
+                      {source}
                     </button>}
               </td>;
             })}

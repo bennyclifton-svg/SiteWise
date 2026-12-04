@@ -31,6 +31,9 @@ type Config struct {
 	// TenderKey is the model provider's key for the tender pass. Blank
 	// means the pass is off for every org.
 	TenderKey string
+	// OpenRouterKey, when set, sends every model call through OpenRouter
+	// and TenderKey is not used. Model ids are then OpenRouter's.
+	OpenRouterKey string
 	// TenderModel is the pinned model id for the tender pass.
 	TenderModel string
 	// ChatModel is the model id for the chat strip.
@@ -82,7 +85,13 @@ func loadMailIn(getenv func(string) string) (domain, key string, err error) {
 // DefaultTenderModel reads tenders unless SITEWISE_TENDER_MODEL names another.
 const DefaultTenderModel = "claude-haiku-5-5"
 
+// DefaultOpenRouterModel is the same model as OpenRouter names it.
+const DefaultOpenRouterModel = "anthropic/claude-haiku-5.5"
+
 var tenderModelID = regexp.MustCompile(`^claude-[a-z]+-[0-9]+(-[0-9]+)?$`)
+
+// openRouterModelID is maker/model, as OpenRouter lists it.
+var openRouterModelID = regexp.MustCompile(`^[a-z0-9-]+/[A-Za-z0-9._:-]+$`)
 
 // Stripe is the billing setup. Without a secret key billing is off: plan
 // limits still apply, and upgrading reports that billing is not set up.
@@ -187,21 +196,31 @@ func Load(getenv func(string) string) (Config, error) {
 	}
 	// A missing key is not an error: the tender pass is simply off.
 	cfg.TenderKey = strings.TrimSpace(getenv("SITEWISE_ANTHROPIC_HAIKU_KEY"))
+	cfg.OpenRouterKey = strings.TrimSpace(getenv("SITEWISE_OPENROUTER_KEY"))
+	// The two model ids below are the server's defaults; through OpenRouter
+	// an org's owner may pick others on the Account page.
+	defaultModel, validID := DefaultTenderModel, tenderModelID
+	if cfg.OpenRouterKey != "" {
+		defaultModel, validID = DefaultOpenRouterModel, openRouterModelID
+	}
 	cfg.TenderModel = strings.TrimSpace(getenv("SITEWISE_TENDER_MODEL"))
 	if cfg.TenderModel == "" {
-		cfg.TenderModel = DefaultTenderModel
+		cfg.TenderModel = defaultModel
 	}
-	if !tenderModelID.MatchString(cfg.TenderModel) {
+	if !validID.MatchString(cfg.TenderModel) {
+		if cfg.OpenRouterKey != "" {
+			return Config{}, fmt.Errorf("SITEWISE_TENDER_MODEL must be an OpenRouter model id such as %s", DefaultOpenRouterModel)
+		}
 		return Config{}, fmt.Errorf("SITEWISE_TENDER_MODEL must be a pinned Claude model id")
 	}
 	// Chat uses the same key and its own model id, so the owner can move
 	// chat to another model without touching the tender pass.
 	cfg.ChatModel = strings.TrimSpace(getenv("SITEWISE_CHAT_MODEL"))
 	if cfg.ChatModel == "" {
-		cfg.ChatModel = DefaultTenderModel
+		cfg.ChatModel = defaultModel
 	}
 	cfg.ChatThinking = strings.TrimSpace(getenv("SITEWISE_CHAT_THINKING")) == "1"
-	if !tenderModelID.MatchString(cfg.ChatModel) {
+	if !validID.MatchString(cfg.ChatModel) {
 		return Config{}, fmt.Errorf("SITEWISE_CHAT_MODEL %q is not a model id", cfg.ChatModel)
 	}
 	switch v := strings.TrimSpace(getenv("SITEWISE_TENDER_SKIP_JEV_PRICES")); v {

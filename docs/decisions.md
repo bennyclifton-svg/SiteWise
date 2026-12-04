@@ -1199,6 +1199,39 @@ Status: built, plan deleted. `internal/httpapi/accounts.go` (signup, signin, pas
 
 - Out of scope, not built: email verification (though `POST /email/verify` routes now exist), Google or Microsoft sign-in, changing email, deleting an account, 2FA.
 
+### 2026-12-04-openrouter-model-picks
+
+Status: built 4 December 2026, lanes C (a second road to the model, a key) and B (the Account page). No plan file; the owner decided it in the session. Not deployed.
+
+**Decisions still binding:**
+
+- Owner, 4 Dec 2026: OpenRouter is a second way to reach the model. When the server sets `SITEWISE_OPENROUTER_KEY` every model call goes through it and the Anthropic key is not used; unset, nothing changes. This amends rule 1's "no other providers".
+- Owner, 4 Dec 2026: the account owner picks from every model on OpenRouter's list that offers tool calling and answers to a JSON schema. Two picks, one for chat and one for tender reading. A blank pick is the server's default (`SITEWISE_CHAT_MODEL`, `SITEWISE_TENDER_MODEL`).
+- The pick changes which model answers and nothing else: the org switch, the guard, the press cards, "to check" and every Go figure are as before. No new job for the model.
+- Tender reading lists only models that read page images.
+- Every call through OpenRouter carries `provider.data_collection: "deny"` (engineering's choice, for the owner to confirm): only providers that do not keep the text to train on.
+- The list is not a model call: it is read at start and hourly, kept in memory, and served by `GET /account/models` to the owner only. No screen read waits on OpenRouter once it is loaded.
+
+**Where the code departs:**
+
+- No second client. OpenRouter answers in Anthropic's message format for every listed model (`/api/v1/messages`), so `internal/llm` is the same SDK client at another address with a bearer key. No new dependency.
+- A model whose list entry says reasoning is mandatory is sent with reasoning on; every other model keeps it off, as before.
+- A pick OpenRouter later drops falls back to the server's default instead of failing every call.
+- The cache-warming call goes only to Anthropic's models.
+
+**Open questions:**
+
+- The Account wording that names OpenRouter is a draft for the owner to settle, and the privacy policy does not name OpenRouter yet.
+- Measured only on Claude Haiku: the chat key (`data/eval/chat/`) and the tender gate. On 4 Dec 2026 one played chat turn on Haiku through OpenRouter was right (2.7 s, cache read); the same turn on two cheap models (Gemini 2.5 Flash Lite, GPT-5 Nano) ran without error and got the task wrong. The list says what a model can do, not how well.
+- Whether `data_collection: "deny"` is honoured on the messages endpoint is not proved: a free model answered with it set.
+- Should the list be narrowed to models SiteWise has played the chat key on?
+
+**Not built:**
+
+- Running the chat key or the tender gate against a picked model.
+- A cost or token count per org.
+- Chat's operations cannot change the picks (`PUT /account/model` is classed as the owner's, on the Account page).
+
 ## Foundation and other
 
 ### 2026-10-04-next-wave-architecture-schema

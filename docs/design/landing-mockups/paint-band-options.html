@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Blue header as a strip of paint: options</title>
+<style>
+/* Mock-up only. The blue table head and section band (web/src/table-heads.css)
+   as a laid strip of paint. Each option shows the band at its real size and a
+   corner of it four times larger. The slider scales every effect together. */
+@font-face { font-family: "Instrument Sans"; font-weight: 400; src: url("../../../web/public/brand/fonts/instrument-sans-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "Instrument Sans"; font-weight: 500; src: url("../../../web/public/brand/fonts/instrument-sans-latin-500-normal.woff2") format("woff2"); }
+@font-face { font-family: "Instrument Sans"; font-weight: 600; src: url("../../../web/public/brand/fonts/instrument-sans-latin-600-normal.woff2") format("woff2"); }
+
+:root {
+  --table: #F6F8FC;
+  --sheet: #FFFFFF;
+  --ink: #1F1F1F;
+  --ink-2: #444746;
+  --ink-3: #5F6368;
+  --rule: #E1E5EA;
+  --rule-strong: #C7CCD3;
+  --blue: #0B57D0;
+  --band: color-mix(in oklab, var(--blue) 9%, #fff);
+  --band-ink: color-mix(in oklab, var(--blue) 78%, var(--ink));
+  --k: 1; /* strength of every paint effect, set by the slider */
+}
+* { box-sizing: border-box; }
+html { background: var(--table); }
+body { margin: 0; color: var(--ink); font: 400 14px/1.45 "Instrument Sans", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+.page { max-width: 1180px; margin: 0 auto; padding: 44px clamp(16px, 4vw, 40px) 96px; }
+.page > header h1 { margin: 0; font-size: 26px; font-weight: 600; letter-spacing: -.02em; }
+.page > header p { max-width: 48em; margin: 8px 0 0; color: var(--ink-2); font-size: 15px; text-wrap: pretty; }
+
+.strength { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin: 22px 0 0; padding: 12px 0; background: var(--table); border-bottom: 1px solid var(--rule); font-size: 13.5px; color: var(--ink-2); }
+.strength label { font-weight: 500; color: var(--ink); }
+.strength input { width: min(320px, 50vw); accent-color: var(--blue); }
+.strength output { font: 500 12.5px ui-monospace, "IBM Plex Mono", monospace; min-width: 9em; }
+
+.option { margin-top: 44px; }
+.option-head { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
+.option-head .key { font: 500 12px/1 ui-monospace, "IBM Plex Mono", monospace; color: var(--ink-3); letter-spacing: .04em; }
+.option-head h2 { margin: 0; font-size: 19px; font-weight: 600; letter-spacing: -.01em; }
+.option-head .pick { font-size: 12px; font-weight: 500; color: var(--blue); border: 1px solid currentColor; border-radius: 3px; padding: 2px 7px; }
+.option > p { max-width: 52em; margin: 6px 0 14px; color: var(--ink-2); font-size: 15px; text-wrap: pretty; }
+.option > p b { font-weight: 600; color: var(--ink); }
+
+.pair { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 18px; align-items: start; }
+.sheet { background: var(--sheet); box-shadow: 0 0 0 1px var(--rule), 0 18px 40px -28px rgba(60, 64, 67, .4); border-radius: 3px; padding: 22px 24px 26px; overflow: hidden; }
+.loupe { position: relative; height: 216px; overflow: hidden; background: var(--sheet); box-shadow: 0 0 0 1px var(--rule), 0 18px 40px -28px rgba(60, 64, 67, .4); border-radius: 3px; }
+.loupe .zoomed { zoom: 4; width: 560px; padding: 9px 0 0 9px; }
+.loupe::after { content: "4\00D7"; position: absolute; right: 8px; bottom: 6px; font: 500 11px ui-monospace, monospace; color: var(--ink-3); background: rgba(255, 255, 255, .85); padding: 1px 5px; border-radius: 2px; }
+
+/* ---------- the two bands, as the app draws them ---------- */
+.band, .head { position: relative; isolation: isolate; color: var(--band-ink); font-size: 11px; font-weight: 650; letter-spacing: .06em; text-transform: uppercase; }
+.band { display: flex; align-items: center; justify-content: space-between; min-height: 36px; padding: 4px 12px; }
+.band a { color: var(--blue); font-weight: 500; letter-spacing: 0; text-transform: none; font-size: 12px; text-decoration: none; }
+.head, .row { display: grid; grid-template-columns: 1.3fr 1.6fr .9fr .8fr; }
+.head > span { padding: 9px 12px; }
+.row > span { padding: 8px 12px; border-bottom: 1px solid var(--rule); color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row > span:first-child { color: var(--ink); }
+.row > span:last-child, .head > span:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+.facts { display: grid; grid-template-columns: 160px 1fr; margin-bottom: 26px; }
+.facts > span { padding: 7px 12px; border-bottom: 1px solid var(--rule); }
+.facts > span:nth-child(odd) { color: var(--ink-3); }
+
+/* The paint itself: a layer behind the words, so a wavering edge never clips them. */
+.paint { position: absolute; inset: 0; z-index: -1; background: var(--band); }
+.paint > i { position: absolute; inset: 0; pointer-events: none; }
+.flat .paint { box-shadow: 0 1px 0 var(--rule-strong); }
+
+/* tone: darker and lighter passes of the same blue, low and slow */
+.tone { opacity: calc(.13 * var(--k)); background-size: 1200px 100%, 900px 100%; background-position: var(--shift, 0px) 0, calc(var(--shift, 0px) * -1.7) 0; }
+/* ridge: where laid paint stops it stands a little proud. Light on the top
+   arris, the colour pooled along the bottom, a hair of shadow on the sheet. */
+.ridge { opacity: calc(.5 * var(--k)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 1), inset 0 2px 2px -1px rgba(255, 255, 255, .8), inset 0 -1px 0 rgba(11, 87, 208, .36), inset 0 -4px 4px -3px rgba(11, 87, 208, .3), 0 1px 1.5px rgba(30, 50, 90, .3); }
+.ridge.ends { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 1), inset 0 2px 2px -1px rgba(255, 255, 255, .8), inset 0 -1px 0 rgba(11, 87, 208, .36), inset 0 -4px 4px -3px rgba(11, 87, 208, .3), inset 1px 0 0 rgba(255, 255, 255, .9), inset -1px 0 0 rgba(11, 87, 208, .3), 0 1px 1.5px rgba(30, 50, 90, .3); }
+/* hand-laid: the strip's long edges waver by about a pixel */
+.wavy .paint { -webkit-mask-size: 100% 100%; mask-size: 100% 100%; inset: -1px 0; }
+
+@media (max-width: 860px) { .pair { grid-template-columns: 1fr; } .loupe { height: 180px; } }
+</style>
+</head>
+<body>
+<div class="page">
+  <header>
+    <h1>The blue header as a strip of paint</h1>
+    <p>The table head and the section band, five ways. Each is shown at its real size and, beside it, a corner at four times. All of it is meant to be felt before it is seen, so use the slider to find the point where it disappears.</p>
+  </header>
+
+  <div class="strength">
+    <label for="k">Strength</label>
+    <input id="k" type="range" min="0" max="3" step="0.1" value="1">
+    <output id="kout">1.0&times; (as designed)</output>
+    <span>0 is today's flat band. Past 2 is only for seeing what each option does.</span>
+  </div>
+
+  <section class="option" data-kind="flat">
+    <div class="option-head"><span class="key">NOW</span><h2>Flat</h2></div>
+    <p>One even blue with a ruled line under it.</p>
+  </section>
+
+  <section class="option" data-kind="wash">
+    <div class="option-head"><span class="key">A</span><h2>Tonal wash</h2></div>
+    <p>The same shape, but the blue <b>drifts slightly</b> along its length, as a rolled coat does. No edge treatment. The quietest change.</p>
+  </section>
+
+  <section class="option" data-kind="taped">
+    <div class="option-head"><span class="key">B</span><h2>Taped stripe</h2><span class="pick">Recommended</span></div>
+    <p>The wash, plus the <b>ridge paint leaves against masking tape</b>: a pale line along the top, colour gathered along the bottom, a hair of shadow on the sheet. Edges stay dead straight, so columns and rules still line up.</p>
+  </section>
+
+  <section class="option" data-kind="brushed">
+    <div class="option-head"><span class="key">C</span><h2>Brushed lay</h2></div>
+    <p>The taped ridge with <b>fine bristle streaks</b> running the length in place of the soft wash. Shows the hand most clearly; the first to look busy behind small capitals.</p>
+  </section>
+
+  <section class="option" data-kind="hand">
+    <div class="option-head"><span class="key">D</span><h2>Hand-laid edge</h2></div>
+    <p>The wash and the ridge, and the <b>long edges waver by about a pixel</b>, as a strip laid without tape. The most organic, and the one that costs most: the band no longer meets the table's rules exactly.</p>
+  </section>
+</div>
+
+<script>
+// Single quotes: these go inside double-quoted style attributes.
+const enc = s => `url('data:image/svg+xml,${encodeURIComponent(s)}')`;
+// A stretched noise field as a tint: `rgb` is the colour, `ch` picks the noise
+// channel that becomes its alpha, so the dark and light passes do not coincide.
+function field(w, h, fx, fy, seed, rgb, ch, gain, bias, oct = 3) {
+  const a = ["0 0 0", "0 0 0"]; const pick = [0, 0, 0]; pick[ch] = gain;
+  return enc(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" preserveAspectRatio="none"><filter id="f" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="${fx} ${fy}" numOctaves="${oct}" seed="${seed}" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 ${rgb[0]}  0 0 0 0 ${rgb[1]}  0 0 0 0 ${rgb[2]}  ${pick.join(" ")} 0 ${bias}"/></filter><rect width="${w}" height="${h}" filter="url(#f)"/></svg>`);
+}
+const BLUE = [.04, .34, .82], WHITE = [1, 1, 1];
+const wash = `${field(1200, 40, .0045, .022, 5, BLUE, 0, 2.4, -.95)}, ${field(900, 40, .006, .018, 17, WHITE, 1, 3.4, -1.35)}`;
+const bristle = `${field(1200, 40, .0025, .5, 9, BLUE, 0, 2.2, -.86, 2)}, ${field(900, 40, .003, .62, 23, WHITE, 1, 3.2, -1.26, 2)}`;
+// The strip's outline for the hand-laid option: a bar whose long edges are
+// slow curves, a few waves of different lengths added together, never more
+// than about a pixel off the line.
+function wavering(w, h, amp) {
+  const y = (x, base, ph) => (base + amp * (.55 * Math.sin(x / 61 + ph) + .3 * Math.sin(x / 23 + ph * 2.3) + .15 * Math.sin(x / 9 + ph * 5.1))).toFixed(2);
+  let d = `M0 ${y(0, 1.6, 1)}`;
+  for (let x = 6; x <= w; x += 6) d += `L${x} ${y(x, 1.6, 1)}`;
+  for (let x = w; x >= 0; x -= 6) d += `L${x} ${y(x, h - 1.6, 4)}`;
+  return enc(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none"><path d="${d}Z"/></svg>`);
+}
+const edge = wavering(1200, 40, 1.1);
+
+const kinds = {
+  flat: { cls: "flat", layers: "" },
+  wash: { cls: "", layers: `<i class="tone" style="background-image:${wash}"></i>` },
+  taped: { cls: "", layers: `<i class="tone" style="background-image:${wash}"></i><i class="ridge ends"></i>` },
+  brushed: { cls: "", layers: `<i class="tone" style="background-image:${bristle}"></i><i class="ridge ends"></i>` },
+  hand: { cls: "wavy", layers: `<i class="tone" style="background-image:${wash}"></i><i class="ridge"></i>`, mask: edge },
+};
+
+function specimen(k) {
+  const paint = shift => `<span class="paint" style="--shift:${shift}px;${k.mask ? `-webkit-mask-image:${k.mask};mask-image:${k.mask};-webkit-mask-position:${shift}px 0;` : ""}">${k.layers}</span>`;
+  const rows = [["Architect", "Harlow Reid Architects", "Appointed", "$148,500"], ["Structural engineer", "Tessera Structures", "RFP issued", "TBD"], ["Hydraulic engineer", "Not named", "To start", "TBD"], ["Town planner", "Marsden Planning", "Appointed", "$22,000"]];
+  return `<div class="${k.cls}">
+    <div class="band">${paint(0)}<span>Site</span><a href="#" onclick="return false">Update</a></div>
+    <div class="facts"><span>Address</span><span>14 Example Street</span><span>Zone</span><span>R2 Low Density Residential</span><span>Site area</span><span>612 m&sup2;</span></div>
+    <div class="head">${paint(-340)}<span>Discipline</span><span>Firm</span><span>Status</span><span>Fee</span></div>
+    ${rows.map(r => `<div class="row">${r.map(c => `<span>${c}</span>`).join("")}</div>`).join("")}
+  </div>`;
+}
+
+for (const opt of document.querySelectorAll(".option")) {
+  const html = specimen(kinds[opt.dataset.kind]);
+  const pair = document.createElement("div");
+  pair.className = "pair";
+  pair.innerHTML = `<div class="sheet">${html}</div><div class="loupe" aria-hidden="true"><div class="zoomed">${html}</div></div>`;
+  opt.append(pair);
+}
+
+const k = document.getElementById("k"), out = document.getElementById("kout");
+k.addEventListener("input", () => {
+  document.documentElement.style.setProperty("--k", k.value);
+  const v = Number(k.value);
+  out.textContent = v.toFixed(1) + "×" + (v === 1 ? " (as designed)" : v === 0 ? " (flat)" : "");
+});
+// ?k=2 opens the page at that strength.
+const q = new URLSearchParams(location.search).get("k");
+if (q) { k.value = q; k.dispatchEvent(new Event("input")); }
+</script>
+</body>
+</html>

@@ -1,5 +1,30 @@
 import { expect, test } from "@playwright/test";
 
+/** Where a report cell, its first line of words and its field sit, open or closed. Runs in the page. */
+function cellGeometry(el: Element) {
+  const td = el.closest("td")!;
+  const round = (r: DOMRect) => [r.x, r.y, r.width, r.height].map(n => Math.round(n * 10) / 10);
+  // Closed, the words are the button's; open, they are the hidden copy the field lies over.
+  const text = document.createTreeWalker(td, NodeFilter.SHOW_TEXT).nextNode();
+  const range = document.createRange();
+  if (text) range.selectNodeContents(text);
+  const line = text ? range.getClientRects()[0] : undefined;
+  const a = el.getBoundingClientRect(), b = td.getBoundingClientRect(), s = getComputedStyle(el);
+  const type = (x: Element) => { const c = getComputedStyle(x); return [c.font, c.letterSpacing, c.wordSpacing, c.padding, c.whiteSpace, c.textAlign].join(" | "); };
+  const copy = td.querySelector(".rt-mirror");
+  return {
+    cell: round(b),
+    words: line ? round(line) : null,
+    /** The widest gap between the field's edge and the cell's. */
+    gap: Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y), Math.abs(b.right - a.right), Math.abs(b.bottom - a.bottom)),
+    box: { radius: s.borderRadius, border: s.borderTopWidth, outline: s.outlineStyle },
+    line: s.boxShadow,
+    scrolls: el.scrollHeight - el.clientHeight,
+    type: type(el),
+    copy: copy ? type(copy) : null,
+  };
+}
+
 // The project report in the owner's format: Report on the
 // left nav, the owner's sections in order, every table editable row by row,
 // the earlier sections as review lists that are never issued; Update, issue
@@ -37,6 +62,44 @@ test("project report: owner's sections, type over a cell, add and hide rows, iss
   await site.getByLabel("Summary, Safety and induction").press("Enter");
   await expect(site.getByText("Inductions held for all new starters.")).toBeVisible();
   await expect(site.locator(".rt-dot")).toHaveCount(1);
+
+  // An open cell is edited as the Profile's first card is: a square 1px line
+  // at the cell's own edge, a field with no box of its own, and no row,
+  // column or word moving when it opens.
+  const summary = site.getByRole("button", { name: "Edit Summary, Safety and induction" });
+  const field = site.getByLabel("Summary, Safety and induction", { exact: true });
+  const long = "Inductions held for all new starters. Toolbox talks ran each Monday and covered working at heights, the crane lift plan and the revised site access from the northern gate.";
+  await summary.click();
+  await field.fill(long);
+  await field.press("Enter");
+  await expect(site.getByText("northern gate")).toBeVisible();
+  const closed = await summary.evaluate(cellGeometry);
+  await summary.click();
+  const open = await field.evaluate(cellGeometry);
+  expect(open.cell, "the row and its columns stay where they were").toEqual(closed.cell);
+  expect(open.words, "the first line of words stays where it was").toEqual(closed.words);
+  expect(open.gap, "the field is the whole cell").toBeLessThanOrEqual(1);
+  expect(open.box).toEqual({ radius: "0px", border: "0px", outline: "none" });
+  expect(open.line).toMatch(/ 0px 0px 0px 1px inset$/);
+  expect(open.scrolls, "the field is as tall as its words").toBe(0);
+  expect(open.type, "the field sets its words as the cell does").toEqual(open.copy);
+  // More words: the row grows and the field is still the whole cell.
+  await field.fill(`${long}\n\nThe hoist was commissioned on the last Friday of the period.`);
+  const grown = await field.evaluate(cellGeometry);
+  expect(grown.cell[3]).toBeGreaterThan(open.cell[3]);
+  expect(grown.gap).toBeLessThanOrEqual(1);
+  expect(grown.scrolls).toBe(0);
+  await field.press("Escape");
+  await expect(summary).toBeVisible();
+  expect((await summary.evaluate(cellGeometry)).cell).toEqual(closed.cell);
+  // The add-row field is its whole cell too.
+  const add = site.getByLabel("New row in Site activity");
+  await add.focus();
+  const adding = await add.evaluate(cellGeometry);
+  expect(adding.gap).toBeLessThanOrEqual(1);
+  expect(adding.box).toEqual({ radius: "0px", border: "0px", outline: "none" });
+  expect(adding.line).toMatch(/ 0px 0px 0px 1px inset$/);
+  await add.blur();
 
   // Add a row of the PM's own, and hide a standard one.
   const approvals = page.getByRole("table", { name: "Authority approvals" });

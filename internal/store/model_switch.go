@@ -42,3 +42,35 @@ func (s *Store) SetModelEnabled(ctx context.Context, org, actor string, on bool,
 	}
 	return err
 }
+
+// ModelSettings is the org's switch and the models its owner picked. A
+// blank pick is the server's default.
+type ModelSettings struct {
+	EnabledAt   *time.Time
+	ChatModel   string
+	TenderModel string
+}
+
+func (s *Store) ModelSettings(ctx context.Context, org string) (ModelSettings, error) {
+	var m ModelSettings
+	err := s.pool.QueryRow(ctx, `SELECT model_enabled_at, COALESCE(chat_model, ''), COALESCE(tender_model, '') FROM orgs WHERE id::text = $1`, org).
+		Scan(&m.EnabledAt, &m.ChatModel, &m.TenderModel)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return ModelSettings{}, ErrNotFound
+	}
+	return m, err
+}
+
+// SetModelPicks records the owner's picks; nil leaves one as it is and ""
+// puts it back to the server's default. The caller has checked that the
+// actor is the org's owner and that each id is on the list.
+func (s *Store) SetModelPicks(ctx context.Context, org string, chat, tender *string) error {
+	tag, err := s.pool.Exec(ctx, `UPDATE orgs SET
+ chat_model = CASE WHEN $2::text IS NULL THEN chat_model ELSE NULLIF($2, '') END,
+ tender_model = CASE WHEN $3::text IS NULL THEN tender_model ELSE NULLIF($3, '') END
+WHERE id::text = $1`, org, chat, tender)
+	if err == nil && tag.RowsAffected() == 0 {
+		return ErrNotFound
+	}
+	return err
+}

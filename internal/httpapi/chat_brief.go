@@ -307,8 +307,11 @@ func attentionLine(items []reports.AttentionItem) (briefLine, bool) {
 		if coveredRules[it.Rule] {
 			continue
 		}
-		text := end(it.Text())
-		l := briefLine{Line: agent.Line{Text: text}, short: strings.TrimSuffix(lowerFirst(it.Text()), "."), say: text}
+		// Its figures are amounts and are said as dollars: played, the
+		// brief read "Forecast final cost 19928500".
+		said := it.Sentence(func(f reports.AttentionFigure) string { return dollars(f.Amount) })
+		text := end(said)
+		l := briefLine{Line: agent.Line{Text: text}, short: strings.TrimSuffix(lowerFirst(said), "."), say: text}
 		switch {
 		case strings.HasPrefix(it.Source, "Register") && len(it.IDs) > 0 && len(it.IDs) <= maxScreenIDs:
 			l.View = &agent.View{Do: "only", Table: "register", IDs: it.IDs, Line: "Showing the register rows it names.", Shown: "named in the brief"}

@@ -9,7 +9,29 @@
   --tone-blue: #93B8E0;
 }
 /* Every table head is the Documents blue (owner direction, 7 Nov 2026). */
-body { --head-tone: var(--tone-blue); }
+body {
+  --head-tone: var(--tone-blue);
+  /* The head is a taped strip of paint (owner pick B, 4 Dec 2026), not a flat
+     fill: the blue drifts a little along its length, and the strip stands
+     proud of the sheet, pale along its top edge with colour gathered along
+     its bottom. Kept just above the point of not being seen.
+     The drift is laid per cell, since a sticky head cell cannot share one
+     picture with its row: every swell starts and ends on the plain blue, so
+     neighbouring cells always meet on the same tone. */
+  --paint-more: color-mix(in srgb, var(--head-tone) 2.5%, transparent);
+  --paint-less: color-mix(in srgb, var(--sw-surface) 20%, transparent);
+  --paint-arris: rgba(255, 255, 255, .55);
+  --paint-lift: rgba(255, 255, 255, .3);
+  --paint-pool: color-mix(in srgb, var(--head-tone) 9%, transparent);
+  --paint-edge: color-mix(in srgb, var(--head-tone) 17%, transparent);
+  --paint-ridge: linear-gradient(180deg, var(--paint-arris) 0 1px, var(--paint-lift) 1px, transparent 3px calc(100% - 4px), var(--paint-pool) calc(100% - 1px), var(--paint-edge) calc(100% - 1px) 100%);
+  --paint-swell-a: linear-gradient(90deg, transparent, var(--paint-more) 34%, transparent 78%);
+  --paint-swell-b: linear-gradient(90deg, transparent 12%, var(--paint-less) 61%, transparent);
+  --paint-swell-c: linear-gradient(90deg, transparent, var(--paint-less) 22%, transparent 46%, var(--paint-more) 74%, transparent);
+  /* A long band on its own (a section head, the Program's head row). */
+  --paint-run: linear-gradient(90deg, transparent, var(--paint-more) 9%, transparent 21%, var(--paint-less) 33%, transparent 47%, var(--paint-more) 58%, var(--paint-less) 72%, transparent 81%, var(--paint-more) 92%, transparent);
+}
+:root[data-theme="dark"] body { --paint-arris: rgba(255, 255, 255, .07); --paint-lift: rgba(255, 255, 255, .03); }
 
 :is(.cockpit-scroll, .project-side-panel) table thead th,
 /* The Projects page table, outside the project shell. */
@@ -21,6 +43,7 @@ body { --head-tone: var(--tone-blue); }
 .pg-gridhead {
   /* Opaque, because sticky headers sit over scrolled rows. */
   background-color: color-mix(in oklab, var(--head-tone) 9%, var(--sw-surface)) !important;
+  background-image: var(--paint-ridge), var(--paint-swell-a) !important;
   color: color-mix(in oklab, var(--head-tone) 78%, var(--sw-text-primary)) !important;
   /* One size for every table head: the smallest text anywhere. */
   font-size: var(--fs-xs) !important;
@@ -28,6 +51,13 @@ body { --head-tone: var(--tone-blue); }
   letter-spacing: .06em !important;
   text-transform: uppercase !important;
 }
+/* The swells fall unevenly across a row: some cells darker, some paler, some plain. */
+:is(.cockpit-scroll, .project-side-panel, .trace-home) table :is(thead th, tr.table-subhead > th):nth-child(3n + 2),
+.pf-tb-col:nth-child(3n + 2) .pf-tb-head { background-image: var(--paint-ridge), var(--paint-swell-b) !important; }
+:is(.cockpit-scroll, .project-side-panel, .trace-home) table :is(thead th, tr.table-subhead > th):nth-child(4n + 3),
+.pf-tb-col:nth-child(4n + 3) .pf-tb-head { background-image: var(--paint-ridge), var(--paint-swell-c) !important; }
+:is(.cockpit-scroll, .project-side-panel, .trace-home) table :is(thead th, tr.table-subhead > th):nth-child(5n + 4) { background-image: var(--paint-ridge) !important; }
+.pg-gridhead { background-image: var(--paint-ridge), var(--paint-run) !important; }
 :is(.cockpit-scroll, .project-side-panel) table thead th :is(button, a) { color: inherit; font: inherit; letter-spacing: inherit; text-transform: inherit; }
 .pf-tb-head { padding-top: 8px; padding-bottom: 8px; }
 /* Section titles take the table heading's blue: Profile and RFP alike. */
@@ -49,6 +79,7 @@ body { --head-tone: var(--tone-blue); }
   border: 0 !important;
   border-bottom: 1px solid var(--sw-border-strong) !important;
   background-color: color-mix(in oklab, var(--head-tone) 9%, var(--sw-surface));
+  background-image: var(--paint-ridge), var(--paint-run);
 }
 .section-band :is(h2, h3) {
   margin: 0 !important;
@@ -76,8 +107,14 @@ body { --head-tone: var(--tone-blue); }
 :is(button, [role="button"]):hover > .disclosure-chevron,
 :is(button, [role="button"]):hover > * > .disclosure-chevron { color: var(--sw-text-primary); }
 
+/* Hand marks turn off for more contrast (web/DESIGN.md); the band stays flat blue. */
+@media (prefers-contrast: more) {
+  :is(.cockpit-scroll, .project-side-panel, .trace-home) table :is(thead th, tr.table-subhead > th),
+  .pf-tb-head, .sw-matrow .sw-th, .pg-gridhead, .section-band { background-image: none !important; }
+}
+
 @media print {
   :is(.cockpit-scroll, .project-side-panel) table thead th,
   :is(.cockpit-scroll, .project-side-panel) table tr.table-subhead > th,
-  .pf-tb-head, .sw-matrow .sw-th, .pg-gridhead, .section-band, .section-band :is(h2, h3) { background-color: transparent !important; color: #000 !important; }
+  .pf-tb-head, .sw-matrow .sw-th, .pg-gridhead, .section-band, .section-band :is(h2, h3) { background-color: transparent !important; background-image: none !important; color: #000 !important; }
 }

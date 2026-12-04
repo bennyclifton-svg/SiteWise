@@ -237,8 +237,23 @@ func runServe(args []string, getenv func(string) string, stderr, stdout io.Write
 	var tenderLLM llm.Asker
 	var tenderRender tender.Renderer
 	var chat *httpapi.Chat
-	if model := llm.New(llm.Options{APIKey: cfg.TenderKey, Logger: slog.New(slog.NewJSONHandler(stderr, nil))}); model.On() {
+	var models *llm.Catalogue
+	if model := llm.New(llm.Options{APIKey: cfg.TenderKey, OpenRouterKey: cfg.OpenRouterKey, Logger: slog.New(slog.NewJSONHandler(stderr, nil))}); model.On() {
 		tenderLLM = model
+		if models = model.Models(); models != nil {
+			logger.Printf("model calls go through OpenRouter; each organisation's owner picks its models on the Account page")
+			// Read the list now, so no request waits on it and a model that
+			// must reason is known before its first call.
+			go func() {
+				ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+				defer cancel()
+				if list, err := models.Models(ctx); err != nil {
+					logger.Printf("model list: not read yet: %v", err)
+				} else {
+					logger.Printf("model list: %d models", len(list))
+				}
+			}()
+		}
 		if ocrErr != nil {
 			logger.Printf("tender pass: page images need the OCR helper's Python (pypdfium2, Pillow); until it is installed PDF tenders are not read by the model")
 		} else {
@@ -287,6 +302,7 @@ func runServe(args []string, getenv func(string) string, stderr, stdout io.Write
 	}
 	srv, err := httpapi.New(httpapi.Options{
 		TenderLLM:            tenderLLM,
+		Models:               models,
 		Chat:                 chat,
 		Mail:                 httpapi.NewMailIn(cfg.MailInDomain, cfg.MailgunSigningKey),
 		NoticeThresholds:     noticeTh,

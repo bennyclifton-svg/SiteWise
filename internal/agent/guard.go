@@ -5,6 +5,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"time"
 
 	"sitewise/internal/figures"
 )
@@ -80,6 +81,7 @@ func squash(s string) string { return strings.TrimSpace(spaces.ReplaceAllString(
 // quotations are tested against the passages read this turn, and every
 // other figure, date and clause is marked.
 func Check(text string, st *State) Answer {
+	text = rightWeekdays(text)
 	a := Answer{Coverage: st.Coverage}
 	var b strings.Builder
 	cited := map[string]bool{}
@@ -99,14 +101,19 @@ func Check(text string, st *State) Answer {
 	}
 	last := 0
 	for _, m := range tagged.FindAllStringSubmatchIndex(text, -1) {
-		b.WriteString(text[last:m[0]])
-		last = m[1]
 		group := func(i int) string {
 			if m[2*i] < 0 {
 				return ""
 			}
 			return text[m[2*i]:m[2*i+1]]
 		}
+		before, skip := text[last:m[0]], 0
+		if f, ok := st.Facts[group(5)]; ok {
+			before, skip = besideItsTag(before, text[m[1]:], f)
+			before = weekdayBeforeTag(before, f)
+		}
+		b.WriteString(before)
+		last = m[1] + skip
 		quote, pid := group(1), group(2)
 		if quote == "" {
 			quote, pid = group(3), group(4)
@@ -205,6 +212,84 @@ func Check(text string, st *State) Answer {
 	}
 	sort.SliceStable(a.Marks, func(i, j int) bool { return a.Marks[i].Start < a.Marks[j].Start })
 	return a
+}
+
+var weekdayDate = regexp.MustCompile(`\b((?:Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day)(,?\s+)(\d{1,2})(?:st|nd|rd|th)?(\s+(?:of\s+)?)([A-Z][a-z]+)(,?\s+)(\d{4})\b`)
+
+// rightWeekdays corrects a day of the week the model put before a full
+// date. The day is a fact of the date, so Go writes it: "Tuesday 18 June
+// 2027" is printed as the Friday it is. Anything that is not a real date is
+// left as written.
+func rightWeekdays(text string) string {
+	return weekdayDate.ReplaceAllStringFunc(text, func(found string) string {
+		m := weekdayDate.FindStringSubmatch(found)
+		d, err := time.Parse("2 January 2006", m[3]+" "+m[5]+" "+m[7])
+		if err != nil {
+			if d, err = time.Parse("2 Jan 2006", m[3]+" "+m[5]+" "+m[7]); err != nil {
+				return found
+			}
+		}
+		return d.Weekday().String() + found[len(m[1]):]
+	})
+}
+
+var weekdayLast = regexp.MustCompile(`\b(?:Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day(,?\s+)$`)
+
+// weekdayBeforeTag does the same for a day of the week written just before
+// a date's tag ("Tuesday {f3}"), where the date is not in the text yet.
+func weekdayBeforeTag(before string, f Fact) string {
+	d, err := time.Parse("2006-01-02", f.Plain)
+	at := weekdayLast.FindStringSubmatchIndex(before)
+	if err != nil || at == nil {
+		return before
+	}
+	return before[:at[0]] + d.Weekday().String() + before[at[2]:]
+}
+
+// besideItsTag handles a figure the model wrote out next to its own tag, as
+// if the tag were a footnote ("Friday 18 June 2027 {f3}", "{f3} 18 June
+// 2027"). The figure is printed once, from the tag: before comes back
+// without the words, or skip counts them after the tag. Short values are
+// left alone, so "EOT-3 {f2}" keeps its 3.
+func besideItsTag(before, after string, f Fact) (string, int) {
+	spellings := []string{f.Value}
+	if bare, ok := strings.CutPrefix(f.Value, "$"); ok {
+		// "9,340,000 {f1}": the amount without its dollar sign.
+		spellings = append(spellings, bare)
+	}
+	if t, err := time.Parse("2006-01-02", f.Plain); err == nil {
+		spellings = append(spellings, t.Format("2 January 2006"), f.Plain)
+	}
+	digit := func(c byte) bool { return c >= '0' && c <= '9' }
+	// The words must be the whole figure, not the tail or the head of a
+	// longer one ("1,120,000" is not "120,000").
+	opens := func(head string) bool {
+		return head == "" || strings.ContainsRune(" \n\t(", rune(head[len(head)-1]))
+	}
+	closes := func(s string, i int) bool {
+		if i >= len(s) {
+			return true
+		}
+		c := s[i]
+		if digit(c) || c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' {
+			return false
+		}
+		return !((c == ',' || c == '.') && i+1 < len(s) && digit(s[i+1]))
+	}
+	for _, v := range spellings {
+		if len(v) < 4 {
+			continue
+		}
+		if trimmed := strings.TrimRight(before, " "); strings.HasSuffix(trimmed, v) && opens(trimmed[:len(trimmed)-len(v)]) {
+			return trimmed[:len(trimmed)-len(v)], 0
+		}
+		if rest := strings.TrimLeft(after, " "); strings.HasPrefix(rest, v) {
+			if end := len(after) - len(rest) + len(v); closes(after, end) {
+				return before, end
+			}
+		}
+	}
+	return before, 0
 }
 
 var declining = []string{"can't", "cannot", "can not", "don't", "doesn't", "does not", "do not", "not ", "never", "isn't", "won't", "whether", "no statement", "rather than"}

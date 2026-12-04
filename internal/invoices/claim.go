@@ -118,7 +118,8 @@ var (
 	thisWords     = []string{"this claim", "this period", "this month", "this payment", "current claim"}
 	totalLabel    = regexp.MustCompile(`(?i)^\s*(sub-?\s*)?total|gross|amount claimed`)
 	retentionWord = regexp.MustCompile(`(?i)\bretention\b`)
-	variationNo   = regexp.MustCompile(`(?i)\b(?:variation|var\.?|vo)?\s*(V\s*-?\s*\d{1,4})\b`)
+	// A number is V3 or VO-007, as the PM numbered it: the two are different runs.
+	variationNo = regexp.MustCompile(`(?i)\b(?:variation|var\.?|vo)?\s*(VO?\s*-?\s*\d{1,4})\b`)
 )
 
 // gridCell is one cell of the claim's table with the column it sits in.
@@ -367,7 +368,8 @@ func mapClaimRows(rows []ClaimRow, c ClaimContract) {
 	}
 }
 
-// VariationNumberKey reads V3, V03 and V-003 as one number.
+// VariationNumberKey reads V3, V03 and V-003 as one number, and VO7 and
+// VO-007 as another.
 func VariationNumberKey(n string) string {
 	n = strings.ToUpper(strings.NewReplacer(" ", "", "-", "").Replace(n))
 	head := strings.TrimRight(n, "0123456789")

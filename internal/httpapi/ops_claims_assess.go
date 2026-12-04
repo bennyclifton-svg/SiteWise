@@ -194,6 +194,7 @@ var claimForwards = []forward{
 			f["_row"], f["_claim"] = label, c.Number
 			return sent{Path: map[string]string{"inv": c.InvoiceID}, Body: map[string]any{"rows": []any{row}}}, nil
 		},
+		Card: assessCard,
 		Done: func(f map[string]any) string {
 			return fmt.Sprintf("Assessed %s on claim %s.", fieldText(f, "_row"), fieldText(f, "_claim"))
 		}},
@@ -255,6 +256,53 @@ var claimForwards = []forward{
 			return sent{Path: map[string]string{"pkg": c.PackageID}, Body: body}, nil
 		},
 		Done: func(map[string]any) string { return "Set the contract's terms." }},
+}
+
+// assessCard says one assessment as the PM would read it back: the row by
+// its printed label, what is assessed to date, and the reason. Played, the
+// card listed the operation's own description twelve times with row ids.
+func assessCard(ctx context.Context, d Deps, who opActor, project string, f map[string]any) (string, error) {
+	v, c, err := claimLedgerFor(ctx, d, who, project, f)
+	if err != nil {
+		return "", err
+	}
+	for field, words := range map[string]string{"retention_hold": "Hold %s retention", "retention_return": "Return %s of retention",
+		"retention_hold_percent": "Hold %s percent of the retention base", "retention_return_percent": "Return %s percent of the retention base"} {
+		if _, ok := f[field]; !ok {
+			continue
+		}
+		amount := fieldText(f, field)
+		if !strings.HasSuffix(field, "_percent") {
+			amount = dollarsText(amount)
+		}
+		return fmt.Sprintf(words, amount) + " on claim " + c.Number + ".", nil
+	}
+	if err := need(f, "row"); err != nil {
+		return "", err
+	}
+	_, label, err := claimRowTarget(v, c, fieldText(f, "row"))
+	if err != nil {
+		return "", err
+	}
+	var parts []string
+	if _, ok := f["assessed_to_date"]; ok {
+		if fieldText(f, "assessed_to_date") == "" {
+			parts = append(parts, "assessment cleared")
+		} else {
+			parts = append(parts, dollarsText(fieldText(f, "assessed_to_date"))+" to date")
+		}
+	}
+	if pc := fieldText(f, "percent"); pc != "" {
+		parts = append(parts, pc+" percent complete")
+	}
+	if line := fieldText(f, "line"); line != "" {
+		parts = append(parts, "charged to "+line)
+	}
+	out := fmt.Sprintf("Assess %s on claim %s: %s", label, c.Number, strings.Join(parts, ", "))
+	if reason := fieldText(f, "reason"); reason != "" {
+		out += " (" + strings.TrimSuffix(reason, ".") + ")"
+	}
+	return out + ".", nil
 }
 
 func init() {

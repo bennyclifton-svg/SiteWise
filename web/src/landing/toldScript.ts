@@ -49,9 +49,9 @@ export const SCENES: Scene[] = [
     card: {
       head: "Ready to apply · Procurement",
       lines: [
-        "Start the tender for Civil, and draft its RFP from the profile",
+        "Start the tender for Civil, its RFP drafted from the profile",
         "Invite Catchment Works, Basinworks and Flowmark",
-        "Close on Friday 18 December",
+        "Close on Friday 18 December 2026 at 5:00 pm",
       ],
       button: "Apply",
       doneHead: "Applied · Procurement",
@@ -64,30 +64,30 @@ export const SCENES: Scene[] = [
     said: true,
     ask: "Compare the three architects. Has anyone left something out?",
     steps: [
-      { text: "Read three fee proposals, stage by stage" },
-      { kind: "fact", text: "Axis Studio $286,000, Commonline $332,000, Lantern Workshop $248,000, all excluding GST." },
-      { kind: "fact", text: "Lantern excludes waste collection vehicle path coordination, which neither Axis nor Commonline mentions." },
+      { text: "Read three fee proposals" },
+      { kind: "fact", text: "Lantern Workshop $248,000, the lowest. Axis Studio $286,000, $38,000 above. Commonline $332,000, $84,000 above. All excluding GST." },
       { kind: "fact", text: "All three exclude other consultants' fees, council fees and contributions, and certifier fees." },
+      { kind: "fact", text: "Only Lantern excludes coordinating the waste collection vehicle path." },
     ],
-    answer: "This is a comparison of the text as read, not a judgement of scope completeness.",
+    answer: "Lantern allows six site visits during construction; Axis and Commonline state no limit.",
   },
 
   // ---------- planning ----------
   {
     id: "council-rfi",
     phase: "Planning",
-    ask: "Council's RFI on the DA is in. Register it, then raise an RFI to Axis Studio on the deep soil and the crossover, and one to Catchment Works on the detention tank, each due a week before council's date.",
+    ask: "Council's RFI on the DA is in. Register it, due on council's date, then raise an RFI to Axis Studio on the deep soil and the crossover, and one to Catchment Works on the detention tank, both due a week earlier.",
     steps: [{ text: "Read council's request on DA/2025/0733: four matters, due 18 December" }],
     card: {
       head: "Ready to apply · Correspondence",
       lines: [
-        "Add RFI-001, council's request on DA/2025/0733, yours, due 18 December",
-        "Add RFI-002 to Axis Studio: deep soil and the driveway crossover, due 11 December",
-        "Add RFI-003 to Catchment Works: the on-site detention tank, due 11 December",
+        "Add council's RFI on DA/2025/0733, yours, due 18 December 2026",
+        "Add an RFI to Axis Studio: deep soil and the driveway crossover, due 11 December 2026",
+        "Add an RFI to Catchment Works: the detention tank, due 11 December 2026",
       ],
       button: "Apply",
       doneHead: "Applied · Correspondence",
-      done: "RFI-001 registered and two raised, each due 11 December.",
+      done: "RFI-004 registered; RFI-005 and RFI-006 raised, each due 11 December.",
     },
   },
   {
@@ -101,12 +101,12 @@ export const SCENES: Scene[] = [
     card: {
       head: "2 steps ready · Correspondence",
       lines: [],
-      plan: ["Respond on RFI-001, with ACO-001 and M-100 attached", "Send it to council, with both documents"],
-      quote: "…a sound power level no greater than 65 dB(A), which the acoustic assessment ACO-001 rev B (Stillwater Acoustics) finds meets the night-time criterion at the nearest neighbour.",
+      plan: ["Respond on RFI-004, with M-100 and ACO-001 attached", "Send it to da.assessment@blacktowncouncil.example.com, with both documents"],
+      quote: "…located as shown on M-100, with a sound power level no greater than 65 dB(A), to meet the night-time criterion at the nearest neighbour.",
       final: true,
       button: "Do all 2",
       doneHead: "Responded and sent · Correspondence",
-      done: "Responded on RFI-001 and sent to council. It is in Messages.",
+      done: "Responded on RFI-004 and sent to council. It is in Messages.",
     },
   },
   {
@@ -115,10 +115,11 @@ export const SCENES: Scene[] = [
     said: true,
     ask: "What does the consent need before the construction certificate?",
     steps: [
-      { kind: "lead", text: "Two conditions are due before the construction certificate, and both are open." },
+      { kind: "lead", text: "Two conditions fall before the construction certificate, and both are open." },
       { kind: "point", text: "Condition 6: a current BASIX certificate for 11 dwellings." },
       { kind: "point", text: "Condition 9: pay the section 7.11 contribution." },
     ],
+    answer: "The register holds seven of the consent's conditions, so others may fall before it too.",
   },
 
   // ---------- design ----------
@@ -143,7 +144,7 @@ export const SCENES: Scene[] = [
     steps: [{ text: "Read the pre-tender cost plan QS-001, revision C: 13 elements" }],
     card: {
       head: "Ready to apply · Cost Plan",
-      lines: ["Add 13 budget lines from QS-001: $9,800,000 excluding GST", "From Preliminaries, $690,000, to Margin, $340,000"],
+      lines: ["Add 13 lines to Construction, each with its budget from QS-001", "From Preliminaries, $690,000, to Margin, $340,000"],
       button: "Apply",
       doneHead: "Applied · Cost Plan",
       done: "13 budget lines added to the Cost Plan.",
@@ -156,14 +157,13 @@ export const SCENES: Scene[] = [
     phase: "Builder tender",
     ask: "Start the builder's tender on our RFT: attach the drawings and reports, close it on 29 January at 2 pm and release it to Ironbark, Redgum and Calderline.",
     took: `Ready in ${took(SPEED.tenderTurnMs)}.`,
-    steps: [
-      { text: "Tender started on Main Works", undo: true },
-      { text: "Our RFT set as the tender document, with 23 drawings and 13 reports", undo: true },
-      { text: "Closes Friday 29 January at 2 pm", undo: true },
-    ],
+    steps: [{ text: "Tender terms set on Main Works: our RFT, 23 drawings and 13 reports", undo: true }],
     card: {
       head: "Ready to release · Procurement",
-      lines: ["To Ironbark Building Group, Redgum Constructions and Calderline Projects", "The RFT and 36 documents, closing 29 January at 2 pm"],
+      lines: [
+        "To Ironbark Building Group, Redgum Constructions and Calderline Projects",
+        "RFT-001 and 36 documents, closing Friday 29 January 2027 at 2:00 pm",
+      ],
       final: true,
       button: "Release",
       doneHead: "Released · Procurement",
@@ -178,7 +178,7 @@ export const SCENES: Scene[] = [
     card: {
       head: "Ready to issue · Procurement",
       lines: ["Addendum 1 to Main Works: one answer, to all three builders"],
-      quote: "Q: Is the stormwater detention tank included in the tender? A: Yes, the detention tank is included in the tender.",
+      quote: "Q: Is the detention tank included in the tender? A: Yes, the detention tank is in the tender.",
       final: true,
       button: "Issue",
       doneHead: "Issued · Procurement",
@@ -198,26 +198,58 @@ export const SCENES: Scene[] = [
     ],
     card: {
       head: "Ready to apply · Procurement",
-      lines: ["Add $420,000 to Redgum Constructions: the detention tank its tender left out"],
+      lines: ["Add $420,000 to Redgum Constructions: the detention tank, from its clarification"],
       button: "Apply",
       doneHead: "Applied · Procurement",
-      done: "Added and applied on the Main Works comparison.",
+      done: "Added and counted on the Main Works comparison. Redgum's quoted price stays as quoted.",
     },
   },
 
   // ---------- administering the contract ----------
   {
-    id: "brief",
+    id: "variation",
     phase: "Construction",
-    said: true,
-    ask: "Brief me.",
-    // Go's answer from the project's own records, with no model call.
-    took: `Answered in ${took(SPEED.briefMs)}. No AI call.`,
+    ask: "Ironbark wants $68,500 for VO-007. What did the QS allow, and what does it do to the date?",
     steps: [
-      { kind: "lead", text: "Two things need you today." },
-      { kind: "point", text: "RFI-002, deep soil and the driveway crossover, is overdue with Axis Studio: 2 working days late." },
-      { kind: "point", text: "2 cost lines have claims to date above the line's budget." },
+      { text: "Read the QS's cost advice CA-014 and program note PN-006" },
+      { kind: "fact", text: "The QS allows $68,500 for the tank change: a forecast allowance, not an approved variation." },
+      { kind: "fact", text: "The redesign adds ten calendar days: forecast completion moves from 13 September to 23 September 2027." },
     ],
+    answer: "The note is a forecast only. The contract date stays 13 September 2027 unless an extension of time is granted.",
+  },
+  {
+    id: "claim",
+    phase: "Construction",
+    ask: "Assess claim 4 as claimed, except roofing at $80,000, the trusses are only half delivered, and nothing for VO-007 until it is approved. Hold $45,000 retention.",
+    steps: [{ text: "Read claim PC-04 from Ironbark: $1,048,500 claimed" }],
+    card: {
+      head: "Ready to apply · Claims",
+      lines: [
+        "Accept PC-04 at every row's claimed amount",
+        "Roofing and external envelope: $80,000 to date (trusses are only half delivered)",
+        "VO-007 detention tank change: $0 to date (not yet approved)",
+        "Hold $45,000 retention",
+      ],
+      button: "Apply",
+      doneHead: "Applied · Claims",
+      done: "PC-04 assessed: $900,000 scheduled, $45,000 retention held.",
+    },
+  },
+  {
+    id: "claim-schedule",
+    phase: "Construction",
+    ask: "Issue claim 4's payment schedule and send it to Ironbark.",
+    steps: [],
+    answer: "The schedule is due 18 December 2026, to check.",
+    card: {
+      head: "2 steps ready · Claims",
+      lines: [],
+      plan: ["Issue the payment schedule for PC-04: $900,000 scheduled, $45,000 retention, $940,500 payable", "Send it to Ironbark Building Group, as issued"],
+      final: true,
+      button: "Do all 2",
+      doneHead: "Issued and sent · Claims",
+      done: "Payment schedule PC-04 issued and sent. It is in Messages.",
+    },
   },
   {
     id: "eot",
@@ -227,14 +259,82 @@ export const SCENES: Scene[] = [
     steps: [],
     card: {
       head: "Ready to respond · Correspondence",
-      lines: ["EOT-1, crane breakdown: rejected", "Recorded on the item; nobody is mailed"],
-      quote: "Extension of time claim EOT-1 is rejected. The crane is the builder's own plant.",
+      lines: ["EOT-1, tower crane breakdown: rejected", "Recorded on the item; nobody is mailed"],
+      quote: "EOT-1 is rejected. The crane is the builder's own plant.",
       final: true,
       button: "Respond",
       doneHead: "Responded · Correspondence",
       done: "Responded on EOT-1. The response is frozen.",
     },
     confirm: "Go ahead.",
+  },
+  {
+    id: "eot-grant",
+    phase: "Construction",
+    said: true,
+    ask: "Grant EOT-2 three days of the five, and tell me the new completion date.",
+    steps: [{ text: "Read EOT-2 from Ironbark: five days claimed for wet weather" }],
+    answer: "Once you press it, completion moves from 13 September 2027 to 16 September 2027.",
+    card: {
+      head: "Ready to respond · Correspondence",
+      lines: ["EOT-2, wet weather: granted in part, 3 days", "Recorded on the item; nobody is mailed"],
+      quote: "EOT-2 is granted 3 days of the 5 days claimed, for wet weather stopping work on the slab and frame.",
+      final: true,
+      button: "Respond",
+      doneHead: "Responded · Correspondence",
+      done: "Responded on EOT-2. The response is frozen.",
+    },
+    confirm: "Go ahead.",
+  },
+  {
+    id: "trade-quotes",
+    phase: "Trade tender",
+    ask: "Peel's plumbing quote leaves out the rainwater tanks. Add $38,500 for them and compare the three again.",
+    steps: [{ text: "Added to Peel Plumbing: rainwater tanks, $38,500, counted like for like", undo: true }],
+    answer: "Like for like, the order is now Coastline Hydraulics $412,000, Peel Plumbing $418,500, Tidewater Plumbing Services $455,000. Peel's quoted price is unchanged.",
+  },
+  {
+    id: "delay",
+    phase: "Construction",
+    said: true,
+    ask: "Ironbark's notice of delay came in today: rain stopped the slab pour for two days. Register it, and remind me in five days to check for their EOT claim.",
+    steps: [
+      { text: "Notice of delay from Ironbark registered: rain stopped the slab pour for two days", undo: true },
+      { text: "Reminder added for you, due 9 December 2026: check for Ironbark's EOT claim", undo: true },
+    ],
+  },
+  {
+    id: "brief",
+    phase: "Construction",
+    said: true,
+    ask: "Brief me.",
+    // Go's answer from the project's own records, with no model call.
+    took: `Answered in ${took(SPEED.briefMs)}. No AI call.`,
+    steps: [
+      { kind: "point", text: "Check for Ironbark's EOT claim on the slab pour delay is due with you Wednesday." },
+      { kind: "point", text: "Forecast final cost $10,128,500 is over the total budget $10,060,000 by $68,500." },
+    ],
+  },
+
+  // ---------- reporting ----------
+  {
+    id: "report",
+    phase: "Reporting",
+    said: true,
+    ask: "Update this month's report, note that the tank redesign cost ten days, and issue it.",
+    steps: [
+      { text: "Report updated from the screens' figures as at today", undo: true },
+      { text: "Note added to the summary: the tank redesign cost ten days", undo: true },
+    ],
+    card: {
+      head: "Ready to issue · Report",
+      lines: ["The project report, draft 1, dated 4 December 2026", "Frozen as a PDF as it stands; sending it is a separate Send"],
+      final: true,
+      button: "Issue",
+      doneHead: "Issued · Report",
+      done: "Issued the project report for 4 December 2026. It has not been sent.",
+    },
+    confirm: "Issue it.",
   },
 ];
 

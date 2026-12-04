@@ -579,6 +579,9 @@ func (s *Store) CommitSubmissionRead(ctx context.Context, org, id string, out pr
 		if err != nil {
 			return false, err
 		}
+	} else if err := fillFirmBlanks(ctx, tx, org, firm, decs); err != nil {
+		// A quote placed on an invited firm's cell is that firm's own too.
+		return false, err
 	}
 	if err := replaceMachinePrices(ctx, tx, org, project, id, out.Prices); err != nil {
 		return false, err
@@ -715,21 +718,35 @@ func (s *Store) resolveFirm(ctx context.Context, tx pgx.Tx, org string, match *p
 	return id, fillFirmBlanks(ctx, tx, org, id, decs)
 }
 
-// fillFirmBlanks gives a directory firm the contact details its own proposal
-// printed, where the directory holds none: a firm the PM named as an invitee
-// has only a name until its proposal arrives. A detail already held is never
-// replaced.
+// fillFirmBlanks gives a directory firm the contact details and the ABN its
+// own proposal printed, where the directory holds none: a firm the PM named
+// as an invitee has only a name until its proposal arrives. A detail already
+// held is never replaced, and an ABN another firm holds is not taken.
 func fillFirmBlanks(ctx context.Context, tx pgx.Tx, org, firm string, decs map[string]proposals.Decision) error {
+	abn := invoices.NormalizeABN(decs[proposals.FieldFirmABN].Value)
+	if !invoices.ValidABN(abn) {
+		abn = ""
+	}
+	if abn != "" {
+		var taken bool
+		if err := tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM firms WHERE org_id=$1::uuid AND abn=$2 AND id<>$3::uuid)`, org, abn, firm).Scan(&taken); err != nil {
+			return err
+		}
+		if taken {
+			abn = ""
+		}
+	}
 	_, err := tx.Exec(ctx, `UPDATE firms SET
   address = CASE WHEN address = '' THEN $3 ELSE address END,
   contact = CASE WHEN contact = '' THEN $4 ELSE contact END,
   email = CASE WHEN email = '' THEN $5 ELSE email END,
   phone = CASE WHEN phone = '' THEN $6 ELSE phone END,
+  abn = CASE WHEN abn IS NULL AND $7 <> '' THEN $7 ELSE abn END,
   version = version + 1, updated_at = now()
 WHERE org_id=$1::uuid AND id=$2::uuid
-  AND (address = '' AND $3 <> '' OR contact = '' AND $4 <> '' OR email = '' AND $5 <> '' OR phone = '' AND $6 <> '')`,
+  AND (address = '' AND $3 <> '' OR contact = '' AND $4 <> '' OR email = '' AND $5 <> '' OR phone = '' AND $6 <> '' OR abn IS NULL AND $7 <> '')`,
 		org, firm, clipText(decs[proposals.FieldFirmAddress].Value, 500), clipText(decs[proposals.FieldFirmContact].Value, 200),
-		clipText(decs[proposals.FieldFirmEmail].Value, 254), clipText(decs[proposals.FieldFirmPhone].Value, 50))
+		clipText(decs[proposals.FieldFirmEmail].Value, 254), clipText(decs[proposals.FieldFirmPhone].Value, 50), abn)
 	return err
 }
 

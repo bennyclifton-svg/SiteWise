@@ -16,10 +16,10 @@ export const SPEED = {
   costMs: 6,
   programMs: 6,
   tenderMs: 27,
-  /** "Brief me": Go's answer, no model call, median of 5. */
-  briefMs: 74,
+  /** "Brief me": Go's answer, no model call, median of 10. */
+  briefMs: 78,
   /** The builder's tender turn: one message to the Release card, one run. */
-  tenderTurnMs: 2238,
+  tenderTurnMs: 2471,
 };
 
 /** 2020 -> "2.0 s", 20999 -> "21 s", 27 -> "27 ms". */

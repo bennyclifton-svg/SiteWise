@@ -533,13 +533,37 @@ p.inline-text[data-editable]:hover { background: var(--sw-hover-bg); }
 /* The project report's tables in the owner's format: the app's origin rule
    on screen (grey italic is SiteWise's typical row), the owner's fills for
    done and the key date, the amber edge for a row waiting for the PM. */
-.rt td { padding: 0; vertical-align: top; }
-.rt .rt-cell { display: block; width: 100%; min-height: 32px; padding: 6px 8px; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: text; }
-.rt .rt-cell:hover { background: var(--state-hover, rgba(0,0,0,.03)); }
+.rt td { vertical-align: top; }
+/* A cell's words sit in a button, or in the field when the cell is open, and
+   either is the whole cell: the cell has no padding of its own, so hover and
+   the edit line reach its edges. Two classes, to outweigh the density rule
+   above, which had left its padding round the button and the field; the
+   button's padding is the two added together, so the words read where they
+   did. */
+.report-table.rt td { padding: 0; }
+.report-table.rt :is(td.rt-act, .rt-flag-row td) { padding: 4px 10px; }
+.rt .rt-cell { display: block; box-sizing: border-box; width: 100%; min-height: 40px; padding: 10px 18px; border: 0; background: transparent; color: inherit; font: inherit; letter-spacing: normal; word-spacing: normal; text-align: left; cursor: text; }
+.report-table.rt td:has(> .rt-cell:enabled):hover { background: var(--state-hover); cursor: text; }
+.rt .rt-cell:focus-visible { outline: none; }
+.report-table.rt td:has(> .rt-cell:focus-visible) { box-shadow: inset 0 0 0 1px var(--state-edit-ring); }
 .rt .rt-line { display: block; }
+/* An empty line keeps its height, as it does in the field and in the issued report. */
+.rt .rt-line:empty::before { content: "\200b"; }
 .rt .rt-bullets { margin: 0; padding-left: 1.1em; }
-.rt-edit { display: block; box-sizing: border-box; width: 100%; min-height: 32px; padding: 6px 8px; border: 0; outline: 2px solid var(--sw-border-strong); font: inherit; resize: vertical; }
+/* Editing, as the Profile's first card does it (trace-profile.css; states.css):
+   the whole cell takes the surface colour and a square 1px line at its own
+   edge, and the field shows no box of its own. The field lies over a hidden
+   copy of its words, and the copy is what sizes the cell: no row, column or
+   word moves when a cell opens, and the row grows as the PM types. */
+.report-table.rt td[data-open] { position: relative; background: var(--state-edit-bg); }
+.rt .rt-mirror { visibility: hidden; white-space: pre-wrap; }
+.rt .rt-mirror > :is(.rt-dot, .rt-source) { visibility: visible; }
+.rt .rt-edit { position: absolute; inset: 0; box-sizing: border-box; width: 100%; height: 100%; margin: 0; padding: 10px 18px; border: 0; border-radius: 0; outline: none; background: transparent; box-shadow: inset 0 0 0 1px var(--state-edit-ring); color: inherit; font: inherit; text-align: left; resize: none; overflow: hidden; }
+/* The field cannot wrap round the dot, so its first line starts where the dot's 14px leaves it. */
+.rt .rt-mirror:has(> .rt-dot) + .rt-edit { text-indent: 14px; }
 .rt tr[data-kind="placeholder"] .rt-cell { color: var(--origin-typical); font-style: italic; }
+/* The same slant in the field, or the words would set to a new width. */
+.rt tr[data-kind="placeholder"] .rt-edit { font-style: italic; }
 .rt tr[data-kind="history"] .rt-cell { color: var(--sw-text-secondary); }
 .rt td[data-tone="done"] { background: #e8f3e5; }
 .rt td[data-tone="key"] { background: #fff6cf; }
@@ -547,9 +571,15 @@ p.inline-text[data-editable]:hover { background: var(--sw-hover-bg); }
 .rt tr[data-new] > td:first-child .rt-cell::after { content: " new"; color: var(--sw-text-tertiary); font-size: var(--fs-xs); font-style: normal; }
 .rt-dot { float: left; width: 8px; height: 8px; margin: 7px 6px 0 0; background: var(--origin-user); }
 .rt .rt-act { width: 36px; text-align: center; vertical-align: middle; }
-.rt-flag-row td { padding: 4px 8px; }
 .rt-flag { margin: 0; color: var(--state-check-edge); font-size: var(--fs-sm); }
-.rt-ghost input { width: 100%; padding: 6px 8px; color: var(--sw-text-tertiary); }
+/* The add-row field is its whole cell too: no box at rest, the edit line when typed in. */
+.rt .rt-ghost input { display: block; box-sizing: border-box; width: 100%; padding: 10px 18px; border: 0; border-radius: 0; outline: none; background: transparent; color: var(--sw-text-tertiary); font: inherit; }
+.rt .rt-ghost input:hover:not(:disabled) { background: var(--state-hover); }
+.rt .rt-ghost input:focus { background: var(--state-edit-bg); box-shadow: inset 0 0 0 1px var(--state-edit-ring); }
+/* The report's wording blocks edit with the same square line: no rounded box, no glow. */
+.report-monthly .inline-text { border-radius: 0; }
+.report-monthly p.inline-text[data-editable]:hover { background: var(--state-hover); }
+.report-monthly .report-block textarea.inline-text { border-color: var(--state-edit-ring); background: var(--state-edit-bg); box-shadow: none; }
 .rt-hidden { margin: 4px 0 0; color: var(--sw-text-secondary); font-size: var(--fs-sm); }
 .report-period { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 4px; }
 .report-period input[type="date"] { font: inherit; }

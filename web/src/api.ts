@@ -137,7 +137,8 @@ export const api = {
   verifyEmail: (token: string) => request<void>("POST", "/email/verify", { token }),
   resendVerify: () => request<void>("POST", "/email/verify/resend"),
   account: () => request<Account>("GET", "/account"),
-  setModel: (enabled: boolean) => request<ModelSwitch>("PUT", "/account/model", { enabled }),
+  setModel: (change: { enabled?: boolean; chat_model?: string; tender_model?: string }) => request<ModelSwitch>("PUT", "/account/model", change),
+  accountModels: () => request<{ models: ModelOption[] }>("GET", "/account/models"),
   checkout: (plan: "starter" | "team", interval: "month" | "year") =>
     request<{ url: string }>("POST", "/billing/checkout", { plan, interval }),
   billingPortal: () => request<{ url: string }>("POST", "/billing/portal"),
@@ -189,6 +190,26 @@ export interface ModelSwitch {
   available: boolean;
   enabled: boolean;
   enabled_at: string | null;
+  /** True when the server sends its model calls through OpenRouter, so the owner picks the models. */
+  choice: boolean;
+  /** The owner's picks; "" is the server's default, named by the two default fields. */
+  chat_model: string;
+  tender_model: string;
+  default_chat_model?: string;
+  default_tender_model?: string;
+}
+
+/** One model on OpenRouter's list that can call tools and answer to a schema. */
+export interface ModelOption {
+  id: string;
+  name: string;
+  maker: string;
+  context: number;
+  /** US dollars per million tokens, OpenRouter's price. */
+  in_per_m: number;
+  out_per_m: number;
+  /** Reads page images, which tender reading needs. */
+  images: boolean;
 }
 
 export interface Account {

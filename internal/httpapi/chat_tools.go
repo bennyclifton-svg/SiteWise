@@ -399,7 +399,20 @@ func (b *chatBox) apply(ctx context.Context, st *agent.State, input json.RawMess
 		step += " It can be undone."
 	}
 	card := agent.Card{Kind: "prepared", Area: in.Area, Lines: lines, Prepared: id, Why: why, Step: step}
-	return agent.Output{Text: "Prepared, not applied: it waits for the PM's click. " + why, Cards: []agent.Card{card}, Final: in.Final}
+	text := "Prepared, not applied: it waits for the PM's click. " + why
+	// The card's own words go back to chat too, so what it says of the card
+	// is what the PM reads on it, and a figure Go worked out for the card
+	// (a firm's sum with an add) is one chat was given, not one it typed.
+	var said []string
+	for _, w := range words {
+		if w != "" {
+			said = append(said, w)
+		}
+	}
+	if len(said) > 0 {
+		text += " The card reads: " + strings.Join(said, " ")
+	}
+	return agent.Output{Text: text, Cards: []agent.Card{card}, Final: in.Final}
 }
 
 // undoable reports whether every operation of a batch is recorded with Undo.

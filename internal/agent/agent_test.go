@@ -169,6 +169,16 @@ func TestRefusalIsFedBackOnceThenReported(t *testing.T) {
 	if res.Rounds != 2 || len(res.Cards) != 0 || !strings.Contains(res.Answer.Text, "say the figure") {
 		t.Fatalf("result rounds %d text %q", res.Rounds, res.Answer.Text)
 	}
+	// A step made before the two refusals stands, and the answer says so.
+	m = &scripted{turns: []llm.Turn{{Calls: []llm.ToolCall{call("a", "apply", `{}`)}}, refuse, refuse}}
+	res, _ = run(m, &box{}, "Add joinery, then a line for a fair price")
+	if len(res.Cards) != 1 || strings.Contains(res.Answer.Text, "couldn't make that change") ||
+		!strings.Contains(res.Answer.Text, "were made") || !strings.Contains(res.Answer.Text, "One more step was refused. operation 1, amount: say the figure.") {
+		t.Fatalf("after a made step: %q", res.Answer.Text)
+	}
+	if got := refusedPart("Refused, nothing was prepared. Operation 1 (x): name it."); got != "Operation 1 (x): name it." {
+		t.Fatalf("refusedPart: %q", got)
+	}
 	// One refusal, then a corrected batch, is an ordinary success.
 	m = &scripted{turns: []llm.Turn{refuse, {Calls: []llm.ToolCall{call("b", "apply", `{"final":true}`)}}}}
 	res, _ = run(m, &box{}, "Add joinery")

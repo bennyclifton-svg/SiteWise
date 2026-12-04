@@ -44,6 +44,9 @@ type Deps struct {
 	// TenderReader runs the tender pass. Nil means this server has no model
 	// key: no tender page leaves it and tenders are read the old way.
 	TenderReader *tenderReader
+	// Models is the list an owner picks the org's models from; nil when the
+	// server offers no choice.
+	Models modelList
 	// ProgramReview runs the program's ask-first review after its inputs
 	// change. Nil runs no review.
 	ProgramReview *programReviewer

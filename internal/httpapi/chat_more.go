@@ -351,6 +351,36 @@ func getChatRead(w http.ResponseWriter, r *http.Request, d Deps) {
 	_, _ = w.Write([]byte(rd.b.String()))
 }
 
+// reportBehind says why a report's draft is behind its sources and what
+// clears each reason. reports.update rebuilds the draft from the records; it
+// cannot update the Profile or finish a document's reading. Chat was told
+// one sentence for all of them and updated the report in a circle.
+func reportBehind(stale []string) string {
+	var own, other []string
+	for _, s := range stale {
+		switch s {
+		case "saved_profile":
+			other = append(other, "the Profile is behind its documents or its knowledge and needs its own Update first (profile.update, a read the PM clicks)")
+		case "reading_pending":
+			other = append(other, "documents are still being read into the Profile")
+		case "reading_failed":
+			other = append(other, "a document's reading into the Profile failed, and the PM reads it again on the Profile")
+		case "package_retired":
+			other = append(other, "its package is retired")
+		default:
+			own = append(own, s)
+		}
+	}
+	var out []string
+	if len(own) > 0 {
+		out = append(out, fmt.Sprintf("The draft's sources changed since it was built (%s): reports.update rebuilds it.", strings.Join(own, ", ")))
+	}
+	if len(other) > 0 {
+		out = append(out, "The draft is behind for a reason reports.update does not clear: "+strings.Join(other, "; ")+".")
+	}
+	return strings.Join(out, " ")
+}
+
 // readProjectReport renders the project report's draft for chat: each
 // block in the report's order, the cost table's amounts behind their tags,
 // the movements since the last issue and which comments wait for review.
@@ -378,7 +408,7 @@ func readProjectReport(ctx context.Context, d Deps, who opActor, project, part s
 	dr := view.Draft
 	r.line("Project report draft %d, figures as at %s. Every sentence is SiteWise's from the Cost Plan, Program, Procurement and register records; a comment marked PM is the PM's own words.", dr.Number, dr.ReportingDate)
 	if len(view.Stale) > 0 {
-		r.line("The draft's sources changed since it was built (%s): reports.update rebuilds it.", strings.Join(view.Stale, ", "))
+		r.line("%s", reportBehind(view.Stale))
 	}
 	if dr.PeriodLabel != nil {
 		r.line("Period: %s.", *dr.PeriodLabel)

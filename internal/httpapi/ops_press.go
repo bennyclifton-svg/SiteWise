@@ -264,7 +264,7 @@ var pressForwards = []forward{
 			if err != nil {
 				return sent{}, err
 			}
-			f["_done"] = "Issued the payment schedule for claim " + orNone(c.Number) + ". Send it with mail.send."
+			f["_done"] = "Issued the payment schedule for claim " + orNone(c.Number) + ". It has not been sent."
 			return sent{Path: map[string]string{"inv": c.InvoiceID}}, nil
 		},
 		PressCard: func(ctx context.Context, d Deps, who opActor, project string, f map[string]any) (pressWords, error) {
@@ -273,7 +273,7 @@ var pressForwards = []forward{
 				return pressWords{}, err
 			}
 			fg := c.Figures
-			due := c.Schedule.Date
+			due := dayInWords(c.Schedule.Date)
 			if due == "" {
 				due = "unknown"
 			}
@@ -299,7 +299,7 @@ var pressForwards = []forward{
 			if err != nil {
 				return sent{}, err
 			}
-			f["_done"] = "Issued the project report for " + date + ". Send it with mail.send."
+			f["_done"] = "Issued the project report for " + dayInWords(date) + ". It has not been sent."
 			return sent{Path: map[string]string{"r": r.ID}, Body: map[string]any{"version": draft.Version, "reporting_date": date, "budget_disclosed": false}}, nil
 		},
 		PressCard: func(ctx context.Context, d Deps, who opActor, project string, f map[string]any) (pressWords, error) {
@@ -307,9 +307,9 @@ var pressForwards = []forward{
 			if err != nil {
 				return pressWords{}, err
 			}
-			return pressWords{Lines: []string{fmt.Sprintf("The project report, draft %d (version %d)", draft.Number, draft.Version), "Reporting date: " + date,
+			return pressWords{Lines: []string{fmt.Sprintf("The project report, draft %d (version %d)", draft.Number, draft.Version), "Reporting date: " + dayInWords(date),
 				"Frozen as a PDF as it stands; sending it is a separate Send."},
-				Step: fmt.Sprintf("Issue the project report, draft %d, dated %s", draft.Number, date)}, nil
+				Step: fmt.Sprintf("Issue the project report, draft %d, dated %s", draft.Number, dayInWords(date))}, nil
 		},
 		Done: func(f map[string]any) string { return fieldText(f, "_done") }},
 }
@@ -773,7 +773,7 @@ func readReportIssue(ctx context.Context, d Deps, who opActor, project string, f
 		return r, store.ReportDraft{}, "", refuse("", "The project report has no draft yet. Update it first with reports.update.")
 	}
 	if len(view.Stale) > 0 {
-		return r, store.ReportDraft{}, "", refuse("", "The project report's sources have changed since its draft. Update it first with reports.update; to issue the saved state anyway, the PM gives a reason in the issue form.")
+		return r, store.ReportDraft{}, "", refuse("", "The project report cannot be issued from chat as it stands. %s To issue the saved state anyway, the PM gives a reason in the issue form.", reportBehind(view.Stale))
 	}
 	if held := heldCells(*view.Draft); held > 0 {
 		return r, store.ReportDraft{}, "", refuse("", "%s of the project report hold issue: SiteWise's value moved under the PM's words, or the record is gone. The PM keeps theirs or takes SiteWise's on the report first.", countOf(held, "row"))

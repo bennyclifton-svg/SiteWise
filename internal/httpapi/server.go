@@ -101,8 +101,11 @@ type Options struct {
 	// TenderLLM is the model that lists a tender's prices; nil switches the
 	// tender pass off for every org. TenderModel is its pinned id and
 	// TenderRender makes page images (nil: a paged tender fails to read).
-	TenderLLM    llm.Asker
-	TenderModel  string
+	TenderLLM   llm.Asker
+	TenderModel string
+	// Models is the list an org's owner picks its models from; nil means
+	// there is no choice and every org runs on TenderModel and Chat.Name.
+	Models       *llm.Catalogue
 	TenderRender tender.Renderer
 	// TenderOCR reads the pages of a tender that have no text layer, up to
 	// the pages the pass may send; nil falls back to ProposalOCR.
@@ -301,9 +304,14 @@ func New(opts Options) (*Server, error) {
 		now:        time.Now,
 		inflight:   map[string]struct{}{},
 	}
+	// A nil list in an interface would not compare equal to nil.
+	var models modelList
+	if opts.Models != nil {
+		models = opts.Models
+	}
 	var tenders *tenderReader
 	if opts.TenderLLM != nil {
-		tenders = &tenderReader{store: opts.Store, blobs: opts.Blobs, ask: opts.TenderLLM, render: opts.TenderRender, model: opts.TenderModel, ocr: opts.ProposalOCR,
+		tenders = &tenderReader{store: opts.Store, blobs: opts.Blobs, ask: opts.TenderLLM, render: opts.TenderRender, model: opts.TenderModel, models: models, ocr: opts.ProposalOCR,
 			broker: broker, log: opts.Log, observe: speed.Observe, timeout: opts.TenderTimeout, slots: make(chan struct{}, 2), now: time.Now, inflight: map[string]struct{}{}}
 		if tenders.timeout <= 0 {
 			tenders.timeout = 150 * time.Second
@@ -372,6 +380,7 @@ func New(opts Options) (*Server, error) {
 		InvoiceReader:   reader,
 		ProposalReader:  preader,
 		TenderReader:    tenders,
+		Models:          models,
 		ProgramImporter: importer,
 		ProgramReview:   review,
 		Closing:         closing,

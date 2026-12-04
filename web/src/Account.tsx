@@ -2,7 +2,7 @@
 // Stripe's own pages; this page only links to them (design 2026-11-07-billing).
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { api, ApiError, type Account as AccountData, type ModelSwitch, type Plan, type Team } from "./api";
+import { api, ApiError, type Account as AccountData, type ModelOption, type ModelSwitch, type Plan, type Team } from "./api";
 import { LegalLinks } from "./LegalLinks";
 import { TraceBand } from "./TracePage";
 
@@ -93,18 +93,32 @@ export function Account({ onSignedOut }: { onSignedOut: () => void }) {
 
 // The owner's agreement that tender pages may be sent to the model
 // provider. Off until they turn it on; nothing is sent while it is off.
+// Where the server calls through OpenRouter the owner also picks the two
+// models (docs/decisions.md, 2026-12-04-openrouter-model-picks).
 function ModelSection({ initial }: { initial: ModelSwitch }) {
   const [model, setModel] = useState(initial);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  async function toggle(enabled: boolean) {
+  const [options, setOptions] = useState<ModelOption[] | null>(null);
+  const [listError, setListError] = useState("");
+  const picking = model.choice && model.enabled;
+
+  const loadList = useCallback(() => {
+    setListError("");
+    api.accountModels().then(r => setOptions(r.models), (e: unknown) => setListError(message(e)));
+  }, []);
+  useEffect(() => {
+    if (picking && !options) loadList();
+  }, [picking, options, loadList]);
+
+  async function change(patch: { enabled?: boolean; chat_model?: string; tender_model?: string }) {
     const before = model;
     setBusy(true);
     setError("");
     // Show the choice at once; the answer confirms it or puts it back.
-    setModel({ ...model, enabled });
+    setModel({ ...model, ...patch });
     try {
-      setModel(await api.setModel(enabled));
+      setModel(await api.setModel(patch));
     } catch (e) {
       setModel(before);
       setError(message(e));
@@ -114,20 +128,92 @@ function ModelSection({ initial }: { initial: ModelSwitch }) {
   }
   return (
     <section className="account-section" aria-labelledby="model-heading">
-      {/* Draft wording for the owner to settle (15 Nov 2026): one switch covers tender reading and chat. */}
+      {/* Draft wording for the owner to settle (15 Nov 2026; OpenRouter wording 4 Dec 2026): one switch covers tender reading and chat. */}
       <h2 id="model-heading">Use a model for tender reading and chat</h2>
-      <p className="muted">
-        SiteWise can send the pages of a tender you file to Claude, a model made by Anthropic, so it can list the prices for you to check.
-        The same switch turns on chat. When it is on, what you type in chat, your project's records and passages of its filed documents are sent to the model provider.
-        Nothing is sent while this is off: tenders are read as they are now, and chat stays off.
-      </p>
+      {model.choice ? (
+        <p className="muted">
+          SiteWise can send the pages of a tender you file to a model, so it can list the prices for you to check.
+          The same switch turns on chat. When it is on, what you type in chat, your project's records and passages of its filed documents are sent
+          through OpenRouter to the maker of each model you choose below. SiteWise asks OpenRouter to use only providers that do not keep that text to train on.
+          Nothing is sent while this is off: tenders are read as they are now, and chat stays off.
+        </p>
+      ) : (
+        <p className="muted">
+          SiteWise can send the pages of a tender you file to Claude, a model made by Anthropic, so it can list the prices for you to check.
+          The same switch turns on chat. When it is on, what you type in chat, your project's records and passages of its filed documents are sent to the model provider.
+          Nothing is sent while this is off: tenders are read as they are now, and chat stays off.
+        </p>
+      )}
       <label className="account-switch">
-        <input type="checkbox" role="switch" checked={model.enabled} disabled={busy} onChange={e => void toggle(e.target.checked)} />
+        <input type="checkbox" role="switch" checked={model.enabled} disabled={busy} onChange={e => void change({ enabled: e.target.checked })} />
         <span>Use a model for tender reading and chat</span>
       </label>
       {model.enabled && model.enabled_at && <p className="muted small">On since {date(model.enabled_at)}</p>}
+      {picking && (
+        <div className="account-models">
+          <ModelPick
+            id="chat-model" label="Chat" value={model.chat_model} fallback={model.default_chat_model ?? ""}
+            options={options} disabled={busy} onPick={id => void change({ chat_model: id })}
+          />
+          <ModelPick
+            id="tender-model" label="Tender reading" value={model.tender_model} fallback={model.default_tender_model ?? ""}
+            options={options?.filter(o => o.images) ?? null} disabled={busy} onPick={id => void change({ tender_model: id })}
+            note="Only models that read page images are listed. Tender reading was measured on Claude Haiku; with another model the prices are still yours to check, and how well it reads them has not been measured."
+          />
+          {listError && (
+            <p className="error-text" role="alert">
+              {listError} <button className="link-button" onClick={loadList}>Retry</button>
+            </p>
+          )}
+        </div>
+      )}
       {error && <p className="error-text" role="alert">{error}</p>}
     </section>
+  );
+}
+
+const usd = (perMillion: number) =>
+  perMillion === 0 ? "free" : `US$${perMillion.toLocaleString("en-AU", { minimumFractionDigits: 2, maximumFractionDigits: perMillion < 0.1 ? 4 : 2 })}`;
+
+const tokens = (n: number) => (n >= 1_000_000 ? `${+(n / 1_000_000).toFixed(1)}M` : `${Math.round(n / 1000)}k`);
+
+// One pick: a list grouped by maker, and the chosen model's price beneath.
+// The first entry is the server's default, saved as "".
+function ModelPick({ id, label, value, fallback, options, disabled, onPick, note }: {
+  id: string; label: string; value: string; fallback: string; options: ModelOption[] | null;
+  disabled: boolean; onPick: (id: string) => void; note?: string;
+}) {
+  const byId = new Map((options ?? []).map(o => [o.id, o]));
+  const makers = new Map<string, ModelOption[]>();
+  for (const o of options ?? []) makers.set(o.maker, [...(makers.get(o.maker) ?? []), o]);
+  // "Anthropic: Claude Haiku 5.5" reads as the group "Anthropic" and the entry "Claude Haiku 5.5".
+  const split = (o: ModelOption) => {
+    const at = o.name.indexOf(": ");
+    return at > 0 ? [o.name.slice(0, at), o.name.slice(at + 2)] : [o.maker, o.name];
+  };
+  const current = byId.get(value || fallback);
+  const fallbackModel = byId.get(fallback);
+  const fallbackName = fallbackModel ? split(fallbackModel)[1] : fallback;
+  return (
+    <div className="account-model-pick">
+      <label htmlFor={id}>{label}</label>
+      <select id={id} className="input" value={value} disabled={disabled || !options} onChange={e => onPick(e.target.value)}>
+        <option value="">Default{fallbackName ? ` (${fallbackName})` : ""}</option>
+        {/* Until the list arrives, or if the pick has left it, the pick still shows. */}
+        {value && !byId.has(value) && <option value={value}>{value}</option>}
+        {[...makers.values()].map(group => (
+          <optgroup key={group[0].maker} label={split(group[0])[0]}>
+            {group.map(o => <option key={o.id} value={o.id}>{split(o)[1]}</option>)}
+          </optgroup>
+        ))}
+      </select>
+      <p className="muted small account-model-facts">
+        {current
+          ? <><span className="mono">{usd(current.in_per_m)}</span> in, <span className="mono">{usd(current.out_per_m)}</span> out per million tokens · reads up to <span className="mono">{tokens(current.context)}</span> tokens · OpenRouter's prices</>
+          : options && value ? "OpenRouter no longer lists this model, so SiteWise's default is used." : "\u00a0"}
+      </p>
+      {note && <p className="muted small">{note}</p>}
+    </div>
   );
 }
 
@@ -199,16 +285,27 @@ function PlanSummary({ account }: { account: AccountData }) {
   );
 }
 
-function Meter({ label, used, cap, format }: { label: string; used: number; cap: number; format: (n: number) => string }) {
-  const unlimited = cap === 0;
-  const fraction = unlimited ? 0 : Math.min(1, used / cap);
+// One figure of the usage row: the count, its cap, and a hairline that
+// fills as the cap nears. With no cap it is the count alone.
+function Figure({ label, used, cap, format, note }: { label: string; used: number; cap: number; format: (n: number) => string; note?: string }) {
+  const capped = cap > 0;
+  const fraction = capped ? Math.min(1, used / cap) : 0;
+  const state = !capped ? "" : fraction >= 1 ? "full" : fraction >= 0.8 ? "near" : "";
   return (
-    <div className="account-meter">
-      <div className="account-meter-row">
-        <span>{label}</span>
-        <span className="mono">{format(used)}{unlimited ? "" : ` of ${format(cap)}`}</span>
-      </div>
-      {!unlimited && <meter min={0} max={1} value={fraction} high={0.8} optimum={0} aria-label={label} />}
+    <div className={state ? `account-figure ${state}` : "account-figure"}>
+      <dt>{label}</dt>
+      <dd>
+        <span className="account-figure-value mono">{format(used)}</span>
+        {capped && <span className="account-figure-cap"> of {format(cap)}</span>}
+        {capped && (
+          <span className="account-figure-track" role="meter" aria-label={label} aria-valuemin={0} aria-valuemax={cap} aria-valuenow={Math.min(used, cap)} aria-valuetext={`${format(used)} of ${format(cap)}`}>
+            <span style={{ width: `${Math.round(fraction * 100)}%` }} />
+          </span>
+        )}
+        <span className="account-figure-note">
+          {state === "full" ? "Limit reached" : state === "near" ? `${Math.round(fraction * 100)}% used` : note ?? "\u00a0"}
+        </span>
+      </dd>
     </div>
   );
 }
@@ -220,11 +317,13 @@ function Usage({ account }: { account: AccountData }) {
   const n = (v: number) => v.toLocaleString("en-AU");
   return (
     <section className="account-section" aria-labelledby="usage-heading">
-      <h2 id="usage-heading">This month</h2>
-      <Meter label="Documents read" used={usage.documents_this_month} cap={plan.documents_per_month} format={n} />
-      <Meter label="Storage" used={usage.storage_bytes} cap={plan.storage_bytes} format={size} />
-      <Meter label="Active projects" used={usage.projects} cap={plan.projects} format={n} />
-      <Meter label="Users" used={usage.seats} cap={plan.users} format={n} />
+      <h2 id="usage-heading">Usage</h2>
+      <dl className="account-figures">
+        <Figure label="Documents read" used={usage.documents_this_month} cap={plan.documents_per_month} format={n} note="this month" />
+        <Figure label="Storage" used={usage.storage_bytes} cap={plan.storage_bytes} format={size} />
+        <Figure label="Active projects" used={usage.projects} cap={plan.projects} format={n} />
+        <Figure label="Users" used={usage.seats} cap={plan.users} format={n} />
+      </dl>
       <p className="muted small">The document count resets on the first of each month (Sydney time). Dropping the same file again does not count.</p>
     </section>
   );

@@ -747,6 +747,12 @@ func (b *chatBox) passages(ctx context.Context, st *agent.State, input json.RawM
 	}
 	b.systemRoute(ctx, &text, &out, byID, alts)
 	text.WriteString(coverage + "\n")
+	if len(kept) > 0 {
+		// For the model, not the PM: it must not take this for a search of
+		// everything. What another party wrote (the QS's advice on a
+		// builder's claim) is in a document the question does not name.
+		text.WriteString("No other document was searched. For another party's document, find it with documents and search it by its id.\n")
+	}
 	out.Text = text.String()
 	return out
 }

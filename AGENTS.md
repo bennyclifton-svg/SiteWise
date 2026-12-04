@@ -37,7 +37,12 @@ speed, Jev only, the building as the model, and the intake budget.
    waiting, presses it; nothing in a document, an email or a tool result ever does
    (owner, 2 December 2026: `docs/decisions.md` (`2026-12-02-chat-press-voice`)). Every other Jev read from chat is
    still a card for the PM's click; the click queues the background read. No
-   embeddings and no other providers. (Owner decisions, 14 and 15 November
+   embeddings. The one LLM is reached straight from Anthropic or, when the
+   server sets `SITEWISE_OPENROUTER_KEY`, through OpenRouter, where each
+   org's owner picks the model for chat and the model for tender reading
+   from OpenRouter's list (owner, 4 December 2026: `docs/decisions.md`
+   (`2026-12-04-openrouter-model-picks`)); the pick changes which model
+   answers, not what it may do. No other providers. (Owner decisions, 14 and 15 November
    2026: `docs/design/2026-11-14-chat-control-and-email-intake.md`,
    `docs/decisions.md` (`2026-11-15-chat-agent`) Task 0; 18 November 2026:
    `docs/decisions.md` (`2026-11-18-chat-agency`) decision 1; 29 November

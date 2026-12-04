@@ -326,7 +326,7 @@ func postChat(w http.ResponseWriter, r *http.Request, d Deps) {
 		name = p.Name
 	}
 	today := time.Now()
-	req := agent.Request{Model: d.Chat.Name, System: chatSystem(d.Chat.Prompt), Today: today, Think: d.Chat.Think, Spoken: in.Spoken,
+	req := agent.Request{Model: chatModel(ctx, d, s.OrgID), System: chatSystem(d.Chat.Prompt), Today: today, Think: d.Chat.Think, Spoken: in.Spoken,
 		Outline: chatOutline(ctx, d, who, project, name, today.Format("Monday 2 January 2006"))}
 	for _, t := range earlier {
 		req.Typed = append(req.Typed, t.Text)
@@ -478,8 +478,15 @@ func postChatWarm(w http.ResponseWriter, r *http.Request, d Deps) {
 		w.WriteHeader(http.StatusNoContent)
 		return
 	}
+	model := chatModel(r.Context(), d, s.OrgID)
+	if !claudeModel(model) {
+		// The warming call writes Anthropic's prompt cache; other makers
+		// cache on their own or not at all.
+		w.WriteHeader(http.StatusNoContent)
+		return
+	}
 	d.Chat.warmed.Store(s.UserID, now)
-	conv := llm.Conversation{Name: "chat_warm", Model: d.Chat.Name, System: chatSystem(d.Chat.Prompt), Tools: chatTools(),
+	conv := llm.Conversation{Name: "chat_warm", Model: model, System: chatSystem(d.Chat.Prompt), Tools: chatTools(),
 		History: []json.RawMessage{llm.UserText("warm")}, Warm: true, Timeout: 20 * time.Second, Think: d.Chat.Think}
 	go func() {
 		if _, err := d.Chat.Model.Converse(context.Background(), conv, nil); err != nil {
@@ -509,4 +516,22 @@ func postChatPrepared(w http.ResponseWriter, r *http.Request, d Deps) {
 	default:
 		writeJSON(w, http.StatusOK, card)
 	}
+}
+
+// chatModel is the model this org's chat runs on.
+func chatModel(ctx context.Context, d Deps, org string) string {
+	if d.Models == nil {
+		return d.Chat.Name
+	}
+	s, err := d.Store.ModelSettings(ctx, org)
+	if err != nil {
+		return d.Chat.Name
+	}
+	return pickedModel(d.Models, s.ChatModel, d.Chat.Name)
+}
+
+// claudeModel reports whether id names one of Anthropic's models, under
+// either spelling. Only those take the cache-warming call.
+func claudeModel(id string) bool {
+	return strings.HasPrefix(id, "claude-") || strings.HasPrefix(id, "anthropic/")
 }

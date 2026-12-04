@@ -1,0 +1,37 @@
+IRONBARK BUILDING GROUP PTY LTD
+ABN 71 629 418 053
+18 Artisan Circuit, Seven Hills NSW 2147
+tenders@ironbarkbuilding.example.com | 02 9674 4401
+
+# Progress claim
+
+| Claim no | PC-03 |
+|---|---|
+| Date | 30/10/2026 |
+| Reference date | 30/10/2026 |
+| Contract | Main works, 14–18 Wianamatta Avenue, Seven Hills NSW 2147 |
+| To | Wianamatta Developments Pty Ltd |
+| Superintendent | Ridgeline Project Management Pty Ltd |
+
+| Item | Contract value | Claimed to date | Previous claims | This claim |
+|---|---|---|---|---|
+| Preliminaries and site establishment | $820,000.00 | $360,000.00 | $270,000.00 | $90,000.00 |
+| Demolition and remediation allowance | $420,000.00 | $420,000.00 | $420,000.00 | $0.00 |
+| Earthworks, subdivision and below-ground services | $1,500,000.00 | $1,050,000.00 | $550,000.00 | $500,000.00 |
+| Structure and framing | $1,620,000.00 | $290,000.00 | $0.00 | $290,000.00 |
+| Roofing and external envelope | $1,150,000.00 | $0.00 | $0.00 | $0.00 |
+| Windows and external doors | $500,000.00 | $0.00 | $0.00 | $0.00 |
+| Internal finishes and fitout | $1,100,000.00 | $0.00 | $0.00 | $0.00 |
+| Hydraulic, electrical and mechanical services | $1,150,000.00 | $120,000.00 | $0.00 | $120,000.00 |
+| External works and landscaping | $690,000.00 | $0.00 | $0.00 | $0.00 |
+| 120 cubic metre on-site detention tank | $390,000.00 | $120,000.00 | $0.00 | $120,000.00 |
+| Retention | | -$118,000.00 | -$62,000.00 | -$56,000.00 |
+| Total | $9,340,000.00 | $2,242,000.00 | $1,178,000.00 | $1,064,000.00 |
+
+| | |
+|---|---|
+| Amount this claim | $1,064,000.00 |
+| GST | $106,400.00 |
+| Total payable | $1,170,400.00 |
+
+This is a payment claim made under the Building and Construction Industry Security of Payment Act 1999 (NSW).

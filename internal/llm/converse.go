@@ -109,6 +109,7 @@ func (c *Client) Converse(ctx context.Context, conv Conversation, onText func(st
 	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 	began := c.now()
+	conv.Think = conv.Think || c.mustThink(conv.Model)
 	turn, err := c.talk(ctx, conv, onText)
 	turn.Latency = c.now().Sub(began)
 	if err == nil && turn.StopReason == "refusal" {
@@ -251,17 +252,18 @@ func list(v any) []any {
 // rejects "disabled" and takes "between_tools"; the others take "disabled"
 // at low effort.
 func thinkingOff(model string) anthropic.ThinkingConfigParamUnion {
-	if strings.HasPrefix(model, "claude-sonnet-5-5") {
+	// OpenRouter spells the same model "anthropic/claude-sonnet-5.5".
+	if strings.HasPrefix(model, "claude-sonnet-5-5") || strings.HasPrefix(model, "anthropic/claude-sonnet-5.5") {
 		return anthropic.ThinkingConfigParamUnion{OfBetweenTools: &anthropic.ThinkingConfigBetweenToolsParam{}}
 	}
 	return anthropic.ThinkingConfigParamUnion{OfDisabled: &anthropic.ThinkingConfigDisabledParam{}}
 }
 
-func thinking(conv Conversation) anthropic.ThinkingConfigParamUnion {
-	if conv.Think {
+func thinking(model string, think bool) anthropic.ThinkingConfigParamUnion {
+	if think {
 		return anthropic.ThinkingConfigParamUnion{OfAdaptive: &anthropic.ThinkingConfigAdaptiveParam{}}
 	}
-	return thinkingOff(conv.Model)
+	return thinkingOff(model)
 }
 
 func conversationParams(conv Conversation) anthropic.MessageNewParams {
@@ -302,7 +304,7 @@ func conversationParams(conv Conversation) anthropic.MessageNewParams {
 		Tools:    tools,
 		Messages: messages,
 		// Thinking off and low effort: the fastest set-up.
-		Thinking:     thinking(conv),
+		Thinking:     thinking(conv.Model, conv.Think),
 		OutputConfig: anthropic.OutputConfigParam{Effort: anthropic.OutputConfigEffortLow},
 	}
 }

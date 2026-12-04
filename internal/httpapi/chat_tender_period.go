@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -50,7 +51,7 @@ var tenderForwards = []forward{
 			return fmt.Sprintf("Marked %s declined on %s.", fieldText(f, "firm"), fieldText(f, "_title"))
 		}},
 	{Name: "procurement.start_tender", Undo: true, Hold: startTenderHold,
-		About:  "Start a tender (it sends nothing): on a live package, on a catalogue discipline with no package yet, or on a package of the PM's own title. The PM then assembles it on its Tender page (procurement.set_tender) and presses Release.",
+		About:  "Start a tender (it sends nothing): on a live package, on a catalogue discipline with no package yet, or on a package of the PM's own title. The PM then assembles it on its Tender page (procurement.set_tender) and presses Release. A package it makes has no id until it runs: operations after it in the same apply name that package by the discipline id or the title.",
 		Fields: `package (id) for a live package; or discipline (an id such as trade.landscaping or consultant.architect: read procurement lists them); or title (the PM's own words) with kind (works or services; works when the PM did not say)`,
 		Route:  "POST /projects/{id}/tenders",
 		Send: func(ctx context.Context, d Deps, who opActor, project string, f map[string]any) (sent, error) {
@@ -60,6 +61,13 @@ var tenderForwards = []forward{
 			}
 			f["_title"] = shown
 			return sent{Body: body}, nil
+		},
+		Card: func(ctx context.Context, d Deps, who opActor, project string, f map[string]any) (string, error) {
+			_, shown, err := startTenderBody(ctx, d, who, project, f)
+			if err != nil {
+				return "", err
+			}
+			return "Start the tender for " + shown + ". It sends nothing.", nil
 		},
 		Done: func(f map[string]any) string {
 			return "Started the tender for " + fieldText(f, "_title") + ". Nothing is sent: it is assembled on its Tender page, then the PM presses Release."
@@ -106,6 +114,15 @@ var tenderForwards = []forward{
 			}
 			f["_title"] = p.Title
 			return sent{Path: map[string]string{"pkg": p.ID}, Body: body}, nil
+		},
+		// A document the tender names is checked when the card is prepared,
+		// so a card whose press would be refused for it is never shown.
+		Card: func(ctx context.Context, d Deps, who opActor, project string, f map[string]any) (string, error) {
+			body := map[string]any{}
+			if err := tenderAssemblyFields(ctx, d, who, project, "", f, body); err != nil {
+				return "", err
+			}
+			return setTenderWords(ctx, d, who, project, f, body), nil
 		},
 		Done: func(f map[string]any) string { return "Set the tender terms for " + fieldText(f, "_title") + "." }},
 	{Name: "procurement.draft_addendum", Undo: true,
@@ -280,6 +297,89 @@ func startTenderBody(ctx context.Context, d Deps, who opActor, project string, f
 	return map[string]any{"title": title, "kind": kind}, title, nil
 }
 
+// packageTitleFor names a package for a card: a live package by its title,
+// or one a tender in the same batch will make, by its discipline's label.
+// "" when neither is found, and the card keeps its own words.
+func packageTitleFor(ctx context.Context, d Deps, who opActor, project, ref string) string {
+	if p, err := pkgOf(ctx, d, who, project, map[string]any{"package": ref}); err == nil {
+		return p.Title
+	}
+	for _, o := range rowDisciplines(d) {
+		if o.ID == ref {
+			return o.Label
+		}
+	}
+	return ""
+}
+
+// setTenderWords say procurement.set_tender's fields as the PM would read
+// them back. Played, the card printed the operation's description and its
+// field names. body is what tenderAssemblyFields made of the document
+// fields.
+func setTenderWords(ctx context.Context, d Deps, who opActor, project string, f map[string]any, body map[string]any) string {
+	var parts []string
+	if v, ok := f["closes_on"]; ok {
+		on := strings.TrimSpace(fmt.Sprint(v))
+		if v == nil || on == "" || strings.EqualFold(on, "none") {
+			parts = append(parts, "no closing date")
+		} else {
+			at := "5:00 pm"
+			if t, err := time.Parse("15:04", fieldText(f, "closes_time")); err == nil {
+				at = strings.ToLower(t.Format("3:04 PM"))
+			}
+			parts = append(parts, "closes "+longDate(on)+" at "+at)
+		}
+	}
+	if v, ok := f["accept_late"].(bool); ok {
+		parts = append(parts, map[bool]string{true: "late tenders accepted, marked late", false: "late tenders refused"}[v])
+	}
+	if v, ok := f["questions_close"]; ok {
+		on := strings.TrimSpace(fmt.Sprint(v))
+		if v == nil || on == "" || strings.EqualFold(on, "none") || strings.EqualFold(on, "default") {
+			parts = append(parts, "questions close 7 working days before closing")
+		} else {
+			parts = append(parts, "questions close "+longDate(on))
+		}
+	}
+	if r, ok := body["request"].(map[string]string); ok {
+		if r["kind"] == "report" {
+			parts = append(parts, "the tender document is its RFP or RFT, drafted from the profile")
+		} else if views, err := chatDocumentViews(ctx, d, who.OrgID, project); err == nil {
+			for _, v := range views {
+				if v.ID == r["document_id"] {
+					parts = append(parts, "the tender document is "+documentName(v))
+				}
+			}
+		}
+	}
+	if kinds := kindList(f["add_kinds"]); len(kinds) > 0 {
+		parts = append(parts, "attach every current "+andList(kinds))
+	}
+	if _, ok := f["documents"]; ok {
+		parts = append(parts, countOf(len(refList(f["documents"])), "document")+" to send")
+	}
+	if n := len(refList(f["add_documents"])); n > 0 {
+		parts = append(parts, "add "+countOf(n, "document"))
+	}
+	if n := len(refList(f["remove_documents"])); n > 0 {
+		parts = append(parts, "take off "+countOf(n, "document"))
+	}
+	title := packageTitleFor(ctx, d, who, project, fieldText(f, "package"))
+	if title == "" || len(parts) == 0 {
+		return ""
+	}
+	line := strings.Join(parts, "; ")
+	return "Set the " + title + " tender: " + line + "."
+}
+
+// andList joins words as a reader says them: "drawing and report".
+func andList(words []string) string {
+	if len(words) < 2 {
+		return strings.Join(words, "")
+	}
+	return strings.Join(words[:len(words)-1], ", ") + " and " + words[len(words)-1]
+}
+
 // startTenderHold: a tender on a package that does not exist yet makes the
 // package too, and packages carry no capture trigger, so Undo would take
 // the tender away and leave the package. That one waits for the PM's click.
@@ -301,7 +401,9 @@ func startTenderHold(ctx context.Context, d Deps, who opActor, project string, r
 // tenderAssemblyFields reads set_tender's tender document and document list
 // into the PATCH body. Each id is checked against the project's documents
 // here (the route checks them again); when chat names only what to add or
-// remove, the list is changed against the one the tender has.
+// remove, the list is changed against the one the tender has. With no
+// package it only checks the documents named, which is all a card can check
+// of a tender whose package the same card makes.
 func tenderAssemblyFields(ctx context.Context, d Deps, who opActor, project, pkg string, f map[string]any, body map[string]any) error {
 	_, whole := f["documents"]
 	adds, removes := refList(f["add_documents"]), refList(f["remove_documents"])
@@ -361,15 +463,18 @@ func tenderAssemblyFields(ctx context.Context, d Deps, who opActor, project, pkg
 	if len(adds) == 0 && len(removes) == 0 {
 		return nil
 	}
-	s, err := d.Store.ReadTenderSheet(ctx, who.OrgID, project, pkg, time.Now())
-	if err != nil {
-		return err
-	}
 	add, err := resolve("add_documents", adds)
 	if err != nil {
 		return err
 	}
 	drop, err := resolve("remove_documents", removes)
+	if err != nil {
+		return err
+	}
+	if pkg == "" {
+		return nil // the card's check: the list is worked out when it runs
+	}
+	s, err := d.Store.ReadTenderSheet(ctx, who.OrgID, project, pkg, time.Now())
 	if err != nil {
 		return err
 	}
@@ -412,7 +517,7 @@ func tenderDocumentRef(views []store.DocumentView, ref string) (string, error) {
 	case 1:
 		return found[0], nil
 	case 0:
-		return "", refuse("tender_document", "No filed document is named %q. Find it with documents and give its id.", ref)
+		return "", refuse("tender_document", "No filed document is named %q. For the RFP or RFT SiteWise drafts for the package, give report; for the PM's own filed document, find it with documents and give its id.", ref)
 	}
 	return "", refuse("tender_document", "%d filed documents are named %q. Find the one with documents and give its id.", len(found), ref)
 }
@@ -460,12 +565,25 @@ func refList(v any) []string {
 		}
 		return out
 	case string:
-		if strings.TrimSpace(x) != "" {
-			return []string{strings.TrimSpace(x)}
+		// Chat sometimes sends two ids as one string, "38c1f2a4,bf10583b".
+		// Only ids are split: a title may hold a comma of its own.
+		parts := []string{x}
+		if ids := strings.Split(x, ","); !slices.ContainsFunc(ids, func(p string) bool { return !idLike.MatchString(strings.TrimSpace(p)) }) {
+			parts = ids
 		}
+		var out []string
+		for _, p := range parts {
+			if p = strings.TrimSpace(p); p != "" {
+				out = append(out, p)
+			}
+		}
+		return out
 	}
 	return nil
 }
+
+// idLike is a record's id or the short form chat reads from the outline.
+var idLike = regexp.MustCompile(`^[0-9a-f]{6,8}(-[0-9a-f-]{4,28})?$`)
 
 // addendumNumber reads an addendum named as 2, "2", "A2" or "Addendum 2".
 func addendumNumber(v any) int {

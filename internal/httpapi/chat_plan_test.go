@@ -131,13 +131,16 @@ func TestChatPlanRunsInOrder(t *testing.T) {
 		map[string]any{"_area": "mail", "op": "mail.send", "fields": map[string]any{"to": "info@axis.example", "subject": "RFI-001 answer", "note": words}},
 		op("delivery.add", map[string]any{"kind": "action", "title": "Chase Axis on RFI-001", "owner": "me", "target_date": due}))
 	events := p.m.chat(t, p.project, "", "Answer RFI-001: the tree protection zone is 6 m from the trunk. Send it to info@axis.example and remind me on "+due+".")
+	// The card says the date in words.
+	day, _ := time.Parse("2006-01-02", due)
+	dueWords := day.Format("2 January 2006")
 	plan := planEvent(t, events)
 	if n := len(plan.Plan.Steps); n != 3 {
 		t.Fatalf("plan of %d steps: %s", n, eventKinds(events))
 	}
 	lines := []string{plan.Plan.Steps[0].Line, plan.Plan.Steps[1].Line, plan.Plan.Steps[2].Line}
 	if !strings.HasPrefix(lines[0], "Respond on RFI-001") || lines[1] != `Send "RFI-001 answer" to info@axis.example` ||
-		!strings.Contains(lines[2], `Add an action "Chase Axis on RFI-001" to the register, yours, due `+due) || !strings.Contains(lines[2], "can be undone") ||
+		!strings.Contains(lines[2], `Add an action "Chase Axis on RFI-001" to the register, yours, due `+dueWords) || !strings.Contains(lines[2], "can be undone") ||
 		!plan.Plan.Steps[0].Final || plan.Plan.Steps[2].Final || !strings.HasSuffix(plan.Plan.Say, "Say do it, or cancel.") {
 		t.Fatalf("plan %+v", plan.Plan)
 	}

@@ -139,3 +139,64 @@ func TestVerdictWordsAreMarkedAndCoverageIsCarried(t *testing.T) {
 		t.Fatalf("a declined verdict was marked: %+v", b.Marks)
 	}
 }
+
+// The model sometimes writes a figure out and then its tag, as a footnote.
+// The figure is printed once, from the tag.
+func TestFigureWrittenBesideItsTagIsPrintedOnce(t *testing.T) {
+	st := guardState()
+	st.Facts["f3"] = Fact{Label: "2027-06-15 moved on by 3 days", Value: "18 June 2027", Source: "calc", Plain: "2027-06-18"}
+	st.Facts["f4"] = Fact{Label: "days granted", Value: "3", Source: "Register", Plain: "3"}
+	st.Facts["f5"] = Fact{Label: "area", Value: "1,250", Source: "Profile", Plain: "1250"}
+	for text, want := range map[string]string{
+		"Completion moves to 18 June 2027 {f3}.":         "Completion moves to 18 June 2027.",
+		"Completion moves to {f3} 18 June 2027.":         "Completion moves to 18 June 2027.",
+		"Completion moves to 2027-06-18 {f3}, a Friday.": "Completion moves to 18 June 2027, a Friday.",
+		"Completion moves to {f3}.":                      "Completion moves to 18 June 2027.",
+		"The budget is $120,000 {f1} and {f2} $75,000.":  "The budget is $120,000 and $75,000.",
+		"The budget is 120,000 {f1} and {f2} 75,000.":    "The budget is $120,000 and $75,000.",
+		// A different figure beside the tag stays, and so does a short one.
+		"From 15 June 2027 {f3}.": "From 15 June 2027 18 June 2027.",
+		"On EOT-3 {f4} days.":     "On EOT-3 3 days.",
+		"It is $1,120,000 {f1}.":  "It is $1,120,000 $120,000.",
+		// The tail or the head of a longer number is not the figure.
+		"Of 31,250 {f5} m2.":       "Of 31,250 1,250 m2.",
+		"Is {f5} 1,250,000 right?": "Is 1,250 1,250,000 right?",
+		"Is {f5} 1,250.5 right?":   "Is 1,250 1,250.5 right?",
+		"The area (1,250 {f5}).":   "The area (1,250).",
+	} {
+		a := Check(text, st)
+		if a.Text != want {
+			t.Errorf("%q printed %q", text, a.Text)
+		}
+		for _, m := range a.Marks {
+			if m.Kind == "fact" && !strings.Contains(want, a.Text[m.Start:m.End]) {
+				t.Errorf("%q: a mark is off its figure: %q", text, a.Text[m.Start:m.End])
+			}
+		}
+	}
+	if a := Check("Completion moves to 18 June 2027 {f3}.", st); len(marksOf(a, "fact")) != 1 || marksOf(a, "fact")[0] != "18 June 2027" || a.Unchecked != 0 {
+		t.Fatalf("marks %+v", a.Marks)
+	}
+}
+
+// A day of the week is a fact of its date, so a wrong one is corrected and
+// a right one stays. What is not a date is left as written.
+func TestAWrongWeekdayIsCorrected(t *testing.T) {
+	st := guardState()
+	st.Seen.Add("completion after EOTs 2027-06-18; agreed 2027-06-15")
+	st.Facts["f3"] = Fact{Label: "moved on by 3 days", Value: "18 June 2027", Source: "calc", Plain: "2027-06-18"}
+	for text, want := range map[string]string{
+		"Completion moves to Tuesday {f3}.":              "Completion moves to Friday 18 June 2027.",
+		"Completion moves to Tuesday 18 June 2027 {f3}.": "Completion moves to Friday 18 June 2027.",
+		"On Tuesday {f1} was set.":                       "On Tuesday $120,000 was set.",
+		"Completion is Tuesday 18 June 2027.":            "Completion is Friday 18 June 2027.",
+		"Completion is Friday, 18th of June 2027.":       "Completion is Friday, 18th of June 2027.",
+		"It was Monday 15 Jun 2027, now 18 June 2027":    "It was Tuesday 15 Jun 2027, now 18 June 2027",
+		"Monday 31 June 2027 is not a date.":             "Monday 31 June 2027 is not a date.",
+		"On Tuesday the crane failed.":                   "On Tuesday the crane failed.",
+	} {
+		if a := Check(text, st); a.Text != want {
+			t.Errorf("%q printed %q", text, a.Text)
+		}
+	}
+}

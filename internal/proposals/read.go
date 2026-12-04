@@ -343,6 +343,12 @@ func (d *Draft) settleFirm() {
 			// directory leaves blank, by the rules a new firm's are read
 			// by; rule keeps every detail the directory holds.
 			d.ruleContactDetails()
+			// The same for its ABN: the one ABN its proposal prints, as a
+			// new firm's is taken. Without it the firm's progress claims
+			// are never recognised by rule (invoices.claimContract).
+			if len(d.ev.ABNs) == 1 {
+				d.rule(FieldFirmABN, d.ev.ABNs[0])
+			}
 			return
 		}
 	}

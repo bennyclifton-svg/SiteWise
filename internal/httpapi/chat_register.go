@@ -1,10 +1,12 @@
 package httpapi
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"regexp"
 	"strconv"
 	"strings"
@@ -348,6 +350,15 @@ func sendRegisterAdd(ctx context.Context, d Deps, who opActor, project string, f
 	}
 	kind := fieldText(f, "kind")
 	if kind == "rfi" {
+		// Played, chat named the firm an RFI goes to as firm as well as to.
+		// For an RFI that is who it goes to: it fills to when to is empty
+		// and is otherwise the same firm said twice.
+		if firm := fieldText(f, "firm"); firm != "" {
+			if _, ok := f["to"]; !ok {
+				f["to"] = []any{firm}
+			}
+			delete(f, "firm")
+		}
 		if err := rfiAddressing(ctx, d, who, f); err != nil {
 			return sent{}, err
 		}
@@ -355,7 +366,7 @@ func sendRegisterAdd(ctx context.Context, d Deps, who opActor, project string, f
 			return sent{}, err
 		}
 	} else if claimKind(kind) {
-		if err := liftClaimFields(ctx, d, who, project, f, nil); err != nil {
+		if err := liftClaimFields(ctx, d, who, project, kind, f, nil); err != nil {
 			return sent{}, err
 		}
 		// A claim or notice the PM dictates has a cause, not a title:
@@ -384,8 +395,39 @@ func sendRegisterAdd(ctx context.Context, d Deps, who opActor, project string, f
 	} else if _, ok := f["raised_on"]; ok {
 		return sent{}, refuse("raised_on", "Only an RFI has a raised date.")
 	}
+	if err := registerBodyFits(f); err != nil {
+		return sent{}, err
+	}
 	return sent{Body: f}, nil
 }
+
+// registerBodyFits refuses, by name, a field the register's route has no
+// place for. The route refused it only as "invalid body", and only when the
+// card was pressed.
+func registerBodyFits(body map[string]any) error {
+	raw, err := json.Marshal(body)
+	if err != nil {
+		return refuse("", "The fields are not in the shape a register row takes.")
+	}
+	dec := json.NewDecoder(bytes.NewReader(raw))
+	dec.DisallowUnknownFields()
+	var into store.DeliveryInput
+	if err := dec.Decode(&into); err != nil {
+		if name, ok := strings.CutPrefix(err.Error(), "json: unknown field "); ok {
+			name = strings.Trim(name, `"`)
+			if name == "documents" {
+				return refuse(name, "A new register row takes no documents: leave them out. An RFI's documents are attached once it is added (delivery.edit with documents); documents in reply go with a response or a message.")
+			}
+			return refuse(name, "A register row has no field %s: leave it out.", name)
+		}
+		return refuse("", "The fields are not in the shape a register row takes.")
+	}
+	return nil
+}
+
+// ownerOrWith refuses a row said to be both the PM's own and with someone
+// else: the card said "yours" and the register showed the firm.
+const ownerOrWith = "A row is the PM's own (owner me) or with someone else (owner_text), not both. An RFI raised to a firm takes owner_text, or its package, alone."
 
 // ownRow makes a row the signed-in PM's own when chat says owner "me" ("remind
 // me in five days"): the id is the session's, never the model's.
@@ -398,13 +440,31 @@ func ownRow(who opActor, f map[string]any) error {
 	if s, _ := owner.(string); !strings.EqualFold(strings.TrimSpace(s), "me") {
 		return refuse("owner", "owner is me, for the PM's own row; for anyone else use owner_text.")
 	}
+	if fieldText(f, "owner_text") != "" {
+		return refuse("owner", "%s", ownerOrWith)
+	}
 	f["owner_user_id"] = who.UserID
 	return nil
 }
 
 // registerAddCard is a waiting register row in a line ("Add an action:
 // "Chase Axis on RFI-003", yours, due 2026-12-07."), as a plan's step shows it.
-func registerAddCard(_ context.Context, _ Deps, _ opActor, _ string, f map[string]any) (string, error) {
+func registerAddCard(ctx context.Context, d Deps, who opActor, project string, f map[string]any) (string, error) {
+	// The row is built as the press will build it, on a copy, so a card
+	// whose press would be refused is never shown. A notice or a row to
+	// copy may be one an earlier step adds, so those two are left to the
+	// press.
+	if _, err := sendRegisterAdd(ctx, d, who, project, maps.Clone(f)); err != nil {
+		var e *opError
+		if !errors.As(err, &e) || e.Field != "notice" && e.Field != "like" {
+			return "", err
+		}
+	}
+	return registerAddLine(f)
+}
+
+// registerAddLine is the card's line for a row to add.
+func registerAddLine(f map[string]any) (string, error) {
 	kind := strings.ReplaceAll(fieldText(f, "kind"), "_", " ")
 	if kind == "" {
 		return "", nil
@@ -417,17 +477,54 @@ func registerAddCard(_ context.Context, _ Deps, _ opActor, _ string, f map[strin
 		a = "an "
 	}
 	line := "Add " + a + kind
-	if t := fieldText(f, "title"); t != "" {
+	// A notice or claim the PM dictated has a cause, not a title; the row
+	// will be named by it (sendRegisterAdd), so the card says it.
+	t := fieldText(f, "title")
+	for _, k := range []string{"cause", "description", "body"} {
+		if t == "" {
+			t = clipWords(strings.TrimSpace(fieldText(f, k)), 120)
+		}
+	}
+	if t != "" {
 		line += " " + quoted(t)
 	}
 	line += " to the register"
-	if strings.EqualFold(fieldText(f, "owner"), "me") {
+	mine, with := strings.EqualFold(fieldText(f, "owner"), "me"), fieldText(f, "owner_text")
+	switch {
+	case mine && with != "":
+		return "", refuse("owner", "%s", ownerOrWith)
+	case mine:
+		line += ", yours"
+	case with != "":
+		line += ", with " + with
+	}
+	if due := fieldText(f, "target_date"); due != "" {
+		line += ", due " + dayInWords(due)
+	}
+	return line + ".", nil
+}
+
+// dayInWords is "11 December 2026" from YYYY-MM-DD, or the text as given.
+func dayInWords(day string) string {
+	if t, err := time.Parse("2006-01-02", day); err == nil {
+		return t.Format("2 January 2006")
+	}
+	return day
+}
+
+// registerAdded is the line for a row added at once. Played, "remind me in
+// five days" answered with the reminder's title alone, so the date Go
+// worked out was nowhere the PM could read it. f is the row as it was sent:
+// the PM's own row carries owner_user_id by then (ownRow).
+func registerAdded(f map[string]any) string {
+	line := "Added " + quoted(fieldText(f, "title")) + " to the register"
+	if fieldText(f, "owner_user_id") != "" {
 		line += ", yours"
 	}
 	if due := fieldText(f, "target_date"); due != "" {
-		line += ", due " + due
+		line += ", due " + dayInWords(due)
 	}
-	return line + ".", nil
+	return line + "."
 }
 
 // likeWords are the fields "another like NOD-6" copies: who it is from and
@@ -589,7 +686,7 @@ func sendRegisterEdit(ctx context.Context, d Deps, who opActor, project string, 
 	if claimKind(it.Kind) {
 		_, decides := f["outcome"]
 		outcome := fieldText(f, "outcome")
-		if err := liftClaimFields(ctx, d, who, project, f, it.Details); err != nil {
+		if err := liftClaimFields(ctx, d, who, project, it.Kind, f, it.Details); err != nil {
 			return sent{}, err
 		}
 		// An EOT claim decided is assessed: a result left on an open row
@@ -651,10 +748,31 @@ var (
 	resultFields = []string{"outcome", "days_granted", "reasons", "assessed_on"}
 )
 
+// notHeld are the claim fields each kind's record has no place for. They
+// were lifted into details all the same, and the record's own check refused
+// them only when the card was pressed, in Go's decoding words ("unknown
+// field"). Refused here, the change is never prepared.
+var notHeld = map[string][]string{
+	delivery.KindDelayNotice:    {"delay_to", "days_claimed", "body", "answer", "description"},
+	delivery.KindEOTClaim:       {"body", "answer", "description"},
+	delivery.KindLetter:         {"cause", "delay_from", "delay_to", "days_claimed", "description"},
+	delivery.KindInstruction:    {"cause", "delay_from", "delay_to", "days_claimed", "answer", "description"},
+	delivery.KindVariationClaim: {"cause", "delay_from", "delay_to", "body", "answer"},
+}
+
 // liftClaimFields moves a received item's fields into details, over what
 // the row has now, and an EOT claim's result fields into its result. A
 // figure hidden inside details is refused, as an RFI's raised date is.
-func liftClaimFields(ctx context.Context, d Deps, who opActor, project string, f map[string]any, current json.RawMessage) error {
+func liftClaimFields(ctx context.Context, d Deps, who opActor, project, kind string, f map[string]any, current json.RawMessage) error {
+	for _, k := range notHeld[kind] {
+		if _, ok := f[k]; ok {
+			hint := ""
+			if kind == delivery.KindDelayNotice && (k == "days_claimed" || k == "delay_to") {
+				hint = " A notice of delay's days go in its cause; an EOT claim carries them as a figure."
+			}
+			return refuse(k, "%s rows have no %s: leave it out.%s", kindWords[kind], k, hint)
+		}
+	}
 	details := map[string]any{}
 	if len(current) > 0 {
 		_ = json.Unmarshal(current, &details)

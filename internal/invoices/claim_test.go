@@ -138,6 +138,26 @@ func TestClaimNoCallWhenRulesSettleAll(t *testing.T) {
 	}
 }
 
+// A builder prints its variation as "VO-007", and the PM numbers it so. The
+// row is that variation; V7 is a different run and is not.
+func TestClaimVariationPrintedAsVO(t *testing.T) {
+	c := ClaimContract{
+		Lines:      []Line{{ID: "L-vol", Label: "Volume 3 works"}},
+		Variations: []ClaimVariation{{ID: "vo7", Number: "VO-007"}, {ID: "v3", Number: "V03"}},
+	}
+	rows := []ClaimRow{{Label: "VO-007 Detention tank structural change"}, {Label: "Variation VO 7"}, {Label: "V7 Tank"},
+		{Label: "Variation V-3 Rock"}, {Label: "Volume 3 works"}}
+	mapClaimRows(rows, c)
+	for i, want := range []string{"vo7", "vo7", "", "v3", ""} {
+		if rows[i].VariationID != want {
+			t.Errorf("%q placed on %q, want %q", rows[i].Label, rows[i].VariationID, want)
+		}
+	}
+	if rows[4].LineID != "L-vol" || rows[2].Band == BandGreen {
+		t.Errorf("the contract line %+v, the unknown number %+v", rows[4], rows[2])
+	}
+}
+
 // A spreadsheet claim carries its cells' rows and columns.
 func TestClaimFromASpreadsheet(t *testing.T) {
 	text := identity.Text{TextLayer: true, Format: "xlsx"}

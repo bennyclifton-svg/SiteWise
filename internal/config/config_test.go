@@ -161,6 +161,24 @@ func TestLoadDevelopmentWithoutStripe(t *testing.T) {
 	}
 }
 
+func TestOpenRouterSettings(t *testing.T) {
+	vals := fullEnv()
+	vals["SITEWISE_OPENROUTER_KEY"] = "sk-or-test"
+	cfg, err := Load(getenvFrom(vals))
+	if err != nil || cfg.OpenRouterKey != "sk-or-test" || cfg.TenderModel != DefaultOpenRouterModel || cfg.ChatModel != DefaultOpenRouterModel {
+		t.Fatalf("defaults: %q %q err %v", cfg.TenderModel, cfg.ChatModel, err)
+	}
+	vals["SITEWISE_CHAT_MODEL"] = "openai/gpt-5-nano"
+	if cfg, err = Load(getenvFrom(vals)); err != nil || cfg.ChatModel != "openai/gpt-5-nano" {
+		t.Fatalf("set: %q err %v", cfg.ChatModel, err)
+	}
+	// Anthropic's own spelling names no model through OpenRouter.
+	vals["SITEWISE_CHAT_MODEL"] = "claude-haiku-5-5"
+	if _, err = Load(getenvFrom(vals)); err == nil || strings.Contains(err.Error(), "sk-or-test") {
+		t.Fatalf("a bare id must be refused without printing the key: %v", err)
+	}
+}
+
 func TestTenderSettings(t *testing.T) {
 	cfg, err := Load(getenvFrom(fullEnv()))
 	if err != nil || cfg.TenderKey != "" || cfg.TenderModel != "claude-haiku-5-5" {

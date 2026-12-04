@@ -3,9 +3,11 @@ package httpapi
 import (
 	"encoding/json"
 	"errors"
+	"slices"
 	"strings"
 	"testing"
 
+	"sitewise/internal/reports"
 	"sitewise/internal/store"
 	"sitewise/internal/tender"
 )
@@ -174,5 +176,119 @@ func TestTenderEditsTakeTheReadsShortIds(t *testing.T) {
 	}
 	if _, err := decodeTender(opCall{Fields: json.RawMessage(`{"package":"p","op":"apply_adjustment","apply":true}`)}); err == nil {
 		t.Fatal("an unknown field was taken")
+	}
+}
+
+// A register row is the PM's own or with someone else. Chat sent both for an
+// RFI raised to a firm: the card said "yours" and the register showed the
+// firm. The card now names who it is with, and both together are refused
+// before the card is made.
+func TestRegisterCardSaysWhoTheRowIsWith(t *testing.T) {
+	card := registerAddLine
+	for want, f := range map[string]map[string]any{
+		`Add an RFI "Deep soil" to the register, with Axis Studio Pty Ltd, due 11 December 2026.`: {"kind": "rfi", "title": "Deep soil", "owner_text": "Axis Studio Pty Ltd", "target_date": "2026-12-11"},
+		`Add an action "Chase Axis" to the register, yours.`:                                      {"kind": "action", "title": "Chase Axis", "owner": "me"},
+		`Add a letter "Council's request" to the register.`:                                       {"kind": "letter", "title": "Council's request"},
+	} {
+		if got, err := card(f); err != nil || got != want {
+			t.Errorf("card %q (%v), want %q", got, err, want)
+		}
+	}
+	both := map[string]any{"kind": "rfi", "title": "Deep soil", "owner": "me", "owner_text": "Axis Studio Pty Ltd"}
+	var refused *opError
+	if _, err := card(both); !errors.As(err, &refused) || refused.Field != "owner" {
+		t.Errorf("both on a card: %v", err)
+	}
+	if err := ownRow(opActor{UserID: "u"}, both); !errors.As(err, &refused) || refused.Field != "owner" {
+		t.Errorf("both when applied: %v", err)
+	}
+}
+
+// Chat sent two documents as one string of ids. Ids are split; a title with
+// a comma of its own is one reference.
+func TestRefListSplitsIdsOnly(t *testing.T) {
+	for _, c := range []struct {
+		in   any
+		want []string
+	}{
+		{"38c1f2a4,bf10583b", []string{"38c1f2a4", "bf10583b"}},
+		{"38c1f2a4, 0f3c1b9e-7a55-4c0e-9d6b-2f1a8e4c7b10", []string{"38c1f2a4", "0f3c1b9e-7a55-4c0e-9d6b-2f1a8e4c7b10"}},
+		{"Acoustic report, revision B", []string{"Acoustic report, revision B"}},
+		{[]any{"38c1f2a4", " bf10583b "}, []string{"38c1f2a4", "bf10583b"}},
+		{" ", nil},
+	} {
+		if got := refList(c.in); !slices.Equal(got, c.want) {
+			t.Fatalf("refList(%v) = %q, want %q", c.in, got, c.want)
+		}
+	}
+}
+
+// Played, the card for an add or sub printed the operation's description
+// and the column's id three times. It names the add, the amount and the
+// firm; an edit it has no words for keeps the card's own.
+func TestAddOrSubCardNamesTheFirm(t *testing.T) {
+	label, amount, yes, stands := "Rainwater tanks", "38500", true, int64(38000000)
+	for _, c := range []struct {
+		op   store.TenderOp
+		want string
+	}{
+		{store.TenderOp{Op: tender.Op{Op: "add_adjustment", Label: &label}}, `Add "Rainwater tanks" to the comparison as an add or sub.`},
+		// The sum with the add is Go's, so chat never adds it up.
+		{store.TenderOp{Op: tender.Op{Op: "set_adjustment_amount", Amount: &amount}, Adjustment: store.NewAdjustment}, "Price it at $38,500 for Peel Plumbing Pty Ltd: $380,000 like for like as it stands, $418,500 with it. Like for like the order is then Coastline Hydraulics Pty Ltd $412,000, Peel Plumbing Pty Ltd $418,500, Tidewater Plumbing Services Pty Ltd $455,000."},
+		// An add the firm already carries is in the sum as it stands.
+		{store.TenderOp{Op: tender.Op{Op: "set_adjustment_amount", Amount: &amount}, Adjustment: "3f2a"}, "Price it at $38,500 for Peel Plumbing Pty Ltd."},
+		{store.TenderOp{Op: tender.Op{Op: "apply_adjustment"}, Applied: &yes}, "Count it in Peel Plumbing Pty Ltd's like-for-like sum. The quoted price stays as quoted."},
+		{store.TenderOp{Op: tender.Op{Op: "move_line"}}, ""},
+	} {
+		others := []firmSum{{"Tidewater Plumbing Services Pty Ltd", 45500000}, {"Coastline Hydraulics Pty Ltd", 41200000}}
+		if got := tenderCardWords(c.op, "Peel Plumbing Pty Ltd", &stands, others); got != c.want {
+			t.Errorf("%s: %q, want %q", c.op.Op.Op, got, c.want)
+		}
+	}
+	// A firm with no sum leaves no order to give, only the firm's own sum.
+	op := store.TenderOp{Op: tender.Op{Op: "set_adjustment_amount", Amount: &amount}, Adjustment: store.NewAdjustment}
+	if got, want := tenderCardWords(op, "Peel Plumbing Pty Ltd", &stands, nil), "Price it at $38,500 for Peel Plumbing Pty Ltd: $380,000 like for like as it stands, $418,500 with it."; got != want {
+		t.Errorf("no order: %q, want %q", got, want)
+	}
+}
+
+// Played, a reminder "in five days" was added with its title alone: the
+// line says whose it is and the date it falls due.
+func TestRegisterAddedSaysTheDueDate(t *testing.T) {
+	for _, c := range []struct {
+		f    map[string]any
+		want string
+	}{
+		{map[string]any{"title": "Check for the EOT claim", "owner_user_id": "u", "target_date": "2026-12-09"}, `Added "Check for the EOT claim" to the register, yours, due 9 December 2026.`},
+		{map[string]any{"title": "Rain stopped the slab pour"}, `Added "Rain stopped the slab pour" to the register.`},
+	} {
+		if got := registerAdded(c.f); got != c.want {
+			t.Errorf("%q, want %q", got, c.want)
+		}
+	}
+}
+
+// Played, the brief read "Forecast final cost 19928500 is over the total
+// budget 19860000 by 68500": its amounts are said as dollars.
+func TestBriefSaysAmountsAsDollars(t *testing.T) {
+	l, ok := attentionLine([]reports.AttentionItem{{Rule: reports.RuleForecastOver, Source: "Cost Plan", Count: 1,
+		Words: "Forecast final cost %s is over the total budget %s by %s",
+		Figures: []reports.AttentionFigure{{Label: "Forecast final cost", Amount: "19928500.00"}, {Label: "Total budget", Amount: "19860000.00"},
+			{Label: "Forecast less budget", Amount: "68500.00"}}}})
+	want := "Forecast final cost $19,928,500 is over the total budget $19,860,000 by $68,500."
+	if !ok || l.Text != want || l.say != want || l.Go != "costs" {
+		t.Fatalf("%+v", l)
+	}
+}
+
+// Played, chat sent a register row's documents and an RFI's firm, and both
+// refusals said documents go with a response. Each now says what it is.
+func TestRegisterFieldRefusalsSayWhatTheyAre(t *testing.T) {
+	var e *opError
+	if err := registerBodyFits(map[string]any{"kind": "rfi", "documents": []any{"d1"}}); !errors.As(err, &e) || !strings.Contains(e.Message, "attached once it is added") {
+		t.Fatalf("documents: %v", err)
+	}
+	if err := registerBodyFits(map[string]any{"kind": "notice", "colour": "red"}); !errors.As(err, &e) || strings.Contains(e.Message, "Documents") || e.Field != "colour" {
+		t.Fatalf("another field: %v", err)
 	}
 }

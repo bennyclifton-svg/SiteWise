@@ -54,6 +54,15 @@ func (b *chatBox) calc(ctx context.Context, st *agent.State, input json.RawMessa
 		tag := b.nextTag("f")()
 		return agent.Output{Text: fmt.Sprintf("%s = %s [%s]", label, value, tag), Facts: map[string]agent.Fact{tag: {Label: label, Value: shown, Source: "calculated by SiteWise", Plain: strings.TrimSuffix(value, "%")}}}
 	}
+	// A date keeps its ISO form in the result, which is what an operation
+	// takes; an answer prints it in words. The model is told so here, or it
+	// writes the date out again beside the tag.
+	dated := func(d time.Time, label string) agent.Output {
+		words := d.Format("2 January 2006")
+		out := result(d.Format("2006-01-02"), words, label)
+		out.Text += " In an answer the tag alone prints as " + words + "."
+		return out
+	}
 	list := func(sep string) string {
 		parts := make([]string, len(nums))
 		for i, n := range nums {
@@ -176,8 +185,7 @@ func (b *chatBox) calc(ctx context.Context, st *agent.State, input json.RawMessa
 		default:
 			from = from.AddDate(0, 0, n)
 		}
-		iso := from.Format("2006-01-02")
-		return result(iso, iso, fmt.Sprintf("%s moved %s by %s, calendar days", in.Date, movedWord(in.Before), in.Span))
+		return dated(from, fmt.Sprintf("%s moved %s by %s, calendar days", in.Date, movedWord(in.Before), in.Span))
 	case "working_days", "shift_date":
 		week := 5
 		if prog, err := b.d.Store.LoadProgram(ctx, b.who.OrgID, b.project); err == nil {
@@ -208,8 +216,7 @@ func (b *chatBox) calc(ctx context.Context, st *agent.State, input json.RawMessa
 				left--
 			}
 		}
-		iso := from.Format("2006-01-02")
-		return result(iso, iso, fmt.Sprintf("%s moved %s by %s on a %d-day week, public holidays not counted", in.Date, movedWord(in.Before), in.Span, week))
+		return dated(from, fmt.Sprintf("%s moved %s by %s on a %d-day week, public holidays not counted", in.Date, movedWord(in.Before), in.Span, week))
 	}
 	return toolError("calc does not know %q.", in.Op)
 }

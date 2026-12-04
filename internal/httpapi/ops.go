@@ -168,6 +168,13 @@ func checkBatch(in opBatch) ([]operation, *opError) {
 	ops := make([]operation, len(in.Calls))
 	for i, call := range in.Calls {
 		op, ok := operationNamed(call.Op)
+		if !ok {
+			// Chat sometimes leaves the area off the name: "respond" in area
+			// delivery. The batch names the area, so the name is made whole.
+			if op, ok = operationNamed(in.Area + "." + call.Op); ok {
+				in.Calls[i].Op = op.Name
+			}
+		}
 		switch {
 		case !ok:
 			return nil, &opError{Index: i, Field: "op", Message: "There is no operation named " + call.Op + "."}

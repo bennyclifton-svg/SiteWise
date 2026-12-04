@@ -410,6 +410,11 @@ func Run(ctx context.Context, m Model, box Toolbox, req Request, emit func(Event
 		}
 		if refusals >= 2 {
 			res.Answer.Text = "I couldn't make that change. " + lastRefusal
+			if len(res.Cards) > 0 {
+				// An earlier step of the turn was made or waits: say so, and
+				// name only the part that was refused.
+				res.Answer.Text = doneSoFar(res.Cards) + " One more step was refused. " + refusedPart(lastRefusal)
+			}
 			break
 		}
 		if ctx.Err() != nil {
@@ -517,6 +522,17 @@ func doneSoFar(cards []Card) string {
 		return "The changes shown above wait for your click; nothing was changed."
 	}
 	return "The changes shown above were made or wait for your click; anything else was not."
+}
+
+// refusedPart is a refusal without its opening "Refused, nothing was
+// changed.", which is not so when an earlier step of the turn stands.
+func refusedPart(text string) string {
+	if rest, ok := strings.CutPrefix(text, "Refused"); ok {
+		if _, after, found := strings.Cut(rest, ". "); found {
+			return after
+		}
+	}
+	return text
 }
 
 // Unavailable is the plain message for a model failure (design 6.4). A
