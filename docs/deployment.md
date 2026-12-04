@@ -26,7 +26,17 @@ a symlink to the live one; files live in `/var/lib/sitewise/files`; logs via
 ## State of the live server
 
 Live since 8 Nov 2026 (first release `79a8d5f`, fresh empty database, no
-local data copied). Current release: `988836a`, deployed 3 Dec 2026 00:52;
+local data copied). Current release: `3ba0a50`, deployed 4 Dec 2026 17:49;
+it ran migration 101 (the admin page's `admin_actions`; `/admin` stays 404
+until `SITEWISE_ADMIN_EMAILS` is set) and carries the landing page on the
+Seven Hills sample and the static How it works page
+(`/how-it-works.html`). Dump before it: `/root/sitewise-before-3ba0a50.dump`.
+`tools/check.ps1` was not run for it (another session's work was in the
+tree); the package build passed. After the deploy `/healthz`, the start-up
+log, the new table, the row counts (1 project, 58 documents) and the two
+public pages in a browser were checked; nobody signed in. The Seven Hills
+project is not yet in the owner's live account. The release before it was
+`988836a`, deployed 3 Dec 2026 00:52;
 it ran migrations 097 to 100 (chat estimates, item responses, parties,
 lodged items) and carries chat's presses, plans, voice and the brief
 (`docs/plans/2026-12-02-chat-press-voice.md`). Outside people stay off:
