@@ -102,8 +102,12 @@ type commentShape struct {
 	At    []float64 `json:"at"`
 	Lines []string  `json:"lines"`
 	Size  float64   `json:"size"`
-	PageW float64   `json:"page_w"`
-	PageH float64   `json:"page_h"`
+	// Width is the arrow's line and twice the block's border, set from the
+	// zoom it was made at like a box's (plan section 7). Absent on a comment
+	// placed without one; the copy then takes it from the size.
+	Width float64 `json:"width,omitempty"`
+	PageW float64 `json:"page_w"`
+	PageH float64 `json:"page_h"`
 }
 
 type rectShape struct {
@@ -171,7 +175,7 @@ func checkMark(kind string, page *int, shape json.RawMessage, body, colour strin
 		if dec.Decode(&c) != nil || len(c.At) != 2 || (c.Tip != nil && len(c.Tip) != 2) {
 			return nil, bad()
 		}
-		if c.Size <= 0 || c.Size > 288 || len(c.Lines) > 200 {
+		if c.Size <= 0 || c.Size > 288 || c.Width < 0 || c.Width > 72 || len(c.Lines) > 200 {
 			return nil, bad()
 		}
 		n := 0

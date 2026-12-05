@@ -1,7 +1,7 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState, type RefObject } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { Pending } from "./Activity";
 import type { Catalog, Doc } from "./api";
-import { IconCheck, IconChevronLeft, IconChevronRight, IconClose, IconDownload, IconOpen, IconPrint, IconRetry, IconTag } from "./icons";
+import { IconCheck, IconChevronLeft, IconChevronRight, IconClose, IconComment, IconDownload, IconEyeOff, IconOpen, IconPrint, IconRetry, IconTag } from "./icons";
 import { MoreMenu, type MenuItem } from "./PageActions";
 import { PanelHead } from "./PanelHead";
 import { FIELDS, FieldCell, HeadState, notFiledReason, stateOf, type RowModel } from "./DocumentRow";
@@ -9,7 +9,14 @@ import { OCRStatus } from "./OCRStatus";
 import { VisualIdentityReview } from "./VisualIdentityReview";
 import { dialogOf } from "./chatView";
 import { readDocumentSends, shortDay, transmittalNumber, type DocumentSends } from "./mailApi";
+import { CommentTools, toolForKey } from "./marks/CommentTools";
+import { CommentsColumn } from "./marks/CommentsColumn";
+import { commentBlock, keepOnPage, roundPt, wrapLines, type Colour, type CommentShape } from "./marks/geometry";
+import { MarkLayer, draftAt, type Draft, type Marking, type Tool } from "./marks/MarkLayer";
+import { contentOf, hasWords, measureText, type Mark } from "./marks/record";
+import { useMarks } from "./marks/useMarks";
 import "./document-workspace.css";
+import "./marks/marks.css";
 
 interface Props {
   row: RowModel;
@@ -25,6 +32,8 @@ interface Props {
   /** The documents panel's previous and next document, in its order; absent at either end. */
   onPrevious?: () => void;
   onNext?: () => void;
+  /** Counts the server's word that this document's marks changed. */
+  marksTick?: number;
 }
 
 // Filing sits beside the page once the pane can hold both: a readable page
@@ -50,6 +59,11 @@ function loadPdfView(): Promise<PdfDrawer> {
   return pdfView;
 }
 
+// What the PM chose stays chosen for the visit: the tool, the colour and
+// Hide comments. Comment mode carries to the next document when the arrows
+// step there, so a set is reviewed without pressing Comment on each sheet.
+const chosen = { tool: "comment" as Tool, colour: "red" as Colour, hidden: false, stepping: false };
+
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 /** A stored ISO date in words; anything else exactly as it was filed. */
@@ -73,7 +87,7 @@ function identity(doc: Doc, catalog: Catalog | null, titled: boolean): string[] 
   ].filter(Boolean);
 }
 
-export function DocumentWorkspace({ row, catalog, priorLabel, onCorrect, onRetry, onSplit, onJump, onDismiss, onClose, onPrevious, onNext }: Props) {
+export function DocumentWorkspace({ row, catalog, priorLabel, onCorrect, onRetry, onSplit, onJump, onDismiss, onClose, onPrevious, onNext, marksTick = 0 }: Props) {
   const doc = row.doc;
   const pdf = !!doc && /\.pdf$/i.test(doc.filename);
   const markdown = !!doc && /\.(md|markdown)$/i.test(doc.filename);
@@ -103,11 +117,103 @@ export function DocumentWorkspace({ row, catalog, priorLabel, onCorrect, onRetry
   // closed for each document, so opening one always shows the document.
   const [besideClosed, setBesideClosed] = useState(readFilingClosed);
   const [overOpen, setOverOpen] = useState(false);
-  const filing = layout === "alone" || (layout === "beside" ? !besideClosed : overOpen);
+
+  // Comments (docs/plans/2026-12-05-document-comments.md, section 7): on a
+  // PDF SiteWise draws, not on a sealed tender or in the fallback frame.
+  const commentsId = useId();
+  const [drawer, setDrawer] = useState<PdfDrawer | null>(null);
+  const [framed, setFramed] = useState(false);
+  const markable = pdf && !framed && !!doc && !doc.sealed;
+  const [commenting, setCommenting] = useState(() => { const carry = chosen.stepping; chosen.stepping = false; return carry; });
+  const commentMode = markable && commenting;
+  const [tool, setToolState] = useState<Tool>(chosen.tool);
+  const [colour, setColourState] = useState<Colour>(chosen.colour);
+  const [hidden, setHiddenState] = useState(chosen.hidden);
+  const [selected, setSelected] = useState<string | null>(null);
+  const [draft, setDraft] = useState<Draft | null>(null);
+  const [pages, setPages] = useState(0);
+  const [notice, setNotice] = useState("");
+  const pending = useRef<(() => void) | null>(null);
+  const store = useMarks(doc?.project_id ?? "", pdf && doc && !doc.sealed ? doc.id : null, marksTick, setNotice);
+
+  const filing = layout === "alone" || (!commentMode && (layout === "beside" ? !besideClosed : overOpen));
+  const leaveComments = () => { pending.current?.(); setDraft(null); setSelected(null); setCommenting(false); };
+  const enterComments = (key?: string) => { setCommenting(true); setHiddenState(false); chosen.hidden = false; setOverOpen(false); setSelected(key ?? null); };
+  // Opening one column closes the other.
   const toggleFiling = () => {
+    if (commentMode) {
+      leaveComments();
+      if (layout === "beside") { storeFilingClosed(false); setBesideClosed(false); } else setOverOpen(true);
+      return;
+    }
     if (layout === "beside") { storeFilingClosed(!besideClosed); setBesideClosed(!besideClosed); }
     else setOverOpen(open => !open);
   };
+  const toggleComments = () => { if (commentMode) leaveComments(); else enterComments(); };
+  const setTool = (t: Tool) => { chosen.tool = t; setToolState(t); };
+  const setHidden = (h: boolean) => { chosen.hidden = h; setHiddenState(h); if (h) leaveComments(); };
+  const markOf = (key: string | null) => store.marks.find(m => m.key === key);
+  // A colour picked with a comment open or a mark chosen applies to it too.
+  const setColour = (c: Colour) => {
+    chosen.colour = c;
+    setColourState(c);
+    if (draft) { setDraft({ ...draft, colour: c }); return; }
+    const m = markOf(selected);
+    if (m && !m.sentMessage && m.colour !== c) store.update(m.key, { ...contentOf(m), colour: c });
+  };
+
+  // A comment's words set where they sit: broken into lines as the page
+  // shows them, its block kept on the page.
+  const commitDraft = (d: Draft) => {
+    setDraft(null);
+    const words = d.text.trim();
+    if (!words) return;
+    const lines = wrapLines(words, d.size, measureText);
+    const block = commentBlock([0, 0], lines, d.size, measureText);
+    const shape: CommentShape = { tip: d.tip && roundPt(d.tip), at: draftAt(d, block.w, block.h), lines, size: d.size, width: d.width, page_w: d.page_w, page_h: d.page_h };
+    const was = d.key ? markOf(d.key) : undefined;
+    if (was) { if (was.body !== words || JSON.stringify(was.shape) !== JSON.stringify(shape)) store.update(was.key, { ...contentOf(was), body: words, shape }); }
+    else if (!d.key) store.create({ kind: "comment", page: d.page, shape, body: words, colour: d.colour, report: false });
+  };
+  const commitRef = useRef(commitDraft);
+  commitRef.current = commitDraft;
+  // Words changed in the column: a comment on the page breaks its lines again.
+  const reword = (m: Mark, words: string) => {
+    if (m.page === null || !("at" in m.shape)) { store.update(m.key, { ...contentOf(m), body: words }); return; }
+    const c = m.shape as CommentShape;
+    const lines = wrapLines(words, c.size, measureText);
+    const block = commentBlock(c.at, lines, c.size, measureText);
+    store.update(m.key, { ...contentOf(m), body: words, shape: { ...c, lines, at: roundPt(keepOnPage(c.at, block.w, block.h, c)) } });
+  };
+
+  // The column's line goes to its mark on the page.
+  const goToMark = (key: string) => {
+    const m = markOf(key);
+    setSelected(key);
+    if (!m || m.page === null) return;
+    const find = () => root.current?.querySelector<SVGGraphicsElement>(`.marks-layer [data-mark-key="${CSS.escape(key)}"]`);
+    const shown = (el: Element) => {
+      const r = el.getBoundingClientRect(), view = root.current?.querySelector(".document-pdf-scroll")?.getBoundingClientRect();
+      return !!view && r.top >= view.top && r.bottom <= view.bottom && r.left >= view.left && r.right <= view.right;
+    };
+    const el = find();
+    if (el) { if (!shown(el)) el.scrollIntoView({ block: "center", inline: "center" }); return; }
+    setAt(now => ({ page: m.page!, request: now.request + 1 }));
+    let tries = 0;
+    const look = () => { const found = find(); if (found) found.scrollIntoView({ block: "center", inline: "center" }); else if (tries++ < 120) requestAnimationFrame(look); };
+    requestAnimationFrame(look);
+  };
+  const sendComments = () => { if (doc) dialogOf("send")?.open({ documents: doc.id }); };
+
+  const marking: Marking = {
+    store, on: commentMode, hidden, tool, colour, selected, draft,
+    select: setSelected,
+    openOn: key => enterComments(key),
+    setDraft,
+    commitDraft: useCallback((d: Draft) => commitRef.current(d), []),
+    setPending: useCallback((cancel: (() => void) | null) => { pending.current = cancel; }, []),
+  };
+  const commentCount = store.status === "ready" ? store.marks.filter(hasWords).length : doc?.unsent_comments ?? 0;
 
   // A suggestion's page. PDF.js moves there; the fallback frame only takes a
   // page when it loads, so each request loads the frame again at that page.
@@ -116,8 +222,6 @@ export function DocumentWorkspace({ row, catalog, priorLabel, onCorrect, onRetry
 
   // SiteWise draws the pages; the browser's own viewer is the silent fallback
   // when PDF.js cannot open the file (or its code cannot be loaded).
-  const [drawer, setDrawer] = useState<PdfDrawer | null>(null);
-  const [framed, setFramed] = useState(false);
   useEffect(() => {
     if (!pdf) return;
     let live = true;
@@ -125,9 +229,14 @@ export function DocumentWorkspace({ row, catalog, priorLabel, onCorrect, onRetry
     return () => { live = false; };
   }, [pdf]);
 
-  // Escape closes the document. It is taken before the register sees it, so
-  // the selection there is left as it was; an open editor or menu keeps its
-  // own Escape. Alt+Up and Alt+Down step through the documents panel.
+  // Escape cancels a drawing in progress, then leaves comment mode, then
+  // closes the document. It is taken before the register sees it, so the
+  // selection there is left as it was; an open editor or menu keeps its own
+  // Escape. Alt+Up and Alt+Down step through the documents panel.
+  const modeRef = useRef(commentMode);
+  modeRef.current = commentMode;
+  const leaveRef = useRef(leaveComments);
+  leaveRef.current = leaveComments;
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.defaultPrevented) return;
@@ -136,6 +245,8 @@ export function DocumentWorkspace({ row, catalog, priorLabel, onCorrect, onRetry
         if (target?.closest('input, select, textarea, [contenteditable="true"], [role="menu"], [role="listbox"], [role="dialog"], dialog, [aria-haspopup][aria-expanded="true"]')) return;
         e.preventDefault();
         e.stopPropagation();
+        if (pending.current) { pending.current(); pending.current = null; return; }
+        if (modeRef.current) { leaveRef.current(); return; }
         onClose();
         return;
       }
@@ -145,12 +256,42 @@ export function DocumentWorkspace({ row, catalog, priorLabel, onCorrect, onRetry
         if (!go) return;
         e.preventDefault();
         e.stopPropagation();
+        chosen.stepping = modeRef.current;
         go();
       }
     };
     document.addEventListener("keydown", onKey, true);
     return () => document.removeEventListener("keydown", onKey, true);
   }, [onClose, onPrevious, onNext]);
+
+  // In comment mode: the tools' one-key shortcuts, Delete for the chosen
+  // mark, and Ctrl+Z and Ctrl+Shift+Z. Keys typed into a field stay there.
+  useEffect(() => {
+    if (!commentMode) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.defaultPrevented) return;
+      const target = e.target instanceof Element ? e.target : null;
+      if (target?.closest('input, select, textarea, [contenteditable="true"], [role="menu"], [role="dialog"], dialog')) return;
+      if (target && target !== document.body && !root.current?.contains(target)) return;
+      const mod = e.ctrlKey || e.metaKey;
+      if (mod && !e.altKey && (e.key === "z" || e.key === "Z" || e.key === "y")) {
+        e.preventDefault();
+        if (e.key === "y" || e.shiftKey) store.redo(); else store.undo();
+        return;
+      }
+      if (mod || e.altKey) return;
+      if ((e.key === "Delete" || e.key === "Backspace") && selected) {
+        e.preventDefault();
+        store.remove(selected);
+        setSelected(null);
+        return;
+      }
+      const picked = e.key.length === 1 ? toolForKey(e.key) : undefined;
+      if (picked) { e.preventDefault(); setTool(picked); }
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [commentMode, selected, store]);
 
   // Stacked on a narrow screen the working view sits above the register, so
   // bring the document that was just opened into view.
@@ -188,11 +329,12 @@ export function DocumentWorkspace({ row, catalog, priorLabel, onCorrect, onRetry
     ...(doc ? [{ label: "Download original", icon: <IconDownload />, href: `/api/documents/${doc.id}/file`, download: true }] : []),
     ...(pdf ? [{ label: "Open in new tab", icon: <IconOpen />, href: viewURL, newTab: true },
       { label: "Print", icon: <IconPrint />, onSelect: print }] : []),
+    ...(markable && store.marks.length > 0 ? [{ label: "Hide comments", icon: <IconEyeOff />, checked: hidden, onSelect: () => setHidden(!hidden) }] : []),
   ];
   const named = title || row.filename;
   const Drawer = drawer;
 
-  return <section ref={root} className="document-workspace" id="document-workspace" aria-label="Document viewer" data-filename={row.filename} data-layout={layout} data-filing={filing || undefined}>
+  return <section ref={root} className="document-workspace" id="document-workspace" aria-label="Document viewer" data-filename={row.filename} data-layout={layout} data-filing={filing || undefined} data-comments={commentMode || undefined}>
     {/* One row: close, what the document is, then Filing (it opens a pane)
         and the three dots. */}
     <PanelHead
@@ -200,6 +342,10 @@ export function DocumentWorkspace({ row, catalog, priorLabel, onCorrect, onRetry
       lead={<button type="button" className="document-close" aria-label="Close" title="Close (Esc)" onClick={onClose}><IconClose /></button>}
       title={<span title={number ? `${number} ${named}` : named}>{number && <span className="document-number">{number}</span>}{named}</span>}
       more={<>
+        {markable && <button type="button" className="page-download document-comment-toggle" aria-pressed={commentMode} aria-controls={commentMode ? commentsId : undefined} title={commentMode ? "Leave comment mode (Esc)" : "Comment on this document"} onClick={toggleComments}>
+          <IconComment /><span>Comment</span>
+          {commentCount > 0 && <span className="document-comment-count">{commentCount}<span className="sr-only"> comments</span></span>}
+        </button>}
         {preview && <button type="button" className="page-download document-filing-toggle" aria-expanded={filing} aria-controls={filingId} title={filing ? "Hide filing details" : "Show filing details"} onClick={toggleFiling}>
           <IconTag /><span>Filing</span>
           {toCheck > 0 && <span className="document-tocheck" title={`${toCheck} to check`}><IconCheck />{toCheck}<span className="sr-only"> to check</span></span>}
@@ -213,11 +359,15 @@ export function DocumentWorkspace({ row, catalog, priorLabel, onCorrect, onRetry
       {preview && <div className="document-page">
         {!pdf ? <MarkdownPage key={doc.id} doc={doc} />
           : framed ? <PdfPage key={`${doc.id}:${at.request}`} doc={doc} page={at.page} frame={frame} />
-          : Drawer ? <Drawer key={doc.id} url={`/api/documents/${doc.id}/file`} goTo={at} onFail={() => setFramed(true)} />
+          : Drawer ? <Drawer key={doc.id} url={`/api/documents/${doc.id}/file`} goTo={at} onFail={() => setFramed(true)} onPages={setPages}
+            pageLayer={markable ? size => <MarkLayer page={size.page} width={size.width} height={size.height} marks={store.marks.filter(m => m.page === size.page)} ctl={marking} /> : undefined} />
           : <p className="document-wait" role="status"><Pending delayed>Loading document…</Pending></p>}
-        {onPrevious && <button type="button" className="document-step" data-step="previous" aria-label="Previous document" title="Previous document (Alt+↑)" onClick={onPrevious}><IconChevronLeft /></button>}
-        {onNext && <button type="button" className="document-step" data-step="next" aria-label="Next document" title="Next document (Alt+↓)" onClick={onNext}><IconChevronRight /></button>}
+        {commentMode && Drawer && <CommentTools tool={tool} onTool={setTool} colour={colour} onColour={setColour} canUndo={store.canUndo} onUndo={store.undo} />}
+        {onPrevious && <button type="button" className="document-step" data-step="previous" aria-label="Previous document" title="Previous document (Alt+↑)" onClick={() => { chosen.stepping = commentMode; onPrevious(); }}><IconChevronLeft /></button>}
+        {onNext && <button type="button" className="document-step" data-step="next" aria-label="Next document" title="Next document (Alt+↓)" onClick={() => { chosen.stepping = commentMode; onNext(); }}><IconChevronRight /></button>}
       </div>}
+      {commentMode && <CommentsColumn id={commentsId} store={store} paged={pages > 1} colour={colour} selected={selected} onGo={goToMark} onWords={reword} onSend={sendComments} />}
+      <p className="sr-only" role="status" aria-live="polite">{notice}</p>
       {filing && <aside className="document-filing" id={filingId} aria-label="Filing details">
         <div className="section-band"><h3>Filing</h3><span className="document-filing-state"><HeadState row={row} onRetry={onRetry} onDismiss={onDismiss} /></span></div>
         {!doc && <p className="tb-note" role="status">The document will be available when its upload completes.</p>}

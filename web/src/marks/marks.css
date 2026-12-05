@@ -1,0 +1,247 @@
+/* Comments on documents (docs/plans/2026-12-05-document-comments.md,
+   section 7): the marks over each page, the pen set at the page area's left
+   edge, and the comments column in the Filing column's slot. Square
+   corners; the column's head in the table-head blue. */
+
+/* ---------- The header's Comment button ---------- */
+
+.document-comment-toggle svg { width: 18px; height: 18px; }
+.document-comment-toggle[aria-pressed="true"] { background: var(--sw-hover-bg); color: var(--sw-text-primary); box-shadow: inset 0 -2px 0 var(--sw-text-primary); border-radius: 0; }
+.document-comment-count { margin-left: 2px; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+/* ---------- The page area in comment mode ---------- */
+
+/* The pen set takes a slim gutter of its own, so it never covers the sheet
+   and fit to width allows for it. */
+.document-workspace[data-comments] .document-page { padding-left: 48px; background: var(--sw-surface-inset); }
+.document-workspace[data-comments] .document-step[data-step="previous"] { left: 62px; }
+
+.comment-tools {
+  position: absolute;
+  top: 8px;
+  left: 6px;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  width: 38px;
+  padding: 3px;
+  border: 1px solid var(--sw-border-default);
+  background: var(--sw-surface);
+  box-shadow: 0 2px 10px rgb(0 0 0 / .10);
+  color: var(--sw-text-secondary);
+}
+.comment-tool,
+.comment-colour {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.comment-tool svg { width: 16px; height: 16px; }
+.comment-tool:hover:not(:disabled),
+.comment-colour:hover { background: var(--state-hover); color: var(--sw-text-primary); }
+.comment-tool[aria-pressed="true"] { background: var(--state-selected); color: var(--sw-text-primary); box-shadow: inset 2px 0 0 var(--sw-text-primary); }
+.comment-tool:disabled { opacity: .35; cursor: default; }
+.comment-tool:focus-visible,
+.comment-colour:focus-visible { outline: 2px solid var(--azure); outline-offset: -2px; }
+.comment-tools-rule { width: 18px; height: 1px; margin: 3px 0; background: var(--sw-border-default); }
+/* The two colour dots; the chosen one wears a ring. */
+.comment-colour span { width: 12px; height: 12px; border-radius: 50%; background: #D32F2F; }
+.comment-colour[data-colour="blue"] span { background: #1565C0; }
+.comment-colour[aria-pressed="true"] span { box-shadow: 0 0 0 2px var(--sw-surface), 0 0 0 3.5px currentColor; color: #D32F2F; }
+.comment-colour[data-colour="blue"][aria-pressed="true"] span { color: #1565C0; }
+
+/* ---------- The marks over each page ---------- */
+
+.marks-layer { overflow: visible; pointer-events: none; }
+/* Outside comment mode only the marks take a press, so the page's words
+   can still be selected around them. */
+.marks-layer .mark { pointer-events: auto; cursor: pointer; }
+.marks-layer .mark-hit { fill: none; stroke: transparent; pointer-events: stroke; }
+.marks-layer[data-mode="on"] { pointer-events: all; cursor: crosshair; touch-action: none; }
+.marks-layer[data-mode="on"][data-tool="select"] { cursor: default; }
+.marks-layer[data-mode="on"] .mark { cursor: move; }
+.marks-layer[data-mode="on"] .mark[data-sent] { cursor: default; }
+.marks-layer .mark[data-state="failed"] { opacity: .55; }
+.marks-layer .mark-drawing { pointer-events: none; }
+
+.mark-outline { fill: none; stroke: var(--azure); stroke-width: 1px; stroke-dasharray: 4 3; vector-effect: non-scaling-stroke; pointer-events: none; }
+.mark-selection[data-locked] .mark-outline { stroke: var(--sw-text-tertiary); }
+.mark-handle { fill: #FFFFFF; stroke: var(--azure); stroke-width: 1.5px; vector-effect: non-scaling-stroke; pointer-events: all; }
+.mark-handle[data-corner="nw"], .mark-handle[data-corner="se"] { cursor: nwse-resize; }
+.mark-handle[data-corner="ne"], .mark-handle[data-corner="sw"] { cursor: nesw-resize; }
+.mark-handle[data-handle="tip"] { cursor: crosshair; }
+
+/* The words being typed: set where they will sit, in the marks' type. */
+.mark-input {
+  display: block;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  outline: 0;
+  background: transparent;
+  overflow: hidden;
+  resize: none;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  caret-color: currentColor;
+}
+
+.mark-retry {
+  display: inline-block;
+  margin: 0;
+  padding: 0 .5em;
+  border: 1px solid var(--alert);
+  border-radius: 0;
+  background: var(--sw-surface);
+  color: var(--alert);
+  font-family: inherit;
+  line-height: 1.6;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+/* ---------- The comments column, in the Filing column's slot ---------- */
+
+.document-workspace[data-layout="beside"][data-comments] .document-body {
+  grid-template-columns: minmax(0, 1fr) clamp(280px, 28%, 360px);
+  column-gap: 20px;
+}
+.document-comments { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.document-workspace[data-layout="beside"] .document-comments { overflow-y: auto; scrollbar-width: thin; }
+.document-workspace .document-comments .section-band { position: sticky; top: 0; z-index: 1; }
+/* Too narrow for both: the page area and the comments split the height. The
+   page refits to what is left above the column, so the whole sheet stays in
+   view and can be drawn on; the column is as tall as its lines, up to about
+   a third of the viewer, and scrolls within itself past that. */
+.document-workspace[data-layout="over"][data-comments] .document-body {
+  grid-template-rows: minmax(0, 1fr) auto;
+  row-gap: 12px;
+}
+.document-workspace[data-layout="over"] .document-comments {
+  max-height: 30svh;
+  overflow-y: auto;
+  border-top: 1px solid var(--sw-border-strong);
+  scrollbar-width: thin;
+}
+
+.comments-note { margin: 0; padding: 12px; border-bottom: 1px solid var(--trace-rule); color: var(--sw-text-secondary); font-size: var(--fs-sm); line-height: 1.5; }
+.comments-list { margin: 0; padding: 0; list-style: none; }
+
+.comment-row { position: relative; border-bottom: 1px solid var(--trace-rule); background: var(--sw-surface); }
+.comment-row:hover { background: var(--state-hover); }
+.comment-row[data-selected] { background: var(--state-selected); box-shadow: inset var(--state-edge) 0 0 var(--state-selected-edge); }
+.comment-line {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  width: 100%;
+  margin: 0;
+  padding: 9px 12px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--sw-text-primary);
+  font: inherit;
+  text-align: left;
+}
+.comment-go { cursor: pointer; }
+.comment-go:focus-visible { outline: 2px solid var(--azure); outline-offset: -2px; }
+.comment-row:has(.comment-actions) .comment-line { padding-right: 12px; }
+.comment-no {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  margin-top: 1px;
+  padding: 0 4px;
+  border: 1px solid #D32F2F;
+  background: #D32F2F;
+  color: #FFFFFF;
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+.comment-no[data-colour="blue"] { border-color: #1565C0; background: #1565C0; }
+/* A general comment has no place on a page: its number is open. */
+.comment-no[data-general] { background: transparent; color: #D32F2F; }
+.comment-no[data-general][data-colour="blue"] { color: #1565C0; }
+:root[data-theme="dark"] .comment-row .comment-no[data-general] { color: #EF7A7A; border-color: #EF7A7A; }
+:root[data-theme="dark"] .comment-row .comment-no[data-general][data-colour="blue"] { color: #7FB0EE; border-color: #7FB0EE; }
+.comment-page { flex: none; margin-top: 2px; color: var(--sw-text-tertiary); font-size: var(--fs-xs); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.comment-words { flex: 1; min-width: 0; font-size: var(--fs-sm); line-height: 1.45; overflow-wrap: anywhere; white-space: pre-wrap; }
+.comment-row[data-sent] .comment-words { color: var(--sw-text-secondary); }
+
+/* Flag and delete come up on hover or focus; a flag that is on stays. */
+.comment-actions { position: absolute; top: 5px; right: 6px; display: flex; gap: 2px; background: inherit; }
+.comment-act {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--sw-text-tertiary);
+  cursor: pointer;
+  visibility: hidden;
+}
+.comment-act svg { width: 15px; height: 15px; }
+.comment-row:is(:hover, :focus-within) .comment-act { visibility: visible; }
+.comment-act:hover { background: var(--state-hover); color: var(--sw-text-primary); }
+.comment-act:focus-visible { outline: 2px solid var(--azure); outline-offset: -2px; }
+.comment-flag[aria-pressed="true"] { visibility: visible; color: var(--sw-text-primary); }
+.comment-flag[aria-pressed="true"] svg path:last-child { fill: currentColor; }
+.comment-lock { cursor: default; }
+.comment-lock:hover { background: transparent; color: var(--sw-text-tertiary); }
+/* Room for the controls beside the words when they show. */
+.comment-row:is(:hover, :focus-within, [data-report]) .comment-words { padding-right: 52px; }
+.comment-row[data-report]:not(:hover, :focus-within) .comment-words { padding-right: 26px; }
+
+.comment-retry { margin: -4px 12px 8px 38px; padding: 0; border: 0; background: none; color: var(--alert); font: inherit; font-size: var(--fs-xs); cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+
+/* Words edited in place, and the ghost line for a general comment. */
+.comment-edit {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--sw-text-primary);
+  font: inherit;
+  font-size: var(--fs-sm);
+  line-height: 1.45;
+  overflow: hidden;
+  resize: none;
+}
+.comment-edit::placeholder { color: var(--sw-text-tertiary); opacity: 1; }
+.comment-line:has(.comment-edit),
+.comment-ghost:focus-within { background: var(--state-edit-bg); box-shadow: inset 0 0 0 1px var(--state-edit-ring); }
+.comment-ghost { display: flex; align-items: flex-start; gap: 8px; padding: 9px 12px; border-bottom: 1px solid var(--trace-rule); cursor: text; }
+.comment-ghost .comment-no { border-style: dashed; border-color: var(--sw-border-strong); background: transparent; }
+
+/* What went out: one line per send, its comments locked beneath. */
+.comments-sent-line { margin: 0; padding: 16px 12px 6px; border-bottom: 1px solid var(--trace-rule); color: var(--sw-text-tertiary); font-size: var(--fs-xs); }
+
+.comments-foot { position: sticky; bottom: 0; z-index: 1; margin-top: auto; padding: 10px 12px; border-top: 1px solid var(--sw-border-default); background: var(--sw-surface); }
+.comments-foot .btn { border-radius: 0; }
+
+@media print {
+  .comment-tools, .document-comments { display: none; }
+}
+.marks-layer .mark-text { font-family: var(--sans); font-weight: 400; }

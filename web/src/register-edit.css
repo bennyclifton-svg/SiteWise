@@ -66,3 +66,8 @@
 .reg-menu-icon { display: inline-grid; place-items: center; width: 18px; height: 18px; flex: none; color: var(--ink-muted); }
 .reg-menu-icon svg { width: 16px; height: 16px; }
 .reg-menu-item[data-danger] .reg-menu-icon { color: inherit; }
+
+/* Comments on the document not yet sent: a small pen and the count beside
+   the title (docs/plans/2026-12-05-document-comments.md, section 7). */
+.reg-comments { display: inline-flex; align-items: center; gap: 2px; margin-right: 6px; color: var(--ink-muted); font-size: var(--fs-xs); font-variant-numeric: tabular-nums; white-space: nowrap; vertical-align: 0; }
+.reg-comments svg { width: 12px; height: 12px; }

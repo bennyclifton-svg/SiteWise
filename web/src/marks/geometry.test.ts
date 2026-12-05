@@ -1,0 +1,126 @@
+import { describe, expect, it } from "vitest";
+import {
+  arrow, cloudPath, commentArrow, commentBlock, keepOnPage, moveShape, nearestOnRect, resizeRect, scallops, simplify,
+  simplifyStroke, snap45, strokeWidth, textSize, wrapLines, type CommentShape, type Measure, type Pt, type RectShape,
+} from "./geometry";
+
+// Every character half a text size wide: easy sums.
+const half: Measure = (text, size) => text.length * 0.5 * size;
+const A1 = { page_w: 2384, page_h: 1684 };
+
+describe("line and text size from the zoom a mark is made at", () => {
+  it("is about 2 px of line and 13 px of words on screen", () => {
+    // An A1 sheet fitted to a 1100 px pane: 0.46 px a point.
+    const px = 1100 / 2384;
+    expect(strokeWidth(px, 2384)).toBeCloseTo(2 / px, 1);
+    expect(textSize(px, 2384)).toBeCloseTo(13 / px, 1);
+  });
+  it("holds within its bounds when zoomed far in or out", () => {
+    expect(strokeWidth(10, 595)).toBe(0.75);
+    expect(strokeWidth(0.05, 595)).toBeCloseTo(595 / 300, 2);
+    expect(textSize(10, 595)).toBe(8);
+    expect(textSize(0.05, 595)).toBeCloseTo(595 / 40, 1);
+  });
+});
+
+describe("a comment's block", () => {
+  it("is padded 0.35 size, with a square of one line height, then the lines at 1.3 size", () => {
+    const b = commentBlock([100, 200], ["abcd", "ab"], 10, half);
+    expect(b.line).toBe(13);
+    expect(b.pad).toBe(3.5);
+    expect(b.square).toEqual([103.5, 203.5]);
+    expect(b.textX).toBeCloseTo(100 + 3.5 + 13 + 3.5);
+    expect(b.textW).toBe(20);
+    expect(b.w).toBeCloseTo(3.5 + 13 + 3.5 + 20 + 3.5);
+    expect(b.h).toBeCloseTo(2 * 3.5 + 2 * 13);
+    expect(b.baselines[1] - b.baselines[0]).toBeCloseTo(13);
+  });
+  it("is kept on its page", () => {
+    expect(keepOnPage([2380, -5], 100, 40, A1)).toEqual([2284, 0]);
+  });
+});
+
+describe("breaking the words into lines", () => {
+  it("keeps the PM's own breaks and wraps greedily at the width", () => {
+    expect(wrapLines("one two three\nfour", 10, half, 50)).toEqual(["one two", "three", "four"]);
+  });
+  it("breaks a word longer than a line", () => {
+    expect(wrapLines("abcdefghijkl", 10, half, 25)).toEqual(["abcde", "fghij", "kl"]);
+  });
+  it("drops blank lines at either end once saved, but keeps them while typing", () => {
+    expect(wrapLines("\nwords\n\n", 10, half, 100)).toEqual(["words"]);
+    expect(wrapLines("words\n", 10, half, 100, false)).toEqual(["words", ""]);
+  });
+});
+
+describe("the arrow", () => {
+  it("leaves the block from the border point nearest the tip", () => {
+    expect(nearestOnRect([0, 0, 100, 50], [150, 20])).toEqual([100, 20]);
+    expect(nearestOnRect([0, 0, 100, 50], [-10, -10])).toEqual([0, 0]);
+  });
+  it("has a head 5 widths long with a half angle of 25 degrees, the shaft ending at its base", () => {
+    const a = arrow([0, 0], [100, 0], 2)!;
+    expect(a.head[0]).toEqual([100, 0]);
+    expect(a.shaft![1][0]).toBeCloseTo(90);
+    const half = Math.abs(a.head[1][1]);
+    expect(Math.atan2(half, 10) * (180 / Math.PI)).toBeCloseTo(25);
+  });
+  it("is not drawn when the tip is inside the block or there is none", () => {
+    const b = commentBlock([0, 0], ["x"], 10, half);
+    expect(commentArrow(b, [5, 5], 1)).toBeNull();
+    expect(commentArrow(b, null, 1)).toBeNull();
+  });
+});
+
+describe("a cloud", () => {
+  it("takes max(2, round(L / 6w)) scallops a side", () => {
+    expect(scallops(60, 2)).toBe(5);
+    expect(scallops(5, 2)).toBe(2);
+  });
+  it("is a semicircle per chord, turning clockwise so each bulges out", () => {
+    const d = cloudPath([0, 0, 60, 24], 2);
+    const arcs = d.match(/A[^A Z]+ [^A Z]+ 0 0 1 [^A Z]+ [^A Z]+/g)!;
+    // 5 along each 60 side, 2 along each 24 side.
+    expect(arcs).toHaveLength(14);
+    expect(arcs[0]).toBe("A6 6 0 0 1 12 0");
+    expect(d.startsWith("M0 0")).toBe(true);
+    expect(d.endsWith("Z")).toBe(true);
+  });
+});
+
+describe("pen strokes", () => {
+  it("drop points that lie on the line their neighbours make", () => {
+    const straight: Pt[] = Array.from({ length: 50 }, (_, i) => [i, i * 2]);
+    expect(simplify(straight, 0.5)).toEqual([[0, 0], [49, 98]]);
+  });
+  it("keep a corner", () => {
+    expect(simplify([[0, 0], [5, 0], [10, 0], [10, 5], [10, 10]], 0.5)).toEqual([[0, 0], [10, 0], [10, 10]]);
+  });
+  it("come down to the server's 2,000 points however long the stroke", () => {
+    // Ten minutes of scribble at a pen's sampling rate.
+    const wiggle: Pt[] = Array.from({ length: 20000 }, (_, i) => [i / 20, Math.sin(i / 7) * 30 + Math.sin(i / 3) * 4]);
+    const out = simplifyStroke(wiggle, 0.01, 2000);
+    expect(out.length).toBeLessThanOrEqual(2000);
+    expect(out[0]).toEqual([0, 0]);
+    expect(out[out.length - 1]).toEqual(wiggle[wiggle.length - 1]);
+  });
+});
+
+describe("moving and resizing", () => {
+  const comment: CommentShape = { tip: [10, 10], at: [100, 100], lines: ["x"], size: 10, width: 1, ...A1 };
+  it("moves a comment's block and leaves its tip on its spot", () => {
+    expect(moveShape("comment", comment, 5, -5)).toMatchObject({ at: [105, 95], tip: [10, 10] });
+    expect(moveShape("comment", comment, 5, -5, true)).toMatchObject({ at: [105, 95], tip: [15, 5] });
+  });
+  it("resizes a box from a corner, the opposite corner staying put, in either direction", () => {
+    const box: RectShape = { rect: [10, 10, 100, 50], width: 1, ...A1 };
+    expect(resizeRect(box.rect, "se", [150, 80])).toEqual([10, 10, 140, 70]);
+    expect(resizeRect(box.rect, "se", [0, 0])).toEqual([0, 0, 10, 10]);
+  });
+  it("keeps a line to 45 degrees with Shift", () => {
+    const p = snap45([0, 0], [10, 1]);
+    expect(p[1]).toBeCloseTo(0);
+    const q = snap45([0, 0], [10, 9]);
+    expect(q[0]).toBeCloseTo(q[1]);
+  });
+});

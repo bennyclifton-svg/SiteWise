@@ -380,3 +380,63 @@ export const IconMail = () => (
     <path d="M2.5 4.5L8 9l5.5-4.5" />
   </Icon>
 );
+
+/** Comments on a document: a pen. */
+export const IconPen = () => (
+  <Icon strokeLinecap="round" strokeLinejoin="round">
+    <path d="M11 2.5l2.5 2.5-7.5 7.5-3.5 1 1-3.5z" />
+    <path d="M9.5 4l2.5 2.5" />
+  </Icon>
+);
+
+/** Comment: words in a box, with a leader to the spot. */
+export const IconComment = () => (
+  <Icon strokeLinecap="round" strokeLinejoin="round">
+    <path d="M6.5 2.5h7v6h-7z" />
+    <path d="M8.5 5.5h3" />
+    <path d="M6.5 8.5l-4 5" />
+  </Icon>
+);
+
+/** Select: the pointer. */
+export const IconSelect = () => (
+  <Icon strokeLinejoin="round">
+    <path d="M4 2.5v10.5l2.9-2.7 2 4.2 1.7-.8-2-4.1H12.5z" />
+  </Icon>
+);
+
+/** Box: a rectangle. */
+export const IconBox = () => (
+  <Icon>
+    <path d="M3 3.5h10v9H3z" />
+  </Icon>
+);
+
+/** Cloud: a revision cloud's scallops. */
+export const IconCloud = () => (
+  <Icon strokeWidth="1.3" strokeLinejoin="round">
+    <path d="M3 4.5A1.67 1.67 0 0 1 6.33 4.5A1.67 1.67 0 0 1 9.67 4.5A1.67 1.67 0 0 1 13 4.5A2 2 0 0 1 13 8.5A2 2 0 0 1 13 12.5A1.67 1.67 0 0 1 9.67 12.5A1.67 1.67 0 0 1 6.33 12.5A1.67 1.67 0 0 1 3 12.5A2 2 0 0 1 3 8.5A2 2 0 0 1 3 4.5z" />
+  </Icon>
+);
+
+/** Line: a straight stroke. */
+export const IconLine = () => (
+  <Icon strokeLinecap="round">
+    <path d="M3 13L13 3" />
+  </Icon>
+);
+
+/** Pen: a freehand stroke. */
+export const IconFreehand = () => (
+  <Icon strokeLinecap="round" strokeLinejoin="round">
+    <path d="M2.5 11.5c1.5-3.5 3-5 4-3.5s1 3.5 2.5 3 2-5 4.5-6.5" />
+  </Icon>
+);
+
+/** For the report: a flag. */
+export const IconFlag = () => (
+  <Icon strokeLinejoin="round">
+    <path d="M4 14V2.5" />
+    <path d="M4 3h8.5l-2 3 2 3H4" />
+  </Icon>
+);

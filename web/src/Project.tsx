@@ -298,6 +298,8 @@ export function Project({ projectId, catalog, projects, navigate, onSignedOut, o
   const [invoiceTick, setInvoiceTick] = useState(0);
   // Moves on a mail event: the repository's Messages list reads again.
   const [mailTick, setMailTick] = useState(0);
+  // Per document: how many times the server said its comments changed.
+  const [marksTicks, setMarksTicks] = useState<Record<string, number>>({});
   // "Raise RFI from this document" on the document register: the request
   // the Register screen turns into a draft RFI.
   const [raiseRFI, setRaiseRFI] = useState<{ documentId: string; title: string; n: number } | null>(null);
@@ -399,6 +401,14 @@ export function Project({ projectId, catalog, projects, navigate, onSignedOut, o
           lastId.current = ev.id;
           if (ev.kind === "mail") {
             if (ev.payload?.project_id === projectId) setMailTick(n => n + 1);
+            return;
+          }
+          if (ev.kind === "marks") {
+            // A document's comments changed: its row's count, and its viewer if open.
+            const documentId = ev.payload?.document_id;
+            if (ev.payload?.project_id !== projectId || !documentId) return;
+            setMarksTicks(t => ({ ...t, [documentId]: (t[documentId] ?? 0) + 1 }));
+            api.document(documentId).then(d => { if (!stopped && d.project_id === projectId) dispatch({ type: "doc", doc: d }); }).catch(() => { /* A deletion can overtake it. */ });
             return;
           }
           if (ev.kind === "invoices") {
@@ -908,7 +918,7 @@ export function Project({ projectId, catalog, projects, navigate, onSignedOut, o
       {registerItem && !viewingRow && <div className="project-reports"><RegisterSheet data={register} id={registerItem} projectId={projectId} backTo={registerBack || "Correspondence"} onClose={closeSheet}
         documents={registerDocuments} transmittal={transmittal} onOpenDocument={id => { if (state.docs[id]) setOpenDocument(id); }} onOpenMessage={id => void openMessage(id)}
         onSent={() => setMailTick(n => n + 1)} fill={sheetFill} /></div>}
-      {viewingRow && <DocumentWorkspace key={viewingRow.key} row={viewingRow} catalog={catalog} priorLabel={priorLabel} onCorrect={correct} onRetry={retry} onSplit={split} onJump={jump} onDismiss={key => dispatch({ type: "dismiss", key })} onClose={() => {
+      {viewingRow && <DocumentWorkspace key={viewingRow.key} row={viewingRow} catalog={catalog} priorLabel={priorLabel} onCorrect={correct} onRetry={retry} onSplit={split} onJump={jump} onDismiss={key => dispatch({ type: "dismiss", key })} marksTick={marksTicks[viewingRow.doc?.id ?? ""] ?? 0} onClose={() => {
         setOpenDocument(null);
         document.querySelector<HTMLElement>(`#doc-${viewingRow.doc?.id} .reg-line`)?.focus({ preventScroll: true });
       }}

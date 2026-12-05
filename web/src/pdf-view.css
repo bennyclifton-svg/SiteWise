@@ -84,6 +84,13 @@
 .document-pdf-scale { min-width: 3.4em; text-align: center; }
 .document-pdf-rule { width: 1px; height: 18px; margin: 0 4px; background: var(--sw-border-default); }
 
+/* A single sheet is fitted whole above a band of its own for the control,
+   so the control never lies over the drawing. */
+.document-pdf[data-single] .document-pdf-scroll { bottom: 56px; }
+.document-pdf[data-single] .pdfViewer { padding: 8px 0; }
+.document-pdf[data-single] .pdfViewer .page { margin-bottom: 0; }
+.document-pdf[data-single] .document-pdf-pill { bottom: 10px; }
+
 @media print {
   .document-pdf-pill { display: none; }
 }

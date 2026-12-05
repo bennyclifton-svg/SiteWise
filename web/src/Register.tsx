@@ -7,7 +7,7 @@ import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEve
 import type { Catalog, Doc, ReadSetting } from "./api";
 import { FIELDS, notFiledReason, type RowModel } from "./DocumentRow";
 import { ConfirmDialog } from "./ConfirmDialog";
-import { IconBin, IconEye, IconEyeOff, IconLinks, IconMore, IconOpen, IconPlus, IconRename, IconRetry, IconStored, IconSubdivide, IconTag, IconUndo, IconUpload } from "./icons";
+import { IconBin, IconEye, IconEyeOff, IconLinks, IconMore, IconOpen, IconPen, IconPlus, IconRename, IconRetry, IconStored, IconSubdivide, IconTag, IconUndo, IconUpload } from "./icons";
 import { OCRStatus, ocrStage } from "./OCRStatus";
 import { documentActivity } from "./documentActivity";
 import { clickRow, emptySelection, prune, selectAll as selectEveryRow, type Selection } from "./table/selection";
@@ -632,6 +632,9 @@ function RegisterRow({
               <span className="sr-only">Not read for the project profile.</span>
             </span>
           )}
+          {/* Comments not yet sent: a small pen and the count, nothing more. It
+              leads the title, so a long title's ellipsis never hides it. */}
+          {!!doc?.unsent_comments && <span className="reg-comments" title={`${doc.unsent_comments} ${doc.unsent_comments === 1 ? "comment" : "comments"} not sent`}><IconPen />{doc.unsent_comments}<span className="sr-only"> {doc.unsent_comments === 1 ? "comment" : "comments"} not sent</span></span>}
           {doc?.sealed ? <SealedTitle filename={row.filename} sealed={doc.sealed} /> : row.uploadError ? <span className="error-text">{row.uploadError}</span> : title || (
             <>
               <span>{row.filename}</span>

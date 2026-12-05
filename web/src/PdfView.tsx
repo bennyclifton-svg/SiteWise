@@ -18,7 +18,7 @@ import workerSrc from "pdfjs-dist/build/pdf.worker.min.mjs?url";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Pending } from "./Activity";
-import { IconChevronDown, IconChevronUp, IconFitWidth, IconMinus, IconPlus } from "./icons";
+import { IconChevronDown, IconChevronUp, IconFitScreen, IconFitWidth, IconMinus, IconPlus } from "./icons";
 import "./pdf-view.css";
 
 GlobalWorkerOptions.workerSrc = workerSrc;
@@ -51,15 +51,19 @@ interface Props {
   /** Drawn over each page, sized to it; given the page's size in points. Its
    * coordinates are points when it uses `viewBox="0 0 width height"`. */
   pageLayer?: (size: PdfPageSize) => ReactNode;
+  /** The file's page count, once it is open. */
+  onPages?: (count: number) => void;
 }
 
 interface Layer extends PdfPageSize {
   el: HTMLDivElement;
 }
 
-const FIT = "page-width";
+// A document of several pages opens fit to its width; a single sheet opens
+// with the whole page in view, and Fit returns to whichever it opened with.
+const fitFor = (pages: number) => (pages === 1 ? "page-fit" : "page-width");
 
-export default function PdfView({ url, goTo, onFail, pageLayer }: Props) {
+export default function PdfView({ url, goTo, onFail, pageLayer, onPages }: Props) {
   const scroller = useRef<HTMLDivElement>(null);
   const pagesEl = useRef<HTMLDivElement>(null);
   const viewerRef = useRef<PDFViewer | null>(null);
@@ -67,6 +71,8 @@ export default function PdfView({ url, goTo, onFail, pageLayer }: Props) {
   goToRef.current = goTo;
   const failRef = useRef(onFail);
   failRef.current = onFail;
+  const pagesRef = useRef(onPages);
+  pagesRef.current = onPages;
   const [count, setCount] = useState(0);
   const [page, setPage] = useState(1);
   const [scale, setScale] = useState(1);
@@ -97,8 +103,11 @@ export default function PdfView({ url, goTo, onFail, pageLayer }: Props) {
     viewerRef.current = viewer;
 
     // The layer over each page goes back in whenever PDF.js redraws the page,
-    // since a redraw clears the page's children other than its own layers.
+    // since a redraw clears the page's children other than its own layers. It
+    // is put back as soon as it is taken out, so a mark never blinks and words
+    // being typed keep their place; the layer is told, to keep their focus.
     const found = new Map<number, Layer>();
+    const watching = new Map<number, MutationObserver>();
     const attach = (n: number) => {
       const view = viewer.getPageView(n - 1) as { div?: HTMLDivElement; pdfPage?: { getViewport: (p: { scale: number }) => { width: number; height: number } } } | undefined;
       if (!view?.div || !view.pdfPage) return;
@@ -114,11 +123,22 @@ export default function PdfView({ url, goTo, onFail, pageLayer }: Props) {
         found.set(n, layer);
         setLayers([...found.values()]);
       }
-      if (layer.el.parentNode !== view.div) view.div.append(layer.el);
+      if (layer.el.parentNode !== view.div) {
+        view.div.append(layer.el);
+        layer.el.dispatchEvent(new Event("sitewise:layer-attached"));
+      }
+      if (!watching.has(n)) {
+        const page = view.div;
+        const watch = new MutationObserver(() => { if (layer.el.parentNode !== page) attach(n); });
+        watch.observe(page, { childList: true });
+        watching.set(n, watch);
+      }
     };
 
+    let fit = fitFor(0);
     eventBus.on("pagesinit", () => {
-      viewer.currentScaleValue = FIT;
+      fit = fitFor(viewer.pagesCount);
+      viewer.currentScaleValue = fit;
       const asked = goToRef.current.page;
       if (asked > 1) viewer.currentPageNumber = Math.min(asked, viewer.pagesCount);
     });
@@ -134,8 +154,8 @@ export default function PdfView({ url, goTo, onFail, pageLayer }: Props) {
       performance.mark("sitewise:pdf-drawn", { detail: { page: e.pageNumber, scale: viewer.currentScale } });
     });
 
-    // Fit to width holds as the pane is resized (filing opened or closed).
-    const refit = new ResizeObserver(() => { if (viewer.currentScaleValue === FIT) viewer.currentScaleValue = FIT; });
+    // The fit holds as the pane is resized (filing or comments opened or closed).
+    const refit = new ResizeObserver(() => { if (viewer.currentScaleValue === fit) viewer.currentScaleValue = fit; });
     refit.observe(container);
 
     let task: PDFDocumentLoadingTask | null = null;
@@ -161,6 +181,7 @@ export default function PdfView({ url, goTo, onFail, pageLayer }: Props) {
       viewer.setDocument(pdf);
       linkService.setDocument(pdf);
       setCount(pdf.numPages);
+      pagesRef.current?.(pdf.numPages);
     })().catch(() => fail());
 
     return () => {
@@ -169,6 +190,7 @@ export default function PdfView({ url, goTo, onFail, pageLayer }: Props) {
       refit.disconnect();
       viewerRef.current = null;
       void task?.destroy();
+      for (const watch of watching.values()) watch.disconnect();
       for (const layer of found.values()) layer.el.remove();
     };
   }, [url]);
@@ -184,7 +206,7 @@ export default function PdfView({ url, goTo, onFail, pageLayer }: Props) {
     const el = scroller.current;
     viewerRef.current?.updateScale({ steps, drawingDelay: 250, origin: el ? [el.clientWidth / 2, el.clientHeight / 2] : undefined });
   }, []);
-  const fit = () => { if (viewerRef.current) viewerRef.current.currentScaleValue = FIT; };
+  const fit = () => { if (viewerRef.current) viewerRef.current.currentScaleValue = fitFor(count); };
   const step = (by: number) => {
     const viewer = viewerRef.current;
     if (viewer) viewer.currentPageNumber = Math.max(1, Math.min(viewer.pagesCount, viewer.currentPageNumber + by));
@@ -221,7 +243,7 @@ export default function PdfView({ url, goTo, onFail, pageLayer }: Props) {
     return () => document.removeEventListener("keydown", onKey);
   }, [zoom]);
 
-  return <div className="document-pdf">
+  return <div className="document-pdf" data-single={count === 1 || undefined}>
     <div ref={scroller} className="document-pdf-scroll" tabIndex={0} aria-label="Pages">
       <div ref={pagesEl} className="pdfViewer" />
     </div>
@@ -236,7 +258,9 @@ export default function PdfView({ url, goTo, onFail, pageLayer }: Props) {
       <button type="button" aria-label="Zoom out" title="Zoom out (−)" onClick={() => zoom(-1)}><IconMinus /></button>
       <span className="document-pdf-scale">{Math.round(scale * 100)}%</span>
       <button type="button" aria-label="Zoom in" title="Zoom in (+)" onClick={() => zoom(1)}><IconPlus /></button>
-      <button type="button" aria-label="Fit to width" title="Fit to width" onClick={fit}><IconFitWidth /></button>
+      {count === 1
+        ? <button type="button" aria-label="Fit page" title="Fit page" onClick={fit}><IconFitScreen /></button>
+        : <button type="button" aria-label="Fit to width" title="Fit to width" onClick={fit}><IconFitWidth /></button>}
     </div>}
     {pageLayer && layers.map(layer => createPortal(pageLayer({ page: layer.page, width: layer.width, height: layer.height }), layer.el, `layer-${layer.page}`))}
   </div>;
