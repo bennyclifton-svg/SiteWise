@@ -92,6 +92,8 @@
     },
 	{"name":"document_marks_read","p50_us":50000,"p90_us":150000,"note":"one document's comments and marks (200 marks): GET /projects/{id}/documents/{doc}/marks; no Jev, no model. Held by TestDocumentMarksBudget"},
 	{"name":"document_marks_write","p50_us":50000,"p90_us":150000,"note":"create, edit or delete one mark on a document with 200 marks; no Jev, no model. Held by TestDocumentMarksBudget"},
+	{"name":"comments_copy","p50_us":500000,"p90_us":1000000,"note":"one A1 sheet with 20 comments drawn on it, original bytes to the stored copy (internal/markup.Build then the blob store), part of a send with comments; no Jev, no model. Held by TestCommentsSendBudgets"},
+	{"name":"comments_send","p50_us":2000000,"p90_us":4000000,"note":"Send with comments on five marked A1 sheets, press to the 202: the checks, five copies drawn and stored, the sheet, the message queued and the marks frozen in its transaction; no Jev, no model. Held by TestCommentsSendBudgets"},
     {
       "name": "project_invite_auth",
       "p50_us": 100000,

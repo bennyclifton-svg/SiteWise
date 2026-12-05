@@ -32,6 +32,8 @@ interface Props {
   /** The documents panel's previous and next document, in its order; absent at either end. */
   onPrevious?: () => void;
   onNext?: () => void;
+  /** Opens a sent message in Correspondence › Messages. */
+  onOpenMessage?: (id: string) => void;
   /** Counts the server's word that this document's marks changed. */
   marksTick?: number;
 }
@@ -87,7 +89,7 @@ function identity(doc: Doc, catalog: Catalog | null, titled: boolean): string[] 
   ].filter(Boolean);
 }
 
-export function DocumentWorkspace({ row, catalog, priorLabel, onCorrect, onRetry, onSplit, onJump, onDismiss, onClose, onPrevious, onNext, marksTick = 0 }: Props) {
+export function DocumentWorkspace({ row, catalog, priorLabel, onCorrect, onRetry, onSplit, onJump, onDismiss, onClose, onPrevious, onNext, onOpenMessage, marksTick = 0 }: Props) {
   const doc = row.doc;
   const pdf = !!doc && /\.pdf$/i.test(doc.filename);
   const markdown = !!doc && /\.(md|markdown)$/i.test(doc.filename);
@@ -203,7 +205,9 @@ export function DocumentWorkspace({ row, catalog, priorLabel, onCorrect, onRetry
     const look = () => { const found = find(); if (found) found.scrollIntoView({ block: "center", inline: "center" }); else if (tries++ < 120) requestAnimationFrame(look); };
     requestAnimationFrame(look);
   };
-  const sendComments = () => { if (doc) dialogOf("send")?.open({ documents: doc.id }); };
+  // Send comments… opens Send with the comments ticked, commented sheets
+  // only, and To the document's sender (or its firm) when SiteWise knows it.
+  const sendComments = () => { if (doc) dialogOf("send")?.open({ documents: doc.id, comments: "marked", ...(store.replyTo ? { to: store.replyTo } : {}) }); };
 
   const marking: Marking = {
     store, on: commentMode, hidden, tool, colour, selected, draft,
@@ -366,7 +370,7 @@ export function DocumentWorkspace({ row, catalog, priorLabel, onCorrect, onRetry
         {onPrevious && <button type="button" className="document-step" data-step="previous" aria-label="Previous document" title="Previous document (Alt+↑)" onClick={() => { chosen.stepping = commentMode; onPrevious(); }}><IconChevronLeft /></button>}
         {onNext && <button type="button" className="document-step" data-step="next" aria-label="Next document" title="Next document (Alt+↓)" onClick={() => { chosen.stepping = commentMode; onNext(); }}><IconChevronRight /></button>}
       </div>}
-      {commentMode && <CommentsColumn id={commentsId} store={store} paged={pages > 1} colour={colour} selected={selected} onGo={goToMark} onWords={reword} onSend={sendComments} />}
+      {commentMode && <CommentsColumn id={commentsId} store={store} paged={pages > 1} colour={colour} selected={selected} onGo={goToMark} onWords={reword} onSend={sendComments} onOpenMessage={onOpenMessage} />}
       <p className="sr-only" role="status" aria-live="polite">{notice}</p>
       {filing && <aside className="document-filing" id={filingId} aria-label="Filing details">
         <div className="section-band"><h3>Filing</h3><span className="document-filing-state"><HeadState row={row} onRetry={onRetry} onDismiss={onDismiss} /></span></div>

@@ -96,6 +96,24 @@ type Outbound struct {
 	// Sheet renders the transmittal sheet once the number is known, inside
 	// the project lock, and returns its stored bytes. Nil sends no sheet.
 	Sheet func(number int, docs []SentDocument) (OutboundFile, error)
+	// Copies are marked-up copies of listed documents, by document id: the
+	// document goes as its copy's bytes, in its place in the list, named by
+	// the document's number, revision and title with " - comments" (so
+	// Messages names it and the holders read count it), and its part opens
+	// as the copy, not the filed document (no document_id).
+	Copies map[string]OutboundFile
+	// Freeze are the marks drawn on the copies (and the general comments
+	// beside them): frozen on this message in its own transaction, or the
+	// send is refused (ErrMarksMoved).
+	Freeze []MarkSeal
+}
+
+// CopyTitle is a commented copy's title on its part and the sheet.
+func CopyTitle(title string) string {
+	if title == "" {
+		return ""
+	}
+	return title + " - comments"
 }
 
 // QueueOutbound records one message to send, all or nothing, under the
@@ -245,6 +263,24 @@ func queueOneTx(ctx context.Context, tx pgx.Tx, org string, in Outbound, pool st
 	if err := refuseSealed(ctx, tx, org, in.ProjectID, in.DocumentIDs, now); err != nil {
 		return "", err
 	}
+	// A document with a marked-up copy goes as the copy, in its place.
+	copied := map[string]bool{}
+	if len(in.Copies) > 0 {
+		if in.Listed {
+			return "", fmt.Errorf("%w: a listed message carries no copies", ErrInvalidInput)
+		}
+		for i, d := range docs {
+			c, ok := in.Copies[strings.ToLower(d.ID)]
+			if !ok {
+				continue
+			}
+			copied[d.ID] = true
+			docs[i].Filename, docs[i].MediaType, docs[i].SHA256, docs[i].Size, docs[i].Title = c.Name, c.ContentType, c.SHA256, c.Size, CopyTitle(d.Title)
+		}
+		if len(copied) != len(in.Copies) {
+			return "", ErrNotFound // a copy of a document the message does not list
+		}
+	}
 	var total int64
 	if !in.Listed {
 		for _, d := range docs {
@@ -356,12 +392,21 @@ VALUES ($1::uuid,$2::uuid,$3::uuid,$4,NULL,$5,$6,$7,$8,$9,$10,$11,$12,'filed','o
 		if in.Listed {
 			sum, skipped = nil, "listed"
 		}
+		// A copy's part names its document by number, revision and title
+		// only, so it opens as the copy that went.
+		document := d.ID
+		if copied[d.ID] {
+			document = ""
+		}
 		if _, err := tx.Exec(ctx, `INSERT INTO mail_parts(org_id,message_id,n,filename,content_type,sha256,byte_size,document_id,doc_number,doc_revision,doc_title,skipped)
-VALUES ($1::uuid,$2::uuid,$3,$4,$5,$6,$7,$8::uuid,$9,$10,$11,$12)`,
-			org, id, n, d.Filename, d.MediaType, sum, d.Size, d.ID, cut(d.Number, 200), cut(d.Revision, 50), cut(d.Title, 500), skipped); err != nil {
+VALUES ($1::uuid,$2::uuid,$3,$4,$5,$6,$7,NULLIF($8,'')::uuid,$9,$10,$11,$12)`,
+			org, id, n, d.Filename, d.MediaType, sum, d.Size, document, cut(d.Number, 200), cut(d.Revision, 50), cut(d.Title, 500), skipped); err != nil {
 			return "", err
 		}
 		n++
+	}
+	if err := freezeMarksTx(ctx, tx, org, in.ProjectID, id, in.DocumentIDs, in.Freeze, now); err != nil {
+		return "", err
 	}
 	return id, nil
 }

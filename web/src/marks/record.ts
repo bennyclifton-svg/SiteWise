@@ -19,6 +19,8 @@ export interface ServerMark {
   report_at?: string;
   sent_message_id?: string;
   sent_at?: string;
+  /** The transmittal number of the message it went on. */
+  sent_number?: number;
   created_at: string;
   version: number;
 }
@@ -33,6 +35,7 @@ export interface Mark extends Content {
   number: number | null;
   sentAt?: string;
   sentMessage?: string;
+  sentNumber?: number;
   createdAt: string;
   /** saving: on its way; failed: not saved, the PM can retry. */
   state: "saved" | "saving" | "failed";
@@ -43,7 +46,8 @@ export interface Mark extends Content {
 const path = (project: string, doc: string) => `/projects/${project}/documents/${doc}/marks`;
 
 export const marksApi = {
-  list: (project: string, doc: string) => request<{ marks: ServerMark[] }>("GET", path(project, doc)).then(r => r.marks),
+  /** reply_to: where the document came from, for Send's To while it has unsent comments. */
+  list: (project: string, doc: string) => request<{ marks: ServerMark[]; reply_to?: string }>("GET", path(project, doc)),
   create: (project: string, doc: string, c: Content) =>
     request<ServerMark>("POST", path(project, doc), { kind: c.kind, page: c.page, shape: c.shape, body: c.body, colour: c.colour, report: c.report }),
   edit: (project: string, doc: string, id: string, version: number, c: Content) =>
@@ -59,7 +63,7 @@ export function fromServer(m: ServerMark, key = m.id): Mark {
   return {
     key, id: m.id, version: m.version, kind: m.kind, page: m.page, shape: m.shape, body: m.body, colour: m.colour,
     report: !!m.report_at, number: m.number, sentAt: m.sent_message_id ? m.sent_at ?? m.created_at : undefined,
-    sentMessage: m.sent_message_id || undefined, createdAt: m.created_at, state: "saved",
+    sentMessage: m.sent_message_id || undefined, sentNumber: m.sent_number, createdAt: m.created_at, state: "saved",
   };
 }
 
@@ -77,13 +81,13 @@ export function nextNumber(marks: Mark[], highestSeen: number): number {
 
 /** The comments column: unsent comments by number (one still on its way
  * last), then each send's comments under it, oldest send first. */
-export function listed(marks: Mark[]): { unsent: Mark[]; sends: { at: string; message: string; marks: Mark[] }[] } {
+export function listed(marks: Mark[]): { unsent: Mark[]; sends: { at: string; message: string; number?: number; marks: Mark[] }[] } {
   const byNumber = (a: Mark, b: Mark) => (a.number ?? Infinity) - (b.number ?? Infinity) || a.createdAt.localeCompare(b.createdAt);
   const words = marks.filter(hasWords);
   const unsent = words.filter(m => !isSent(m)).sort(byNumber);
   const groups = new Map<string, Mark[]>();
   for (const m of words.filter(isSent)) groups.set(m.sentMessage!, [...(groups.get(m.sentMessage!) ?? []), m]);
-  const sends = [...groups.entries()].map(([message, ms]) => ({ message, at: ms[0].sentAt!, marks: ms.sort(byNumber) }))
+  const sends = [...groups.entries()].map(([message, ms]) => ({ message, at: ms[0].sentAt!, number: ms[0].sentNumber, marks: ms.sort(byNumber) }))
     .sort((a, b) => a.at.localeCompare(b.at));
   return { unsent, sends };
 }

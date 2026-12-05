@@ -144,6 +144,10 @@ func parseShape(kind string, raw json.RawMessage) (*shapeJSON, error) {
 		if !finite(s.Size) || s.Size <= 0 || s.Size > sizeMax {
 			return nil, fmt.Errorf("the size is not between 0 and %d", sizeMax)
 		}
+		// A saved width is optional on a comment; when there it is a width.
+		if !finite(s.Width) || s.Width < 0 || s.Width > widthMax {
+			return nil, fmt.Errorf("a comment's width is not between 0 and %d", widthMax)
+		}
 		if len(s.Lines) > linesMax {
 			return nil, fmt.Errorf("a comment has more than %d lines", linesMax)
 		}
@@ -266,11 +270,15 @@ func cloudPath(x, y, w, h, width float64) []seg {
 	return segs
 }
 
-// commentWidth is the stroke a comment is drawn with. A comment's shape
-// saves only its text size; both come from the same zoom (width = 2 / scale,
-// size = 13 / scale), so width is size * 2 / 13, held within
+// commentWidth is the stroke a comment is drawn with: the width the screen
+// saved with it (web/src/marks/geometry.ts commentWidth). A comment saved
+// before the screen kept a width falls back to the same zoom's rule (width =
+// 2 / scale, size = 13 / scale), so width is size * 2 / 13, held within
 // [0.75, page_w / 300] as the screen holds a drawn mark's width.
-func commentWidth(size, pageW float64) float64 {
+func commentWidth(saved, size, pageW float64) float64 {
+	if saved > 0 {
+		return saved
+	}
 	return math.Max(0.75, math.Min(size*2/13, pageW/300))
 }
 
@@ -282,7 +290,7 @@ func drawComment(number int, s *shapeJSON, colour rgb) []op {
 	size := s.Size
 	lh := lineHeight * size
 	pad := padding * size
-	width := commentWidth(size, s.PageW)
+	width := commentWidth(s.Width, size, s.PageW)
 	x, y := s.At[0], s.At[1]
 
 	textW := 0.0

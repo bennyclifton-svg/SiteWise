@@ -918,7 +918,7 @@ export function Project({ projectId, catalog, projects, navigate, onSignedOut, o
       {registerItem && !viewingRow && <div className="project-reports"><RegisterSheet data={register} id={registerItem} projectId={projectId} backTo={registerBack || "Correspondence"} onClose={closeSheet}
         documents={registerDocuments} transmittal={transmittal} onOpenDocument={id => { if (state.docs[id]) setOpenDocument(id); }} onOpenMessage={id => void openMessage(id)}
         onSent={() => setMailTick(n => n + 1)} fill={sheetFill} /></div>}
-      {viewingRow && <DocumentWorkspace key={viewingRow.key} row={viewingRow} catalog={catalog} priorLabel={priorLabel} onCorrect={correct} onRetry={retry} onSplit={split} onJump={jump} onDismiss={key => dispatch({ type: "dismiss", key })} marksTick={marksTicks[viewingRow.doc?.id ?? ""] ?? 0} onClose={() => {
+      {viewingRow && <DocumentWorkspace key={viewingRow.key} row={viewingRow} catalog={catalog} priorLabel={priorLabel} onCorrect={correct} onRetry={retry} onSplit={split} onJump={jump} onDismiss={key => dispatch({ type: "dismiss", key })} marksTick={marksTicks[viewingRow.doc?.id ?? ""] ?? 0} onOpenMessage={id => void openMessage(id)} onClose={() => {
         setOpenDocument(null);
         document.querySelector<HTMLElement>(`#doc-${viewingRow.doc?.id} .reg-line`)?.focus({ preventScroll: true });
       }}
@@ -926,7 +926,7 @@ export function Project({ projectId, catalog, projects, navigate, onSignedOut, o
         onNext={nextDocument ? () => setOpenDocument(nextDocument) : undefined} />}
       <ShareHost projectId={projectId} />
       <SendHost projectId={projectId} projectName={state.projectName || "Project"} onSent={() => setMailTick(n => n + 1)}
-        documentOf={id => { const d = state.docs[id]; return d ? { id, name: d.fields.find(f => f.field === "title")?.value || d.filename } : undefined; }} />
+        documentOf={id => { const d = state.docs[id]; return d ? { id, name: d.fields.find(f => f.field === "title")?.value || d.filename, comments: d.unsent_comments } : undefined; }} />
       <input
         ref={fileInput}
         type="file"

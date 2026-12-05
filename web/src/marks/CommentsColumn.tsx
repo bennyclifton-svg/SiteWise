@@ -2,8 +2,9 @@
 // general comment, and Send comments… while any are unsent. It takes the
 // Filing column's slot (docs/plans/2026-12-05-document-comments.md, section 7).
 
-import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
-import { IconBin, IconFlag, IconLock } from "../icons";
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactElement } from "react";
+import { IconBin, IconChevronDown, IconChevronRight, IconFlag, IconLock } from "../icons";
+import { transmittalNumber } from "../mailApi";
 import type { Colour } from "./geometry";
 import type { Content } from "./history";
 import { contentOf, isSent, listed, type Mark } from "./record";
@@ -20,11 +21,13 @@ interface Props {
   /** New words for a comment: the workspace re-sets its lines on the page. */
   onWords: (mark: Mark, words: string) => void;
   onSend: () => void;
+  /** Opens the message a send went on, in Correspondence › Messages. */
+  onOpenMessage?: (id: string) => void;
 }
 
 const day = (iso: string) => new Date(iso).toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric" });
 
-export function CommentsColumn({ id, store, paged, colour, selected, onGo, onWords, onSend }: Props) {
+export function CommentsColumn({ id, store, paged, colour, selected, onGo, onWords, onSend, onOpenMessage }: Props) {
   const { unsent, sends } = listed(store.marks);
   const [editing, setEditing] = useState<string | null>(null);
   const empty = unsent.length === 0 && sends.length === 0;
@@ -67,12 +70,35 @@ export function CommentsColumn({ id, store, paged, colour, selected, onGo, onWor
     {empty && store.status !== "failed" && <p className="comments-note">Drag from a spot on the page to where your words should sit.</p>}
     {unsent.length > 0 && <ol className="comments-list">{unsent.map(row)}</ol>}
     <GhostLine onAdd={body => store.create({ kind: "comment", page: null, shape: {}, body, colour, report: false })} />
-    {sends.map(s => <section key={s.message} className="comments-sent" aria-label={`Sent ${day(s.at)}`}>
-      <p className="comments-sent-line">Sent {day(s.at)} · {s.marks.length} {s.marks.length === 1 ? "comment" : "comments"}</p>
-      <ol className="comments-list">{s.marks.map(row)}</ol>
-    </section>)}
+    {sends.map(s => <SentFold key={s.message} send={s} row={row} selected={selected} onOpenMessage={onOpenMessage} />)}
     {unsent.length > 0 && <div className="comments-foot"><button type="button" className="btn btn-small" onClick={onSend}>Send comments…</button></div>}
   </aside>;
+}
+
+/** One send, folded to its line ("Sent 5 Dec 2026 · TR-014 · 4 comments"):
+ * open, its comments locked beneath and a link to the message. A comment
+ * chosen on the page opens its send. */
+function SentFold({ send, row, selected, onOpenMessage }: {
+  send: { at: string; message: string; number?: number; marks: Mark[] };
+  row: (m: Mark) => ReactElement;
+  selected: string | null;
+  onOpenMessage?: (id: string) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const holdsChosen = selected !== null && send.marks.some(m => m.key === selected);
+  useEffect(() => { if (holdsChosen) setOpen(true); }, [holdsChosen]);
+  const tr = transmittalNumber(send.number);
+  const n = send.marks.length;
+  const line = [`Sent ${day(send.at)}`, tr, `${n} ${n === 1 ? "comment" : "comments"}`].filter(Boolean).join(" · ");
+  return <section className="comments-sent" aria-label={line}>
+    <button type="button" className="comments-sent-line" aria-expanded={open} onClick={() => setOpen(o => !o)}>
+      {open ? <IconChevronDown /> : <IconChevronRight />}{line}
+    </button>
+    {open && <>
+      <ol className="comments-list">{send.marks.map(row)}</ol>
+      {onOpenMessage && <p className="comments-sent-open"><button type="button" className="cell-link" onClick={() => onOpenMessage(send.message)}>Open {tr || "the message"} in Messages</button></p>}
+    </>}
+  </section>;
 }
 
 /** The comment's number in its square: filled for one on the page, open for a general one. */

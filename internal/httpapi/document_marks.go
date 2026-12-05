@@ -54,6 +54,10 @@ func markSession(w http.ResponseWriter, r *http.Request, deps Deps, write bool) 
 
 type marksReply struct {
 	Marks []store.DocumentMark `json:"marks"`
+	// ReplyTo is where the document came from, as Send's To: the sender of
+	// the message it arrived on, else its submission's firm. Read only
+	// while it has unsent marks, for Send comments… to fill To.
+	ReplyTo string `json:"reply_to,omitempty"`
 }
 
 func getMarks(w http.ResponseWriter, r *http.Request, deps Deps) {
@@ -61,12 +65,23 @@ func getMarks(w http.ResponseWriter, r *http.Request, deps Deps) {
 	if !ok {
 		return
 	}
-	marks, err := deps.Store.DocumentMarks(r.Context(), session.OrgID, r.PathValue("id"), r.PathValue("doc"))
+	project, doc := r.PathValue("id"), r.PathValue("doc")
+	marks, err := deps.Store.DocumentMarks(r.Context(), session.OrgID, project, doc)
 	if err != nil {
 		markError(w, deps, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, marksReply{Marks: marks})
+	reply := marksReply{Marks: marks}
+	for _, m := range marks {
+		if !m.Sent() {
+			if reply.ReplyTo, err = documentsOrigin(r.Context(), deps, session.OrgID, project, []string{doc}); err != nil {
+				markError(w, deps, err)
+				return
+			}
+			break
+		}
+	}
+	writeJSON(w, http.StatusOK, reply)
 }
 
 func postMark(w http.ResponseWriter, r *http.Request, deps Deps) {

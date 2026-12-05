@@ -16,7 +16,8 @@ import (
 // Mail in chat. The messages tool reads the record, printed by Go; a
 // message's subject and body are outside text, so a turn that read them
 // prepares its changes for the PM's click (the existing rule). Nothing in an
-// email is an instruction. Chat opens Send filled in; it never sends.
+// email is an instruction. Chat opens Send filled in, or prepares mail.send
+// as a press card; nothing goes without the PM's press.
 
 // noticeWords are Jev's picks in the PM's words.
 var noticeWords = map[string]string{
@@ -314,6 +315,38 @@ func checkSendDialog(ctx context.Context, d Deps, who opActor, project string, f
 			out[key] = addrs
 		}
 	}
+	// With the PM's comments drawn on them (transmittal_comments.go). Where
+	// the PM named nobody, To is where the documents came from.
+	switch c := strings.TrimSpace(f["comments"]); c {
+	case "":
+	case commentsMarked, commentsPack:
+		marks, err := d.Store.UnsentMarks(ctx, who.OrgID, project, docs)
+		if err != nil {
+			return nil, "", "The comments could not be read."
+		}
+		if len(marks) == 0 {
+			return nil, "", "None of these documents has comments that have not been sent. Nothing on screen was changed."
+		}
+		out["comments"] = c
+		if out["to"] == "" {
+			origin, err := documentsOrigin(ctx, d, who.OrgID, project, docs)
+			if err != nil {
+				return nil, "", "Where the documents came from could not be read."
+			}
+			if origin != "" {
+				out["to"] = origin
+			}
+		}
+	default:
+		return nil, "", "comments is marked (the commented sheets only) or pack (every document whole)."
+	}
+	switch t := strings.ToLower(strings.TrimSpace(f["track"])); t {
+	case "", "no", "false":
+	case "yes", "true":
+		out["track"] = "yes"
+	default:
+		return nil, "", "track is yes or no."
+	}
 	for _, key := range []string{"subject", "note"} {
 		v := f[key]
 		if key == "subject" && correspondence.CleanHeader(v) != nil {
@@ -421,6 +454,12 @@ func checkSendDialog(ctx context.Context, d Deps, who opActor, project string, f
 		return out, line + ". Nothing is sent until the PM presses Send on it.", ""
 	}
 	line := fmt.Sprintf("Opened Send with %s", countOf(len(docs), "document"))
+	switch out["comments"] {
+	case commentsMarked:
+		line += " and your comments, the commented sheets only"
+	case commentsPack:
+		line += " and your comments, the entire pack"
+	}
 	if out["to"] != "" {
 		line += " to " + out["to"]
 	}

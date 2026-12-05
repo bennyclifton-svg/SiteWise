@@ -408,3 +408,40 @@ func TestEveryPathClosesWhatItOpens(t *testing.T) {
 		}
 	}
 }
+
+// TestCommentKeepsTheScreensWidthAndColour: the copy draws a comment with the
+// width the screen saved (half of it round the block, all of it on the arrow)
+// and its words in the mark's colour, as the screen does; a comment saved
+// without a width falls back to the zoom rule.
+func TestCommentKeepsTheScreensWidthAndColour(t *testing.T) {
+	s := &shapeJSON{At: []float64{100, 100}, Tip: []float64{40, 40}, Lines: []string{"words"}, Size: 13, Width: 3.5, PageW: 800, PageH: 600}
+	ops := drawComment(4, s, blue)
+	var ground, shaft, words *op
+	for i := range ops {
+		o := &ops[i]
+		switch {
+		case o.text == "words":
+			words = o
+		case o.fill != nil && *o.fill == white:
+			ground = o
+		case o.stroke != nil && o.fill == nil:
+			shaft = o
+		}
+	}
+	if ground == nil || shaft == nil || words == nil {
+		t.Fatalf("missing ground, arrow or words in %d ops", len(ops))
+	}
+	if ground.width != 1.75 || shaft.width != 3.5 {
+		t.Errorf("border %.2f and arrow %.2f, want 1.75 and 3.5 from the saved width", ground.width, shaft.width)
+	}
+	if words.colour != blue {
+		t.Errorf("words drawn in %v, want the mark's blue", words.colour)
+	}
+	s.Width = 0
+	if got := commentWidth(s.Width, s.Size, s.PageW); got != 2 {
+		t.Errorf("fallback width %.2f, want 13 * 2 / 13 = 2", got)
+	}
+	if _, err := parseShape("comment", json.RawMessage(`{"at":[1,1],"lines":["a"],"size":10,"width":-1,"page_w":300,"page_h":300}`)); err == nil {
+		t.Error("a negative width was taken")
+	}
+}

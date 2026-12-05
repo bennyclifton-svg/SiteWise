@@ -90,10 +90,18 @@
 
 /* Send and the claim and variation pickers. */
 .mail-skipped { color: var(--sw-text-secondary); }
-.send-dialog { display: grid; gap: 4px; min-width: min(480px, 80vw); }
+/* The Send dialog is wider than a plain confirm; its fields fit inside its padding. */
+.confirm:has(> .send-dialog) { width: min(34rem, calc(100vw - 32px)); }
+.send-dialog { display: grid; gap: 4px; min-width: 0; }
 .send-dialog textarea { resize: vertical; }
 .send-docs-head { margin: 6px 0 0; font-size: 12px; color: var(--muted, #667); }
 .send-docs { margin: 0; padding-left: 18px; font-size: 12px; max-height: 160px; overflow: auto; }
 .send-docs li button { margin-left: 8px; }
 .send-error { margin: 4px 0 0; color: var(--alert, #b42318); font-size: 12px; }
+/* The comments group: shown only when a listed document has unsent comments. */
+.send-doc-note { color: var(--muted, #667); }
+.send-comments { display: grid; gap: 4px; margin: 8px 0 12px; padding: 8px 0 0; border: 0; border-top: 1px solid var(--sw-border-subtle); font-size: 13px; }
+.send-tick, .send-choices label { display: flex; align-items: center; gap: 6px; }
+.send-choices { display: flex; gap: 16px; padding-left: 22px; }
+.send-comments input { margin: 0; }
 .doc-sent { margin: 4px 0; font-size: 12px; }

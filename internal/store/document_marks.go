@@ -63,7 +63,10 @@ type DocumentMark struct {
 	ReportAt      *time.Time      `json:"report_at,omitempty"`
 	SentMessageID string          `json:"sent_message_id,omitempty"`
 	SentAt        *time.Time      `json:"sent_at,omitempty"`
-	ClosedAt      *time.Time      `json:"closed_at,omitempty"`
+	// SentNumber is the transmittal number of the message it went on, for
+	// the comments column's "Sent 5 Dec 2026 · TR-014" (DocumentMarks only).
+	SentNumber *int       `json:"sent_number,omitempty"`
+	ClosedAt   *time.Time `json:"closed_at,omitempty"`
 	CreatedBy     string          `json:"created_by"`
 	CreatedAt     time.Time       `json:"created_at"`
 	UpdatedAt     time.Time       `json:"updated_at"`
@@ -262,8 +265,9 @@ func (s *Store) DocumentMarks(ctx context.Context, org, project, document string
 		return nil, err
 	}
 	// One round trip: the document's row, and its marks beside it.
-	rows, err := s.pool.Query(ctx, `SELECT m.id IS NOT NULL, `+markColumns+`
+	rows, err := s.pool.Query(ctx, `SELECT m.id IS NOT NULL, `+markColumns+`, mm.number
 FROM documents d LEFT JOIN document_marks m ON m.org_id=d.org_id AND m.project_id=d.project_id AND m.document_id=d.id
+LEFT JOIN mail_messages mm ON mm.org_id=m.org_id AND mm.project_id=m.project_id AND mm.id=m.sent_message_id
 WHERE d.org_id=$1::uuid AND d.project_id=$2::uuid AND d.id=$3::uuid
 ORDER BY m.created_at, m.id`, org, project, document)
 	if err != nil {
@@ -281,7 +285,7 @@ ORDER BY m.created_at, m.id`, org, project, document)
 		var created, updated *time.Time
 		var version *int64
 		if err := rows.Scan(&has, &id, &doc, &m.Page, &kind, &shape, &body, &colour, &m.Number, &m.ReportAt,
-			&sent, &m.SentAt, &m.ClosedAt, &by, &created, &updated, &version); err != nil {
+			&sent, &m.SentAt, &m.ClosedAt, &by, &created, &updated, &version, &m.SentNumber); err != nil {
 			return nil, err
 		}
 		if !has {

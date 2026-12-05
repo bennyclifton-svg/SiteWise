@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ApiError, request } from "./api";
 import { registerDialog } from "./chatView";
 import { ConfirmDialog } from "./ConfirmDialog";
@@ -31,9 +31,18 @@ export interface SendFields {
   claim?: string;
   /** Set by Go when chat filled this in after reading outside text. */
   warning?: string;
+  /** The PM's unsent comments go, drawn on copies: "marked" sends the
+   * commented sheets only, "pack" every document whole. */
+  comments?: string;
+  /** "yes": a letter in the Register tracks the reply. */
+  track?: string;
 }
 
-export interface SendDocument { id: string; name: string; size?: number }
+/** comments: how many unsent comments the document has. */
+export interface SendDocument { id: string; name: string; size?: number; comments?: number }
+
+/** A send's answer: a tracking letter that could not be raised says so. */
+type SendReply = MailMessage & { letter?: string; letter_error?: string };
 
 const MAX_BYTES = 10 << 20;
 
@@ -56,10 +65,13 @@ export function FirmAddresses({ id }: { id: string }) {
 
 export const split = (s?: string) => (s ?? "").split(",").map(x => x.trim()).filter(Boolean);
 
-export function SendDialog({ projectId, projectName, fields, documentOf, onSent, onClose }: {
+export function SendDialog({ projectId, projectName, fields, update, documentOf, onSent, onClose }: {
   projectId: string;
   projectName: string;
   fields: SendFields;
+  /** The fields of the latest open while the dialog was already open: each
+   * one named is filled in, and what the PM typed elsewhere stays. */
+  update?: SendFields;
   documentOf: (id: string) => SendDocument | undefined;
   onSent: (m: MailMessage) => void;
   onClose: () => void;
@@ -69,14 +81,33 @@ export function SendDialog({ projectId, projectName, fields, documentOf, onSent,
   const [subject, setSubject] = useState(fields.subject ?? `${projectName} transmittal`);
   const [note, setNote] = useState(fields.note ?? "");
   const [docs, setDocs] = useState<string[]>(split(fields.documents));
+  const [withComments, setWithComments] = useState(!!fields.comments);
+  const [pack, setPack] = useState(fields.comments === "pack");
+  const [track, setTrack] = useState(fields.track === "yes");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [letterError, setLetterError] = useState("");
+
+  const first = useRef(update);
+  useEffect(() => {
+    if (!update || update === first.current) return;
+    if (update.to !== undefined) setTo(update.to);
+    if (update.cc !== undefined) setCc(update.cc);
+    if (update.subject !== undefined) setSubject(update.subject);
+    if (update.note !== undefined) setNote(update.note);
+    if (update.documents !== undefined) setDocs(split(update.documents));
+    if (update.comments !== undefined) { setWithComments(!!update.comments); setPack(update.comments === "pack"); }
+    if (update.track !== undefined) setTrack(update.track === "yes");
+  }, [update]);
 
   const clarifying = !!(fields.firm && fields.package);
   const known = docs.map(id => documentOf(id) ?? { id, name: "Document" });
   const total = known.reduce((n, d) => n + (d.size ?? 0), 0);
   const recipients = split(to);
   const tooBig = total > MAX_BYTES;
+  // The comments group shows only when a listed document has comments not yet sent.
+  const commented = known.filter(d => (d.comments ?? 0) > 0);
+  const offersComments = !clarifying && !fields.issue && !fields.claim && (commented.length > 0 || !!fields.comments);
   const send = async () => {
     setBusy(true); setError("");
     try {
@@ -86,13 +117,18 @@ export function SendDialog({ projectId, projectName, fields, documentOf, onSent,
       if (fields.rfi) body.rfi = fields.rfi;
       if (fields.firm && fields.package) { body.package_id = fields.package; body.firm_id = fields.firm; }
       if (fields.claim) body.claim = fields.claim;
-      const m = await request<MailMessage>("POST", `/projects/${projectId}/transmittals`, body);
+      if (offersComments && withComments) body.comments = pack ? "pack" : "marked";
+      if (offersComments && track && !fields.rfi) body.track = true;
+      const m = await request<SendReply>("POST", `/projects/${projectId}/transmittals`, body);
       onSent(m);
+      // The message went; a letter that was not raised is said before closing.
+      if (m.letter_error) { setLetterError(m.letter_error); return; }
       onClose();
     } catch (e) {
       setError(e instanceof ApiError ? e.message : "The message could not be sent.");
     } finally { setBusy(false); }
   };
+  if (letterError) return <SentNote words={letterError} onClose={onClose} />;
   return (
     <ConfirmDialog tone="plain" title={clarifying ? `Clarification to ${fields.firm_name || "one firm"}` : fields.reply_to ? "Reply" : "Send"}
       message={clarifying
@@ -119,8 +155,18 @@ export function SendDialog({ projectId, projectName, fields, documentOf, onSent,
         {known.length > 0 && <>
           <p className="send-docs-head">{known.length} document{known.length === 1 ? "" : "s"}{total ? ` · ${sizeWords(total)}` : ""}</p>
           <ul className="send-docs">{known.map(d => <li key={d.id}>{d.name}
+            {offersComments && withComments && <span className="send-doc-note">{d.comments ? ` · ${d.comments} ${d.comments === 1 ? "comment" : "comments"}` : pack ? "" : " · no comments, not sent"}</span>}
             <button type="button" className="cell-link" aria-label={`Leave out ${d.name}`} onClick={() => setDocs(ds => ds.filter(x => x !== d.id))}>Leave out</button></li>)}</ul>
         </>}
+        {offersComments && <fieldset className="send-comments">
+          <legend className="sr-only">Comments</legend>
+          <label className="send-tick"><input type="checkbox" checked={withComments} onChange={e => setWithComments(e.target.checked)} /> With my comments</label>
+          {withComments && <div className="send-choices">
+            <label><input type="radio" name="send-comments" checked={!pack} onChange={() => setPack(false)} /> Commented sheets only</label>
+            <label><input type="radio" name="send-comments" checked={pack} onChange={() => setPack(true)} /> Entire pack</label>
+          </div>}
+          {!fields.rfi && <label className="send-tick"><input type="checkbox" checked={track} onChange={e => setTrack(e.target.checked)} /> Track a reply in the Register</label>}
+        </fieldset>}
         {tooBig && <p className="send-error" role="alert">These come to {sizeWords(total)}, more than the 10 MB a message can carry. Send fewer at a time.</p>}
         {error && <p className="send-error" role="alert">{error}</p>}
       </div>
@@ -128,18 +174,39 @@ export function SendDialog({ projectId, projectName, fields, documentOf, onSent,
   );
 }
 
+/** The message went, but something beside it did not: one line and Close. */
+function SentNote({ words, onClose }: { words: string; onClose: () => void }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const d = ref.current;
+    if (d && !d.open) d.showModal();
+    return () => d?.close();
+  }, []);
+  return <dialog ref={ref} className="confirm" aria-labelledby="sent-note-title" onCancel={e => { e.preventDefault(); onClose(); }}>
+    <h2 id="sent-note-title">Sent</h2>
+    <p role="alert">{words}</p>
+    <div className="confirm-actions"><button type="button" className="btn btn-small" autoFocus onClick={onClose}>Close</button></div>
+  </dialog>;
+}
+
 /** SendHost holds the one Send dialog of a project. Screens and chat open it
- * through the chat view registry under the name "send". */
+ * through the chat view registry under the name "send". Opened again while
+ * open, it fills in the fields named and keeps the rest as the PM left them. */
 export function SendHost({ projectId, projectName, documentOf, onSent }: {
   projectId: string;
   projectName: string;
   documentOf: (id: string) => SendDocument | undefined;
   onSent: (m: MailMessage) => void;
 }) {
-  const [fields, setFields] = useState<SendFields | null>(null);
-  useEffect(() => registerDialog("send", { open: f => setFields({ ...f }) }), []);
-  if (!fields) return null;
-  return <SendDialog projectId={projectId} projectName={projectName} fields={fields} documentOf={documentOf} onSent={onSent} onClose={() => setFields(null)} />;
+  const [open, setOpen] = useState<{ fields: SendFields; update: SendFields } | null>(null);
+  useEffect(() => registerDialog("send", {
+    open: f => setOpen(now => {
+      const named = Object.fromEntries(Object.entries(f as SendFields).filter(([, v]) => v !== undefined)) as SendFields;
+      return now ? { fields: { ...now.fields, ...named }, update: named } : { fields: { ...named }, update: named };
+    }),
+  }), []);
+  if (!open) return null;
+  return <SendDialog projectId={projectId} projectName={projectName} fields={open.fields} update={open.update} documentOf={documentOf} onSent={onSent} onClose={() => setOpen(null)} />;
 }
 
 /** Words for a sent message's state, as the list shows it. */

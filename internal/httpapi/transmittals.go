@@ -24,9 +24,10 @@ import (
 )
 
 // The one send path: all mail leaves here, and only on the PM's press of
-// Send. Nothing here calls Jev or the LLM. Chat never sends:
-// POST /projects/{id}/transmittals is noOperation, and chat opens the Send
-// dialog filled in (chat_view.go).
+// Send, on the screen or on chat's mail.send press card (ops_press.go),
+// which shows exactly what goes and is checked again when pressed. Chat
+// otherwise opens the Send dialog filled in (chat_view.go). Nothing here
+// calls Jev or the LLM.
 
 const pathTransmittalSend = "transmittal_send"
 
@@ -253,6 +254,14 @@ type transmittalBody struct {
 	// carries, as issued. When the message has gone, the day the schedule
 	// was served is set by rule for the PM to confirm.
 	Claim string `json:"claim"`
+	// Comments sends the documents with the PM's unsent comments drawn on
+	// them: "marked" (each document with unsent comments, its commented
+	// sheets only; the others left out) or "pack" (every document whole,
+	// marked up where commented). "" sends them as filed.
+	Comments string `json:"comments"`
+	// Track also raises a letter in the Register, linked to this message,
+	// so a reply is tracked.
+	Track bool `json:"track"`
 }
 
 // sendError is a refusal in the PM's words, with its status.
@@ -270,12 +279,26 @@ func (e *sendError) Error() string { return e.msg }
 // lock, the number, the sheet, the record, queued; then the send starts.
 // Callers keep the returned message's id on their own record.
 func queueOutbound(ctx context.Context, deps Deps, session store.Session, project string, in store.Outbound, sheet bool, note string) (store.MailMessage, error) {
+	return queueOutboundComments(ctx, deps, session, project, in, sheet, note, "")
+}
+
+// queueOutboundComments is queueOutbound carrying the PM's comments
+// (comments "marked" or "pack", transmittal_comments.go): the copies are
+// drawn after the checks that need none, and the marks they carry freeze
+// with the queued message, or nothing is frozen and no copy is kept.
+func queueOutboundComments(ctx context.Context, deps Deps, session store.Session, project string, in store.Outbound, sheet bool, note, comments string) (store.MailMessage, error) {
 	sender, err := newOutboundSender(ctx, deps, session, project)
 	if err != nil {
 		return store.MailMessage{}, err
 	}
 	if in, err = sender.prepare(in, sheet, note); err != nil {
 		return store.MailMessage{}, err
+	}
+	if comments != "" {
+		if in, err = sender.commentCopies(in, comments); err != nil {
+			sender.finish()
+			return store.MailMessage{}, err
+		}
 	}
 	m, err := deps.Store.QueueOutbound(ctx, session.OrgID, in, time.Now())
 	sender.finish()
@@ -558,6 +581,23 @@ func postTransmittal(w http.ResponseWriter, r *http.Request, deps Deps) {
 		http.Error(w, "The subject, the note or the list of documents is too long.", http.StatusBadRequest)
 		return
 	}
+	switch body.Comments {
+	case "", commentsMarked, commentsPack:
+	default:
+		http.Error(w, "comments is marked or pack.", http.StatusBadRequest)
+		return
+	}
+	if (body.Comments != "" || body.Track) && body.FirmID != "" {
+		http.Error(w, "A clarification carries no comments and is recorded on its tender, not tracked as a letter.", http.StatusBadRequest)
+		return
+	}
+	if body.Track && body.RFI != "" {
+		http.Error(w, "An RFI is tracked in the Register already.", http.StatusBadRequest)
+		return
+	}
+	if body.Comments != "" {
+		timeAs(r, pathCommentsSend)
+	}
 	in := store.Outbound{To: body.To, Cc: body.Cc, Subject: subject, Body: body.Note, DocumentIDs: body.DocumentIDs,
 		InReplyTo: body.InReplyTo, PackageID: body.PackageID}
 	if body.FirmID != "" {
@@ -611,10 +651,28 @@ func postTransmittal(w http.ResponseWriter, r *http.Request, deps Deps) {
 		}
 		in.Files = append(in.Files, f)
 	}
-	m, err := queueOutbound(r.Context(), deps, session, project, in, true, body.Note)
+	m, err := queueOutboundComments(r.Context(), deps, session, project, in, true, body.Note, body.Comments)
 	if err != nil {
 		writeSendError(w, deps, err)
 		return
+	}
+	reply := transmittalReply{MailMessage: m}
+	if body.Track {
+		// The send stands whatever happens here; the answer says so.
+		letter, err := raiseTrackedLetter(r.Context(), deps, session, project, m, subject, body.Note, body.To)
+		switch {
+		case letter == "":
+			deps.Log.Printf("transmittal org=%s: the tracking letter was not raised: %v", session.OrgID, err)
+			reply.LetterError = msgLetterNotRaised
+		case err != nil:
+			deps.Log.Printf("transmittal org=%s: the tracking letter was not linked to its message: %v", session.OrgID, err)
+			reply.Letter = letter
+		default:
+			reply.Letter = letter
+		}
+	}
+	if (body.Comments != "" || body.Track) && deps.Broker != nil {
+		deps.Broker.Wake(session.OrgID) // the frozen marks and the letter
 	}
 	if body.Claim != "" {
 		if err := deps.Store.LinkClaimMessage(r.Context(), session.OrgID, project, body.Claim, m.ID); err != nil {
@@ -630,8 +688,8 @@ func postTransmittal(w http.ResponseWriter, r *http.Request, deps Deps) {
 			deps.Broker.Wake(session.OrgID)
 		}
 	}
-	m.Body = redactLinks(m.Body)
-	writeJSON(w, http.StatusAccepted, m)
+	reply.Body = redactLinks(reply.Body)
+	writeJSON(w, http.StatusAccepted, reply)
 }
 
 // msgSendingOff is the send route's refusal when sending is not set up.
@@ -685,6 +743,8 @@ func writeSendError(w http.ResponseWriter, deps Deps, err error) {
 
 	case errors.As(err, &big):
 		http.Error(w, fmt.Sprintf("The documents come to %s, more than the 10 MB a message can carry. Send fewer at a time.", sizeLabel(big.Bytes)), http.StatusRequestEntityTooLarge)
+	case errors.Is(err, store.ErrMarksMoved):
+		http.Error(w, "Your comments changed while the copies were made, so nothing was sent. Send again.", http.StatusConflict)
 	case errors.Is(err, store.ErrNotFound):
 		http.Error(w, "A document or message named is not in this project.", http.StatusBadRequest)
 	case errors.Is(err, store.ErrProjectArchived):

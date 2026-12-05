@@ -12,6 +12,8 @@ import { contentOf, fromServer, isSent, marksApi, nextNumber, type Mark, type Se
 
 export interface MarksStore {
   marks: Mark[];
+  /** Where the document came from, as Send comments… fills To ("" when unknown). */
+  replyTo: string;
   status: "loading" | "ready" | "failed";
   canUndo: boolean;
   canRedo: boolean;
@@ -41,6 +43,7 @@ const words = (e: unknown) => (e instanceof ApiError && e.status !== 0 && e.stat
 export function useMarks(projectId: string, documentId: string | null, tick: number, onNotice: (text: string) => void): MarksStore {
   const [marks, setMarksState] = useState<Mark[]>([]);
   const [status, setStatus] = useState<MarksStore["status"]>("loading");
+  const [replyTo, setReplyTo] = useState("");
   const [history, setHistory] = useState<History>(emptyHistory);
   const marksRef = useRef<Mark[]>([]);
   const historyRef = useRef<History>(emptyHistory);
@@ -91,10 +94,11 @@ export function useMarks(projectId: string, documentId: string | null, tick: num
   const load = useCallback(async () => {
     if (!documentId) return;
     try {
-      const list = await marksApi.list(projectId, documentId);
+      const read = await marksApi.list(projectId, documentId);
+      if (live.current) setReplyTo(read.reply_to ?? "");
       // A save that started meanwhile reads again when it is done.
       if (!live.current || inFlight.current > 0) { reloadAfter.current = true; return; }
-      merge(list);
+      merge(read.marks);
       setStatus("ready");
     } catch {
       if (live.current && marksRef.current.length === 0) setStatus("failed");
@@ -273,7 +277,7 @@ export function useMarks(projectId: string, documentId: string | null, tick: num
   const redo = useCallback(() => step(redoStep), [step]);
 
   return useMemo(() => ({
-    marks, status, canUndo: history.done.length > 0, canRedo: history.undone.length > 0,
+    marks, replyTo, status, canUndo: history.done.length > 0, canRedo: history.undone.length > 0,
     nextNumber: nextNumber(marks, highest.current), create, update, preview, remove, retry, undo, redo, reload,
-  }), [marks, status, history, create, update, preview, remove, retry, undo, redo, reload]);
+  }), [marks, replyTo, status, history, create, update, preview, remove, retry, undo, redo, reload]);
 }

@@ -39,12 +39,21 @@ type pressWords struct {
 	// Step is the card in one line, as a step of a plan, with each
 	// recipient named. It is not part of the card's text (String).
 	Step string
+	// Seal is what the card stands on but does not show: the comments a
+	// send carries, each by id and version. It is stored in the card's text
+	// (String) and never shown, so a comment added, removed or changed
+	// after the card was made refuses the press.
+	Seal string
 }
 
 // String is the card as stored with the prepared change. The press compares
 // it with the card worked out again, so it must hold everything shown.
 func (p pressWords) String() string {
-	return strings.Join(append(append([]string{}, p.Lines...), p.Words), "\n")
+	s := strings.Join(append(append([]string{}, p.Lines...), p.Words), "\n")
+	if p.Seal != "" {
+		s += "\n" + p.Seal
+	}
+	return s
 }
 
 // pressHead is a press card's head: before the press, and once done.
@@ -118,7 +127,9 @@ var pressForwards = []forward{
 	{Name: "mail.send", Press: "Send",
 		About: "send a message from the project's address: documents (each as filed), a reply to a message, an issued report, a claim's issued payment schedule, or an RFI from its sheet. It leaves the building and cannot be taken back.",
 		Fields: `to, cc (addresses the PM gave, or firms the PM named); subject (yours to write, short and plain, when the PM gave none); note (the message's exact words: the PM's when given, else yours, written as the PM would sign them); documents (document ids: on a reply that answers from documents, the ones the answer quotes; never the message replied to); reply_to (a message id from read messages: To and the subject follow it when left out); issue (an issued version of the project report, or latest for its latest issue, including one an earlier step of the same request issues);claim (a claim whose payment schedule is issued: To is its parties when left out); ` +
-			`rfi (an RFI's number: it goes to the To, Cc and subject saved on it, with its question and transmittal; set those with delivery.edit first)`,
+			`rfi (an RFI's number: it goes to the To, Cc and subject saved on it, with its question and transmittal; set those with delivery.edit first); ` +
+			`comments (only when the PM asks to send their comments on documents: marked sends each listed document that has unsent comments as a copy of its commented sheets with the comments drawn on, leaving the others out; pack sends every listed document whole, marked up where commented; To is where the documents came from when left out; the comments freeze once sent); ` +
+			`track (true only when the PM asks to track a reply: a letter is raised in the Register, linked to the message)`,
 		Route: "POST /projects/{id}/transmittals",
 		Send: func(ctx context.Context, d Deps, who opActor, project string, f map[string]any) (sent, error) {
 			m, err := readSend(ctx, d, who, project, f)
@@ -498,6 +509,11 @@ type outgoing struct {
 	issue, issueWas   string
 	claim, claimWas   string
 	rfi, rfiWas       string
+	// comments is "", marked or pack; marks are each listed document's
+	// unsent marks, read when it is set.
+	comments string
+	marks    map[string][]store.DocumentMark
+	track    bool
 }
 
 func (m outgoing) body() map[string]any {
@@ -506,7 +522,7 @@ func (m outgoing) body() map[string]any {
 		ids[i] = v.ID
 	}
 	return map[string]any{"to": m.to, "cc": m.cc, "subject": m.subject, "note": m.note, "document_ids": ids,
-		"in_reply_to": m.replyTo, "issue": m.issue, "claim": m.claim, "rfi": m.rfi}
+		"in_reply_to": m.replyTo, "issue": m.issue, "claim": m.claim, "rfi": m.rfi, "comments": m.comments, "track": m.track}
 }
 
 func (m outgoing) card() pressWords {
@@ -517,10 +533,64 @@ func (m outgoing) card() pressWords {
 			lines = append(lines, was)
 		}
 	}
+	var seal []string
 	for _, v := range m.docs {
-		lines = append(lines, "Document: "+documentName(v)+revisionWords(v.Revision))
+		ms := m.marks[v.ID]
+		switch {
+		case m.comments != "" && len(ms) > 0:
+			lines = append(lines, sentCommentsLine(v, ms))
+			for _, mk := range ms {
+				seal = append(seal, fmt.Sprintf("%s@%d", mk.ID, mk.Version))
+			}
+		case m.comments == commentsMarked:
+			lines = append(lines, "Left out, no comments: "+documentName(v)+revisionWords(v.Revision))
+		default:
+			lines = append(lines, "Document: "+documentName(v)+revisionWords(v.Revision))
+		}
 	}
-	return pressWords{Lines: lines, Words: m.note, Step: "Send " + quoted(m.subject) + " to " + recipientWords(m.to, m.cc)}
+	switch m.comments {
+	case commentsMarked:
+		lines = append(lines, "Commented sheets only, with your comments drawn on them. The comments are frozen once sent.")
+	case commentsPack:
+		lines = append(lines, "Entire pack, with your comments drawn where you made them. The comments are frozen once sent.")
+	}
+	if m.track {
+		lines = append(lines, "A reply is tracked in the Register as a letter.")
+	}
+	w := pressWords{Lines: lines, Words: m.note, Step: "Send " + quoted(m.subject) + " to " + recipientWords(m.to, m.cc)}
+	if len(seal) > 0 {
+		w.Seal = "Comments: " + strings.Join(seal, " ")
+	}
+	return w
+}
+
+// sentCommentsLine is one marked document on a card: "CC-A-144 Rev A: 3
+// comments", with the marks drawn without words counted after.
+func sentCommentsLine(v store.DocumentView, ms []store.DocumentMark) string {
+	name := strings.TrimSpace(v.Number)
+	if name == "" {
+		name = documentName(v)
+	}
+	if rev := strings.TrimSpace(v.Revision); rev != "" {
+		if strings.HasPrefix(strings.ToLower(rev), "rev") {
+			name += " " + rev
+		} else {
+			name += " Rev " + rev
+		}
+	}
+	words, drawn := 0, 0
+	for _, mk := range ms {
+		if strings.TrimSpace(mk.Body) != "" {
+			words++
+		} else {
+			drawn++
+		}
+	}
+	line := name + ": " + countOf(words, "comment")
+	if drawn > 0 {
+		line += ", " + countOf(drawn, "drawn mark")
+	}
+	return line
 }
 
 // readSend works out the message through Send's own checks (checkSendDialog):
@@ -529,10 +599,16 @@ func (m outgoing) card() pressWords {
 func readSend(ctx context.Context, d Deps, who opActor, project string, f map[string]any) (outgoing, error) {
 	var m outgoing
 	in := map[string]string{"documents": strings.Join(refList(f["documents"]), ",")}
-	for _, k := range []string{"subject", "note", "reply_to", "issue", "claim", "rfi"} {
+	for _, k := range []string{"subject", "note", "reply_to", "issue", "claim", "rfi", "comments", "track"} {
 		if s, ok := f[k].(string); ok {
 			in[k] = s
 		}
+	}
+	if b, ok := f["track"].(bool); ok && b {
+		in["track"] = "yes"
+	}
+	if in["rfi"] != "" && in["comments"] != "" {
+		return m, refuse("comments", "An RFI goes with its own transmittal; send comments on documents in a message of their own.")
 	}
 	for _, k := range []string{"to", "cc"} {
 		parts, bad := addressParts(f[k])
@@ -625,6 +701,13 @@ func readSend(ctx context.Context, d Deps, who opActor, project string, f map[st
 	for _, v := range m.docs {
 		if replyBody != "" && v.ID == replyBody {
 			return m, refuse("documents", "%s is the text of the message this replies to, so it is not attached. Attach the documents the answer quotes, or none.", documentName(v))
+		}
+	}
+	m.comments, m.track = out["comments"], out["track"] == "yes"
+	if m.comments != "" {
+		// The PM's own comments: read from the record, never outside text.
+		if m.marks, err = d.Store.UnsentMarks(ctx, who.OrgID, project, docs); err != nil {
+			return m, err
 		}
 	}
 	return m, nil
@@ -980,6 +1063,20 @@ func pressRecorded(ctx context.Context, d Deps, who opActor, project, op string,
 			}
 		}
 	case "mail.send":
+		// Comments go back to where their documents came from.
+		if fieldText(f, "comments") != "" {
+			if docs, err := filedDocuments(ctx, d, who, project, refList(f["documents"])); err == nil {
+				ids := make([]string, len(docs))
+				for i, v := range docs {
+					ids[i] = v.ID
+				}
+				if origins, err := d.Store.DocumentOrigins(ctx, who.OrgID, project, ids); err == nil {
+					for _, o := range origins {
+						add(originAddress(o))
+					}
+				}
+			}
+		}
 		if ref := fieldText(f, "reply_to"); ref != "" {
 			if m, err := messageRef(ctx, d, who, project, ref); err == nil && m.Direction == "in" {
 				add(m.Sender)

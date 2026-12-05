@@ -235,8 +235,12 @@
 .comment-ghost { display: flex; align-items: flex-start; gap: 8px; padding: 9px 12px; border-bottom: 1px solid var(--trace-rule); cursor: text; }
 .comment-ghost .comment-no { border-style: dashed; border-color: var(--sw-border-strong); background: transparent; }
 
-/* What went out: one line per send, its comments locked beneath. */
-.comments-sent-line { margin: 0; padding: 16px 12px 6px; border-bottom: 1px solid var(--trace-rule); color: var(--sw-text-tertiary); font-size: var(--fs-xs); }
+/* What went out: one folded line per send, its comments locked beneath. */
+.comments-sent-line { display: flex; align-items: center; gap: 6px; width: 100%; margin: 0; padding: 10px 12px; border: 0; border-bottom: 1px solid var(--trace-rule); border-radius: 0;
+  background: none; color: var(--sw-text-secondary); font: inherit; font-size: var(--fs-xs); text-align: left; cursor: pointer; }
+.comments-sent-line:hover { background: var(--state-hover); }
+.comments-sent-line svg { flex: none; width: 12px; height: 12px; }
+.comments-sent-open { margin: 0; padding: 8px 12px; border-bottom: 1px solid var(--trace-rule); font-size: var(--fs-xs); }
 
 .comments-foot { position: sticky; bottom: 0; z-index: 1; margin-top: auto; padding: 10px 12px; border-top: 1px solid var(--sw-border-default); background: var(--sw-surface); }
 .comments-foot .btn { border-radius: 0; }

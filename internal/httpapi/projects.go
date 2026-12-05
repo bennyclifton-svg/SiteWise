@@ -1,6 +1,7 @@
 package httpapi
 
 import (
+	"context"
 	"crypto/rand"
 	"encoding/json"
 	"errors"
@@ -143,10 +144,14 @@ func Handler(deps Deps) http.Handler {
 		alt, hasAlt := queryPaths[pattern]
 		mux.HandleFunc(pattern, func(w http.ResponseWriter, r *http.Request) {
 			start := time.Now()
-			h(w, r, deps)
+			var as string
+			h(w, r.WithContext(context.WithValue(r.Context(), speedPathKey{}, &as)), deps)
 			p := path
 			if hasAlt && r.URL.Query().Get(alt.param) != "" {
 				p = alt.path
+			}
+			if as != "" {
+				p = as
 			}
 			deps.Speed.Observe(p, time.Since(start))
 		})

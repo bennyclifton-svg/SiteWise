@@ -308,7 +308,8 @@ test("a sent mark is locked, and another organisation's document gives no marks"
   const viewer = viewerOf(page);
   await viewer.locator("header").getByRole("button", { name: /^Comment/ }).click();
   const column = viewer.getByRole("complementary", { name: "Comments" });
-  await expect(column).toContainText("Sent 5 Dec 2026 · 1 comment");
+  // Each send is folded to its line; opened, its comments are locked.
+  await column.getByRole("button", { name: "Sent 5 Dec 2026 · 1 comment" }).click();
   await expect(column.locator(".comment-row")).toContainText("p. 1");
   await expect(column.getByRole("button", { name: "Delete comment" })).toHaveCount(0);
   await expect(column.getByRole("button", { name: "Send comments…" })).toHaveCount(0);
