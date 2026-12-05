@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { ApiError, request } from "./api";
+import { askChat, useChatOn } from "./chatBrief";
 import { registerDialog } from "./chatView";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { transmittalNumber, type MailMessage } from "./mailApi";
@@ -87,6 +88,8 @@ export function SendDialog({ projectId, projectName, fields, update, documentOf,
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [letterError, setLetterError] = useState("");
+  const chatOn = useChatOn();
+  const [drafting, setDrafting] = useState(false);
 
   const first = useRef(update);
   useEffect(() => {
@@ -108,6 +111,14 @@ export function SendDialog({ projectId, projectName, fields, update, documentOf,
   // The comments group shows only when a listed document has comments not yet sent.
   const commented = known.filter(d => (d.comments ?? 0) > 0);
   const offersComments = !clarifying && !fields.issue && !fields.claim && (commented.length > 0 || !!fields.comments);
+  // Draft asks chat for the cover note from the PM's own comments; chat
+  // writes the note alone back in, so the rest stays as the PM left it.
+  const draftable = chatOn && offersComments && withComments && !note.trim();
+  const draft = () => {
+    const names = (commented.length > 0 ? commented : known).map(d => d.name).join(", ");
+    setDrafting(true);
+    void askChat(`Draft the cover note for my comments on ${names}.`).finally(() => setDrafting(false));
+  };
   const send = async () => {
     setBusy(true); setError("");
     try {
@@ -148,7 +159,8 @@ export function SendDialog({ projectId, projectName, fields, update, documentOf,
         <FirmAddresses id="send-firms" />
         <label htmlFor="send-subject">Subject</label>
         <input id="send-subject" className="input" maxLength={300} value={subject} onChange={e => setSubject(e.target.value)} />
-        <label htmlFor="send-note">Note</label>
+        <div className="send-note-head"><label htmlFor="send-note">Note</label>
+          {draftable && <button type="button" className="cell-link send-draft" disabled={drafting} onClick={draft}>{drafting ? "Drafting…" : "Draft"}</button>}</div>
         <textarea id="send-note" className="input" rows={4} maxLength={10000} value={note} onChange={e => setNote(e.target.value)} />
         {fields.issue && <p className="send-docs-head">The issued report goes as it was issued.</p>}
         {fields.claim && <p className="send-docs-head">The payment schedule goes as it was issued, as a PDF. The day it is sent is entered as the day served, for you to confirm.</p>}

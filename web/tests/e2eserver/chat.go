@@ -28,6 +28,10 @@ import (
 //	"exclude these" set_lines on the cost lines the screen line selects
 //	"filter DO TABLE NAME"  a view call with a named filter, final
 //	"show the cost lines with no budget"  filter only cost_lines no_budget
+//	"draft a reply to RFI-001 and put it in the reply box."  read the item,
+//	                then open respond with a body
+//	"draft the cover note for my comments on …"  read comments, then open
+//	                send with the note alone
 //	anything else   a question back
 type chatScript struct{}
 
@@ -50,6 +54,9 @@ func (chatScript) Converse(_ context.Context, conv llm.Conversation, onText func
 			if pm := pmMessage(conv); strings.HasPrefix(pm, "screen ") && strings.Contains(toolText(conv), "Filed documents (id |") {
 				return screenCall(pm, toolText(conv), "documents")
 			}
+			if turn, ok := draftWritten(pmMessage(conv)); ok {
+				return turn, nil
+			}
 			return say("Done.", onText), nil
 		}
 		if _, after, ok := strings.Cut(c.Text, "<pm_message>"); ok {
@@ -65,6 +72,9 @@ func (chatScript) Converse(_ context.Context, conv llm.Conversation, onText func
 			return say("Which filter?", onText), nil
 		}
 		return call("view", map[string]any{"do": f[0], "table": f[1], "filter": f[2], "final": true})
+	}
+	if turn, ok := draftRead(pmMessage(conv)); ok {
+		return turn, nil
 	}
 	if pm := pmMessage(conv); strings.HasPrefix(pm, "screen ") {
 		if strings.HasPrefix(pm, "screen report") {
@@ -202,6 +212,38 @@ func awardCall(pm, text string) (llm.Turn, error) {
 		return say("That firm has not quoted.", nil), nil
 	}
 	return call("view", map[string]any{"do": "open", "dialog": "award", "fields": map[string]string{"package": m[1], "column": m[2]}, "final": true})
+}
+
+// The Draft links' words (section 9 of the document comments plan): the
+// first round reads, the second writes the words into the screen.
+var draftReply = regexp.MustCompile(`^draft a reply to ((?:rfi|ltr|eot|vc|nod|ins)-\d+) and put it in the reply box\.$`)
+
+// draftRead is the first round: the item's words, or the PM's comments.
+func draftRead(pm string) (llm.Turn, bool) {
+	if m := draftReply.FindStringSubmatch(pm); m != nil {
+		t, _ := call("read", map[string]any{"area": "delivery", "item": strings.ToUpper(m[1])})
+		return t, true
+	}
+	if strings.HasPrefix(pm, "draft the cover note for my comments on ") {
+		t, _ := call("read", map[string]any{"area": "comments"})
+		return t, true
+	}
+	return llm.Turn{}, false
+}
+
+// draftWritten is the second round: the reply box, or Send's note alone.
+func draftWritten(pm string) (llm.Turn, bool) {
+	if m := draftReply.FindStringSubmatch(pm); m != nil {
+		t, _ := call("view", map[string]any{"do": "open", "dialog": "respond", "final": true,
+			"fields": map[string]string{"item": strings.ToUpper(m[1]), "body": "The documents we hold do not answer this yet; we will confirm."}})
+		return t, true
+	}
+	if strings.HasPrefix(pm, "draft the cover note for my comments on ") {
+		t, _ := call("view", map[string]any{"do": "open", "dialog": "send", "final": true,
+			"fields": map[string]string{"note": "Please see my comments marked on the attached sheets."}})
+		return t, true
+	}
+	return llm.Turn{}, false
 }
 
 func say(text string, onText func(string)) llm.Turn {

@@ -56,7 +56,7 @@ func pick(cases []chateval.Case, only string) []chateval.Case {
 	return out
 }
 
-var areas = []string{"cost_plan", "profile", "accommodation", "program", "procurement", "delivery", "report", "shares", "mail", "variations"}
+var areas = []string{"cost_plan", "profile", "accommodation", "program", "procurement", "delivery", "report", "shares", "mail", "variations", "comments"}
 
 // live runs each case through the real server: a fresh org and project, the
 // fixture seeded through the same routes and store a PM's work goes
@@ -525,6 +525,11 @@ func (s *session) seed(ctx context.Context, f fixture, needs []string) error {
 	if slices.Contains(needs, "shares") {
 		if err := s.seedShares(ctx, f); err != nil {
 			return fmt.Errorf("shares: %w", err)
+		}
+	}
+	for _, c := range f.Comments {
+		if err := s.must(http.MethodPost, base+"/documents/"+docs[c.Document]+"/marks", map[string]any{"kind": "comment", "body": c.Body}, nil); err != nil {
+			return fmt.Errorf("comments: %w", err)
 		}
 	}
 	if err := s.seedRegister(ctx, f.Register, docs); err != nil {

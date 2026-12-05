@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { Pending } from "./Activity";
 import type { Catalog, Doc } from "./api";
-import { IconCheck, IconChevronLeft, IconChevronRight, IconClose, IconComment, IconDownload, IconEyeOff, IconOpen, IconPrint, IconRetry, IconTag } from "./icons";
+import { IconAsk, IconCheck, IconChevronLeft, IconChevronRight, IconClose, IconComment, IconDownload, IconEyeOff, IconOpen, IconPrint, IconRetry, IconTag } from "./icons";
 import { MoreMenu, type MenuItem } from "./PageActions";
 import { PanelHead } from "./PanelHead";
 import { FIELDS, FieldCell, HeadState, notFiledReason, stateOf, type RowModel } from "./DocumentRow";
 import { OCRStatus } from "./OCRStatus";
 import { VisualIdentityReview } from "./VisualIdentityReview";
 import { dialogOf } from "./chatView";
+import { askChat, useChatOn } from "./chatBrief";
 import { readDocumentSends, shortDay, transmittalNumber, type DocumentSends } from "./mailApi";
 import { CommentTools, toolForKey } from "./marks/CommentTools";
 import { CommentsColumn } from "./marks/CommentsColumn";
@@ -131,6 +132,7 @@ export function DocumentWorkspace({ row, catalog, priorLabel, onCorrect, onRetry
   const [tool, setToolState] = useState<Tool>(chosen.tool);
   const [colour, setColourState] = useState<Colour>(chosen.colour);
   const [hidden, setHiddenState] = useState(chosen.hidden);
+  const chatOn = useChatOn();
   const [selected, setSelected] = useState<string | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [pages, setPages] = useState(0);
@@ -330,6 +332,8 @@ export function DocumentWorkspace({ row, catalog, priorLabel, onCorrect, onRetry
     root.current?.append(hidden);
   };
   const more: MenuItem[] = [
+    // Chat's own words in the strip, selected, for the PM to send or change; only with the model on.
+    ...(filed && doc && !doc.sealed && chatOn ? [{ label: "Ask SiteWise…", icon: <IconAsk />, onSelect: () => void askChat("Summarise this document.", { fill: true }) }] : []),
     ...(doc ? [{ label: "Download original", icon: <IconDownload />, href: `/api/documents/${doc.id}/file`, download: true }] : []),
     ...(pdf ? [{ label: "Open in new tab", icon: <IconOpen />, href: viewURL, newTab: true },
       { label: "Print", icon: <IconPrint />, onSelect: print }] : []),

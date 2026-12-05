@@ -5,7 +5,8 @@
 
 import { useEffect, useState } from "react";
 import { centsWords, type DeliveryRecord, type ItemMessage } from "./deliveryApi";
-import { Band, type SheetFill } from "./RegisterSheet";
+import { askChat, useChatOn } from "./chatBrief";
+import { Band, rowLabel, type SheetFill } from "./RegisterSheet";
 import type { RegisterData } from "./registerData";
 import { resultWords } from "./registerKinds";
 
@@ -38,6 +39,14 @@ export function Responses({ row, data, onOpenDocument, fill }: { row: DeliveryRe
   const [to, setTo] = useState("");
   const [from, setFrom] = useState("");
   const closed = row.status === "withdrawn";
+  // Draft asks chat for the reply's words, which land in the box for the PM
+  // to edit; it reads Drafting… until chat's turn ends.
+  const chatOn = useChatOn();
+  const [drafting, setDrafting] = useState(false);
+  const draft = () => {
+    setDrafting(true);
+    void askChat(`Draft a reply to ${rowLabel(row)} and put it in the reply box.`).finally(() => setDrafting(false));
+  };
   const send = async () => {
     const list = to.split(/[,;\n]/).map(s => s.trim()).filter(Boolean);
     if (await data.respond(row, { body, to: list, from: from.trim() || undefined }, "Reply recorded.")) { setBody(""); setTo(""); setFrom(""); }
@@ -64,8 +73,9 @@ export function Responses({ row, data, onOpenDocument, fill }: { row: DeliveryRe
         <label className="register-field">To <input className="input" value={to} maxLength={1000} placeholder="Addresses, separated by commas (optional)" aria-label="To" onChange={e => setTo(e.target.value)} /></label>
         <label className="register-field">Said by <input className="input" value={from} maxLength={200} placeholder="Leave blank when it is yours; name them when you are recording their reply" aria-label="Said by" onChange={e => setFrom(e.target.value)} /></label>
       </div>}
-      <p><button className="btn btn-small" disabled={data.busy || !body.trim()}>Record reply</button>
-        <span className="register-muted"> A reply is correspondence, not a direction. Only a result decides the item.</span></p>
+      <p className="register-reply-actions"><button className="btn btn-small" disabled={data.busy || !body.trim()}>Record reply</button>
+        <span className="register-muted"> A reply is correspondence, not a direction. Only a result decides the item.</span>
+        {chatOn && !body.trim() && <button type="button" className="cell-link register-draft" disabled={drafting} onClick={draft}>{drafting ? "Drafting…" : "Draft"}</button>}</p>
     </form>}
   </Band>;
 }

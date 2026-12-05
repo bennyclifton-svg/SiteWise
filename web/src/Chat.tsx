@@ -4,7 +4,7 @@ import type { WorkbenchView } from "./LeftNav";
 import { REPORT_PLACE, dialogOf, hostOf, screenSelection, tableOf, whenReady, type ChatPlace } from "./chatView";
 import { eventStatus, openSteps, planHead, stepViews, storedStatus, type Plan, type StepEvent, type StepStatus } from "./chatPlan";
 import { mayReopen, readBack, type TurnHeard } from "./voice";
-import { needsPlaceholder, takeHandOff } from "./chatBrief";
+import { listenForAsks, needsPlaceholder, setChatOn, takeHandOff, type Ask } from "./chatBrief";
 import { useVoice, type HeardHow } from "./useVoice";
 import { VoiceNote, MicButton, HeardWords, RepliesSwitch, useVoiceReplies, voiceFirstUse } from "./ChatVoice";
 import "./chat.css";
@@ -431,6 +431,7 @@ export default function Chat({ projectId, pick = null, onConversation, view, ope
     request<{ available: boolean; unavailable: string; needs?: number; turns: (StoredTurn & { conversation_id: string })[] }>("GET", `${base}/chat${q}`).then(v => {
       if (!live()) return;
       setUnavailable(v.available ? "" : v.unavailable);
+      setChatOn(v.available);
       setNeeds(v.needs ?? 0);
       let shown = v.turns.map(fromStored);
       // A step's state came with its turn; later turns' marks are for the cards.
@@ -442,8 +443,25 @@ export default function Chat({ projectId, pick = null, onConversation, view, ope
     }, () => { if (live()) setUnavailable("Chat can't be reached right now."); });
   };
 
+  // A screen's ask (askChat): Ask SiteWise… writes its words in, selected;
+  // Draft sends them as typed. While a turn runs, or with chat off, the
+  // words wait in the input. done ends the caller's "Drafting…".
+  const asked = useRef<(ask: Ask) => void>(() => undefined);
+  asked.current = ask => {
+    setOpen(true);
+    if (ask.fill || busy || unavailable) {
+      dictated.current = false;
+      setText(ask.text);
+      setTimeout(() => { input.current?.focus(); input.current?.select(); });
+      ask.done();
+      return;
+    }
+    void submit(ask.text, false).finally(ask.done);
+  };
+
   useEffect(() => {
     let live = true;
+    let stop = () => {};
     conversation.current = "";
     load("", () => live, available => {
       // Words the Projects page handed to this project are sent as if typed
@@ -451,8 +469,10 @@ export default function Chat({ projectId, pick = null, onConversation, view, ope
       const handed = takeHandOff(projectId);
       if (handed && available) void submit(handed.text, handed.spoken);
       else if (handed) setText(handed.text);
+      // Asks are taken once the conversation is known, so they join it.
+      stop = listenForAsks(ask => asked.current(ask));
     });
-    return () => { live = false; };
+    return () => { live = false; stop(); setChatOn(false); };
     // submit is this render's; the hand-off is taken once, as the strip opens.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [base]);

@@ -317,7 +317,11 @@ func getChatRead(w http.ResponseWriter, r *http.Request, d Deps) {
 	case "report":
 		err = readProjectReport(r.Context(), d, who, project, r.URL.Query().Get("part"), rd)
 	case "delivery":
-		err = readRegister(r.Context(), d, who, project, r.URL.Query().Get("part"), rd)
+		if item := r.URL.Query().Get("item"); item != "" {
+			err = readRegisterItem(r.Context(), d, who, project, item, rd)
+		} else {
+			err = readRegister(r.Context(), d, who, project, r.URL.Query().Get("part"), rd)
+		}
 	case "shares":
 		err = readShares(r.Context(), d, who, project, rd)
 	case "mail":

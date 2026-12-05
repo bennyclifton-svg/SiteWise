@@ -453,6 +453,10 @@ func checkSendDialog(ctx context.Context, d Deps, who opActor, project string, f
 		}
 		return out, line + ". Nothing is sent until the PM presses Send on it.", ""
 	}
+	// A drafted cover note alone: Send keeps what it already holds.
+	if len(out) == 1 && out["note"] != "" {
+		return out, "Wrote the note in Send. Nothing is sent until the PM presses Send.", ""
+	}
 	line := fmt.Sprintf("Opened Send with %s", countOf(len(docs), "document"))
 	switch out["comments"] {
 	case commentsMarked:

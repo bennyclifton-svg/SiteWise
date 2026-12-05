@@ -3,6 +3,8 @@
 // the PM's own words from the Projects page into that project's chat, and
 // words the strip's placeholder.
 
+import { useSyncExternalStore } from "react";
+
 /** Words the Projects page hands to a project's chat, sent there as if typed. */
 export interface HandOff { project: string; text: string; spoken: boolean }
 
@@ -19,6 +21,62 @@ export function takeHandOff(project: string): HandOff | null {
   const h = pending;
   pending = null;
   return h;
+}
+
+// askChat (plan 2026-12-05-document-comments, section 9): a screen asks the
+// strip on the PM's behalf, with the PM's click. The words are the screen's
+// own and fixed; the strip sends them as a typed message, or writes them in
+// its input selected. One ask is delivered once, to the one strip there is:
+// an ask made before the strip has loaded waits for it.
+
+/** One ask; done is called when its turn has ended, or at once when the words were only written in. */
+export interface Ask { text: string; fill: boolean; done: () => void }
+
+let listener: ((ask: Ask) => void) | null = null;
+let waiting: Ask | null = null;
+
+/**
+ * Asks the chat strip: it opens, and sends text as a typed message, or with
+ * fill writes it in the input selected. The promise settles when the turn
+ * ends (or at once for fill), so a caller can say "Drafting…" until then.
+ */
+export function askChat(text: string, opts: { fill?: boolean } = {}): Promise<void> {
+  return new Promise(resolve => {
+    const words = text.trim();
+    if (!words) { resolve(); return; }
+    const ask: Ask = { text: words, fill: !!opts.fill, done: resolve };
+    if (listener) { listener(ask); return; }
+    // Only the latest ask waits; an earlier one is let go, unsent.
+    waiting?.done();
+    waiting = ask;
+  });
+}
+
+/** The strip takes asks from here on, starting with one that waited. Returns the stop. */
+export function listenForAsks(take: (ask: Ask) => void): () => void {
+  listener = take;
+  const held = waiting;
+  waiting = null;
+  if (held) take(held);
+  return () => { if (listener === take) listener = null; };
+}
+
+// Whether the strip has the model: its callers are shown only then.
+let chatOn = false;
+const watchers = new Set<() => void>();
+
+/** The strip says whether the org's model answers it (GET /chat's available). */
+export function setChatOn(on: boolean) {
+  if (on === chatOn) return;
+  chatOn = on;
+  for (const w of watchers) w();
+}
+
+const watchChatOn = (w: () => void) => { watchers.add(w); return () => { watchers.delete(w); }; };
+
+/** True while the project's chat strip has the model; callers of askChat hide otherwise. */
+export function useChatOn(): boolean {
+  return useSyncExternalStore(watchChatOn, () => chatOn, () => false);
 }
 
 /** The strip's placeholder when something is overdue with the PM (Go's count), or "". */

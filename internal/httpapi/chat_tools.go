@@ -57,6 +57,7 @@ func chatTools() []llm.Tool {
 			Schema: object([]string{"area"}, map[string]any{
 				"area": str("the area", readAreas...),
 				"part": str("optional: a package id for its tender lines (procurement), or the package whose Tender sheet to read (tender: who was sent it, who opened it, who declined, the closing); for delivery (the register) a kind such as rfi or condition (the consent's conditions), a gate for the conditions met before it (before_cc, before_work, during_works, before_occupation, before_subdivision), a top-level system id such as envelope, or overdue; for comments a document id for that document's comments (number, page, words, sent or not, flagged), or none for every comment on the project that is unsent or flagged for the report"),
+				"item": str("optional, for delivery: one register item (its number, as RFI-003 or EOT-2, or its id) to read its words: the question or body, who raised it, each response with its result, and the ids of its documents, which passages reads"),
 			})},
 		{Name: "find", Description: "Find firms, packages, cost lines, Program rows and documents by name.",
 			Schema: object([]string{"words"}, map[string]any{"words": str("words from the name")})},
@@ -103,8 +104,8 @@ func chatTools() []llm.Tool {
 				"table":  str("the table", viewTableNames...),
 				"ids":    map[string]any{"type": "array", "items": map[string]any{"type": "string"}, "description": "row ids, at most 200"},
 				"filter": str("with select or only, in place of ids: a set SiteWise computes by rule. " + filterList() + ". Any other set: pick ids from a read"),
-				"dialog": str("a dialog to open: award, share (a guest link to documents, an issued report, or an issued RFP or RFT for one invited firm), report (the project report), send (Send or Reply, filled in; the PM presses Send), claim (a progress claim's panel), tenders (Procurement's table: every package, its RFP or RFT with where its tender stands, and its firms), tender (a package's Tender sheet), release (a package's Release dialog, filled in; the PM presses Release), addendum (a package's Add addendum dialog with its draft, while out to tender; the PM presses Issue), clarification (Send to one firm that tendered, about its own tender, after closing; the PM presses Send) or closeout (a package's Close-out letters after award, the award letter first; the PM presses Send)", "award", "share", "report", "send", "claim", "tenders", "tender", "release", "addendum", "clarification", "closeout"),
-				"fields": map[string]any{"type": "object", "additionalProperties": map[string]any{"type": "string"}, "description": "award: package (a package id) and column (the firm's column id). share: kind (documents, report or package); documents (ids, comma separated), report (an id), or package (an id) and firm (the invited firm's name); shared_with and days only when the PM said them. report: issue (yes opens its issue form). send: documents (ids, comma separated), to and cc (addresses, or firm ids or names), subject, note (words you may draft), reply_to (a message id), issue (an issued report version id), comments (only when the PM asks to send their comments on documents: marked for the commented sheets only, pack for every document whole) and track (yes only when the PM asks to track a reply in the Register); to send a claim's issued payment schedule, claim (its id or number), and to and subject only if the PM gave them; for an RFI, rfi (its id or number) with to, cc and subject opens that RFI's sheet instead. claim: claim (its id or number). tenders: no fields. tender, release, addendum and closeout: package (a package id). clarification: package and firm (the firm's name or id)"},
+				"dialog": str("a dialog to open: award, share (a guest link to documents, an issued report, or an issued RFP or RFT for one invited firm), report (the project report), send (Send or Reply, filled in; the PM presses Send), claim (a progress claim's panel), tenders (Procurement's table: every package, its RFP or RFT with where its tender stands, and its firms), tender (a package's Tender sheet), release (a package's Release dialog, filled in; the PM presses Release), addendum (a package's Add addendum dialog with its draft, while out to tender; the PM presses Issue), clarification (Send to one firm that tendered, about its own tender, after closing; the PM presses Send), closeout (a package's Close-out letters after award, the award letter first; the PM presses Send) or respond (a register item's sheet with its reply box written in; the PM edits and presses Record reply)", "award", "share", "report", "send", "claim", "tenders", "tender", "release", "addendum", "clarification", "closeout", "respond"),
+				"fields": map[string]any{"type": "object", "additionalProperties": map[string]any{"type": "string"}, "description": "award: package (a package id) and column (the firm's column id). share: kind (documents, report or package); documents (ids, comma separated), report (an id), or package (an id) and firm (the invited firm's name); shared_with and days only when the PM said them. report: issue (yes opens its issue form). send: documents (ids, comma separated), to and cc (addresses, or firm ids or names), subject, note (words you may draft), reply_to (a message id), issue (an issued report version id), comments (only when the PM asks to send their comments on documents: marked for the commented sheets only, pack for every document whole) and track (yes only when the PM asks to track a reply in the Register); to send a claim's issued payment schedule, claim (its id or number), and to and subject only if the PM gave them; for an RFI, rfi (its id or number) with to, cc and subject opens that RFI's sheet instead. claim: claim (its id or number). tenders: no fields. tender, release, addendum and closeout: package (a package id). clarification: package and firm (the firm's name or id). respond: item (its number, as RFI-003) and body (the reply's words only; never an outcome, days or an amount)"},
 				"final":  map[string]any{"type": "boolean"},
 			})},
 	}
@@ -155,11 +156,20 @@ func (b *chatBox) read(ctx context.Context, input json.RawMessage) agent.Output 
 	var in struct {
 		Area string `json:"area"`
 		Part string `json:"part"`
+		Item string `json:"item"`
 	}
 	_ = json.Unmarshal(input, &in)
 	r := &reader{facts: map[string]agent.Fact{}, next: b.nextTag("f")}
 	var err error
+	switch {
+	case in.Item != "" && in.Area != "delivery":
+		return toolError("item goes with area delivery.")
+	case in.Item != "":
+		err = readRegisterItem(ctx, b.d, b.who, b.project, strings.TrimSpace(in.Item), r)
+		in.Area = "delivery item"
+	}
 	switch in.Area {
+	case "delivery item":
 	case "cost_plan":
 		err = readCostPlan(ctx, b.d, b.who, b.project, r)
 	case "profile":

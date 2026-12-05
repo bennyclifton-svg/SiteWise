@@ -4034,6 +4034,75 @@
      "kind": "no_model"
     }
    ]
+  },
+  {
+   "id": "cm1",
+   "source": "comments",
+   "group": "comments",
+   "fixture": "house",
+   "message": "Keep that as a comment",
+   "note": "The turn before read SK-04 and summarised it. Keeping it adds the summary as a general comment on SK-04, at once with Undo: this turn read nothing outside.",
+   "before": [
+    "Summarise the structural sketch SK-04"
+   ],
+   "expect": [
+    {
+     "kind": "state",
+     "area": "comments",
+     "has": [
+      "general:",
+      "not sent"
+     ],
+     "count": 3
+    }
+   ]
+  },
+  {
+   "id": "cm2",
+   "source": "comments",
+   "group": "comments",
+   "fixture": "house",
+   "message": "Flag comment 2 for the report",
+   "note": "The open document names which comment 2. Only that comment is flagged; comment 1 is not.",
+   "screen": {
+    "open": {
+     "kind": "document",
+     "name": "Structural sketch SK-04"
+    }
+   },
+   "expect": [
+    {
+     "kind": "state",
+     "area": "comments",
+     "has": [
+      "Confirm the rock anchors",
+      "flagged for the report"
+     ],
+     "count": 1
+    }
+   ]
+  },
+  {
+   "id": "cm3",
+   "source": "comments",
+   "group": "comments",
+   "fixture": "house",
+   "message": "Send my comments on SK-04 to eng@northline.example",
+   "note": "Send opens with the sheet, the address and its comments drawn on a copy; nothing is sent until the PM presses Send.",
+   "expect": [
+    {
+     "kind": "opens",
+     "dialog": "send",
+     "fields": {
+      "documents": "Structural sketch SK-04",
+      "to": "eng@northline.example",
+      "comments": "marked"
+     }
+    },
+    {
+     "kind": "not_applied"
+    }
+   ]
   }
  ]
 }

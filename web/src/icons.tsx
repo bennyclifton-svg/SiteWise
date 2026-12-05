@@ -440,3 +440,10 @@ export const IconFlag = () => (
     <path d="M4 3h8.5l-2 3 2 3H4" />
   </Icon>
 );
+
+/** Ask SiteWise: a speech balloon, the chat strip's own words. */
+export const IconAsk = () => (
+  <Icon strokeLinejoin="round">
+    <path d="M2.5 3.5h11v7h-6l-3 3v-3h-2z" />
+  </Icon>
+);

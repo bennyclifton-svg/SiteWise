@@ -94,6 +94,9 @@
 .confirm:has(> .send-dialog) { width: min(34rem, calc(100vw - 32px)); }
 .send-dialog { display: grid; gap: 4px; min-width: 0; }
 .send-dialog textarea { resize: vertical; }
+/* Draft: chat writes the cover note; a quiet link on the Note label's line. */
+.send-note-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.send-draft { font-size: 12px; }
 .send-docs-head { margin: 6px 0 0; font-size: 12px; color: var(--muted, #667); }
 .send-docs { margin: 0; padding-left: 18px; font-size: 12px; max-height: 160px; overflow: auto; }
 .send-docs li button { margin-left: 8px; }

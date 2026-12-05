@@ -227,7 +227,14 @@ func scripts(n *names) map[string]func(llm.Conversation, int) llm.Turn {
 	}
 	structural := short("procurement", "consultant.structural")
 	variations := func() func(llm.Conversation, int) llm.Turn { return once("read", map[string]any{"area": "variations"}) }
+	sk04 := strings.Join(short("documents", "Structural sketch SK-04"), "")
+	summary := "SK-04 revises the footing detail for RFI-002: footings 900 mm below natural ground level."
 	return map[string]func(llm.Conversation, int) llm.Turn{
+		// The comments group: a summary kept, a comment flagged, comments sent.
+		"Summarise the structural sketch SK-04":              steps(call("passages", map[string]any{"document": sk04, "pages": "1"}), say(summary)),
+		"Keep that as a comment":                             apply("documents", "documents.comment", map[string]any{"document": sk04, "body": summary}),
+		"Flag comment 2 for the report":                      apply("documents", "documents.comment_edit", map[string]any{"document": sk04, "comment": "2", "report": true}),
+		"Send my comments on SK-04 to eng@northline.example": view(map[string]any{"do": "open", "dialog": "send", "fields": map[string]string{"documents": sk04, "to": "eng@northline.example", "comments": "marked"}}),
 		// The claims group.
 		"What is the contract sum to date on Main Works?":                                  variations(),
 		"When is the payment schedule due on claim 4 and how was that worked out?":         variations(),
@@ -397,7 +404,7 @@ func TestScreenCasesScoredOffline(t *testing.T) {
 	}
 	scored := 0
 	for _, c := range cases {
-		if (c.Group != "screen" && c.Group != "register" && c.Group != "report" && c.Group != "shares" && c.Group != "conditions" && c.Group != "mail" && c.Group != "claims" && c.Group != "press") || slices.Contains(modelOnly, c.ID) {
+		if (c.Group != "screen" && c.Group != "register" && c.Group != "report" && c.Group != "shares" && c.Group != "conditions" && c.Group != "mail" && c.Group != "claims" && c.Group != "press" && c.Group != "comments") || slices.Contains(modelOnly, c.ID) {
 			continue
 		}
 		scored++

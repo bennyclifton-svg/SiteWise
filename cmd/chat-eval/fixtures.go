@@ -55,6 +55,13 @@ type fixture struct {
 	Conditions map[string]conditionPick
 	// Messages are the project's correspondence record (mail.go).
 	Messages []messageFix
+	// Comments are the PM's own general comments on documents, in order.
+	Comments []commentFix
+}
+
+// commentFix is one general comment, by its document's title.
+type commentFix struct {
+	Document, Body string
 }
 
 var fixtures = map[string]fixture{
@@ -89,6 +96,10 @@ var fixtures = map[string]fixture{
 			{Title: "Retaining wall footing depth", Question: "Confirm the footing depth to the rear retaining wall.", With: "Northline Structural", System: "substructure", Status: "open"},
 		},
 		Conditions: houseConditions,
+		Comments: []commentFix{
+			{Document: "Structural sketch SK-04", Body: "Show the footing depth at the rear retaining wall on the plan."},
+			{Document: "Structural sketch SK-04", Body: "Confirm the rock anchors with the geotechnical engineer."},
+		},
 		Documents: []chatfix.Document{
 			{Title: "Structural sketch SK-04", Kind: "drawing", Discipline: "structural", Number: "SK-04", Pages: []string{
 				"Revised footing detail issued in response to RFI-002. Footings 900 mm below natural ground level."}},

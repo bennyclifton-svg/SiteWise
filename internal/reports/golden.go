@@ -75,6 +75,18 @@ type GoldenInput struct {
 	Adjusted   string // agreed plus days granted, as the register works it out
 	Systems    []GoldenSystem
 	SystemDocs map[string]int // documents filed this period, by system
+	// Notes are the comments on documents the PM flagged for the report
+	// (plan 2026-12-05-document-comments, section 9), every one the project
+	// holds; the table keeps those flagged this period.
+	Notes []GoldenNote
+}
+
+// GoldenNote is one comment on a document flagged for the report.
+type GoldenNote struct {
+	MarkID   string
+	Document string // the document's number, revision and title
+	Body     string // the comment's words
+	Flagged  string // the day it was flagged, YYYY-MM-DD in Sydney
 }
 
 // Period is the window a draft reports on.
@@ -112,7 +124,7 @@ func (m monthly) goldenSections(titles map[string]string) []Section {
 		sec("statutory", m.approvalTable(g), m.certificateTable()),
 		sec("programme", m.programmeBlocks(g)...),
 		sec("cost_planning", m.costTable(g)),
-		sec("design", m.designTable(g), m.surveysTable()),
+		sec("design", m.designBlocks(g)...),
 		sec("site", m.siteTable()),
 		sec("change", m.variationTable(g)),
 		sec("insurances", m.insuranceTable()),
@@ -524,6 +536,35 @@ func (m monthly) designTable(g *GoldenInput) Block {
 		r.add("system:"+s.ID, RowRecord, s.Label, text)
 	}
 	return m.table("design", "Design management", []string{"Discipline", "Summary and risks"}, r.rows, r.facts)
+}
+
+// designBlocks are section 06's tables: the notes table sits between the
+// disciplines and the surveys only when it has a row, so a report with
+// nothing flagged prints exactly as before.
+func (m monthly) designBlocks(g *GoldenInput) []Block {
+	out := []Block{m.designTable(g)}
+	if b, ok := m.notesTable(g); ok {
+		out = append(out, b)
+	}
+	return append(out, m.surveysTable())
+}
+
+// notesTable lists the comments the PM flagged for the report this period,
+// by the rule the executive summary uses: flagged after the last issue's
+// date, or every one on a first report. The words are the PM's own.
+func (m monthly) notesTable(g *GoldenInput) (Block, bool) {
+	start := m.periodStart()
+	var r rowSet
+	for _, n := range g.Notes {
+		if start != "" && n.Flagged <= start {
+			continue
+		}
+		r.add("note:"+n.MarkID, RowRecord, n.Document, n.Body)
+	}
+	if len(r.rows) == 0 {
+		return Block{}, false
+	}
+	return m.table("notes", "Comments on documents", []string{"Document", "Note"}, r.rows, r.facts), true
 }
 
 func (m monthly) surveysTable() Block {

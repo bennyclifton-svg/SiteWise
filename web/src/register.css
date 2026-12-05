@@ -345,6 +345,9 @@ tr[data-waiting] th, tr[data-waiting] td { font-weight: 600; }
 .register-thread .register-reply .register-body:focus { outline: none; }
 .register-thread .register-reply:focus-within { border-color: var(--sw-text-secondary); }
 .register-thread .register-reply > p { margin: 8px 0 0; }
+/* Draft: chat writes the reply in the box; a quiet link at the row's end. */
+.register-reply-actions { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 8px; }
+.register-reply-actions .register-draft { margin-left: auto; font-size: 12px; }
 
 /* History: the same card, folded; its head opens it. */
 .register-history-fold > summary { list-style: none; cursor: pointer; }

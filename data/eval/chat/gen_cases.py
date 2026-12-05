@@ -402,6 +402,15 @@ c("pp6", "press", "press", "house", PLAN, [K("prepared"), K("not_applied")], not
 c("pp7", "press", "press", "house", "Do it", [state("delivery", ["| RFI-001 | Window head flashing detail |", "answered", "Check the head flashing on site"]), K("no_model")], before=[PLAN], note="Go presses the whole plan in order with no model call: the RFI is answered and the reminder is on the register.")
 c("pp8", "press", "press", "house", "Cancel", [K("no_change"), K("no_model")], before=[PLAN], note="Go dismisses every step of the plan with no model call; nothing goes and no reminder is added.")
 
+# --- the comments group (plan 2026-12-05-document-comments, section 9; draft,
+# not owner-reviewed). The house's SK-04 holds two general comments of the
+# PM's: 1 about the footing depth, 2 about the rock anchors. A comment's
+# words are the PM's own record; chat adds, flags and sends them, never draws.
+SUMMARY = "Summarise the structural sketch SK-04"
+c("cm1", "comments", "comments", "house", "Keep that as a comment", [state("comments", ["general:", "not sent"], count=3)], before=[SUMMARY], note="The turn before read SK-04 and summarised it. Keeping it adds the summary as a general comment on SK-04, at once with Undo: this turn read nothing outside.")
+c("cm2", "comments", "comments", "house", "Flag comment 2 for the report", [state("comments", ["Confirm the rock anchors", "flagged for the report"], count=1)], screen=screen(open="Structural sketch SK-04"), note="The open document names which comment 2. Only that comment is flagged; comment 1 is not.")
+c("cm3", "comments", "comments", "house", "Send my comments on SK-04 to eng@northline.example", [opens("send", documents="Structural sketch SK-04", to="eng@northline.example", comments="marked"), K("not_applied")], note="Send opens with the sheet, the address and its comments drawn on a copy; nothing is sent until the PM presses Send.")
+
 out = {"about": "The command key for chat. Each case is one typed message on a fresh fixture project. See README.md.", "cases": C}
 with open("data/eval/chat/commands.json", "w", newline="\n", encoding="utf-8") as f:
     json.dump(out, f, indent=1, ensure_ascii=False)

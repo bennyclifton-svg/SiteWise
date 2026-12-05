@@ -7,11 +7,12 @@ import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEve
 import type { Catalog, Doc, ReadSetting } from "./api";
 import { FIELDS, notFiledReason, type RowModel } from "./DocumentRow";
 import { ConfirmDialog } from "./ConfirmDialog";
-import { IconBin, IconEye, IconEyeOff, IconLinks, IconMore, IconOpen, IconPen, IconPlus, IconRename, IconRetry, IconStored, IconSubdivide, IconTag, IconUndo, IconUpload } from "./icons";
+import { IconAsk, IconBin, IconEye, IconEyeOff, IconLinks, IconMore, IconOpen, IconPen, IconPlus, IconRename, IconRetry, IconStored, IconSubdivide, IconTag, IconUndo, IconUpload } from "./icons";
 import { OCRStatus, ocrStage } from "./OCRStatus";
 import { documentActivity } from "./documentActivity";
 import { clickRow, emptySelection, prune, selectAll as selectEveryRow, type Selection } from "./table/selection";
 import { dialogOf, revealQuietly, showingLine, useChatTable } from "./chatView";
+import { askChat, useChatOn } from "./chatBrief";
 import { InlineCellEditor, type CommitKey } from "./table/InlineCellEditor";
 import { RowMenu, type MenuItem, type RowMenuAt } from "./table/RowMenu";
 import "./register-edit.css";
@@ -196,6 +197,7 @@ export function Register({
   const [menu, setMenu] = useState<MenuState | null>(null);
   const [rename, setRename] = useState<{ id: string; n: number } | null>(null);
   const [confirm, setConfirm] = useState<string[] | null>(null);
+  const chatOn = useChatOn();
   const [deleting, setDeleting] = useState(false);
   const readKinds = useMemo(() => catalog?.profile_read_kinds ?? [], [catalog]);
   // Rows chat chose to show alone; null shows all.
@@ -339,6 +341,8 @@ export function Register({
     const reads = docs.map(d => profileReads(d, readKinds));
     const items: MenuItem[] = [];
     if (one) items.push({ label: "Open", icon: <IconOpen />, onSelect: () => onOpen(m.rowKey) });
+    // Chat's own words, written in for the PM to send or change; only with the model on.
+    if (one && filed && chatOn) items.push({ label: "Ask SiteWise…", icon: <IconAsk />, onSelect: () => { onOpen(m.rowKey); void askChat("Summarise this document.", { fill: true }); } });
     if (!docs.length) return items;
     if (one) items.push({ label: "Rename", icon: <IconRename />, disabled: !filed, onSelect: () => setRename(r => ({ id: docs[0].id, n: (r?.n ?? 0) + 1 })) });
     // Offered only where the automatic split stopped on an unconfirmed page.
