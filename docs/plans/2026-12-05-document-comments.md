@@ -129,7 +129,8 @@ not rely on memory). Load it with a dynamic `import()` so it is not in the
 main bundle. The worker is a same-origin asset. Set `isEvalSupported:
 false`. Fetch `/api/documents/{id}/file` (no Range support; whole file).
 Continuous scroll, pages drawn as they near the screen, fit to width on
-open, redrawn sharp after a zoom (PDF.js's own `PDFViewer` component does
+open (a one-page document opens with the whole page in view), redrawn
+sharp after a zoom (PDF.js's own `PDFViewer` component does
 all of this and is preferred over a hand-written loop). Fonts that are not
 embedded must still draw (ship PDF.js's standard fonts and cmaps from the
 same origin). On any PDF.js failure show the old frame instead, silently.
@@ -247,9 +248,33 @@ Ctrl+Z and Ctrl+Shift+Z undo and redo create, delete, move and edit within
 the session. A tool stays chosen until another is picked. In any tool,
 clicking an existing mark selects it and does not start a new one.
 
-Stroke width and text size are set from the page size when a mark is made
-(an A1 sheet gets a heavier line and larger words than an A4 page) and are
-saved with it, so the screen and the copy agree.
+Stroke width and text size are set from the zoom at which a mark is made,
+so it looks right as it is drawn: about 2 px of line and 13 px of text on
+screen, turned into page points (`width = 2 / scale`, `size = 13 / scale`),
+held within `[0.75, page_w / 300]` for the line and `[8, page_w / 40]` for
+the text. Both are saved with the mark, so the screen and the copy agree.
+
+**How a mark is drawn, on screen and in the copy.** The screen (SVG) and
+the copy (`internal/markup`) draw from the same saved numbers by the same
+rules, so the consultant sees what the PM saw:
+
+- Colours: red `#D32F2F`, blue `#1565C0`. Lines have round joins and caps.
+- box: the outline of `rect`, stroke `width`, no fill.
+- cloud: `rect` with scallops. For each side of length L, `n = max(2,
+  round(L / (6 * width)))` chords of L / n, each a semicircle bulging
+  outward.
+- line and pen: a polyline through `points`, no smoothing.
+- comment: `lines` are set at `size` with a line height of `1.3 * size`.
+  The block's top left is `at`. Inside a padding of `0.35 * size` it holds,
+  first, a square of one line height filled with the colour and carrying
+  the comment's number in white, then, `0.35 * size` to its right, the
+  lines. The block has an opaque white ground and a border of half
+  `width` in the colour. When `tip` is set, a straight line of `width`
+  runs from the point on the block's border nearest `tip` to `tip`, ending
+  in a filled triangular head `5 * width` long with a half angle of 25
+  degrees.
+- The screen may measure text a little differently from the copy; the
+  copy sizes each block's ground to its own measure of the lines.
 
 **Saving.** Every change saves at once. A save that fails leaves the mark
 on the page in a "not saved, retry" state. Nothing is lost silently.

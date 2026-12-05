@@ -47,6 +47,11 @@ func Warm(ctx context.Context) error {
 	return err
 }
 
+// PDFium is the pool filing reads with, for another package's PDFium work
+// (internal/markup). It is shared with filing: take one instance for one
+// job and close it before returning.
+func PDFium() (pdfium.Pool, error) { return pdfiumPool() }
+
 func pdfiumPool() (pdfium.Pool, error) {
 	pdfOnce.Do(func() {
 		// Reuse one worker. Compiling the module is the cold cost; a warm
