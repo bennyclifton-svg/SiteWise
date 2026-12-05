@@ -59,7 +59,7 @@ export function Responses({ row, data, onOpenDocument, fill }: { row: DeliveryRe
       {(m.documents?.length ?? 0) > 0 && <p>{m.documents!.map(doc => <button key={doc.id} type="button" className="cell-link" onClick={() => onOpenDocument(doc.id)}>{doc.title}</button>)}</p>}
     </article>)}
     {!closed && <form className="register-reply" onSubmit={e => { e.preventDefault(); if (body.trim()) void send(); }}>
-      <textarea className="register-body" aria-label="Reply" value={body} maxLength={20000} rows={2} placeholder={out ? "Write a reply, or record theirs" : "Write a reply"} onChange={e => setBody(e.target.value)} />
+      <textarea className="register-body field-plain" aria-label="Reply" value={body} maxLength={20000} rows={2} placeholder={out ? "Write a reply, or record theirs" : "Write a reply"} onChange={e => setBody(e.target.value)} />
       {body.trim() !== "" && <div className="register-reply-fields">
         <label className="register-field">To <input className="input" value={to} maxLength={1000} placeholder="Addresses, separated by commas (optional)" aria-label="To" onChange={e => setTo(e.target.value)} /></label>
         <label className="register-field">Said by <input className="input" value={from} maxLength={200} placeholder="Leave blank when it is yours; name them when you are recording their reply" aria-label="Said by" onChange={e => setFrom(e.target.value)} /></label>

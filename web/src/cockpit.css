@@ -271,6 +271,9 @@ body {
 .side-panel-slot:empty { display: none; }
 .side-panel-slot { display: flex; flex: 1; min-height: 0; flex-direction: column; }
 .project-side-panel:has(> .side-panel-slot:not(:empty)) > :not(.side-panel-slot, .repo-resize) { display: none; }
+/* The register's wrapper takes the panel's height, so a long list scrolls
+   inside the register instead of being clipped by the panel. */
+.project-side-panel > .mail-repository { display: flex; flex: 1; min-height: 0; flex-direction: column; }
 
 .project-side-panel {
   position: relative;
@@ -364,7 +367,7 @@ body {
 .cockpit-shell .switcher-button {
   min-height: 44px;
   padding: 8px 10px;
-  border-radius: 0.75rem;
+  border-radius: 0;
   font-weight: 500;
 }
 
@@ -439,27 +442,111 @@ body {
 
 .nav-chats {
   display: flex;
-  max-height: 42%;
   min-height: 0;
+  max-height: 42%;
   flex-direction: column;
-  padding: 4px 18px 8px;
+  margin-top: 18px;
+  padding: 0 18px 8px;
 }
 
-.nav-chats-label {
+/* The section's head wears the table-head blue, square, as the switcher does. */
+.nav-chats-head {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 8px 12px;
-  color: var(--sw-text-primary);
-  font-size: var(--fs-lg);
-  font-weight: 600;
+  justify-content: space-between;
+  padding: 6px 8px 6px 12px;
+  background: color-mix(in oklab, var(--head-tone) 9%, var(--sw-surface));
+  color: color-mix(in oklab, var(--head-tone) 78%, var(--sw-text-primary));
+  font-size: var(--fs-xs);
+  font-weight: 650;
+  letter-spacing: .06em;
+  text-transform: uppercase;
 }
 
-.nav-chats p {
+.nav-chats-new {
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+.nav-chats-new:hover { background: var(--sw-hover-bg); }
+
+.nav-chats-empty {
   margin: 0;
-  padding: 0 12px 8px;
+  padding: 8px 12px;
   color: var(--sw-text-tertiary);
-  font-size: var(--fs-md);
+  font-size: var(--fs-sm);
+}
+
+.nav-chats-list {
+  min-height: 0;
+  margin: 4px 0 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+  scrollbar-width: thin;
+}
+
+.nav-chat {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  width: 100%;
+  padding: 6px 12px;
+  border: 0;
+  background: none;
+  color: var(--sw-text-secondary);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+/* A chat's row, one line: its name, then one slot on the right that shows
+   how many days ago it was used (or what waits in it) until the row is
+   hovered or focused, when the row's three dots take its place (owner,
+   5 December 2026). The menu is the tables' RowMenu. */
+.nav-chat-row { display: flex; align-items: center; min-width: 0; }
+.nav-chat-row:hover, .nav-chat-row[data-menu] { background: var(--sw-hover-bg); }
+.nav-chat-row[aria-current="true"] {
+  background: var(--state-selected);
+  box-shadow: inset var(--state-edge) 0 0 var(--sw-link);
+}
+.nav-chat-row[aria-current="true"] .nav-chat { color: var(--sw-text-primary); }
+.nav-chat-row > .nav-chat { flex: 1; min-width: 0; padding-block: 7px; }
+.nav-chat-end { display: inline-grid; flex: none; place-items: center end; min-width: 2.5rem; padding-right: 4px; }
+.nav-chat-end > * { grid-area: 1 / 1; }
+.nav-chat-age { color: var(--sw-text-tertiary); font-size: var(--fs-xs); font-variant-numeric: tabular-nums; white-space: nowrap; padding-right: 4px; }
+.nav-chat-age[data-waiting] { color: var(--origin-check); }
+.nav-chat-more { visibility: hidden; }
+.nav-chat-row:is(:hover, :focus-within, [data-menu]) .nav-chat-age { visibility: hidden; }
+.nav-chat-row:is(:hover, :focus-within, [data-menu]) .nav-chat-more { visibility: visible; }
+.nav-chat-rename { flex: 1; min-width: 0; margin: 4px 4px 4px 8px; padding: 4px 6px; border: 1px solid var(--sw-text-secondary);
+  background: var(--sw-input-bg, var(--sw-surface)); color: var(--sw-text-primary); font: inherit; font-size: var(--fs-sm); }
+
+.nav-chat-topic {
+  overflow: hidden;
+  font-size: var(--fs-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+
+.nav-chats-all {
+  align-self: flex-start;
+  margin: 2px 0 0;
+  padding: 4px 12px;
+  border: 0;
+  background: none;
+  color: var(--sw-text-tertiary);
+  font: inherit;
+  font-size: var(--fs-xs);
+  cursor: pointer;
 }
 
 /* ---------- document repository ---------- */
@@ -475,7 +562,8 @@ body {
   overflow-x: hidden;
   overflow-y: auto;
   border-width: 1px;
-  border-radius: 0.875rem;
+  /* Square, as every other table and head is (owner, 5 Dec 2026). */
+  border-radius: 0;
   font-size: var(--fs-xs);
   line-height: 1.25;
 }

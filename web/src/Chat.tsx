@@ -139,6 +139,20 @@ async function readEvents(res: Response, on: (ev: ChatEvent) => void) {
   }
 }
 
+// The model writes light Markdown (**bold**, # headings) though the answer
+// is shown as text. Bold pairs and heading lines become bold; any lone ** left
+// where a pair crossed a quotation is dropped, never shown.
+function inline(text: string, key: string): ReactNode[] {
+  const out: ReactNode[] = [];
+  text.split(/(\*\*[^*\n]+?\*\*|^#{1,4} [^\n]*$)/m).forEach((part, i) => {
+    if (!part) return;
+    const bold = /^\*\*([^*\n]+?)\*\*$/.exec(part) ?? /^#{1,4} ([^\n]*)$/.exec(part);
+    if (bold) out.push(<strong key={`${key}-${i}`}>{bold[1]}</strong>);
+    else out.push(part.replaceAll("**", ""));
+  });
+  return out;
+}
+
 // Marked renders the checked answer: Go's figures, quotations that link to
 // their page, and anything the assistant typed itself under the squared
 // highlighter ("check it").
@@ -148,8 +162,8 @@ function Marked({ answer, onOpenDocument }: { answer: Answer; onOpenDocument: (i
   const marks = (answer.marks ?? []).filter(m => m.kind !== "seen").sort((a, b) => a.start - b.start);
   marks.forEach((m, i) => {
     if (m.start < at) return;
-    out.push(answer.text.slice(at, m.start));
-    const words = answer.text.slice(m.start, m.end);
+    out.push(...inline(answer.text.slice(at, m.start), `t${i}`));
+    const words = inline(answer.text.slice(m.start, m.end), `m${i}`);
     if ((m.kind === "quote" || m.kind === "source") && m.document_id) {
       const id = m.document_id;
       out.push(<button key={i} type="button" className="chat-quote" title={m.note} onClick={() => onOpenDocument(id)}>{words}</button>);
@@ -160,7 +174,7 @@ function Marked({ answer, onOpenDocument }: { answer: Answer; onOpenDocument: (i
     }
     at = m.end;
   });
-  out.push(answer.text.slice(at));
+  out.push(...inline(answer.text.slice(at), "end"));
   return <p className="chat-answer">{out}</p>;
 }
 
@@ -362,8 +376,12 @@ function StepDetails({ card }: { card: Card }) {
   </div>;
 }
 
-export default function Chat({ projectId, view, openDocument, openRegister = null, onShow, onShowDocuments, onShowRegister, onShowMessages, onOpenDocument }: {
+export default function Chat({ projectId, pick = null, onConversation, view, openDocument, openRegister = null, onShow, onShowDocuments, onShowRegister, onShowMessages, onOpenDocument }: {
   projectId: string; view: WorkbenchView; openDocument: string | null;
+  /** A chat the left nav picked: its id, or "" for a new one. n moves on every pick. */
+  pick?: { id: string; n: number } | null;
+  /** The conversation now open, after a load or a finished turn: the nav reads its list again. */
+  onConversation?: (id: string) => void;
   /** The register row open as a sheet in the middle panel. */
   openRegister?: string | null;
   onShow: (view: WorkbenchView) => void; onShowDocuments: () => void; onShowRegister: () => void; onShowMessages: () => void; onOpenDocument: (id: string) => void;
@@ -407,28 +425,52 @@ export default function Chat({ projectId, view, openDocument, openRegister = nul
     voice.start(mode);
   };
 
-  useEffect(() => {
-    let live = true;
-    conversation.current = "";
-    request<{ available: boolean; unavailable: string; needs?: number; turns: (StoredTurn & { conversation_id: string })[] }>("GET", `${base}/chat`).then(v => {
-      if (!live) return;
+  // Reads a conversation's turns: the latest when id is "", else that one.
+  const load = (id: string, live: () => boolean, then?: (available: boolean) => void) => {
+    const q = id ? `?conversation=${encodeURIComponent(id)}` : "";
+    request<{ available: boolean; unavailable: string; needs?: number; turns: (StoredTurn & { conversation_id: string })[] }>("GET", `${base}/chat${q}`).then(v => {
+      if (!live()) return;
       setUnavailable(v.available ? "" : v.unavailable);
       setNeeds(v.needs ?? 0);
       let shown = v.turns.map(fromStored);
       // A step's state came with its turn; later turns' marks are for the cards.
       for (const t of v.turns) for (const e of t.answer?.events ?? []) if (e.type !== "step") shown = decided(shown, e);
       setTurns(shown);
-      conversation.current = v.turns.at(-1)?.conversation_id ?? "";
+      conversation.current = v.turns.at(-1)?.conversation_id ?? id;
+      onConversation?.(conversation.current);
+      then?.(v.available);
+    }, () => { if (live()) setUnavailable("Chat can't be reached right now."); });
+  };
+
+  useEffect(() => {
+    let live = true;
+    conversation.current = "";
+    load("", () => live, available => {
       // Words the Projects page handed to this project are sent as if typed
       // here; with chat off they wait in the input.
       const handed = takeHandOff(projectId);
-      if (handed && v.available) void submit(handed.text, handed.spoken);
+      if (handed && available) void submit(handed.text, handed.spoken);
       else if (handed) setText(handed.text);
-    }, () => { if (live) setUnavailable("Chat can't be reached right now."); });
+    });
     return () => { live = false; };
     // submit is this render's; the hand-off is taken once, as the strip opens.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [base]);
+
+  // A chat picked in the left nav opens here, expanded; + starts an empty one.
+  useEffect(() => {
+    if (!pick || busy) return;
+    let live = true;
+    setOpen(true);
+    if (pick.id === "") {
+      conversation.current = "";
+      setTurns([]);
+      onConversation?.("");
+    } else load(pick.id, () => live);
+    input.current?.focus();
+    return () => { live = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pick]);
 
   useEffect(() => { log.current?.scrollTo({ top: log.current.scrollHeight }); }, [turns, open]);
 
@@ -492,7 +534,7 @@ export default function Chat({ projectId, view, openDocument, openRegister = nul
         else if (ev.type === "step" && ev.step) setTurns(all => decided(all, ev));
         else if (ev.type === "go") { const view = VIEW[ev.text ?? ""]; if (view) onShow(view); patch(key, t => ({ ...t, doing: "", answer: { text: `Opened ${AREA[ev.text ?? ""] ?? ev.text}.` } })); }
         else if (ev.type === "error") fail(ev.text ?? "Chat is unavailable. Nothing was changed.");
-        else if (ev.type === "done") { conversation.current = ev.conversation_id ?? conversation.current; patch(key, t => t.status === "running" ? { ...t, id: ev.turn_id, status: "done", doing: "" } : { ...t, id: ev.turn_id }); }
+        else if (ev.type === "done") { conversation.current = ev.conversation_id ?? conversation.current; onConversation?.(conversation.current); patch(key, t => t.status === "running" ? { ...t, id: ev.turn_id, status: "done", doing: "" } : { ...t, id: ev.turn_id }); }
       });
       patch(key, t => t.status === "running" ? { ...t, status: "failed", doing: "", error: "The connection dropped. Check the screen before trying again." } : t);
     } catch {
@@ -644,6 +686,8 @@ export default function Chat({ projectId, view, openDocument, openRegister = nul
           {shown.map(t => (
             <article key={t.key} className="chat-turn">
               <p className="chat-typed">{t.text}</p>
+              <div className="chat-reply">
+              <p className="chat-reply-who" aria-hidden="true">SiteWise</p>
               {t.cards.map(({ card, state, note }, i) => inPlan(t, card) ? null : (
                 <div key={i} className={`chat-card chat-card-${card.kind}${state === "undone" || state === "dismissed" || state === "pressed" ? " chat-card-spent" : ""}`}>
                   <p className="chat-card-head">{cardHead(card, state)} · {AREA[card.area] ?? card.area}</p>
@@ -666,7 +710,7 @@ export default function Chat({ projectId, view, openDocument, openRegister = nul
               {t.plan && <PlanCard turn={t} plan={t.plan} onDoAll={() => doAll(t)} onDismiss={() => dismissPlan(t)} onStep={id => pressStep(t, id)} onUndo={undoStep} />}
               {t.moved.map((line, i) => <p key={`moved-${i}`} className="chat-answer">{line}</p>)}
               {t.doing && <p className="chat-doing">{t.doing}</p>}
-              {t.streamed && !t.answer && <p className="chat-answer">{t.streamed}</p>}
+              {t.streamed && !t.answer && <p className="chat-answer">{inline(t.streamed, "s")}</p>}
               {t.answer?.lines?.length ? (
                 <ul className="chat-brief">
                   {t.answer.lines.map((l, i) => <li key={i}>{l.view || l.go ? <button type="button" className="chat-quote" onClick={() => follow(t.key, l)}>{l.text}</button> : l.text}</li>)}
@@ -675,6 +719,7 @@ export default function Chat({ projectId, view, openDocument, openRegister = nul
               {t.answer?.coverage && <p className="chat-coverage">{t.answer.coverage}</p>}
               {!!t.answer?.unchecked && <p className="chat-coverage">Highlighted words are the assistant's own, not from your records. Check them.</p>}
               {t.error && <p className="chat-note" role="alert">{t.error}</p>}
+              </div>
             </article>
           ))}
         </div>
@@ -684,7 +729,7 @@ export default function Chat({ projectId, view, openDocument, openRegister = nul
         <label className="sr-only" htmlFor="chat-input">Tell SiteWise what to change, or ask about this project</label>
         <div className="chat-field">
           <input id="chat-input" ref={input} value={text} disabled={!!unavailable} autoComplete="off" maxLength={4000}
-            className={voice.listening && voice.words.length ? "chat-input-hearing" : undefined}
+            className={voice.listening && voice.words.length ? "field-plain chat-input-hearing" : "field-plain"}
             onChange={e => { voice.hush(); if (voice.listening) voice.stop("keep"); if (!e.target.value) dictated.current = false; setText(e.target.value); }}
             onFocus={warm} onKeyDown={onKey} onKeyUp={onKeyUp}
             placeholder={unavailable || (voice.listening ? "Listening…" : needsPlaceholder(needs) || "Tell SiteWise what to change, or ask about this project")} />

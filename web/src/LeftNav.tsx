@@ -20,6 +20,8 @@ interface Props {
   onView: (view: WorkbenchView) => void;
   /** A small mark after a view's name: the profile reading, or a count it left for that view. */
   marks?: Partial<Record<WorkbenchView, ReactNode>>;
+  /** The project's chats (ChatThreads), under the views. */
+  chats?: ReactNode;
 }
 
 // Each view is drawn as a small architectural line drawing in one of two
@@ -45,7 +47,7 @@ const VIEWS: { id: WorkbenchView; label: string; name?: string; icon: NavIcon; t
 /** A view's name as the nav shows it, for a Back button that returns to it. */
 export const viewLabel = (view: WorkbenchView): string => VIEWS.find(v => v.id === view)?.label ?? (view === "register" ? "Correspondence" : view === "specifications" ? "Specifications" : "");
 
-export function LeftNav({ projects, currentId, navigate, view, onView, marks }: Props) {
+export function LeftNav({ projects, currentId, navigate, view, onView, marks, chats }: Props) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -150,6 +152,7 @@ export function LeftNav({ projects, currentId, navigate, view, onView, marks }: 
           );
         })}
       </div>
+      {chats}
       <div className="nav-spacer" />
       <AccountMenu onCostSettings={() => { onView("costs"); setMobileOpen(false); requestCostSettings(); }} />
       </div>

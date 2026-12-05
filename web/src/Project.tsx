@@ -25,6 +25,7 @@ import { CockpitFrame } from "./CockpitFrame";
 // so opening a project does not wait for it.
 const Chat = lazy(() => import("./Chat"));
 import { LeftNav, viewLabel, type WorkbenchView } from "./LeftNav";
+import { ChatThreads } from "./ChatThreads";
 import { Profile, type ProfileRunState } from "./Profile";
 import { Register } from "./Register";
 import { DocumentWorkspace } from "./DocumentWorkspace";
@@ -281,6 +282,12 @@ export function Project({ projectId, catalog, projects, navigate, onSignedOut, o
   /** Where the open register row's breadcrumb goes back to, when not Correspondence. */
   const [registerBack, setRegisterBack] = useState("");
   const [reportId, setReportId] = useState<string | null>(null);
+  // The chat the left nav asked the panel to open ("" starts a new one; n
+  // moves so the same pick twice still opens it), the one open, and a tick
+  // the nav's list reads again on.
+  const [chatPick, setChatPick] = useState<{ id: string; n: number } | null>(null);
+  const [chatActive, setChatActive] = useState("");
+  const [chatTick, setChatTick] = useState(0);
   const [sheetFill, setSheetFill] = useState<SheetFill | undefined>();
   const [repositoryOpenRequest, setRepositoryOpenRequest] = useState(0);
   const [documentSelection, setDocumentSelection] = useState<Selection>(emptySelection);
@@ -800,7 +807,8 @@ export function Project({ projectId, catalog, projects, navigate, onSignedOut, o
   const covered = !!viewingRow || !!registerItem;
 
   const nav = (
-    <LeftNav projects={projects} currentId={projectId} navigate={navigate} view={view} onView={showView} marks={navMarks} />
+    <LeftNav projects={projects} currentId={projectId} navigate={navigate} view={view} onView={showView} marks={navMarks}
+      chats={<ChatThreads projectId={projectId} active={chatActive} tick={chatTick} onPick={id => setChatPick(p => ({ id, n: (p?.n ?? 0) + 1 }))} />} />
   );
   const documentsList = (
     <Register
@@ -872,7 +880,7 @@ export function Project({ projectId, catalog, projects, navigate, onSignedOut, o
       wideWorkspace={!viewingRow && view !== "profile"}
       profileFeedbackRef={setProfileFeedbackTarget}
       showProfileFeedback={!covered && view === "profile"}
-      chat={<Suspense fallback={null}><Chat projectId={projectId} view={view} openDocument={viewingRow?.doc?.id ?? null} openRegister={!viewingRow ? registerItem : null} onShow={showView} onShowRegister={showRegisterPanel} onShowDocuments={() => { setNotReadOnly(false); showDocumentsPanel(); }} onShowMessages={showMessagesPanel} onOpenDocument={id => { if (state.docs[id]) setOpenDocument(id); }} /></Suspense>}
+      chat={<Suspense fallback={null}><Chat projectId={projectId} pick={chatPick} onConversation={id => { setChatActive(id); setChatTick(t => t + 1); }} view={view} openDocument={viewingRow?.doc?.id ?? null} openRegister={!viewingRow ? registerItem : null} onShow={showView} onShowRegister={showRegisterPanel} onShowDocuments={() => { setNotReadOnly(false); showDocumentsPanel(); }} onShowMessages={showMessagesPanel} onOpenDocument={id => { if (state.docs[id]) setOpenDocument(id); }} /></Suspense>}
       onDragEnter={onDragEnter}
       onDragOverCapture={e => { if ((e.target as HTMLElement).closest("[data-proposal-drop]")) { dragDepth.current = 0; setOver(false); } }}
       onDropCapture={() => { dragDepth.current = 0; setOver(false); }}

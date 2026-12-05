@@ -57,7 +57,7 @@
 .project-side-panel .register-panel {
   display: flex; flex: 1; min-height: 0; flex-direction: column; gap: 6px;
   overflow-x: hidden; overflow-y: auto; padding: 6px 0 8px;
-  border: 1px solid var(--sw-border-default); border-radius: 0.875rem; background: var(--sw-surface);
+  border: 1px solid var(--sw-border-default); border-radius: 0; background: var(--sw-surface);
   font-size: var(--fs-xs); line-height: 1.25;
 }
 .register-panel > :not(.register-scroll) { margin-inline: 8px; }
@@ -81,7 +81,7 @@
 
 /* The sheet: one header row, the Profile card's label|value grid, the
    question, then the Transmittal and History bands (reports.css). */
-.register-sheet { display: flex; flex-direction: column; gap: 10px; max-width: 60rem; padding-bottom: 24px; }
+.register-sheet { display: flex; flex-direction: column; gap: 10px; max-width: 72rem; padding-bottom: 24px; }
 .register-sheet-head .register-chip { font-size: var(--fs-sm); padding: 1px 8px; border: 1px solid var(--sw-border-subtle); border-radius: 999px; }
 .register-sheet-head .register-chip[data-band="amber"] { box-shadow: none; border-color: var(--state-check-edge); }
 .register-rename { min-width: 18rem; font: inherit; }
@@ -286,7 +286,7 @@ button.register-chip.tender-ack[aria-pressed="true"] { color: var(--sw-text-prim
 .tender-sheet .tender-scroll .pl-table tbody td { display: table-cell; }
 
 /* The responses on an item: a letter thread. A superseded result is struck through. */
-.register-message { margin: 0 0 12px; padding: 8px 10px; border: 1px solid var(--sw-border-subtle); border-radius: 6px; }
+.register-message { margin: 0 0 12px; padding: 10px 14px; border: 1px solid var(--sw-border-subtle); border-radius: 0; background: var(--sw-surface); }
 .register-message[data-side="party"] { border-left: 3px solid var(--sw-border-strong, var(--sw-border-subtle)); }
 .register-message[data-superseded] .register-result-chip { text-decoration: line-through; color: var(--sw-text-secondary); }
 .register-message-head, .register-message-to { margin: 0 0 4px; }
@@ -296,3 +296,60 @@ button.register-chip.tender-ack[aria-pressed="true"] { color: var(--sw-text-prim
 .register-list col.register-col-activity { width: 7rem; }
 .register-addressees { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 4px; }
 tr[data-waiting] th, tr[data-waiting] td { font-weight: 600; }
+
+/* Every correspondence sheet has one anatomy (owner, 5 December 2026;
+   RegisterSheet.tsx): the item as a card no wider than a mail compose
+   window, then its result, Responses and History as cards of the same
+   kind, the Particulars card beside. Each card is the app's blue section
+   band over a bordered body, square, as every table is. */
+.register-sheet-body { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 20px 28px; }
+.register-sheet-main { display: flex; flex: 1 1 32rem; flex-direction: column; gap: 16px; min-width: 0; max-width: 47.5rem; }
+.register-sheet-side { display: flex; flex: 0 1 19rem; flex-direction: column; gap: 16px; min-width: 15rem; }
+
+.register-sheet :is(.register-band, .register-result, .compose-card) { margin: 0; border: 1px solid var(--sw-border-default); background: var(--sw-surface); }
+.register-sheet :is(.register-band, .register-result) > :not(.report-section-head) { margin-inline: 14px; }
+.register-sheet :is(.register-band, .register-result) > .report-section-head + * { margin-top: 10px; }
+.register-sheet :is(.register-band, .register-result) > :last-child:not(.report-section-head) { margin-bottom: 12px; }
+.register-sheet-side .register-grid { margin-inline: 6px !important; }
+.register-sheet-side .register-grid .pf-row { grid-template-columns: minmax(84px, 7.5rem) minmax(0, 1fr); }
+.register-sheet-side .pf-value[data-band="late"] { color: var(--sw-error-text); }
+.register-side-note { margin: 4px 10px 0; font-size: var(--fs-sm); }
+
+/* The item card: lines, words, documents, then its foot. */
+.compose-line { display: flex; align-items: center; gap: 12px; min-height: 40px; padding: 0 14px; border-bottom: 1px solid var(--sw-border-subtle); }
+.compose-label { flex: none; width: 4.5rem; color: var(--sw-text-secondary); font-size: var(--fs-sm); }
+.compose-line input { flex: 1; min-width: 0; height: 38px; padding: 0; border: 0; background: none; color: var(--sw-text-primary); font: inherit; }
+.compose-line input:focus { outline: none; }
+.compose-line:focus-within { box-shadow: inset 0 -1px 0 var(--sw-text-secondary); }
+.compose-value > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--sw-text-primary); }
+.compose-body { display: block; box-sizing: border-box; width: 100%; min-height: 8rem; padding: 12px 14px; border: 0; background: none; resize: vertical;
+  color: var(--sw-text-primary); font: inherit; line-height: 1.6; }
+.compose-body:focus { outline: none; }
+.compose-text { margin: 0; padding: 12px 14px; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.6; }
+.compose-pad { margin: 0; padding: 0 14px 10px; }
+.compose-attach { display: flex; flex-direction: column; gap: 8px; padding: 0 14px 12px; }
+.compose-attach > p { margin: 0; }
+.compose-attach .rfp-transmittal-table { font-size: var(--fs-sm); }
+/* The RFP pins these buttons in its band head; the card has no band, so
+   they sit in a row of their own above the table. */
+.compose-attach .rfp-transmittal .rfp-transmittal-heading { position: static; height: auto; margin: 0 0 8px; justify-content: flex-end; }
+.compose-mail { margin: 0; list-style: none; font-size: var(--fs-sm); color: var(--sw-text-secondary); }
+.compose-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 10px 14px; border-top: 1px solid var(--sw-border-subtle); }
+.compose-note { flex: 1 1 12rem; margin: 0; color: var(--sw-text-secondary); font-size: var(--fs-xs); text-align: left; }
+.compose-foot .register-send-what { margin: 0; text-align: left; }
+.compose-foot .register-send-what[data-tone="alert"] { color: var(--sw-error-text); }
+
+/* Responses: each message a quiet card, the reply box a shaded shell. */
+.register-thread .register-reply { margin-top: 4px; padding: 10px 12px; border: 1px solid var(--sw-border-default); background: var(--sw-surface-elevated); }
+.register-thread .register-reply .register-body { margin-top: 0; border: 0; background: none; padding: 2px 0; min-height: 3.5rem; }
+.register-thread .register-reply .register-body:focus { outline: none; }
+.register-thread .register-reply:focus-within { border-color: var(--sw-text-secondary); }
+.register-thread .register-reply > p { margin: 8px 0 0; }
+
+/* History: the same card, folded; its head opens it. */
+.register-history-fold > summary { list-style: none; cursor: pointer; }
+.register-history-fold > summary::-webkit-details-marker { display: none; }
+.register-history-fold > summary h3::before { content: "▸"; display: inline-block; width: 1.1em; }
+.register-history-fold[open] > summary h3::before { content: "▾"; }
+.register-history-fold > :not(summary) { margin-inline: 14px; }
+.register-history-fold > :last-child:not(summary) { margin-bottom: 12px; }

@@ -144,7 +144,7 @@
 
   /* The panel runs under the perspex band, so the expanded chat log starts
      below it; otherwise its text sits under the title and the two compete. */
-  .project-main-panel .chat-open .chat-log { top: var(--trace-top, 160px); }
+  .project-main-panel .chat-open { top: var(--trace-top, 160px); }
 }
 
 @media (max-width: 1100px) {
@@ -177,10 +177,20 @@
 
 .leftnav-logo { padding: 0 26px; }
 
+/* The switcher wears the table-head blue and is square, like every head
+   (owner, 5 Dec 2026). --head-tone is set on body in table-heads.css. */
 .cockpit-shell .switcher-button {
-  border: 1px solid var(--sw-border-strong);
-  background: color-mix(in oklab, var(--sw-surface-elevated) 45%, transparent);
+  border: 1px solid color-mix(in oklab, var(--head-tone) 22%, var(--sw-border-default));
+  background: color-mix(in oklab, var(--head-tone) 9%, var(--sw-surface));
+  color: color-mix(in oklab, var(--head-tone) 78%, var(--sw-text-primary));
 }
+.cockpit-shell .switcher-button:hover,
+.cockpit-shell .switcher-button[aria-expanded="true"] {
+  border-color: color-mix(in oklab, var(--head-tone) 35%, var(--sw-border-default));
+  background: color-mix(in oklab, var(--head-tone) 14%, var(--sw-surface));
+}
+.cockpit-shell .switcher-list,
+.cockpit-shell .switcher-list button { border-radius: 0; }
 
 .nav-item {
   position: relative;

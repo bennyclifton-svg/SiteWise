@@ -219,6 +219,8 @@ test("an RFI's sheet: To, Cc and Subject kept over a reload, Ref only as their r
   await back(page);
   await list(page).locator("tr", { hasText: "Builder query on stair" }).locator('td[data-field="title"]').click();
   await expect(s.getByLabel("Their ref", { exact: true })).toHaveValue("BLD-RFI-12");
+  // Nothing in it needs the PM, so its history is folded until opened.
+  await s.locator("details.register-history-fold:not([open]) > summary").click();
   await expect(s.getByRole("list", { name: "History" }).locator("li").first()).toContainText("Raised by Main builder");
 });
 

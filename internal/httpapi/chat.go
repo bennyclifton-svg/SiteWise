@@ -421,7 +421,8 @@ func saidBefore(t store.ChatTurn) string {
 }
 
 // getChat is GET /projects/{id}/chat: the caller's latest conversation on
-// the project, whether chat can run, and why not.
+// the project, or the one ?conversation= names (a chat opened from the left
+// nav; another user's reads as empty), whether chat can run, and why not.
 func getChat(w http.ResponseWriter, r *http.Request, d Deps) {
 	s, ok := deliverySession(w, r, d, false)
 	if !ok {
@@ -430,7 +431,7 @@ func getChat(w http.ResponseWriter, r *http.Request, d Deps) {
 	// The placeholder's count (chat_brief.go), read beside the turns.
 	needs := make(chan int, 1)
 	go func() { needs <- briefNeeds(r.Context(), d, opActor{s.OrgID, s.UserID}, r.PathValue("id")) }()
-	turns, err := d.Store.ChatTurns(r.Context(), s.OrgID, r.PathValue("id"), s.UserID, "", 30)
+	turns, err := d.Store.ChatTurns(r.Context(), s.OrgID, r.PathValue("id"), s.UserID, r.URL.Query().Get("conversation"), 30)
 	if err != nil {
 		http.Error(w, "chat failed", http.StatusInternalServerError)
 		return
@@ -459,6 +460,67 @@ func getChat(w http.ResponseWriter, r *http.Request, d Deps) {
 	why := chatUnavailable(r.Context(), d, s.OrgID)
 	// needs is what is the PM's when something is overdue with them, else 0.
 	writeJSON(w, http.StatusOK, map[string]any{"available": why == "", "unavailable": why, "turns": turns, "needs": <-needs})
+}
+
+// getChatConversations is GET /projects/{id}/chat/conversations: the
+// caller's chats on the project for the left nav, last used first. Go only.
+func getChatConversations(w http.ResponseWriter, r *http.Request, d Deps) {
+	s, ok := deliverySession(w, r, d, false)
+	if !ok {
+		return
+	}
+	list, err := d.Store.ChatConversations(r.Context(), s.OrgID, r.PathValue("id"), s.UserID, 50)
+	if err != nil {
+		http.Error(w, "chat failed", http.StatusInternalServerError)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"conversations": list})
+}
+
+// patchChatConversation is PATCH /projects/{id}/chat/conversations/{conversation}:
+// the user names one of their own chats ({"title": ""} goes back to its
+// first message). Go only; another user's chat is 404.
+func patchChatConversation(w http.ResponseWriter, r *http.Request, d Deps) {
+	s, ok := deliverySession(w, r, d, true)
+	if !ok {
+		return
+	}
+	var in struct {
+		Title string `json:"title"`
+	}
+	if err := readJSON(w, r, 4<<10, &in); err != nil {
+		http.Error(w, "bad request", http.StatusBadRequest)
+		return
+	}
+	title := strings.Join(strings.Fields(in.Title), " ")
+	if len([]rune(title)) > 120 {
+		http.Error(w, "A chat's name is at most 120 characters.", http.StatusUnprocessableEntity)
+		return
+	}
+	err := d.Store.RenameChat(r.Context(), s.OrgID, r.PathValue("id"), s.UserID, r.PathValue("conversation"), title)
+	writeChatEdit(w, r, err)
+}
+
+// deleteChatConversation is DELETE /projects/{id}/chat/conversations/{conversation}:
+// the user deletes one of their own chats. What chat changed stays.
+func deleteChatConversation(w http.ResponseWriter, r *http.Request, d Deps) {
+	s, ok := deliverySession(w, r, d, true)
+	if !ok {
+		return
+	}
+	err := d.Store.DeleteChat(r.Context(), s.OrgID, r.PathValue("id"), s.UserID, r.PathValue("conversation"))
+	writeChatEdit(w, r, err)
+}
+
+func writeChatEdit(w http.ResponseWriter, r *http.Request, err error) {
+	switch {
+	case errors.Is(err, store.ErrNotFound):
+		http.NotFound(w, r)
+	case err != nil:
+		http.Error(w, "chat failed", http.StatusInternalServerError)
+	default:
+		w.WriteHeader(http.StatusNoContent)
+	}
 }
 
 // postChatWarm is POST /projects/{id}/chat/warm: the strip was focused, so

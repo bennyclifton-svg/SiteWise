@@ -70,6 +70,66 @@ export function Band({ title, children, className = "" }: { title: string; child
   </section>;
 }
 
+// Every correspondence sheet has one anatomy (owner, 5 December 2026): the
+// heading; in the main column the item as a card (a blue head naming the
+// kind and which way it went, its lines, its words, a foot with its action
+// and what is owed), then a card for its result, Responses, and History
+// folded; beside it, the Particulars. Each card's head is the app's one
+// section band, the Profile's and the RFP's.
+
+/** The sheet's two columns: the item and what came of it; its particulars beside. */
+export function SheetBody({ side, children }: { side: ReactNode; children: ReactNode }) {
+  return <div className="register-sheet-body">
+    <div className="register-sheet-main">{children}</div>
+    <aside className="register-sheet-side" aria-label="Particulars">{side}</aside>
+  </div>;
+}
+
+/** The item itself, as a compose card. */
+export function ItemCard({ title, foot, children }: { title: string; foot?: ReactNode; children: ReactNode }) {
+  return <section className="compose-card register-item-card" aria-label={title}>
+    <div className="report-section-head section-band"><h3>{title}</h3></div>
+    {children}
+    {foot && <div className="compose-foot">{foot}</div>}
+  </section>;
+}
+
+/** One line of the item card: its name, then a field (a label wraps it) or a value. */
+export function CardLine({ label, children, value = false }: { label: string; children: ReactNode; value?: boolean }) {
+  const inner = <><span className="compose-label">{label}</span>{children}</>;
+  return value ? <div className="compose-line compose-value">{inner}</div> : <label className="compose-line">{inner}</label>;
+}
+
+/** The Particulars card beside the item: label | value rows. */
+export function Particulars({ children }: { children: ReactNode }) {
+  return <Band title="Particulars"><div className="pf-grid register-grid">{children}</div></Band>;
+}
+
+/** One particular, read only; pass field for a row whose value is an input. */
+export function Particular({ label, children, field = false, band }: { label: string; children: ReactNode; field?: boolean; band?: string }) {
+  const inner = <><span className="pf-label">{label}</span><span className="pf-value" data-band={band}>{children}</span></>;
+  return field ? <label className="pf-row">{inner}</label> : <div className="pf-row">{inner}</div>;
+}
+
+/** History as a folded card: open when something in it waits for the PM, and once opened it stays open. */
+export function HistoryFold({ count, actionable = false, title = "History", children }: { count: number; actionable?: boolean; title?: string; children: ReactNode }) {
+  const [open, setOpen] = useState(actionable);
+  useEffect(() => { if (actionable) setOpen(true); }, [actionable]);
+  // A line that arrives while the sheet is open (the PM's send, a link, a
+  // reply) is news: show it rather than leave it folded away.
+  const seen = useRef(count);
+  useEffect(() => { if (count > seen.current) setOpen(true); seen.current = count; }, [count]);
+  return <details className="compose-card register-history-fold" open={open} onToggle={e => setOpen(e.currentTarget.open)}>
+    <summary className="report-section-head section-band"><h3>{title} · {plural(count, "event")}</h3></summary>
+    {children}
+  </details>;
+}
+
+/** Which way an item went, for its card's head: "EOT claim · received". */
+export function cardTitle(kind: string, out: boolean): string {
+  return `${KIND[kind]?.[0] ?? kind} · ${out ? "raised by you" : "received"}`;
+}
+
 /** "RFI-003", "Condition 14", or the kind's name. */
 export function rowLabel(r: DeliveryRecord): string {
   if (r.kind === "condition") return `Condition ${cond(r).number ?? ""}`.trim();
@@ -211,61 +271,66 @@ function RfiSheet({ row, crumbs, data, projectId, documents, transmittal, onOpen
   const raisedTypical = data.view?.response_typical ? " (typical)" : "";
   const theirRef = !!(d.ref || d.raised_by);
 
+  // History folds away unless a line in it waits for the PM (a reply to use,
+  // a possible answer).
+  const actionable = lines.some(l => (l.kind === "reply" && l.tone !== "answer" && !!l.documentId) || l.kind === "reading");
+
   return <>
-    <Head row={row} data={data} crumbs={crumbs} projectId={projectId} action={<PrimaryButton disabled={!!why || sending || data.busy} busy={sending}
-      title={why || what} aria-describedby="rfi-send-what" onClick={() => void send()}>{sending ? "Sending…" : "Send"}</PrimaryButton>} />
-    <p id="rfi-send-what" className="register-send-what" role={sendNote?.error ? "alert" : "status"} data-tone={sendNote?.error || sendOff ? "alert" : undefined}>
-      {sendNote?.error ?? sendNote?.done ?? (why || what)}</p>
+    <Head row={row} data={data} crumbs={crumbs} projectId={projectId} />
     {warning && <p className="send-error" role="note">{warning}</p>}
     <Notice data={data} />
-    <Band title="Particulars"><div className="pf-grid register-grid">
-      <label className="pf-row"><span className="pf-label">To</span><span className="pf-value">
-        <input className="input" list="rfi-firms" value={to} placeholder="name@example.com, or a firm" onChange={e => setTo(e.target.value)} onBlur={() => saveIfChanged("to")} aria-label="To" /></span></label>
-      <label className="pf-row"><span className="pf-label">Cc</span><span className="pf-value">
-        <input className="input" list="rfi-firms" value={cc} placeholder="You are copied in" onChange={e => setCc(e.target.value)} onBlur={() => saveIfChanged("cc")} aria-label="Cc" /></span></label>
-      <label className="pf-row"><span className="pf-label">Subject</span><span className="pf-value">
-        <input className="input" maxLength={300} value={subject} placeholder={defaultSubject} onChange={e => setSubject(e.target.value)} onBlur={() => saveIfChanged("subject")} aria-label="Subject" /></span></label>
-      <label className="pf-row"><span className="pf-label">Raised</span><span className="pf-value">
+    <SheetBody side={<Particulars>
+      <Particular label="With">{row.with || "—"}</Particular>
+      <Particular label="Raised" field>
         <input type="date" className="input register-date" key={`${row.id}-${row.version}-raised`} defaultValue={d.raised_on ?? ""} disabled={data.busy} aria-label="Raised"
-          onBlur={e => { if (e.target.value !== (d.raised_on ?? "")) void save({ raised_on: e.target.value || null }); }} />
-        <span className="register-muted">response time {data.view?.response_days ?? 5} working days{raisedTypical}</span></span></label>
+          onBlur={e => { if (e.target.value !== (d.raised_on ?? "")) void save({ raised_on: e.target.value || null }); }} /></Particular>
+      <Particular label="Response time">{data.view?.response_days ?? 5} working days{raisedTypical}</Particular>
+      <Particular label="Due" band={row.late_days ? "late" : undefined}>{row.target_date ?? "—"}{row.late_days ? ` · ${plural(row.late_days, "day")} late` : ""}</Particular>
       {/* The sender's own number matters only on an RFI someone else raised. */}
-      {theirRef && <label className="pf-row"><span className="pf-label">Their ref</span><span className="pf-value">
+      {theirRef && <Particular label="Their ref" field>
         <input className="input" key={`${row.id}-${row.version}-ref`} defaultValue={d.ref ?? ""} maxLength={100} disabled={data.busy} aria-label="Their ref"
-          onBlur={e => { if (e.target.value !== (d.ref ?? "")) void save({ ref: e.target.value }); }} /></span></label>}
-      <FirmAddresses id="rfi-firms" />
-    </div></Band>
-    <Band title="Question">
-      <textarea className="register-body" aria-label="Question" value={question} maxLength={8000} rows={4} onChange={e => setQuestion(e.target.value)} onBlur={() => saveIfChanged("question")} /></Band>
-    {/* An RFI's documents are its transmittal, chosen as an RFP's are: select
-        in the repository, then Update Transmittal (owner, 20 November 2026). */}
-    <section className="report-section register-transmittal">
-      <div className="report-section-head section-band"><h3>Transmittal</h3></div>
-      <RfpTransmittal busy={data.busy} selection={transmittal} onWrite={async (_key, ids) => { await save({ source_refs: (ids as string[]).map(x => ({ document_id: x })) }, "Updated the transmittal."); }}
-        block={{ id: "rfi:transmittal", label: "Transmittal", text: "", provisional: false, edited: false, conflict: false, source_missing: false, citation_ids: [],
-          table: { columns: ["Doc number", "Title", "Rev", "Date", "Discipline"], rows: row.transmittal ?? [] },
-          basis: { document_ids: docs } }} />
-    </section>
-    <Addressed key={`a-${(row.addressees ?? []).map(x => x.role + x.email).join("|")}`} row={row} data={data} />
-    <Responses row={row} data={data} onOpenDocument={onOpenDocument} fill={fill} />
-    <section className="report-section register-history-band">
-      <div className="report-section-head section-band"><h3>Mail and history</h3></div>
-      <Timeline lines={lines} render={l => <>
-        {l.kind === "sent" && l.message && <button type="button" className="cell-link" onClick={() => onOpenMessage(l.message!.id)}>Open what was sent</button>}
-        {l.kind === "reply" && l.message && <>
-          <button type="button" className="cell-link" onClick={() => onOpenMessage(l.message!.id)}>Open the reply</button>
-          {l.tone !== "answer" && l.documentId && <button type="button" className="btn btn-small" disabled={data.busy} onClick={() => useReply(l)}>Use as the answer</button>}
-        </>}
-        {l.kind === "answer" && l.documentId && <button type="button" className="cell-link" onClick={() => onOpenDocument(l.documentId!)}>Open</button>}
-        {l.kind === "reading" && l.readingId && <>
-          <button type="button" className="cell-link" onClick={() => l.documentId && onOpenDocument(l.documentId)}>Open</button>
-          <button type="button" className="btn btn-small" disabled={data.busy} onClick={() => accept(l.readingId!)}>Accept</button>
-          <button type="button" className="cell-link" disabled={data.busy} onClick={() => dismiss(l.readingId!)}>Dismiss</button>
-        </>}
-        {l.kind === "typed" && <TypedAnswer text={d.answer ?? ""} busy={data.busy} onSave={text => void save({ answer: text }, "Saved the answer.")} />}
-      </>} />
-      {!(d.answer ?? "").trim() && <AddAnswer busy={data.busy} onSave={text => void save({ answer: text }, "Saved the answer.")} />}
-    </section>
+          onBlur={e => { if (e.target.value !== (d.ref ?? "")) void save({ ref: e.target.value }); }} /></Particular>}
+    </Particulars>}>
+      <ItemCard title={theirRef ? cardTitle("rfi", false) : row.status === "draft" ? "New RFI" : cardTitle("rfi", true)}
+        foot={<>
+          <PrimaryButton disabled={!!why || sending || data.busy} busy={sending} title={why || what} aria-describedby="rfi-send-what" onClick={() => void send()}>{sending ? "Sending…" : "Send"}</PrimaryButton>
+          <p id="rfi-send-what" className="register-send-what compose-note" role={sendNote?.error ? "alert" : "status"} data-tone={sendNote?.error || sendOff ? "alert" : undefined}>
+            {sendNote?.error ?? sendNote?.done ?? (why || what)}</p>
+        </>}>
+        <CardLine label="To"><input className="field-plain" list="rfi-firms" value={to} placeholder="name@example.com, or a firm" onChange={e => setTo(e.target.value)} onBlur={() => saveIfChanged("to")} aria-label="To" /></CardLine>
+        <CardLine label="Cc"><input className="field-plain" list="rfi-firms" value={cc} placeholder="You are copied in" onChange={e => setCc(e.target.value)} onBlur={() => saveIfChanged("cc")} aria-label="Cc" /></CardLine>
+        <CardLine label="Subject"><input className="field-plain" maxLength={300} value={subject} placeholder={defaultSubject} onChange={e => setSubject(e.target.value)} onBlur={() => saveIfChanged("subject")} aria-label="Subject" /></CardLine>
+        <FirmAddresses id="rfi-firms" />
+        <textarea className="compose-body field-plain" aria-label="Question" placeholder="The question" value={question} maxLength={8000} rows={5} onChange={e => setQuestion(e.target.value)} onBlur={() => saveIfChanged("question")} />
+        {/* An RFI's documents are its transmittal, chosen as an RFP's are: select
+            in the repository, then Update Transmittal (owner, 20 November 2026). */}
+        <div className="compose-attach register-transmittal">
+          <RfpTransmittal busy={data.busy} selection={transmittal} onWrite={async (_key, ids) => { await save({ source_refs: (ids as string[]).map(x => ({ document_id: x })) }, "Updated the transmittal."); }}
+            block={{ id: "rfi:transmittal", label: "Transmittal", text: "", provisional: false, edited: false, conflict: false, source_missing: false, citation_ids: [],
+              table: { columns: ["Doc number", "Title", "Rev", "Date", "Discipline"], rows: row.transmittal ?? [] },
+              basis: { document_ids: docs } }} />
+        </div>
+      </ItemCard>
+      <Addressed key={`a-${(row.addressees ?? []).map(x => x.role + x.email).join("|")}`} row={row} data={data} />
+      <Responses row={row} data={data} onOpenDocument={onOpenDocument} fill={fill} />
+      <HistoryFold title="Mail and history" count={lines.length} actionable={actionable}>
+        <Timeline lines={lines} render={l => <>
+          {l.kind === "sent" && l.message && <button type="button" className="cell-link" onClick={() => onOpenMessage(l.message!.id)}>Open what was sent</button>}
+          {l.kind === "reply" && l.message && <>
+            <button type="button" className="cell-link" onClick={() => onOpenMessage(l.message!.id)}>Open the reply</button>
+            {l.tone !== "answer" && l.documentId && <button type="button" className="btn btn-small" disabled={data.busy} onClick={() => useReply(l)}>Use as the answer</button>}
+          </>}
+          {l.kind === "answer" && l.documentId && <button type="button" className="cell-link" onClick={() => onOpenDocument(l.documentId!)}>Open</button>}
+          {l.kind === "reading" && l.readingId && <>
+            <button type="button" className="cell-link" onClick={() => l.documentId && onOpenDocument(l.documentId)}>Open</button>
+            <button type="button" className="btn btn-small" disabled={data.busy} onClick={() => accept(l.readingId!)}>Accept</button>
+            <button type="button" className="cell-link" disabled={data.busy} onClick={() => dismiss(l.readingId!)}>Dismiss</button>
+          </>}
+          {l.kind === "typed" && <TypedAnswer text={d.answer ?? ""} busy={data.busy} onSave={text => void save({ answer: text }, "Saved the answer.")} />}
+        </>} />
+        {!(d.answer ?? "").trim() && <AddAnswer busy={data.busy} onSave={text => void save({ answer: text }, "Saved the answer.")} />}
+      </HistoryFold>
+    </SheetBody>
   </>;
 }
 
@@ -318,41 +383,47 @@ function OtherSheet({ row, crumbs, data, projectId, documents, onOpenDocument, o
   const extra: MenuItem[] = query ? queryItems : row.kind !== "rfi" && row.kind !== "notice" && row.kind !== "condition" && !RECEIVED.has(row.kind)
     ? (STATUSES[row.kind] ?? []).filter(s => s !== row.status).map(s => ({ label: `Set ${s.replaceAll("_", " ")}`, icon: null, disabled: data.busy, onSelect: () => void data.run(editOps([row], { status: s }), "Saved.", "sheet") }))
     : row.kind === "condition" ? [{ label: "Not applicable", icon: null, disabled: data.busy, onSelect: () => void data.run(editOps([row], { status: "not_applicable" }), "Marked not applicable.", "sheet") }] : [];
-  const notice = row.details as { notice?: string; received_on?: string | null; message_id?: string };
+  const notice = row.details as { notice?: string; received_on?: string | null; message_id?: string; direction?: string };
+  const historyLines = rowHistory(row);
+  const history = <HistoryFold count={historyLines.length}><Timeline lines={historyLines} render={() => null} /></HistoryFold>;
+  const sources = row.provenance.sources ?? [];
   return <>
     <Head row={row} data={data} crumbs={crumbs} extra={extra} projectId={projectId} />
     <Notice data={data} />
-    {RECEIVED.has(row.kind) ? <ClaimDetail row={row} data={data} projectId={projectId} onOpenMessage={onOpenMessage} onOpenDocument={onOpenDocument} fill={fill} />
-      : query ? <QueryDetail row={row} data={data} />
+    {RECEIVED.has(row.kind) ? <ClaimDetail row={row} data={data} projectId={projectId} onOpenMessage={onOpenMessage} onOpenDocument={onOpenDocument} fill={fill} history={history} />
+      : query ? <QueryDetail row={row} data={data} history={history} />
       : row.kind === "condition"
-      ? <ConditionDetail row={row} busy={data.busy} documents={documents} onOpenDocument={onOpenDocument}
+      ? <ConditionDetail row={row} busy={data.busy} documents={documents} onOpenDocument={onOpenDocument} history={history}
         onLink={doc => void data.run(editOps([row], { link_evidence: doc }), "Linked the evidence.", "sheet")}
         onAccept={id => void data.run(editOps([row], { accept_reading: id }), "Linked the evidence.", "sheet")}
         onDismiss={id => void data.run([{ op: "delivery.edit", fields: { item: row.id, dismiss_readings: [id] } }], "Dismissed.", "sheet")}
         onSatisfied={() => void data.run(editOps([row], { status: "satisfied" }), "Marked satisfied.", "sheet")}
         onAddToRFP={() => void data.addToRFP(row)} />
-      : <Band title="Particulars"><div className="pf-grid register-grid">
-        <div className="pf-row"><span className="pf-label">With</span><span className="pf-value">{row.with || "—"}</span></div>
-        <div className="pf-row"><span className="pf-label">Due</span><span className="pf-value">{row.target_date ?? "—"}</span></div>
-        {row.kind === "notice" && notice.notice && <div className="pf-row"><span className="pf-label">Notice</span><span className="pf-value">{notice.notice}</span></div>}
-        {row.kind === "notice" && notice.received_on && <div className="pf-row"><span className="pf-label">Received</span><span className="pf-value">{notice.received_on}</span></div>}
-        {row.kind === "notice" && notice.message_id && <div className="pf-row"><span className="pf-label">Message</span><span className="pf-value">
-          <button type="button" className="cell-link" onClick={() => onOpenMessage(notice.message_id!)}>Open the message</button></span></div>}
-        {(row.provenance.sources ?? []).length > 0 && <div className="pf-row"><span className="pf-label">Sources</span><span className="pf-value">
-          {(row.provenance.sources ?? []).map((s, i) => <button key={i} type="button" className="cell-link" onClick={() => s.document_id && onOpenDocument(s.document_id)}>{s.filename || "Document"}{s.page ? ` p. ${s.page}` : ""}</button>)}</span></div>}
-      </div></Band>}
-    <section className="report-section register-history-band">
-      <div className="report-section-head section-band"><h3>History</h3></div>
-      <Timeline lines={rowHistory(row)} render={() => null} />
-    </section>
+      : <SheetBody side={<Particulars>
+          <Particular label="With">{row.with || "—"}</Particular>
+          <Particular label="Due" band={row.late_days ? "late" : undefined}>{row.target_date ?? "—"}{row.late_days ? ` · ${plural(row.late_days, "day")} late` : ""}</Particular>
+          {notice.received_on && <Particular label="Received">{notice.received_on}</Particular>}
+        </Particulars>}>
+        <ItemCard title={cardTitle(row.kind, notice.direction === "out")}
+          foot={notice.message_id || sources.length > 0 ? <>
+            {notice.message_id && <button type="button" className="btn btn-small" onClick={() => onOpenMessage(notice.message_id!)}>Open the message</button>}
+            {sources.map((src, i) => <button key={i} type="button" className="cell-link" onClick={() => src.document_id && onOpenDocument(src.document_id)}>{src.filename || "Document"}{src.page ? ` p. ${src.page}` : ""}</button>)}
+          </> : undefined}>
+          <CardLine label="Subject" value><span>{row.title}</span></CardLine>
+          {row.kind === "notice"
+            ? <p className="compose-text">{notice.notice || "No words were recorded for this notice."}</p>
+            : <p className="compose-text register-muted">Recorded on the register.</p>}
+        </ItemCard>
+        {history}
+      </SheetBody>}
   </>;
 }
 
 // ConditionDetail is what is particular to a consent condition: the
 // council's words, the page it is on, how each value was decided, its
 // evidence and what can be done next.
-function ConditionDetail({ row, busy, documents, onOpenDocument, onLink, onAccept, onDismiss, onSatisfied, onAddToRFP }: {
-  row: DeliveryRecord; busy: boolean; documents: { id: string; title: string }[]; onOpenDocument: (id: string) => void;
+function ConditionDetail({ row, busy, documents, history, onOpenDocument, onLink, onAccept, onDismiss, onSatisfied, onAddToRFP }: {
+  row: DeliveryRecord; busy: boolean; documents: { id: string; title: string }[]; history: ReactNode; onOpenDocument: (id: string) => void;
   onLink: (doc: string) => void; onAccept: (reading: string) => void; onDismiss: (reading: string) => void; onSatisfied: () => void; onAddToRFP: () => void;
 }) {
   const d = cond(row);
@@ -364,25 +435,39 @@ function ConditionDetail({ row, busy, documents, onOpenDocument, onLink, onAccep
     return <span className="register-chip" data-band={f?.band === "amber" ? "amber" : undefined}>{label}: {who}</span>;
   };
   const title = (id: string) => documents.find(x => x.id === id)?.title ?? "Document deleted";
-  return <Band title="Condition"><section className="register-detail" aria-label="Selected condition">
-    {row.provenance.flag && <p className="register-flag" data-band="amber">{row.provenance.flag}</p>}
-    {d.stage_heading && <p className="register-history">{d.stage_heading}</p>}
-    <p className="register-council">{d.text || "No words were read for this condition."}</p>
-    {d.source && <p><button type="button" className="cell-link" onClick={() => onOpenDocument(d.source!.document_id)}>Open page {d.source.page}</button>{d.consent_ref ? ` · ${d.consent_ref}` : ""}</p>}
-    {row.review_status === "proposed" && <p className="register-chips">To check: {how("timing", "Gate")} {how("party", "Who acts")} {how("system", "System")} {how("evidence", "Evidence needed")}</p>}
-    {(d.evidence ?? []).length > 0 && <p>Evidence: {(d.evidence ?? []).map(e => <button key={e.document_id} type="button" className="cell-link" onClick={() => onOpenDocument(e.document_id)}>{title(e.document_id)}</button>)}</p>}
-    {(row.readings ?? []).map(rd => <div key={rd.id} className="register-reading" data-band="amber">
-      <span>Possible evidence: {rd.document}{rd.basis ? ` (${rd.basis})` : ""}</span>
-      <button type="button" className="cell-link" onClick={() => onOpenDocument(rd.document_id)}>Open</button>
-      <button type="button" className="btn btn-small" disabled={busy} onClick={() => onAccept(rd.id)}>Link</button>
-      <button type="button" className="cell-link" disabled={busy} onClick={() => onDismiss(rd.id)}>Dismiss</button>
-    </div>)}
-    <div className="register-pair">
-      <label className="register-field">Link evidence<select value={link} disabled={busy} onChange={e => setLink(e.target.value)} aria-label="Evidence document">
-        <option value="">Choose a filed document…</option>{documents.map(x => <option key={x.id} value={x.id}>{x.title}</option>)}</select></label>
-      <button type="button" className="btn btn-small" disabled={busy || !link} onClick={() => { onLink(link); setLink(""); }}>Link</button>
-    </div>
-    <p>{row.status !== "satisfied" && <button type="button" className="btn btn-small" disabled={busy} onClick={onSatisfied}>Satisfied</button>}{" "}
-      <button type="button" className="cell-link" disabled={busy || !row.package_id || !!d.rfp} title={!row.package_id ? "Give it to a package first" : d.rfp ? "Already on the RFP" : undefined} onClick={onAddToRFP}>{d.rfp ? "On the RFP" : "Add to RFP"}</button></p>
-  </section></Band>;
+  const evidence = d.evidence ?? [];
+  return <SheetBody side={<Particulars>
+    <Particular label="Gate">{GATE_WORDS[d.stage ?? ""] ?? "Gate not known"}</Particular>
+    <Particular label="With">{row.with || "—"}</Particular>
+    {d.stage_heading && <Particular label="Heading">{d.stage_heading}</Particular>}
+    {d.consent_ref && <Particular label="Consent">{d.consent_ref}</Particular>}
+    <Particular label="Evidence">{evidence.length ? plural(evidence.length, "document") : "None linked"}</Particular>
+  </Particulars>}>
+    <ItemCard title="Consent condition"
+      foot={<>
+        {row.status !== "satisfied" && <button type="button" className="btn btn-small" disabled={busy} onClick={onSatisfied}>Satisfied</button>}
+        <button type="button" className="cell-link" disabled={busy || !row.package_id || !!d.rfp} title={!row.package_id ? "Give it to a package first" : d.rfp ? "Already on the RFP" : undefined} onClick={onAddToRFP}>{d.rfp ? "On the RFP" : "Add to RFP"}</button>
+        <span className="compose-note">Evidence never satisfies a condition; only your click does.</span>
+      </>}>
+      {row.provenance.flag && <p className="register-flag compose-pad" data-band="amber">{row.provenance.flag}</p>}
+      <p className="register-council compose-text">{d.text || "No words were read for this condition."}</p>
+      {d.source && <p className="compose-pad"><button type="button" className="cell-link" onClick={() => onOpenDocument(d.source!.document_id)}>Open page {d.source.page}</button>{d.consent_ref ? ` · ${d.consent_ref}` : ""}</p>}
+      {row.review_status === "proposed" && <p className="register-chips compose-pad">To check: {how("timing", "Gate")} {how("party", "Who acts")} {how("system", "System")} {how("evidence", "Evidence needed")}</p>}
+      <div className="compose-attach">
+        {evidence.length > 0 && <p>Evidence: {evidence.map(e => <button key={e.document_id} type="button" className="cell-link" onClick={() => onOpenDocument(e.document_id)}>{title(e.document_id)}</button>)}</p>}
+        {(row.readings ?? []).map(rd => <div key={rd.id} className="register-reading" data-band="amber">
+          <span>Possible evidence: {rd.document}{rd.basis ? ` (${rd.basis})` : ""}</span>
+          <button type="button" className="cell-link" onClick={() => onOpenDocument(rd.document_id)}>Open</button>
+          <button type="button" className="btn btn-small" disabled={busy} onClick={() => onAccept(rd.id)}>Link</button>
+          <button type="button" className="cell-link" disabled={busy} onClick={() => onDismiss(rd.id)}>Dismiss</button>
+        </div>)}
+        <div className="register-pair">
+          <label className="register-field">Link evidence<select value={link} disabled={busy} onChange={e => setLink(e.target.value)} aria-label="Evidence document">
+            <option value="">Choose a filed document…</option>{documents.map(x => <option key={x.id} value={x.id}>{x.title}</option>)}</select></label>
+          <button type="button" className="btn btn-small" disabled={busy || !link} onClick={() => { onLink(link); setLink(""); }}>Link</button>
+        </div>
+      </div>
+    </ItemCard>
+    {history}
+  </SheetBody>;
 }

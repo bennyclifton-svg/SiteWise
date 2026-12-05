@@ -10,7 +10,7 @@
 
 import { useState, type ReactNode } from "react";
 import { request } from "./api";
-import { Band } from "./RegisterSheet";
+import { Band, CardLine, cardTitle, ItemCard, Particulars, SheetBody } from "./RegisterSheet";
 import { longDate } from "./Delivery";
 import { Addressed, Responses } from "./ItemThread";
 import { centsText, centsWords, numberLabel, type ClaimDetails, type DeliveryRecord, type EOTResult, type VariationClaimDetails } from "./deliveryApi";
@@ -28,6 +28,8 @@ interface Props {
   onOpenDocument: (id: string) => void;
   /** What chat wrote into the reply box (dialog respond). */
   fill?: SheetFill;
+  /** The item's history, folded, last in the main column. */
+  history?: ReactNode;
 }
 
 const OUTCOMES: [EOTResult["outcome"], string][] = [["granted", "Granted"], ["granted_in_part", "Granted in part"], ["rejected", "Rejected"], ["more_information", "More information needed"]];
@@ -49,20 +51,11 @@ function wordingOf<K extends string>(data: RegisterData, kind: string, fallback:
   return out;
 }
 
-export function ClaimDetail({ row, data, projectId, onOpenMessage, onOpenDocument, fill }: Props) {
+export function ClaimDetail({ row, data, projectId, onOpenMessage, onOpenDocument, fill, history }: Props) {
   const d = row.details as Details;
   const save = (fields: Record<string, unknown>, label = "Saved.") =>
     data.run([{ op: "delivery.edit", fields: { item: row.id, ...fields } }], label, "sheet");
   const k = (name: string) => `${row.id}-${row.version}-${name}`;
-  const text = (name: keyof Details, label: string, opts: { long?: boolean; hint?: string; max?: number } = {}) => {
-    const value = (d[name] as string | undefined) ?? "";
-    const commit = (v: string) => { if (v !== value) void save({ [name]: v }); };
-    return <label className="pf-row"><span className="pf-label">{label}</span><span className="pf-value">
-      {opts.long
-        ? <textarea className="input" key={k(name)} defaultValue={value} rows={3} maxLength={opts.max ?? 8000} placeholder={guide[name] ?? opts.hint} disabled={data.busy} aria-label={label} onBlur={e => commit(e.target.value)} />
-        : <input className="input" key={k(name)} defaultValue={value} maxLength={opts.max ?? 200} placeholder={guide[name] ?? opts.hint} disabled={data.busy} aria-label={label} onBlur={e => commit(e.target.value)} />}
-    </span></label>;
-  };
   const day = (name: "received_on" | "delay_from" | "delay_to", label: string, after?: ReactNode) =>
     <label className="pf-row"><span className="pf-label">{label}</span><span className="pf-value">
       <input type="date" className="input register-date" key={k(name)} defaultValue={d[name] ?? ""} disabled={data.busy} aria-label={label}
@@ -88,9 +81,6 @@ export function ClaimDetail({ row, data, projectId, onOpenMessage, onOpenDocumen
   const dated = out ? (kind === "letter" ? "Sent" : kind === "instruction" ? "Issued" : "Lodged") : "Received";
   const owesDate = kind === "eot_claim" || kind === "letter";
   const dueLine = row.target_date ? `${out ? "Their response" : "Response"} due ${longDate(row.target_date)}` : owesDate ? `No due date: add the date it was ${dated.toLowerCase()}` : "";
-  const owner = (label: string) => <label className="pf-row"><span className="pf-label">{label}</span><span className="pf-value">
-    <input className="input" key={k("owner")} defaultValue={row.owner_text} maxLength={200} placeholder="Who it goes to: a firm or a person" disabled={data.busy} aria-label={label}
-      onBlur={e => { if (e.target.value.trim() !== row.owner_text) void data.run([{ op: "delivery.edit", fields: { item: row.id, owner_text: e.target.value.trim() } }], "Saved.", "sheet"); }} /></span></label>;
   const message = kind === "letter" ? "Letter" : kind === "instruction" ? "Instruction" : kind === "delay_notice" ? "Notice" : "Claim";
   const words: { field: "body" | "cause" | "description"; hint: string } = kind === "letter" ? { field: "body", hint: out ? "What the letter says" : "What the letter says, in their words" }
     : kind === "instruction" ? { field: "body", hint: out ? "What is instructed" : "What is instructed, in their words" }
@@ -108,23 +98,21 @@ export function ClaimDetail({ row, data, projectId, onOpenMessage, onOpenDocumen
     ...(d.raised_by ? { raised_by: d.raised_by } : {}), ...(d.days_claimed != null ? { days_claimed: d.days_claimed } : {}), ...(row.owner_text ? { owner_text: row.owner_text } : {}),
     details: { variation_item_id: row.id } } }], `Raised the EOT claim for ${label}'s time.`, "sheet");
 
-  return <>
-    <p className="register-send-what" role="status">{dueLine ? `${dueLine}. ` : ""}{row.target_date && row.due_basis === "typed" ? "You typed this date." : period}.</p>
-    {(out || mail.length > 0) && <p className="register-send-what">
-      {mail.map(m => <span key={m.id}>{m.direction === "out" ? `Sent${m.number ? ` as TR-${String(m.number).padStart(3, "0")}` : ""} to ${m.with}` : `Reply from ${m.with}`}, {stamp(m.at)}{" "}
-        <button type="button" className="cell-link" onClick={() => onOpenMessage(m.id)}>Open</button> · </span>)}
-      {out && <button type="button" className="btn btn-small" disabled={data.busy || !dialogOf("send")} title="Opens Send filled in; you press Send" onClick={send}>{mail.some(m => m.direction === "out") ? "Send again…" : "Send…"}</button>}
-    </p>}
-    <Band title="Particulars">
-    <div className="pf-grid register-grid">
+  // A line of the card that saves as it loses focus, as the side's fields do.
+  const cardText = (name: "raised_by" | "ref", label: string, hint: string, max = 200) => {
+    const value = (d[name] as string | undefined) ?? "";
+    return <CardLine label={label}><input className="field-plain" key={k(name)} defaultValue={value} maxLength={max} placeholder={guide[name] ?? hint} disabled={data.busy} aria-label={label}
+      onBlur={e => { if (e.target.value.trim() !== value) void save({ [name]: e.target.value.trim() }); }} /></CardLine>;
+  };
+  const sent = mail.some(m => m.direction === "out");
+
+  return <SheetBody side={<Particulars>
       <label className="pf-row"><span className="pf-label">Direction</span><span className="pf-value">
         <select className="input" value={out ? "out" : "in"} disabled={data.busy} aria-label="Direction"
           onChange={e => void save({ direction: e.target.value }, e.target.value === "out" ? "Marked as raised by you." : "Marked as received.")}>
           <option value="in">Received from another party</option><option value="out">Raised by us</option>
         </select></span></label>
       {day("received_on", dated)}
-      {out ? owner("To") : text("raised_by", "From", { hint: "Who sent it: a firm or a person" })}
-      {text("ref", "Their ref", { max: 100, hint: out ? "Their number for it, once they give one" : "Their own number, if any" })}
       {(kind === "eot_claim" || kind === "delay_notice") && day("delay_from", "Delay from")}
       {kind === "eot_claim" && day("delay_to", "Delay to")}
       {kind === "variation_claim" && <label className="pf-row"><span className="pf-label">Amount claimed</span><span className="pf-value">
@@ -134,6 +122,8 @@ export function ClaimDetail({ row, data, projectId, onOpenMessage, onOpenDocumen
       {kind === "variation_claim" && <label className="pf-row"><span className="pf-label">Due</span><span className="pf-value">
         <input type="date" className="input register-date" key={k("due")} defaultValue={row.target_date ?? ""} disabled={data.busy} aria-label="Response due"
           onBlur={e => { if (e.target.value !== (row.target_date ?? "")) void save({ target_date: e.target.value || null }); }} /></span></label>}
+      {kind !== "variation_claim" && row.target_date && <div className="pf-row"><span className="pf-label">Due</span>
+        <span className="pf-value" data-band={row.late_days ? "late" : undefined}>{row.target_date}{row.late_days ? ` · ${row.late_days} ${row.late_days === 1 ? "day" : "days"} late` : ""}</span></div>}
       {kind === "eot_claim" && <label className="pf-row"><span className="pf-label">Notice of delay</span><span className="pf-value">
         <select className="input" value={d.notice_id ?? ""} disabled={data.busy} aria-label="Notice of delay"
           onChange={e => void save({ details: { notice_id: e.target.value } }, e.target.value ? "Linked the notice." : "Unlinked the notice.")}>
@@ -146,23 +136,35 @@ export function ClaimDetail({ row, data, projectId, onOpenMessage, onOpenDocumen
           <option value="">{eots.length ? "No EOT claim linked" : "No EOT claim is recorded"}</option>
           {eots.map(n => <option key={n.id} value={n.id}>{numberLabel(n.kind, n.number)} · {n.title}</option>)}
         </select></span></label>}
-      {d.message_id && <div className="pf-row"><span className="pf-label">Message</span><span className="pf-value">
-        <button type="button" className="cell-link" onClick={() => onOpenMessage(d.message_id!)}>Open the message</button></span></div>}
-    </div>
-    {kind === "variation_claim" && <p className="register-muted">
-      {itsTime.length > 0 ? <>Its time is {itsTime.map(e => numberLabel(e.kind, e.number)).join(", ")}. </> : d.days_claimed ? <>Its {d.days_claimed} days are not yet an EOT claim. </> : null}
-      {itsTime.length === 0 && <button type="button" className="cell-link" disabled={data.busy} onClick={() => void raiseTime()}>Raise the EOT claim for its time</button>}</p>}
-    </Band>
-    <Band title={message}>
-      <textarea className="register-body" aria-label={message} key={k(words.field)} defaultValue={d[words.field] ?? ""} maxLength={8000} rows={kind === "letter" ? 5 : 4} disabled={data.busy} placeholder={guide[words.field] ?? words.hint}
+      {kind === "variation_claim" && <p className="register-muted register-side-note">
+        {itsTime.length > 0 ? <>Its time is {itsTime.map(e => numberLabel(e.kind, e.number)).join(", ")}. </> : d.days_claimed ? <>Its {d.days_claimed} days are not yet an EOT claim. </> : null}
+        {itsTime.length === 0 && <button type="button" className="cell-link" disabled={data.busy} onClick={() => void raiseTime()}>Raise the EOT claim for its time</button>}</p>}
+    </Particulars>}>
+    <ItemCard title={cardTitle(kind, out)}
+      foot={<>
+        {out && <button type="button" className="btn btn-small" disabled={data.busy || !dialogOf("send")} title="Opens Send filled in; you press Send" onClick={send}>{sent ? "Send again…" : "Send…"}</button>}
+        {!out && d.message_id && <button type="button" className="btn btn-small" onClick={() => onOpenMessage(d.message_id!)}>Open the message</button>}
+        <p className="compose-note" role="status">{dueLine ? `${dueLine}. ` : ""}{row.target_date && row.due_basis === "typed" ? "You typed this date." : period}.</p>
+      </>}>
+      {out ? <CardLine label="To"><input className="field-plain" key={k("owner")} defaultValue={row.owner_text} maxLength={200} placeholder="Who it goes to: a firm or a person" disabled={data.busy} aria-label="To"
+          onBlur={e => { if (e.target.value.trim() !== row.owner_text) void data.run([{ op: "delivery.edit", fields: { item: row.id, owner_text: e.target.value.trim() } }], "Saved.", "sheet"); }} /></CardLine>
+        : cardText("raised_by", "From", "Who sent it: a firm or a person")}
+      {cardText("ref", "Their ref", out ? "Their number for it, once they give one" : "Their own number, if any", 100)}
+      <CardLine label="Subject" value><span>{`${label} ${row.title}`.trim()}</span></CardLine>
+      <textarea className="compose-body field-plain" aria-label={message} key={k(words.field)} defaultValue={d[words.field] ?? ""} maxLength={8000} rows={kind === "letter" ? 6 : 5} disabled={data.busy} placeholder={guide[words.field] ?? words.hint}
         onBlur={e => { if (e.target.value !== (d[words.field] ?? "")) void save({ [words.field]: e.target.value }); }} />
-    </Band>
+      {mail.length > 0 && <ul className="compose-attach compose-mail" aria-label="Mail">
+        {mail.map(m => <li key={m.id}>{m.direction === "out" ? `Sent${m.number ? ` as TR-${String(m.number).padStart(3, "0")}` : ""} to ${m.with}` : `Reply from ${m.with}`}, {stamp(m.at)}{" "}
+          <button type="button" className="cell-link" onClick={() => onOpenMessage(m.id)}>Open</button></li>)}
+      </ul>}
+    </ItemCard>
     {kind === "letter" && <LetterAnswer row={row} data={data} out={out} />}
     {kind === "eot_claim" && <ResultForm key={`r-${JSON.stringify(d.result ?? null)}`} row={row} data={data} out={out} />}
     {kind === "variation_claim" && <VariationResultForm key={`r-${JSON.stringify(d.result ?? null)}`} row={row} data={data} out={out} projectId={projectId} />}
     <Addressed key={`a-${(row.addressees ?? []).map(x => x.role + x.email).join("|")}`} row={row} data={data} />
     <Responses row={row} data={data} onOpenDocument={onOpenDocument} fill={fill} />
-  </>;
+    {history}
+  </SheetBody>;
 }
 
 // LetterAnswer records the answer as a formal response; it makes the letter

@@ -8,14 +8,14 @@
 // Jev or the model. A private answer leaves through Send, which the PM
 // presses.
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { request } from "./api";
 import { dialogOf } from "./chatView";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { longDate } from "./Delivery";
 import { numberLabel, type DeliveryRecord, type QueryDetails } from "./deliveryApi";
 import type { RegisterData } from "./registerData";
-import { Band } from "./RegisterSheet";
+import { Band, CardLine, cardTitle, ItemCard, Particular, Particulars, SheetBody } from "./RegisterSheet";
 import { clockWords } from "./tenderTime";
 
 /** How the due date was reached, in words beside it. */
@@ -30,7 +30,7 @@ function dueWords(row: DeliveryRecord, data: RegisterData): string {
   }
 }
 
-export function QueryDetail({ row, data }: { row: DeliveryRecord; data: RegisterData }) {
+export function QueryDetail({ row, data, history }: { row: DeliveryRecord; data: RegisterData; history?: ReactNode }) {
   const d = row.details as QueryDetails;
   const label = numberLabel(row.kind, row.number);
   const [marking, setMarking] = useState(false);
@@ -57,24 +57,23 @@ export function QueryDetail({ row, data }: { row: DeliveryRecord; data: Register
     dialogOf("send")?.open({ to: email, subject: `${label} ${row.title}`.trim(), note: `Your question:\n${d.question ?? ""}\n\nOur answer:\n` });
   };
 
-  return <>
-    <p className="register-send-what" role="status">{row.status_words || "Open"}.{open && row.target_date ? ` Due ${longDate(row.target_date)}. ${dueWords(row, data)}` : ""}</p>
-    <Band title="Particulars"><div className="pf-grid register-grid">
-      <div className="pf-row"><span className="pf-label">Package</span><span className="pf-value">{row.package_title || "—"}</span></div>
-      <div className="pf-row"><span className="pf-label">Asked by</span><span className="pf-value">{d.raised_by || "Not recorded"}
-        <span className="register-muted"> · seen by the project team only; no other tenderer is told who asked</span></span></div>
-      <div className="pf-row"><span className="pf-label">Asked</span><span className="pf-value">{asked}</span></div>
-      <div className="pf-row"><span className="pf-label">Due</span><span className="pf-value">{row.target_date ? longDate(row.target_date) : "—"}
-        {row.late_days ? <span className="register-chip" data-band="late"> {row.late_days} {row.late_days === 1 ? "working day" : "working days"} late</span> : null}
-        {row.target_date && <span className="register-muted"> · {dueWords(row, data)}</span>}</span></div>
-    </div></Band>
-    <Band title="Question">
+  return <SheetBody side={<Particulars>
+      <Particular label="Package">{row.package_title || "—"}</Particular>
+      <Particular label="Asked by">{d.raised_by || "Not recorded"}<span className="register-muted"> · seen by the project team only; no other tenderer is told who asked</span></Particular>
+      <Particular label="Asked">{asked}</Particular>
+      <Particular label="Due" band={row.late_days ? "late" : undefined}>{row.target_date ? longDate(row.target_date) : "—"}
+        {row.late_days ? ` · ${row.late_days} ${row.late_days === 1 ? "working day" : "working days"} late` : ""}</Particular>
+    </Particulars>}>
+    <ItemCard title={cardTitle(row.kind, false)}
+      foot={<p className="compose-note" role="status">{row.status_words || "Open"}.{open && row.target_date ? ` Due ${longDate(row.target_date)}. ${dueWords(row, data)}` : ""}</p>}>
+      <CardLine label="From" value><span>{d.raised_by || "Not recorded"}</span></CardLine>
+      <CardLine label="Subject" value><span>{`${label} ${row.title}`.trim()}</span></CardLine>
       {fromLink || inAddendum
-        ? <><p className="register-council">{d.question}</p>
-          {fromLink && <p className="register-muted">The firm's own words, as typed on its link. Reword them in the addendum's answer if they would identify the firm.</p>}</>
-        : <textarea className="register-body" aria-label="Question" key={`${row.id}-${row.version}-question`} defaultValue={d.question ?? ""} maxLength={2000} rows={4} disabled={data.busy}
+        ? <><p className="register-council compose-text">{d.question}</p>
+          {fromLink && <p className="register-muted compose-pad">The firm's own words, as typed on its link. Reword them in the addendum's answer if they would identify the firm.</p>}</>
+        : <textarea className="compose-body field-plain" aria-label="Question" key={`${row.id}-${row.version}-question`} defaultValue={d.question ?? ""} maxLength={2000} rows={4} disabled={data.busy}
           onBlur={e => { const v = e.target.value.trim(); if (v && v !== (d.question ?? "")) void save({ question: v }); }} />}
-    </Band>
+    </ItemCard>
     <Band title="Answer">
       {inAddendum ? <p>{row.status_words}. It went to every tenderer; an issued addendum is never changed.</p>
         : row.status === "withdrawn" ? <p className="register-muted">Withdrawn: no answer is owed. Reopen it from the three dots.</p>
@@ -91,9 +90,10 @@ export function QueryDetail({ row, data }: { row: DeliveryRecord; data: Register
             <span className="register-muted"> Only when the answer is commercially sensitive to the firm that asked.</span></p>
         </>}
     </Band>
+    {history}
     {marking && <PrivateDialog label={label} busy={data.busy} onCancel={() => setMarking(false)}
       onConfirm={reason => { setMarking(false); void save({ private: true, private_reason: reason }, "Marked private."); }} />}
-  </>;
+  </SheetBody>;
 }
 
 function PrivateDialog({ label, busy, onCancel, onConfirm }: { label: string; busy: boolean; onCancel: () => void; onConfirm: (reason: string) => void }) {

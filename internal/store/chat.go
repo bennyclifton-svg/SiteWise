@@ -113,6 +113,10 @@ const chatTurnColumns = `t.id::text,t.conversation_id::text,t.text,t.status,t.ou
 // empty conversation id reads the user's latest conversation on the
 // project; with none, it returns no turns.
 func (s *Store) ChatTurns(ctx context.Context, org, project, user, conversation string, limit int) ([]ChatTurn, error) {
+	// An id from the address bar that is no id reads nothing.
+	if conversation != "" && !validUUID(conversation) {
+		return nil, nil
+	}
 	if conversation == "" {
 		err := s.pool.QueryRow(ctx, `SELECT id::text FROM chat_conversations WHERE org_id=$1::uuid AND project_id=$2::uuid AND user_id=$3::uuid
 ORDER BY started_at DESC LIMIT 1`, org, project, user).Scan(&conversation)
@@ -267,4 +271,84 @@ WHERE t.org_id=$1::uuid AND c.project_id=$2::uuid AND c.user_id=$3::uuid AND t.i
 	}
 	t.Answer = answer
 	return t, err
+}
+
+// ChatConversation is one chat in the left nav's list: named by its first
+// message, with when it was last used and how many changes wait in it.
+type ChatConversation struct {
+	ID      string    `json:"id"`
+	Topic   string    `json:"topic"`
+	Turns   int       `json:"turns"`
+	Waiting int       `json:"waiting"`
+	LastAt  time.Time `json:"last_at"`
+}
+
+// ChatConversations is the user's chats on the project, last used first.
+// The topic is the name the user gave it, else the first message as typed:
+// no model names a chat.
+func (s *Store) ChatConversations(ctx context.Context, org, project, user string, limit int) ([]ChatConversation, error) {
+	rows, err := s.pool.Query(ctx, `SELECT c.id::text,
+COALESCE(c.title, (SELECT t.text FROM chat_turns t WHERE t.org_id=c.org_id AND t.conversation_id=c.id ORDER BY t.n LIMIT 1)),
+(SELECT count(*) FROM chat_turns t WHERE t.org_id=c.org_id AND t.conversation_id=c.id),
+(SELECT count(*) FROM chat_prepared p JOIN chat_turns t ON t.org_id=p.org_id AND t.id=p.turn_id
+  WHERE p.org_id=c.org_id AND t.conversation_id=c.id AND p.state='waiting'),
+COALESCE((SELECT max(t.at) FROM chat_turns t WHERE t.org_id=c.org_id AND t.conversation_id=c.id), c.started_at)
+FROM chat_conversations c WHERE c.org_id=$1::uuid AND c.project_id=$2::uuid AND c.user_id=$3::uuid
+ORDER BY 5 DESC LIMIT $4`, org, project, user, limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []ChatConversation{}
+	for rows.Next() {
+		var c ChatConversation
+		var topic *string
+		if err := rows.Scan(&c.ID, &topic, &c.Turns, &c.Waiting, &c.LastAt); err != nil {
+			return nil, err
+		}
+		if topic != nil {
+			c.Topic = *topic
+		}
+		out = append(out, c)
+	}
+	return out, rows.Err()
+}
+
+// RenameChat names one of the user's own chats; an empty title goes back to
+// the first message. Another user's, project's or org's chat is ErrNotFound.
+func (s *Store) RenameChat(ctx context.Context, org, project, user, conversation, title string) error {
+	if !validUUID(conversation) {
+		return ErrNotFound
+	}
+	var name *string
+	if title != "" {
+		name = &title
+	}
+	tag, err := s.pool.Exec(ctx, `UPDATE chat_conversations SET title=$5 WHERE org_id=$1::uuid AND project_id=$2::uuid AND user_id=$3::uuid AND id=$4::uuid`,
+		org, project, user, conversation, name)
+	if err != nil {
+		return err
+	}
+	if tag.RowsAffected() == 0 {
+		return ErrNotFound
+	}
+	return nil
+}
+
+// DeleteChat removes one of the user's own chats with its turns, their
+// provider messages and any change still waiting in it (the tables cascade).
+// What chat already changed stays, in the change log and on the screens.
+func (s *Store) DeleteChat(ctx context.Context, org, project, user, conversation string) error {
+	if !validUUID(conversation) {
+		return ErrNotFound
+	}
+	tag, err := s.pool.Exec(ctx, `DELETE FROM chat_conversations WHERE org_id=$1::uuid AND project_id=$2::uuid AND user_id=$3::uuid AND id=$4::uuid`,
+		org, project, user, conversation)
+	if err != nil {
+		return err
+	}
+	if tag.RowsAffected() == 0 {
+		return ErrNotFound
+	}
+	return nil
 }
