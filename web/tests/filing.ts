@@ -11,7 +11,7 @@ export async function showFiling(page: Page) {
   await expect(filing).toBeVisible();
 }
 
-/** Leaves the open document by its Back button, named for the view behind it. */
+/** Leaves the open document by the close cross at the head of its viewer. */
 export async function closeDocument(page: Page) {
-  await page.locator(".document-workspace").getByRole("button", { name: /^Back to / }).click();
+  await page.locator(".document-workspace").getByRole("button", { name: "Close", exact: true }).click();
 }

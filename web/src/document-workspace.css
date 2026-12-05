@@ -1,6 +1,6 @@
-/* A document in the working view (owner, 12 Nov 2026): one header row in the
-   workbench's own parts, then the page to the bottom of the window with its
-   filing beside it. The browser's PDF toolbar is hidden; the page is the view. */
+/* A document in the working view (owner, 12 Nov 2026; SiteWise draws the
+   pages from 5 Dec 2026): one header row in the workbench's own parts, then
+   the page to the bottom of the window with its filing beside it. */
 
 .document-workspace {
   display: flex;
@@ -18,7 +18,28 @@
   }
 }
 
-/* ---------- Header: Back, what the document is, its actions ---------- */
+/* ---------- Header: close, what the document is, its actions ---------- */
+
+/* The close cross leads the row, as in a file preview. */
+.document-close {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  margin-left: -8px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--sw-text-secondary);
+  cursor: pointer;
+}
+.document-close svg { width: 20px; height: 20px; }
+.document-close:hover { background: var(--state-hover); color: var(--sw-text-primary); }
+.document-close:focus-visible { outline: 2px solid var(--azure); outline-offset: -2px; }
+.document-head .panel-head-row { column-gap: 14px; }
+.document-number { margin-right: .4em; color: var(--sw-text-secondary); font-weight: 500; }
 
 /* A filename can be long: two lines at most, the rest in its tooltip. */
 .document-head .panel-head-title {
@@ -61,6 +82,35 @@
 .document-workspace[data-layout="alone"] .document-body { display: block; max-width: 560px; }
 
 .document-page { position: relative; display: flex; min-width: 0; min-height: 0; }
+
+/* Previous and next document: quiet round arrows at the page area's edges. */
+.document-step {
+  position: absolute;
+  top: 50%;
+  z-index: 5;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  transform: translateY(-50%);
+  border: 1px solid var(--sw-border-default);
+  border-radius: 50%;
+  background: var(--sw-surface);
+  box-shadow: 0 1px 6px rgb(0 0 0 / .10);
+  color: var(--sw-text-secondary);
+  cursor: pointer;
+}
+.document-step[data-step="previous"] { left: 14px; }
+.document-step[data-step="next"] { right: 22px; }
+.document-step:hover, .document-step:focus-visible { color: var(--sw-text-primary); }
+.document-step:focus-visible { outline: 2px solid var(--azure); outline-offset: 2px; }
+.document-step svg { width: 18px; height: 18px; }
+
+/* Made on demand for Print: the browser prints the PDF from a same-origin
+   frame. Kept in the page, never seen. */
+.document-print-frame { position: fixed; right: 0; bottom: 0; width: 1px; height: 1px; border: 0; opacity: 0; pointer-events: none; }
+@media print { .document-step { display: none; } }
 .document-frame { position: relative; flex: 1; min-height: 0; background: var(--sw-surface-inset); }
 .document-frame iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
 .document-wait {

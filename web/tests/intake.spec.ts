@@ -246,33 +246,32 @@ test("centre viewer opens full PDFs and Markdown, with separate filing details a
   await expect(page.getByRole("region", { name: "Document viewer" })).toHaveCount(0);
   await row.locator("td.reg-no").dblclick();
   const viewer = page.getByRole("region", { name: "Document viewer" });
-  // The page is the view: the browser's own PDF toolbar and thumbnails are off.
-  await expect(viewer.locator("iframe")).toHaveAttribute("src", `${file}?view=1#toolbar=0&navpanes=0&view=FitH`);
-  await expect(viewer.getByRole("button", { name: "Back to Project Profile" })).toBeVisible();
+  // SiteWise draws the page itself; the browser's frame is only the fallback.
+  await expect(viewer.locator(".document-pdf .page canvas").first()).toBeVisible();
+  await expect(viewer.locator("iframe")).toHaveCount(0);
+  await expect(viewer.getByRole("button", { name: "Close", exact: true })).toHaveAttribute("title", "Close (Esc)");
+  await expect(viewer.getByRole("button", { name: /^Back to / })).toHaveCount(0);
   // Beside the register the pane is too narrow for both, so filing waits to be asked for.
   await expect(viewer.getByRole("region", { name: "Image-assisted filing review" })).toHaveCount(0);
   await expect(page.locator(".profile-col")).toBeHidden();
   await expect(row).toHaveAttribute("data-selected", "true");
-  await expect.poll(() => page.frames().some(frame => frame.url().startsWith("chrome-extension://"))).toBe(true);
-  const pdfFrame = page.frames().find(frame => frame.url().startsWith("chrome-extension://"))!;
-  await expect(pdfFrame.locator("viewer-toolbar")).toBeHidden();
   await page.screenshot({ path: "test-results/document-workspace-desktop.png", fullPage: true });
-  // Filing takes the page's place and gives it back without loading the PDF again.
-  await viewer.locator("iframe").evaluate(frame => { frame.dataset.kept = "yes"; });
+  // Filing takes the page's place and gives it back without drawing the PDF again.
+  await viewer.locator(".document-pdf").evaluate(el => { (el as HTMLElement).dataset.kept = "yes"; });
   await showFiling(page);
   await expect(viewer.locator('.cell[data-field="title"]')).toBeVisible();
   await viewer.getByRole("button", { name: /^Filing/ }).click();
   await expect(viewer.locator(".document-filing")).toHaveCount(0);
-  await expect(viewer.locator("iframe")).toHaveAttribute("data-kept", "yes");
+  await expect(viewer.locator(".document-pdf")).toHaveAttribute("data-kept", "yes");
   // With the register put away there is room for both, side by side, and only the page scrolls.
   await page.getByRole("button", { name: "Hide documents" }).click();
   await expect(viewer).toHaveAttribute("data-layout", "beside");
   await expect(viewer.locator(".document-filing")).toBeVisible();
-  await expect(viewer.locator("iframe")).toBeVisible();
-  await expect(viewer.locator("iframe")).toHaveAttribute("data-kept", "yes");
+  await expect(viewer.locator(".document-pdf .page canvas").first()).toBeVisible();
+  await expect(viewer.locator(".document-pdf")).toHaveAttribute("data-kept", "yes");
   expect(await page.locator(".cockpit-scroll").evaluate(panel => panel.scrollHeight - panel.clientHeight)).toBe(0);
   await page.getByRole("button", { name: "Show documents" }).click();
-  // Escape goes back, as the Back button does, and leaves the selection alone.
+  // Escape closes, as the cross does, and leaves the selection alone.
   await row.locator(".reg-line").focus();
   await page.keyboard.press("Escape");
   await expect(viewer).toHaveCount(0);

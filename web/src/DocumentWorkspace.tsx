@@ -1,8 +1,8 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { Pending } from "./Activity";
 import type { Catalog, Doc } from "./api";
-import { IconCheck, IconDownload, IconOpen, IconPrint, IconRetry, IconTag } from "./icons";
-import { BackButton, MoreMenu, type MenuItem } from "./PageActions";
+import { IconCheck, IconChevronLeft, IconChevronRight, IconClose, IconDownload, IconOpen, IconPrint, IconRetry, IconTag } from "./icons";
+import { MoreMenu, type MenuItem } from "./PageActions";
 import { PanelHead } from "./PanelHead";
 import { FIELDS, FieldCell, HeadState, notFiledReason, stateOf, type RowModel } from "./DocumentRow";
 import { OCRStatus } from "./OCRStatus";
@@ -14,8 +14,6 @@ import "./document-workspace.css";
 interface Props {
   row: RowModel;
   catalog: Catalog | null;
-  /** The view this document was opened over, and returns to. */
-  backTo: string;
   priorLabel: (id: string) => string | undefined;
   onCorrect: (id: string, field: string, value: string) => Promise<void>;
   onRetry: (id: string, missingOnly?: boolean) => Promise<boolean>;
@@ -24,6 +22,9 @@ interface Props {
   onJump: (id: string) => void;
   onDismiss: (key: string) => void;
   onClose: () => void;
+  /** The documents panel's previous and next document, in its order; absent at either end. */
+  onPrevious?: () => void;
+  onNext?: () => void;
 }
 
 // Filing sits beside the page once the pane can hold both: a readable page
@@ -39,6 +40,16 @@ function storeFilingClosed(closed: boolean) {
   try { localStorage.setItem(FILING_KEY, closed ? "closed" : "open"); } catch { /* A private window can refuse storage; the choice still holds for this visit. */ }
 }
 
+// The page drawer (PDF.js) is its own chunk, fetched on the first PDF opened.
+type PdfDrawer = typeof import("./PdfView").default;
+let pdfView: Promise<PdfDrawer> | null = null;
+function loadPdfView(): Promise<PdfDrawer> {
+  pdfView ??= import("./PdfView").then(m => m.default);
+  // A failed fetch is tried again by the next document, not remembered.
+  pdfView.catch(() => { pdfView = null; });
+  return pdfView;
+}
+
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 /** A stored ISO date in words; anything else exactly as it was filed. */
@@ -48,13 +59,13 @@ function longDate(value: string): string {
   return m && month ? `${Number(m[3])} ${month} ${m[1]}` : value;
 }
 
-/** The identity under the title: only what is filed, so a blank stays out. */
+/** The identity beside the title: only what is filed, so a blank stays out.
+ * The number leads the title itself. */
 function identity(doc: Doc, catalog: Catalog | null, titled: boolean): string[] {
   const value = (field: string) => doc.fields.find(f => f.field === field)?.value ?? "";
   const revision = value("revision");
   const discipline = value("discipline");
   return [
-    value("number"),
     revision && (/^rev/i.test(revision) ? revision : `Rev ${revision}`),
     value("date") && longDate(value("date")),
     discipline && (catalog?.disciplines.find(o => o.id === discipline)?.label ?? discipline),
@@ -62,13 +73,14 @@ function identity(doc: Doc, catalog: Catalog | null, titled: boolean): string[] 
   ].filter(Boolean);
 }
 
-export function DocumentWorkspace({ row, catalog, backTo, priorLabel, onCorrect, onRetry, onSplit, onJump, onDismiss, onClose }: Props) {
+export function DocumentWorkspace({ row, catalog, priorLabel, onCorrect, onRetry, onSplit, onJump, onDismiss, onClose, onPrevious, onNext }: Props) {
   const doc = row.doc;
   const pdf = !!doc && /\.pdf$/i.test(doc.filename);
   const markdown = !!doc && /\.(md|markdown)$/i.test(doc.filename);
   const preview = pdf || markdown;
   const filed = doc?.status === "filed";
   const title = doc?.fields.find(f => f.field === "title")?.value ?? "";
+  const number = doc ? doc.fields.find(f => f.field === "number")?.value || doc.number || "" : "";
   const toCheck = filed ? FIELDS.filter(spec => ["check", "unchecked"].includes(stateOf(doc.fields.find(f => f.field === spec.field)))).length : 0;
 
   const root = useRef<HTMLElement>(null);
@@ -97,26 +109,48 @@ export function DocumentWorkspace({ row, catalog, backTo, priorLabel, onCorrect,
     else setOverOpen(open => !open);
   };
 
-  // A suggestion's page: the browser's viewer only takes a page when it loads,
-  // so each request loads the frame again at that page.
+  // A suggestion's page. PDF.js moves there; the fallback frame only takes a
+  // page when it loads, so each request loads the frame again at that page.
   const [at, setAt] = useState({ page: 1, request: 0 });
   const showPage = (page: number) => { setAt(now => ({ page, request: now.request + 1 })); setOverOpen(false); };
 
-  // Escape returns to the view behind, as Back does. It is taken before the
-  // register sees it, so the selection there is left as it was; an open editor
-  // or menu keeps its own Escape. Keys pressed inside the PDF never reach here.
+  // SiteWise draws the pages; the browser's own viewer is the silent fallback
+  // when PDF.js cannot open the file (or its code cannot be loaded).
+  const [drawer, setDrawer] = useState<PdfDrawer | null>(null);
+  const [framed, setFramed] = useState(false);
+  useEffect(() => {
+    if (!pdf) return;
+    let live = true;
+    loadPdfView().then(view => { if (live) setDrawer(() => view); }, () => { if (live) setFramed(true); });
+    return () => { live = false; };
+  }, [pdf]);
+
+  // Escape closes the document. It is taken before the register sees it, so
+  // the selection there is left as it was; an open editor or menu keeps its
+  // own Escape. Alt+Up and Alt+Down step through the documents panel.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape" || e.defaultPrevented) return;
+      if (e.defaultPrevented) return;
       const target = e.target instanceof Element ? e.target : null;
-      if (target?.closest('input, select, textarea, [contenteditable="true"], [role="menu"], [role="listbox"], [role="dialog"], dialog, [aria-haspopup][aria-expanded="true"]')) return;
-      e.preventDefault();
-      e.stopPropagation();
-      onClose();
+      if (e.key === "Escape") {
+        if (target?.closest('input, select, textarea, [contenteditable="true"], [role="menu"], [role="listbox"], [role="dialog"], dialog, [aria-haspopup][aria-expanded="true"]')) return;
+        e.preventDefault();
+        e.stopPropagation();
+        onClose();
+        return;
+      }
+      if (e.altKey && !e.ctrlKey && !e.metaKey && (e.key === "ArrowUp" || e.key === "ArrowDown")) {
+        if (target?.closest('input, select, textarea, [contenteditable="true"], [role="dialog"], dialog')) return;
+        const go = e.key === "ArrowUp" ? onPrevious : onNext;
+        if (!go) return;
+        e.preventDefault();
+        e.stopPropagation();
+        go();
+      }
     };
     document.addEventListener("keydown", onKey, true);
     return () => document.removeEventListener("keydown", onKey, true);
-  }, [onClose]);
+  }, [onClose, onPrevious, onNext]);
 
   // Stacked on a narrow screen the working view sits above the register, so
   // bring the document that was just opened into view.
@@ -125,30 +159,46 @@ export function DocumentWorkspace({ row, catalog, backTo, priorLabel, onCorrect,
   }, []);
 
   const viewURL = doc ? `/api/documents/${doc.id}/file?view=1` : "";
+  // The browser prints the PDF itself from a same-origin frame: the fallback
+  // frame when it is showing, else a hidden one made on first use and kept.
+  const printFrame = useRef<HTMLIFrameElement | null>(null);
   const print = () => {
-    // The frame is the same origin, so the browser prints the PDF itself.
-    try {
-      const view = frame.current?.contentWindow;
-      if (!view) throw new Error("no frame");
-      view.focus();
-      view.print();
-    } catch {
-      window.open(viewURL, "_blank", "noopener");
-    }
+    const printFrom = (view: Window | null | undefined) => {
+      try {
+        if (!view) throw new Error("no frame");
+        view.focus();
+        view.print();
+      } catch {
+        window.open(viewURL, "_blank", "noopener");
+      }
+    };
+    if (frame.current) return printFrom(frame.current.contentWindow);
+    if (printFrame.current) return printFrom(printFrame.current.contentWindow);
+    const hidden = document.createElement("iframe");
+    hidden.className = "document-print-frame";
+    hidden.title = "Print";
+    hidden.tabIndex = -1;
+    hidden.setAttribute("aria-hidden", "true");
+    hidden.addEventListener("load", () => printFrom(hidden.contentWindow), { once: true });
+    hidden.src = viewURL;
+    printFrame.current = hidden;
+    root.current?.append(hidden);
   };
   const more: MenuItem[] = [
     ...(doc ? [{ label: "Download original", icon: <IconDownload />, href: `/api/documents/${doc.id}/file`, download: true }] : []),
     ...(pdf ? [{ label: "Open in new tab", icon: <IconOpen />, href: viewURL, newTab: true },
       { label: "Print", icon: <IconPrint />, onSelect: print }] : []),
   ];
+  const named = title || row.filename;
+  const Drawer = drawer;
 
   return <section ref={root} className="document-workspace" id="document-workspace" aria-label="Document viewer" data-filename={row.filename} data-layout={layout} data-filing={filing || undefined}>
-    {/* The heading every view wears (PanelHead): the breadcrumb, the
-        document, then Filing (it opens a pane) and the three dots. */}
+    {/* One row: close, what the document is, then Filing (it opens a pane)
+        and the three dots. */}
     <PanelHead
       className="document-head"
-      crumbs={<BackButton to={backTo} onClick={onClose} title={`Back to ${backTo} (Esc)`} here={doc?.number || "Document"} />}
-      title={<span title={title || row.filename}>{title || row.filename}</span>}
+      lead={<button type="button" className="document-close" aria-label="Close" title="Close (Esc)" onClick={onClose}><IconClose /></button>}
+      title={<span title={number ? `${number} ${named}` : named}>{number && <span className="document-number">{number}</span>}{named}</span>}
       more={<>
         {preview && <button type="button" className="page-download document-filing-toggle" aria-expanded={filing} aria-controls={filingId} title={filing ? "Hide filing details" : "Show filing details"} onClick={toggleFiling}>
           <IconTag /><span>Filing</span>
@@ -161,7 +211,12 @@ export function DocumentWorkspace({ row, catalog, backTo, priorLabel, onCorrect,
     </PanelHead>
     <div className="document-body">
       {preview && <div className="document-page">
-        {pdf ? <PdfPage key={`${doc.id}:${at.request}`} doc={doc} page={at.page} frame={frame} /> : <MarkdownPage key={doc.id} doc={doc} />}
+        {!pdf ? <MarkdownPage key={doc.id} doc={doc} />
+          : framed ? <PdfPage key={`${doc.id}:${at.request}`} doc={doc} page={at.page} frame={frame} />
+          : Drawer ? <Drawer key={doc.id} url={`/api/documents/${doc.id}/file`} goTo={at} onFail={() => setFramed(true)} />
+          : <p className="document-wait" role="status"><Pending delayed>Loading document…</Pending></p>}
+        {onPrevious && <button type="button" className="document-step" data-step="previous" aria-label="Previous document" title="Previous document (Alt+↑)" onClick={onPrevious}><IconChevronLeft /></button>}
+        {onNext && <button type="button" className="document-step" data-step="next" aria-label="Next document" title="Next document (Alt+↓)" onClick={onNext}><IconChevronRight /></button>}
       </div>}
       {filing && <aside className="document-filing" id={filingId} aria-label="Filing details">
         <div className="section-band"><h3>Filing</h3><span className="document-filing-state"><HeadState row={row} onRetry={onRetry} onDismiss={onDismiss} /></span></div>

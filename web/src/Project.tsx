@@ -24,7 +24,7 @@ import { CockpitFrame } from "./CockpitFrame";
 // The chat strip is its own chunk, fetched after the workbench has rendered,
 // so opening a project does not wait for it.
 const Chat = lazy(() => import("./Chat"));
-import { LeftNav, viewLabel, type WorkbenchView } from "./LeftNav";
+import { LeftNav, type WorkbenchView } from "./LeftNav";
 import { ChatThreads } from "./ChatThreads";
 import { Profile, type ProfileRunState } from "./Profile";
 import { Register } from "./Register";
@@ -36,7 +36,7 @@ import { SendHost } from "./SendDialog";
 import { Costs } from "./Costs";
 import { Program } from "./Program";
 import { Correspondence, type CorrespondenceTab } from "./Correspondence";
-import { RegisterSheet, rowLabel, type SheetFill } from "./RegisterSheet";
+import { RegisterSheet, type SheetFill } from "./RegisterSheet";
 import { useRegisterData } from "./registerData";
 import { ProjectReport } from "./ProjectReport";
 import { useProjectReportDialog } from "./ProjectReportButton";
@@ -715,6 +715,11 @@ export function Project({ projectId, catalog, projects, navigate, onSignedOut, o
   );
 
   const viewingRow = rows.find(row => row.key === openDocument);
+  // The documents panel reports the order it shows; the viewer steps through it.
+  const [documentOrder, setDocumentOrder] = useState<string[]>([]);
+  const openAt = viewingRow ? documentOrder.indexOf(viewingRow.key) : -1;
+  const previousDocument = openAt > 0 ? documentOrder[openAt - 1] : undefined;
+  const nextDocument = openAt >= 0 && openAt < documentOrder.length - 1 ? documentOrder[openAt + 1] : undefined;
 
   // The right-hand panel is the documents only (owner, 25 November 2026).
   const showDocumentsPanel = useCallback(() => setRepositoryOpenRequest(n => n + 1), []);
@@ -802,8 +807,6 @@ export function Project({ projectId, catalog, projects, navigate, onSignedOut, o
   const projectFacts = useMemo(() => ({ name: state.projectName, rename: renameProject, onAddress: setAddress }), [state.projectName, renameProject]);
   const transmittal = { selectedIds: documentSelection.ids, onSelectDocuments: (ids: readonly string[]) => setDocumentSelection(selectDocumentRows(ids)),
     onShowDocuments: (ids: readonly string[]) => { setNotReadOnly(false); showDocumentsPanel(); setDocumentSelection(selectDocumentRows(ids.filter(id => state.docs[id]))); } };
-  const openRow = registerItem ? register.rowOf(registerItem) : undefined;
-  const middleLabel = registerItem ? (openRow ? rowLabel(openRow) : "Correspondence") : viewLabel(view);
   const covered = !!viewingRow || !!registerItem;
 
   const nav = (
@@ -828,6 +831,7 @@ export function Project({ projectId, catalog, projects, navigate, onSignedOut, o
       fileOver={over}
       openKey={openDocument}
       onOpen={setOpenDocument}
+      onOrder={setDocumentOrder}
     />
   );
   // The right-hand panel: the documents only (owner, 25 November 2026).
@@ -904,10 +908,12 @@ export function Project({ projectId, catalog, projects, navigate, onSignedOut, o
       {registerItem && !viewingRow && <div className="project-reports"><RegisterSheet data={register} id={registerItem} projectId={projectId} backTo={registerBack || "Correspondence"} onClose={closeSheet}
         documents={registerDocuments} transmittal={transmittal} onOpenDocument={id => { if (state.docs[id]) setOpenDocument(id); }} onOpenMessage={id => void openMessage(id)}
         onSent={() => setMailTick(n => n + 1)} fill={sheetFill} /></div>}
-      {viewingRow && <DocumentWorkspace key={viewingRow.key} row={viewingRow} catalog={catalog} backTo={middleLabel} priorLabel={priorLabel} onCorrect={correct} onRetry={retry} onSplit={split} onJump={jump} onDismiss={key => dispatch({ type: "dismiss", key })} onClose={() => {
+      {viewingRow && <DocumentWorkspace key={viewingRow.key} row={viewingRow} catalog={catalog} priorLabel={priorLabel} onCorrect={correct} onRetry={retry} onSplit={split} onJump={jump} onDismiss={key => dispatch({ type: "dismiss", key })} onClose={() => {
         setOpenDocument(null);
         document.querySelector<HTMLElement>(`#doc-${viewingRow.doc?.id} .reg-line`)?.focus({ preventScroll: true });
-      }} />}
+      }}
+        onPrevious={previousDocument ? () => setOpenDocument(previousDocument) : undefined}
+        onNext={nextDocument ? () => setOpenDocument(nextDocument) : undefined} />}
       <ShareHost projectId={projectId} />
       <SendHost projectId={projectId} projectName={state.projectName || "Project"} onSent={() => setMailTick(n => n + 1)}
         documentOf={id => { const d = state.docs[id]; return d ? { id, name: d.fields.find(f => f.field === "title")?.value || d.filename } : undefined; }} />

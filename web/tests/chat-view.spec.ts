@@ -8,7 +8,7 @@ async function say(page: Page, text: string): Promise<void> {
   const input = page.getByRole("textbox", { name: "Tell SiteWise what to change, or ask about this project" });
   await input.fill(text);
   await input.press("Enter");
-  await expect(page.getByRole("region", { name: "Chat" }).getByRole("button", { name: "Send" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Chat", exact: true }).getByRole("button", { name: "Send" })).toBeVisible();
 }
 
 async function newProject(page: Page, name: string): Promise<string> {
@@ -24,7 +24,7 @@ test("cost lines: select, act on these, show only, clear, Escape, undo that", as
   const ops = await page.request.post(`/api/projects/${id}/ops`, { headers, data: { area: "cost_plan", ops: [{ op: "cost_plan.add_line", fields: { labels: ["Footings", "Slab", "Roof"], section: "construction", system: "structure" } }] } });
   expect(ops.ok()).toBeTruthy();
   await page.goto(`/projects/${id}?view=costs`);
-  const chat = page.getByRole("region", { name: "Chat" });
+  const chat = page.getByRole("region", { name: "Chat", exact: true });
   const row = (label: string) => page.locator("tr.cost-row", { hasText: label });
   await expect(row("Roof")).toBeVisible();
   // A new plan holds starter lines of its own; only these three are ours.
@@ -74,7 +74,7 @@ test("named filters: the cost lines with no budget, and the Clear line names the
   ] } });
   expect(ops.ok()).toBeTruthy();
   await page.goto(`/projects/${id}?view=costs`);
-  const chat = page.getByRole("region", { name: "Chat" });
+  const chat = page.getByRole("region", { name: "Chat", exact: true });
   const row = (label: string) => page.locator("tr.cost-row", { hasText: label });
   await expect(row("Footings")).toBeVisible();
   const all = await page.locator("tr.cost-row").count();
@@ -111,7 +111,7 @@ test("a table not on screen is shown first, then moved", async ({ page }) => {
   const stages = (program.activities as { label: string; kind: string }[]).filter(a => a.kind === "stage").map(a => a.label);
   expect(stages.length).toBeGreaterThan(1);
   await page.goto(`/projects/${id}`);
-  const chat = page.getByRole("region", { name: "Chat" });
+  const chat = page.getByRole("region", { name: "Chat", exact: true });
 
   await say(page, `screen select program ${stages[1]}`);
   await expect(chat).toContainText("Selected 1 Program row.");
@@ -130,7 +130,7 @@ test("procurement rows and the award dialog: chat opens it, the PM presses Award
   const p = await tenderPackage(page, "Chat opens the award");
   await dropTender(page, p, "Harbour Planning", 11, p.rows.map(r => [r.label, 1000] as [string, number]));
   await page.goto(`/projects/${p.project}`);
-  const chat = page.getByRole("region", { name: "Chat" });
+  const chat = page.getByRole("region", { name: "Chat", exact: true });
 
   await say(page, "screen select procurement Town Planner");
   await expect(chat).toContainText("Selected 1 package.");
@@ -159,7 +159,7 @@ test("documents: select and open from the register", async ({ page }) => {
   })));
   await expect(page.locator("tbody.reg-doc")).toHaveCount(3);
   await expect.poll(async () => (await (await page.request.get(`/api/projects/${id}/documents`)).json()).documents.every((d: { status: string }) => d.status !== "pending")).toBe(true);
-  const chat = page.getByRole("region", { name: "Chat" });
+  const chat = page.getByRole("region", { name: "Chat", exact: true });
   const titles = (await (await page.request.get(`/api/projects/${id}/documents`)).json()).documents as { id: string }[];
   expect(titles.length).toBe(3);
 
@@ -183,7 +183,7 @@ test("the project report opens with its issue form; chat issues nothing", async 
   const ops = await page.request.post(`/api/projects/${id}/ops`, { headers, data: { area: "reports", ops: [{ op: "reports.update", fields: {} }] } });
   expect(ops.ok(), await ops.text()).toBeTruthy();
   await page.goto(`/projects/${id}?view=costs`);
-  const chat = page.getByRole("region", { name: "Chat" });
+  const chat = page.getByRole("region", { name: "Chat", exact: true });
   await say(page, "screen report issue");
   await expect(chat).toContainText("Opened the project report's issue form.");
   await expect(page.getByRole("heading", { name: "Project report No. 1", exact: true })).toBeVisible();
@@ -214,7 +214,7 @@ test("register: show opens Correspondence, open drills in to the sheet, Send for
   const slab = view.items.find((i: { title: string }) => i.title === "Slab edge set-down").id as string;
   const stair = view.items.find((i: { title: string }) => i.title === "Stair balustrade").id as string;
   await page.goto(`/projects/${id}?view=costs`);
-  const chat = page.getByRole("region", { name: "Chat" });
+  const chat = page.getByRole("region", { name: "Chat", exact: true });
   const nav = page.getByRole("group", { name: "Project views" });
   const tab = (name: string) => page.getByRole("tablist", { name: "Correspondence" }).getByRole("tab", { name, exact: true });
 
@@ -254,7 +254,7 @@ test("the Tender sheet and its Release dialog: chat opens them, the PM presses R
   await page.request.post(`/api/reports/${report.id}/draft`, { headers, data: { use_last_completed: true } });
   expect((await page.request.post(`/__e2e/issue-rft?report=${report.id}`)).status()).toBe(204);
   await page.goto(`/projects/${project}`);
-  const chat = page.getByRole("region", { name: "Chat" });
+  const chat = page.getByRole("region", { name: "Chat", exact: true });
 
   await say(page, `screen tender ${row.id}`);
   await expect(chat).toContainText("Opened the Tender sheet for");

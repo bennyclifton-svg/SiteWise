@@ -117,6 +117,42 @@ export const IconClose = () => (
   </Icon>
 );
 
+/** Previous and next: a chevron, one per direction. */
+export const IconChevronLeft = () => (
+  <Icon>
+    <path d="M10 3.5L5.5 8l4.5 4.5" />
+  </Icon>
+);
+export const IconChevronRight = () => (
+  <Icon>
+    <path d="M6 3.5L10.5 8 6 12.5" />
+  </Icon>
+);
+export const IconChevronUp = () => (
+  <Icon>
+    <path d="M3.5 10L8 5.5l4.5 4.5" />
+  </Icon>
+);
+export const IconChevronDown = () => (
+  <Icon>
+    <path d="M3.5 6L8 10.5 12.5 6" />
+  </Icon>
+);
+
+/** Zoom out: a minus. */
+export const IconMinus = () => (
+  <Icon>
+    <path d="M3 8h10" />
+  </Icon>
+);
+
+/** Fit width: a double arrow between two upright rules. */
+export const IconFitWidth = () => (
+  <Icon>
+    <path d="M2.5 3v10M13.5 3v10M4.5 8h7M6.5 6l-2 2 2 2M9.5 6l2 2-2 2" />
+  </Icon>
+);
+
 /** Download: an arrow into the tray, the reverse of upload. */
 export const IconDownload = () => (
   <Icon>

@@ -40,6 +40,8 @@ interface Props {
   fileOver?: boolean;
   openKey: string | null;
   onOpen: (key: string | null) => void;
+  /** The documents that open, in the order shown, so the viewer can step through them. */
+  onOrder?: (keys: string[]) => void;
   /** Adds a draft RFI on the register with this document as its source (Go only, no Jev). */
   onRaiseRFI?: (documentId: string, title: string) => void;
 }
@@ -178,6 +180,7 @@ export function Register({
   fileOver = false,
   openKey,
   onOpen,
+  onOrder,
   onRaiseRFI,
 }: Props) {
   const [sort, setSort] = useState<{ col: Col; dir: 1 | -1 } | null>(null);
@@ -214,6 +217,16 @@ export function Register({
     const shown = only ? docs.filter((r) => only.has(r.doc!.id)) : notReadOnly ? docs.filter((r) => !profileReads(r.doc!, readKinds)) : docs;
     return [...(notReadOnly || only ? [] : uploads), ...shown];
   }, [rows, sort, notReadOnly, readKinds, only]);
+
+  // The viewer steps through what is shown here, in this order. Reported only
+  // when it changes, since rows are rebuilt on every tick of the clock.
+  const openOrder = ordered.filter(r => r.doc && !r.doc.sealed).map(r => r.key).join("\n");
+  useEffect(() => { onOrder?.(openOrder ? openOrder.split("\n") : []); }, [openOrder, onOrder]);
+  // A document stepped to from the viewer is brought into view here, on the
+  // wide shell only: stacked, the register is below and the page would jump.
+  useEffect(() => {
+    if (openKey && window.matchMedia("(min-width: 1101px)").matches) requestAnimationFrame(() => revealQuietly(document.querySelector("tbody.reg-doc[data-open] .reg-line")));
+  }, [openKey]);
 
   const activity = ordered.map(row => {
     if (row.uploadError || row.interrupted) return null;

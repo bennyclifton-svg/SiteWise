@@ -19,6 +19,8 @@ export interface PanelTab<T extends string> {
 interface Props<T extends string> {
   /** A BackButton trail; drilled-in views only. */
   crumbs?: ReactNode;
+  /** Before the title on its own line: a document viewer's close cross. */
+  lead?: ReactNode;
   /** The view's name: shown when it has no tabs, read aloud when it has. */
   title?: ReactNode;
   tabs?: {
@@ -38,11 +40,12 @@ interface Props<T extends string> {
   className?: string;
 }
 
-export function PanelHead<T extends string>({ crumbs, title, tabs, action, more, children, className }: Props<T>) {
+export function PanelHead<T extends string>({ crumbs, lead, title, tabs, action, more, children, className }: Props<T>) {
   return (
     <header className={className ? `panel-head ${className}` : "panel-head"}>
       {crumbs && <div className="panel-head-crumbs">{crumbs}</div>}
       <div className="panel-head-row">
+        {lead}
         {/* With tabs the title is still the page's heading, for a screen reader. */}
         {tabs ? <>{title && <h1 className="sr-only">{title}</h1>}<Tabs {...tabs} /></> : <h1 className="panel-head-title">{title}</h1>}
         {children && <div className="panel-head-note">{children}</div>}
