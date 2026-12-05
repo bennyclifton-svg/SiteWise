@@ -194,6 +194,8 @@ func TestCommittedBudgets(t *testing.T) {
 		"visual_identity":           {10_000_000, 20_000_000},
 		"project_document_list":     {50_000, 150_000},
 		"field_correction":          {50_000, 150_000},
+		"document_marks_read":       {50_000, 150_000},
+		"document_marks_write":      {50_000, 150_000},
 		"project_invite_auth":       {100_000, 250_000},
 		"account_auth":              {500_000, 1_000_000},
 		"health_speed":              {25_000, 100_000},

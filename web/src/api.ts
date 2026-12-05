@@ -41,6 +41,8 @@ export interface Doc {
   expansion?: { source_id: string; page_count: number; status: "pending" | "complete" | "review"; reason?: string; manual?: boolean; can_split?: boolean };
   /** A tender sealed until closing (owner, 26 Nov 2026): only that it came, when, its size and whether it could be read. */
   sealed?: { closes_at: string; lodged_at: string; bytes: number; read: "read" | "reading" | "unreadable" };
+  /** Comments with words on this document that have not been sent; absent when none. */
+  unsent_comments?: number;
 }
 
 export interface Project {

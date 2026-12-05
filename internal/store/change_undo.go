@@ -15,7 +15,7 @@ import (
 type capturedTable struct {
 	Key    []string // primary key columns
 	Ignore []string // the trigger's arguments: columns that may move without counting
-	Area   string   // which finisher runs after an undo: "costs", "profile", "procurement", "reports", "delivery" or "claims"
+	Area   string   // which finisher runs after an undo: "costs", "profile", "procurement", "reports", "delivery", "claims" or "documents"
 }
 
 // captured names every table that carries the capture_change trigger. It
@@ -55,6 +55,8 @@ var captured = map[string]capturedTable{
 	"variation_documents":      {Key: []string{"org_id", "variation_id", "document_id"}, Area: "claims"},
 	"progress_claim_lines":     {Key: []string{"org_id", "id"}, Ignore: []string{"version"}, Area: "claims"},
 	"contract_breakdown_lines": {Key: []string{"org_id", "id"}, Ignore: []string{"version"}, Area: "claims"},
+	// Comments on documents (104): every write from the screen or chat.
+	"document_marks": {Key: []string{"org_id", "id"}, Ignore: []string{"version", "updated_at"}, Area: "documents"},
 }
 
 var (
@@ -252,6 +254,8 @@ func (s *Store) UndoChange(ctx context.Context, org, project, actor, id string) 
 			err = s.touchDeliveryAfterUndo(ctx, tx, org, project)
 		case "claims":
 			err = s.touchClaims(ctx, tx, org, project)
+		case "documents":
+			err = s.touchMarksAfterUndo(ctx, tx, org, project, log)
 		}
 		if err != nil {
 			var pg *pgconn.PgError

@@ -35,7 +35,7 @@ type chatBox struct {
 	overPlan bool
 }
 
-var readAreas = []string{"cost_plan", "profile", "accommodation", "program", "procurement", "implications", "delivery", "gaps", "invoices", "specifications", "attention", "report", "shares", "variations", "tender"}
+var readAreas = []string{"cost_plan", "profile", "accommodation", "program", "procurement", "implications", "delivery", "gaps", "invoices", "specifications", "attention", "report", "shares", "variations", "tender", "comments"}
 
 func object(required []string, props map[string]any) map[string]any {
 	return map[string]any{"type": "object", "additionalProperties": false, "required": required, "properties": props}
@@ -56,7 +56,7 @@ func chatTools() []llm.Tool {
 		{Name: "read", Description: "Read one area of this project as SiteWise holds it, with ids. Figures carry a tag like [f3].",
 			Schema: object([]string{"area"}, map[string]any{
 				"area": str("the area", readAreas...),
-				"part": str("optional: a package id for its tender lines (procurement), or the package whose Tender sheet to read (tender: who was sent it, who opened it, who declined, the closing); for delivery (the register) a kind such as rfi or condition (the consent's conditions), a gate for the conditions met before it (before_cc, before_work, during_works, before_occupation, before_subdivision), a top-level system id such as envelope, or overdue"),
+				"part": str("optional: a package id for its tender lines (procurement), or the package whose Tender sheet to read (tender: who was sent it, who opened it, who declined, the closing); for delivery (the register) a kind such as rfi or condition (the consent's conditions), a gate for the conditions met before it (before_cc, before_work, during_works, before_occupation, before_subdivision), a top-level system id such as envelope, or overdue; for comments a document id for that document's comments (number, page, words, sent or not, flagged), or none for every comment on the project that is unsent or flagged for the report"),
 			})},
 		{Name: "find", Description: "Find firms, packages, cost lines, Program rows and documents by name.",
 			Schema: object([]string{"words"}, map[string]any{"words": str("words from the name")})},
@@ -172,6 +172,8 @@ func (b *chatBox) read(ctx context.Context, input json.RawMessage) agent.Output 
 		err = readRegister(ctx, b.d, b.who, b.project, in.Part, r)
 	case "tender":
 		err = readTenderSheet(ctx, b.d, b.who, b.project, in.Part, r)
+	case "comments":
+		err = readComments(ctx, b.d, b.who, b.project, in.Part, r)
 	case "report":
 		err = readProjectReport(ctx, b.d, b.who, b.project, in.Part, r)
 	case "procurement":

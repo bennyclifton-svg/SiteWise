@@ -61,6 +61,9 @@ type DocumentView struct {
 	// Sealed is set on a tender document while its package holds its
 	// figures: the view then carries only its name and when it came.
 	Sealed *SealedTender `json:"sealed,omitempty"`
+	// UnsentComments counts the document's marks with words that have not
+	// gone out on a message (document_marks).
+	UnsentComments int `json:"unsent_comments,omitempty"`
 }
 
 // PendingIntake is a filing to resume after a restart.
@@ -116,6 +119,9 @@ func (s *Store) ProjectDocumentViews(ctx context.Context, orgID, projectID strin
 		return nil, err
 	}
 	if err := s.visualTitles(ctx, orgID, out); err != nil {
+		return nil, err
+	}
+	if err := s.markCounts(ctx, orgID, projectID, out); err != nil {
 		return nil, err
 	}
 	sealed, err := sealedDocuments(ctx, s.pool, orgID, projectID, time.Now())
@@ -178,6 +184,9 @@ func (s *Store) DocumentView(ctx context.Context, orgID, documentID string) (Doc
 		return DocumentView{}, err
 	}
 	if err := s.visualTitles(ctx, orgID, views); err != nil {
+		return DocumentView{}, err
+	}
+	if err := s.markCounts(ctx, orgID, row.ProjectID, views); err != nil {
 		return DocumentView{}, err
 	}
 	if t, err := sealedDocument(ctx, s.pool, orgID, documentID, time.Now()); err != nil {

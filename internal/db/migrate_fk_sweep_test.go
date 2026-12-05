@@ -234,6 +234,12 @@ func TestNextWaveCompositeForeignKeys(t *testing.T) {
 		f["report_images"] = row{"org_id": org, "project_id": p, "report_id": f["reports"]["id"], "sha256": "\\x" + strings.Repeat(fmt.Sprintf("%02d", 90+n), 32), "media_type": "image/png", "byte_size": 1, "created_by": u}
 		// A response on a register item (098).
 		f["item_messages"] = row{"org_id": org, "id": id(5600 + n), "project_id": p, "item_id": d, "author_org_id": org, "author_name": "fk@example.test", "body": "Reply"}
+		// A comment on a document, sent on the project's message, and the
+		// document's number counter (104). Neither is inserted: each
+		// control is the first.
+		f["document_marks"] = row{"org_id": org, "id": id(5900 + n), "project_id": p, "document_id": id(1900 + n), "kind": "comment", "shape": row{}, "body": "Check the fall",
+			"created_by": u, "sent_message_id": id(5300 + n), "sent_at": "2026-12-05T00:00:00Z"}
+		f["document_mark_numbers"] = row{"org_id": org, "project_id": p, "document_id": id(1900 + n), "last": 1}
 		// Outside parties (099): who an item is addressed to, a grant, an
 		// emailed link and its sign-in token.
 		grantee := id(2)

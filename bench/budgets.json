@@ -90,6 +90,8 @@
       "p50_us": 50000,
       "p90_us": 150000
     },
+	{"name":"document_marks_read","p50_us":50000,"p90_us":150000,"note":"one document's comments and marks (200 marks): GET /projects/{id}/documents/{doc}/marks; no Jev, no model. Held by TestDocumentMarksBudget"},
+	{"name":"document_marks_write","p50_us":50000,"p90_us":150000,"note":"create, edit or delete one mark on a document with 200 marks; no Jev, no model. Held by TestDocumentMarksBudget"},
     {
       "name": "project_invite_auth",
       "p50_us": 100000,

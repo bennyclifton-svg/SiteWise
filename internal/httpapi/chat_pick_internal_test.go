@@ -9,8 +9,17 @@ import (
 	"sitewise/internal/chatpick"
 )
 
-// Every read area is a place Jev can pick and every place is a read area or
-// one of the three stores, so a new area cannot be left out of the pick.
+// notPlaces are read areas held out of Jev's pick, each with why. Adding a
+// place changes Jev's request (chatpick.Version) and voids its fitted
+// cut-off, so it waits for a measured run rather than riding in with a
+// feature.
+var notPlaces = map[string]string{
+	"comments": "comments on documents (5 December 2026): read when a document is named or open; a place for it needs a new chatpick version and a re-fitted cut-off",
+}
+
+// Every read area is a place Jev can pick, or is held out by name with a
+// reason, and every place is a read area or one of the three stores, so a
+// new area cannot be left out of the pick by accident.
 func TestPlacesAreTheReadAreas(t *testing.T) {
 	places := map[string]bool{}
 	for _, p := range chatpick.Places {
@@ -20,6 +29,12 @@ func TestPlacesAreTheReadAreas(t *testing.T) {
 		places[p.ID] = true
 	}
 	for _, a := range readAreas {
+		if why := notPlaces[a]; why != "" {
+			if places[a] {
+				t.Errorf("read area %q is a place and is also held out of the pick", a)
+			}
+			continue
+		}
 		if !places[a] {
 			t.Errorf("read area %q is not a place the pick can choose", a)
 		}
