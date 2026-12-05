@@ -26,7 +26,32 @@ a symlink to the live one; files live in `/var/lib/sitewise/files`; logs via
 ## State of the live server
 
 Live since 8 Nov 2026 (first release `79a8d5f`, fresh empty database, no
-local data copied). Current release: `202f7cc`, deployed 4 Dec 2026 23:55;
+local data copied). Current release: `3040111`, deployed 6 Dec 2026 01:41;
+it ran migrations 103 (chat thread titles) and 104 (`document_marks`:
+comments on documents) and carries the PDF.js viewer, comment mode, sending
+comments, chat's drafts, and the correspondence and chat restyle
+(`docs/evidence/2026-12-05-document-comments.md`). It needs no new setting
+and no new start flag. Dump before it: `/root/sitewise-before-3040111.dump`;
+roll back to `202f7cc` by symlink only while no comment has been made on a
+document (that release does not know the change log's `documents` area;
+not tried), else restore the dump. Before the deploy: `go vet`; the whole Go
+suite with `-p 1` (failing only `TestTransmittalPools`,
+`TestTransmittalFromAndGlobalCap` and `TestMeridianAnswerKey`, which fail
+without this work, and one draft chat case then fixed in `3040111`); the
+knowledge check; `npm run build`; vitest (the three known Program engine
+failures); and 36 Playwright tests over the eleven specs for the changed
+screens. The whole browser suite fails 74 of 220 tests on this code; each
+of them also fails on `c59a423`, the code before this work (83 failed
+there), so the suite needs its own repair. `tools/check.ps1` was not run as
+one script. An independent review before the deploy found seven defects,
+fixed in `a15a97a`. After the deploy `/healthz`, the start-up log (no
+error), the migration level (104), the new table and its triggers, the row
+counts (1 project, 60 documents, 9 messages), the two public pages in a
+headless browser, the unchanged CSP header, and the viewer's worker, fonts,
+cmaps and decoders under `/assets/` were checked; nobody signed in, so no
+document was opened, marked or sent on live. Thirteen releases are on the
+server's disk; the keep-three clean-up is not done. The release before it
+was `202f7cc`, deployed 4 Dec 2026 23:55;
 it ran migration 102 (each org's OpenRouter model picks; OpenRouter stays
 off until `SITEWISE_OPENROUTER_KEY` is set, which it is not) and carries the
 landing page's 19 played chat examples and their card wording. Dump before

@@ -4,8 +4,8 @@ Date: 5 December 2026. Plan: `docs/plans/2026-12-05-document-comments.md`,
 Slices 1 to 6. Decisions: `docs/decisions.md`
 (`2026-12-05-document-comments`). Lanes C (the viewer: a new dependency and
 file access), A (the record, the copy and the send) and B (layout). Built by
-agents in one day, commits `a996908` to `90d7e82` on local `main`, not
-deployed. The owner has not used it yet. No screenshots are attached to this
+agents in one day, commits `a996908` to `3040111`, live since 6 December
+2026 (see "Before and after the deploy"). The owner has not used it yet. No screenshots are attached to this
 note.
 
 ## What was built
@@ -208,6 +208,32 @@ Timing after the fixes, on the local test database, from
 | `project_document_list` | 50 / 150 ms | 1.9 / 2.5 ms |
 | `comments_copy` | 500 / 1,000 ms | 133 / 140 ms |
 | `comments_send` (with the gate and the size check) | 2,000 / 4,000 ms | 686 / 704 ms |
+
+## Before and after the deploy, 6 December 2026
+
+Release `3040111` went live at 01:41 (`docs/deployment.md`).
+
+- The whole Go suite with `-p 1` on `6adae7c` failed four tests. Three fail
+  without this work (`TestTransmittalPools`,
+  `TestTransmittalFromAndGlobalCap`, `TestMeridianAnswerKey`). The fourth
+  was the draft chat case `cm3`: its fixture held only general comments,
+  which Send no longer carries. `3040111` gives the fixture a comment drawn
+  on the page, and `go test ./cmd/chat-eval` passes.
+- Playwright on `3040111`: 36 passed over `comments`, `comments-send`,
+  `comments-revision`, `chat-drafts`, `viewer`, `chat-view`, `intake`,
+  `register-edit`, `correspondence`, `delivery` and `project-report`.
+- The whole browser suite was run on `0610141` (74 failed, 135 passed, 11
+  skipped) and on `c59a423`, the code before this work (83 failed, 111
+  passed, 10 skipped). Every test that fails on `0610141` also fails on
+  `c59a423`; nine that failed there now pass. The failing specs are for
+  screens this work did not change (Program, RFP, tenders, procurement,
+  Profile), and the chat specs since the restyle; they need their own
+  repair. The whole suite was not run again after the review's fixes.
+- On live after the deploy: `/healthz`, the start-up log, migrations 103
+  and 104, `document_marks` and its triggers, the row counts, the two public
+  pages, the CSP header, and the viewer's worker, fonts, cmaps and decoders
+  under `/assets/`. Nobody signed in: no document was opened, marked or
+  sent on live.
 
 ## Known limits
 
