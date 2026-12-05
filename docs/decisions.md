@@ -31,6 +31,7 @@ These are not finished, so they stay in `docs/plans/`:
 - `2026-11-10-trades-catalogue.md`: T1 is built (`internal/knowledge/trades.go`) and T3 is drafted (49 `trade-*.yaml`). T2, T4, T5 and T6 are not built: `main-works.yaml` still uses row-level `separate:`, and `package_groups.go` still refuses non-consultant rows.
 - `2026-11-14-email-intake.md`: The code is built (`internal/mailin`, the mail tables, `MailIn.tsx`), but Task 0 (Mailgun behaviour check) and Task 11 (go-live) have never run, and AGENTS.md tells readers to start with this plan's "Task 0 findings" section.
 - `2026-11-23-correspondence-between-parties.md`: Slices 1 and 2 plus the 25 Nov raised-by-us and Correspondence nav are built. Slices 3 to 5 (outside people, partners, list views and export) are not built, and the plan holds the owner's direction for them.
+- `2026-12-05-document-comments.md`: Slices 1 to 6 are built (section `2026-12-05-document-comments` below). The plan is kept until the owner has used it.
 - `2026-drawing-intelligence.md`: Only step 1 is built: image assets and the opt-in header in `internal/jev/client.go`, tested in `images_test.go`. The title-block locator eval, symbol counting, spec gap check and the rest are not built, and every owner decision is open.
 
 ## Intake
@@ -897,7 +898,7 @@ Status: built, plan deleted. Migration 066, `delivery_readings`, `internal/deliv
 
 **Decisions still binding (plan defaults 2 to 7):**
 
-- RFI response time defaults to five working days, shown as typical, on the Program's calendar (Monday to Friday with no program). Jev answer suggestions stay hidden until the key and cut-off are approved; rule matches show from day one. LLM drafting is in chat only, with no register button. RFI numbering runs RFI-001 per project and is never reused, with the sender's number shown as "Ref". An answered RFI stays open until the PM closes it.
+- RFI response time defaults to five working days, shown as typical, on the Program's calendar (Monday to Friday with no program). Jev answer suggestions stay hidden until the key and cut-off are approved; rule matches show from day one. LLM drafting is in chat only. Amended 5 December 2026 (section `2026-12-05-document-comments`): "with no register button" no longer holds. A Draft link sits beside a reply box and at the Send dialog's cover note, and is only a shortcut that sends a chat message; no screen handler reaches the model. RFI numbering runs RFI-001 per project and is never reused, with the sender's number shown as "Ref". An answered RFI stays open until the PM closes it.
 - One table for unlike kinds: a kind's extra field goes in the detail strip first, and a seventh column needs "a reason stronger than one kind's convenience".
 
 **Open questions:**
@@ -906,7 +907,7 @@ Status: built, plan deleted. Migration 066, `delivery_readings`, `internal/deliv
 
 **Not built:**
 
-- Deferred: review comments (sheet import, PDF markups, a Jev call per comment), labelling Main Works exclusions by system, child systems, an RFI PDF form.
+- Deferred: review comments by sheet import or a Jev call per comment, labelling Main Works exclusions by system, child systems, an RFI PDF form. Comments marked on a PDF were built 5 December 2026 (section `2026-12-05-document-comments`), with no Jev call.
 
 ### 2026-11-23-correspondence-between-parties
 
@@ -988,6 +989,71 @@ Status: built 5 December 2026, lane B with one read added in Go; the design is `
 - Chat is unchanged: its `view` moves still name message ids; select and show only mark the conversations holding them, and open opens the conversation with that message unfolded. Reply, Forward and New message are all Send; no new operation or route.
 
 **Not built:** read and unread (needs a per-person record), stars, labels other than the package, search inside bodies on the server.
+
+### 2026-12-05-document-comments
+
+Status: built 5 December 2026 from `docs/plans/2026-12-05-document-comments.md`, Slices 1 to 6 (lanes A, B and C), on local `main` (commits `a996908` to `90d7e82`), not deployed. The plan is kept until the owner has used it. Evidence: `docs/evidence/2026-12-05-document-comments.md`. Migration 104, `internal/markup`, `internal/store/document_marks.go`, `internal/store/document_marks_send.go`, `internal/httpapi/document_marks.go`, `ops_marks.go`, `transmittal_comments.go`, `chat_register_item.go`, `web/src/PdfView.tsx` and `web/src/marks/` exist.
+
+**Decisions still binding (owner, 5 December 2026, in conversation):**
+
+- The consultant gets the drawing itself with the marks on it. No separate comment sheet.
+- No status codes. The cover note is the PM's own words.
+- Send offers "Commented sheets only" (the default) or "Entire pack".
+- A small pen set, not a Bluebeam. No DWG or DXF viewing.
+- A kept summary is not a correspondence type.
+- Chat drafts the cover note and a reply to a register item on request.
+
+**Decisions still binding (engineering, plan section 2):**
+
+- One record. A comment, a drawn shape and a kept summary are all rows of one table, `document_marks` (migration 104). A general comment has no page. Numbers run per document, 1 upwards, for marks with words; `document_mark_numbers` holds the highest given per document and has no capture trigger, so Undo never brings a number back into use. Every write is captured for Undo in the change log's new area `documents`.
+- A review is a transmittal. No new register kind and no review table. A sent mark points at its `mail_messages` row and is frozen from then by trigger (`protect_document_mark`): only the report flag, the close (for Slice 7) and the row's own bookkeeping move, and it is deleted only with its document, project or organisation.
+- No Notes tab. Flagged comments reach the project report as one table, `notes` ("Comments on documents", columns Document and Note, key `note:<mark id>`), in section 06 Design management between the design table and the surveys table. The table is left out when it has no rows, so a report with nothing flagged prints as before.
+- One door for sending. There is no new row-menu item: the existing Send… offers the comments when a listed document has unsent ones. `POST /projects/{id}/transmittals` takes `comments` (`"marked"` or `"pack"`) and `track`. The marks drawn are frozen by id and version in the transaction that queues the message (`store.ErrMarksMoved`: a mark that moved refuses the send with 409). Every refusal freezes nothing and keeps no copy.
+- The original file is never changed. A marked-up copy is a new blob made at Send by `internal/markup`: PDFium's page editing through `go-pdfium`, already in the build, with the marks added as page objects so the drawing underneath stays vector. No new Go dependency.
+- PDF.js draws the pages (`pdfjs-dist` 6.5.438, Mozilla, Apache-2.0, pinned exactly and loaded on demand). Reason: the browser's own viewer tells the page neither its scroll position nor its scale, so nothing can be drawn over it. Its worker, standard fonts, cmaps and JavaScript image decoders are served from SiteWise's own origin; the CSP is unchanged and WebAssembly is off. The browser's own frame is the fallback when PDF.js cannot open a file, a password-protected one included, and the fallback takes no marks.
+- Drafting is a chat turn. A Draft link beside a register item's reply box and at the Send dialog's cover note, and Ask SiteWise… on a document, send a chat message exactly as if the PM typed it (`askChat` in `web/src/chatBrief.ts`), or for Ask SiteWise place "Summarise this document." in the input, selected. No screen handler reaches the model; `TestOnlyChatReachesTheModel` is unchanged. This amends `2026-11-17-rfis-review-comments` ("LLM drafting is in chat only, with no register button"): the link exists and is only a shortcut to chat.
+- The model never decides an outcome. A drafted reply or cover note is body text only: it never grants days, approves an amount, or states a result, a date or a figure it did not read (`knowledge/chat/system.md`, "# Summaries and drafts"). The PM edits and presses Record reply or Send.
+- Sending is the PM's press: the Send button, or chat's `mail.send` press card, which gains `comments` and `track`, lists each marked document ("CC-A-144 Rev A: 3 comments") and the choice, and carries every comment's id and version unseen, so a comment added, removed or changed after the card was made refuses the press.
+- Chat cannot draw. It reads comments (read area `comments`), and adds words, flags and removes them with Undo (`documents.comment`, `documents.comment_edit`, `documents.comment_remove`). The `comments` area is deliberately not one of Jev's read-ahead places: adding one would change Jev's request and void the fitted cut-off (`notPlaces` in `chat_pick_internal_test.go`).
+- Chat reads one register item's words (`read area=delivery` with `item`): title, words, who raised it, each response and its documents. The read counts as outside text unless the host raised the item, and also whenever a response from another party or a filed document's title is listed. `respond` joined the `view` tool's dialogs.
+- Neither Jev nor the LLM is called by the viewer, the marks' reads and writes, the copy, the send or the report table. Ask SiteWise only fills the chat input.
+
+**Where the code departs from the plan:**
+
+- In a narrow viewer the page and the comments column split the height, so the whole sheet stays in view. The plan had the column go over the page, as Filing does.
+- The Comment button counts every comment with words, sent ones included; the documents row counts unsent ones only.
+- Undo and redo in comment mode cover create, delete, move and edit within the session. Redo is by keys only (Ctrl+Shift+Z or Ctrl+Y); there is no redo button. Undo after a delete brings the comment back under a new number.
+- Comment mode stays on when the arrows step to the next document, so a set is reviewed without pressing Comment on each sheet. Hide comments is in the three dots only when the document has marks.
+- A mark's line width and text size come from the zoom at which it is made and are saved with it, so the screen and the copy agree. A comment's shape may now carry its line width.
+- The copy sets words in Go Regular (`golang.org/x/image/font/gofont/goregular`); a character the font lacks prints as "?". A page PDFium cannot write falls back to gopdf's page import, then to a 150 dpi image of the page (no longer vector). A file PDFium cannot open is refused with "SiteWise could not mark up <file>; send the original and your comments separately."
+- A copy's message part carries no `document_id`, so Messages opens the copy itself, not the filed document.
+- A document whose unsent comments are all general (no page) goes as filed, and those comments are frozen with the send. The cover note's draft carries them.
+- `comments` or `track` with a clarification to one firm is refused, and so is `track` with an RFI (an RFI is tracked in the Register already); the Send dialog hides the tick on an RFI's send.
+- To is filled from the sender of the message the document arrived on, else the firm of its first submission that has an email, else blank.
+- The Send dialog's Draft link shows only while the note is empty, the model is on, and the comments group is shown with "With my comments" ticked.
+- The report table's period is the executive summary's rule: comments flagged after the last issue's date, or every flagged comment on a first report.
+- Ask SiteWise… shows for a filed, unsealed document only, and only when the org's model is on.
+- Known limits: a copy of marked pages only drops an owner-restricted PDF's restrictions, and the file's permission bits are not checked. Copies share filing's single PDFium worker, so a large send can make filing wait. There is a small window between the press card's check and the route building the copies; the version check at freeze still catches a moved mark. Chat's done line does not mention a tracking letter that failed to be raised (the route's answer does).
+
+**Open questions:**
+
+- Whether the two colours and six tools are the right set, after the owner has used them.
+- Whether "Track a reply in the Register" should be on by default for a review.
+- Whether the report table belongs under 06 Design management or needs its own place.
+- Whether a copy of an owner-restricted PDF should be refused.
+- The offline chat-eval cases `cm1` to `cm3` are draft and not owner-reviewed. Nothing was run against the live model, so the quality of a real drafted reply, cover note or summary is not measured.
+
+**The last slice (plan section 11), built:**
+
+- The next revision. In comment mode, a document that supersedes one with sent comments lists them under one fold, "From Rev A", each with a tick to close or reopen it (`closed_at`, through the existing PATCH route with `closed` sent alone, and chat's `documents.comment_close` with Undo). Only a sent comment can be closed. Clicking a line opens the earlier revision at that comment; nothing is copied or drawn on the new page. Only the revision immediately before is listed.
+- Snip. A seventh tool (key S) copies a dragged region, with its marks, to the clipboard as a PNG; a region that would come out small is drawn again sharp at about 1,600 px. It saves no mark. A note at the region offers "Add to report" for about six seconds, which uploads the image and adds a row of the PM's own under 06 Design management, making the project report first if there is none.
+- A To that Go filled in for Send is a suggestion (`to_suggested`) and never replaces a To the PM typed.
+
+**Not built:**
+
+- From the last slice: a chain of revisions is not walked (only the one before); the earlier revision's comments load only in comment mode; Snip was checked in Chromium only, and its fallback to screen pixels is not tested.
+- Plan section 12: measuring and scale, take-off, layers, stamps, overlaying two revisions, several people marking at once, DWG and DXF viewing, a consultant replying on the drawing, marks on files that are not PDFs, find within a document, Range requests on the file route, lifting a comment into an RFP or RFT by a button.
+- PDF form fields are drawn, not editable.
 
 ## Report
 

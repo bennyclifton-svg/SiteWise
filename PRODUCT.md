@@ -38,12 +38,31 @@ automatically, and edited fields remain protected. This background state uses
 one Jev fan-out and does not delay filing. Box is not used.
 
 The repository's Open button shows the document in the centre workbench, without
-expanding the table. PDFs use the browser's full-document viewer; Markdown is
-shown as literal text. Word and Excel currently offer download access. The
-browser's PDF toolbar is hidden; Download, Open in new tab and Print are the
-viewer's own. Filing fields, OCR recovery and image suggestions sit in a
-Filing column beside the page, or in the page's place on a narrow pane. Back
-or Escape returns to the previous workbench surface.
+expanding the table. SiteWise draws a PDF's pages itself (PDF.js), with one
+header row (a close cross, the number and title, Comment, Filing and the
+three dots: Ask SiteWise…, Download original, Open in new tab, Print, Hide
+comments), a page and zoom control at the foot of the page, and arrows (or
+Alt+Up and Alt+Down) to the previous and next document in the panel's
+order. A one-page document opens with the whole page in view. A PDF it
+cannot open, a password-protected one included, shows in the browser's own
+viewer instead. Markdown is shown as literal text. Word and Excel currently
+offer download access. Filing fields, OCR recovery and image suggestions sit
+in a Filing column beside the page, or in the page's place on a narrow pane.
+The cross or Escape returns to the previous workbench surface.
+
+Comment turns on a small pen set over the page: Select, Comment (drag from
+the spot to where the words sit, and type), Box, Cloud, Line and Pen, in red
+or blue, with Undo. Each change saves at once; nothing is saved over the
+original file. Comments are numbered and listed in a column beside the page,
+with a line for a general comment and a flag that puts a comment in the
+project report; a document row shows a pen and the count of comments not yet
+sent. Send comments… opens the existing Send with "With my comments", and a
+choice of the commented sheets only or the entire pack: the drawings go as
+copies with the marks drawn on them, under the PM's own cover note, and the
+comments lock once sent. "Track a reply in the Register" also raises a
+letter. Ask SiteWise… opens chat on the document with "Summarise this
+document." ready to send, and a summary can be kept as a general comment in
+one click. None of this calls Jev; only chat reaches the model.
 
 Repository rows share Program's selection and inline editor: click selects,
 Ctrl/Cmd toggles, Shift extends a range, and Ctrl/Cmd+Shift adds one. Double-click
@@ -238,7 +257,9 @@ The workbench, in navigation order:
   holds a record the row is filled from it (contract sums and variations
   from the one contract rollup, EOT claims and the adjusted completion
   date from the register, approvals, who is engaged); where it holds none
-  the template's row is there, grey, "Nil to report" or "TBD". Every table
+  the template's row is there, grey, "Nil to report" or "TBD". Comments on
+  documents flagged for the report in the period are listed under 06, a
+  table that is left out when there are none. Every table
   is edited row by row: type over a cell, add a row, move, hide, give a row
   back, drop in a PNG or JPEG. The PM's words stay through Update; when the
   value under them moves the row says so and issue waits for Keep mine or
@@ -304,7 +325,12 @@ The workbench, in navigation order:
   go to Jev once, to pick which records Go reads ahead of the model; the
   pick sees only the user's message, the screen and the last question, is
   never shown and changes nothing, and is off until the server names the
-  org. Chat never signs in, bills or deletes a project.
+  org. Draft, beside a register item's reply box or at Send's cover note,
+  asks chat to write the words as if the user typed the request; chat fills
+  the box with words only (never days granted, an amount approved or a
+  result), and the user edits and presses. Chat reads, adds, flags and
+  removes comments on documents, and does not draw. Chat never signs in,
+  bills or deletes a project.
 
 Implication proposals stay on the project. They are not in the left nav;
 accepted approvals and hold points land on the Register. Consultant suggestions still appear on Procurement.

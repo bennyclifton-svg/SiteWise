@@ -89,8 +89,10 @@ is tighter.
 These paths do not call Jev: cost reads and writes, procurement row create,
 report create, specification direct edit, review, schedule and issue, the
 profile's run reads (progress, finds, next), Accommodation schedule edits,
-and guest links: share create, list and revoke, the guest page open and
-guest downloads. A guest's quote is filing plus the existing proposal
+guest links: share create, list and revoke, the guest page open and
+guest downloads, and comments on documents: the viewer, the marks' reads
+and writes, the marked-up copy, sending comments and the report's comments
+table. A guest's quote is filing plus the existing proposal
 fan-out, exactly as a PM drop on that firm's cell
 (`docs/decisions.md` (`2026-11-17-guest-access`)). Only the `/guest` routes read
 the guest cookie, and they read nothing else.
@@ -322,6 +324,42 @@ deleted. The webhook is off unless `SITEWISE_MAIL_IN_DOMAIN` and
 header trusted) fails closed. A new dependency, `go-msgauth/dkim`, does the
 verification.
 
+Comments on documents (`docs/plans/2026-12-05-document-comments.md`, built
+5 December 2026; `docs/decisions.md` (`2026-12-05-document-comments`)). A
+PDF opens in SiteWise's own viewer, where the PM marks it up and sends it
+back. PDF.js draws the pages: a new dependency, `pdfjs-dist`, pinned
+exactly and loaded on demand, because the browser's own viewer tells the
+page neither its scroll position nor its scale, so nothing could be drawn
+over it. Its worker, fonts, cmaps and image decoders come from SiteWise's
+own origin; the CSP is unchanged and WebAssembly is off. The browser's frame
+is the fallback when PDF.js cannot open a file, and the fallback takes no
+marks; nor does a sealed tender document. A comment, a drawn shape and a
+kept summary are rows of one table, `document_marks` (migration 104),
+scoped to org and project, numbered per document with no number reused. The
+original file is never changed: Send makes a marked-up copy as a new blob
+(`internal/markup`, PDFium through the existing `go-pdfium`). Sending is
+the PM's press through `queueOutbound`: the screen's Send with "With my
+comments", or chat's `mail.send` press card, which lists each marked
+document and is refused if a comment moved after the card was made. The
+marks drawn are frozen by trigger (`protect_document_mark`) in the
+transaction that queues the message; after that only the report flag and
+its closing move, and a sent mark goes only with its document or project.
+The next revision lists the earlier one's sent comments for the PM to close
+or reopen; nothing is copied onto the new page. Snip copies a region with
+its marks as an image and saves no mark. A refused
+send freezes nothing and keeps no copy. The viewer, the marks' reads and
+writes, the copy, the send and the report's "Comments on documents" table
+call neither Jev nor the LLM, and Ask SiteWise only fills the chat input.
+Ask SiteWise and the Draft links (beside a register item's reply box and
+at Send's cover note) show only when the org's model is on, and each is a
+chat turn sent as if the PM typed it (`askChat`); no screen handler reaches
+the model. The model drafts body text only, never an outcome: no days
+granted, no amount approved, no result, date or figure it did not read.
+The PM edits and presses. Chat reads, adds, flags and removes comments with
+Undo and cannot draw; its `comments` read area is not one of Jev's
+read-ahead places, and an item's words from another party are outside
+text.
+
 Chat (`POST /projects/{id}/chat`) is the one path that waits on the LLM. It
 calls Jev once at most, for a question only and before the model: the pick
 of what to read ahead (`internal/chatpick`, `internal/httpapi/chat_pick.go`;
@@ -462,6 +500,14 @@ named after its plan. Plans that are not finished stay in `docs/plans/`.
 - Invoices (Cost Plan panel): sections `2026-10-15-invoice-intake` and
   `2026-10-16-invoice-intake-implementation`,
   `docs/evidence/2026-10-16-invoice-intake.md`.
+- Comments on documents (the viewer, comment mode, sending comments, the
+  report's comments table; built 5 December 2026):
+  `docs/plans/2026-12-05-document-comments.md`, section
+  `2026-12-05-document-comments`, evidence in
+  `docs/evidence/2026-12-05-document-comments.md`. Read the section's
+  "Where the code departs" and the evidence note's known limits first: a
+  copy of an owner-restricted PDF drops its restrictions, and copies share
+  filing's one PDFium worker.
 - Mail (repository Messages, Send): `docs/plans/2026-11-14-email-intake.md`
   (read "Task 0 findings: not yet run" first), section
   `2026-11-17-correspondence-transmittals`, evidence in
