@@ -86,8 +86,38 @@ test("the project's address, a held message accepted, and a transmittal sent and
   const out = messages.locator("tr.mail-thread").filter({ hasText: "TR Wall detail" });
   await expect(out).toContainText("To engineer@consult.test");
   await out.click();
-  await expect(page.getByRole("region", { name: "Conversation: TR Wall detail" })).toContainText("TR-001");
-  await page.getByRole("button", { name: "Back to Messages" }).click();
+  const trReading = page.getByRole("region", { name: "Conversation: TR Wall detail" });
+  await expect(trReading).toContainText("TR-001");
+  // A file opens in the document viewer, as one from the documents panel
+  // does; the viewer's breadcrumb comes back to the conversation, and its
+  // first word to the list (6 December 2026).
+  await trReading.locator("button.mail-tile", { hasText: "Wall detail" }).filter({ hasNotText: "Transmittal" }).click();
+  const viewer = page.getByRole("region", { name: "Document viewer" });
+  await expect(viewer.getByRole("navigation", { name: "Breadcrumb" })).toContainText("Messages");
+  await page.screenshot({ path: "test-results/messages-viewer-from-attachment.png" });
+  await viewer.getByRole("button", { name: "Back to TR Wall detail" }).click();
+  await expect(viewer).toHaveCount(0);
+  await expect(trReading).toBeVisible();
+  // Reply is written under the conversation, not in a window.
+  await trReading.getByRole("button", { name: "Reply", exact: true }).click();
+  const composer = trReading.getByRole("region", { name: "Reply" });
+  await expect(composer.getByLabel("Message", { exact: true })).toBeFocused();
+  await expect(composer.getByLabel("To", { exact: true })).toHaveValue("engineer@consult.test");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(trReading.getByRole("button", { name: "Reply", exact: true })).toBeHidden();
+  await page.screenshot({ path: "test-results/messages-reply-docked.png" });
+  await composer.getByRole("button", { name: "Discard" }).click();
+  await expect(composer).toHaveCount(0);
+  await trReading.locator("button.mail-tile", { hasText: "Wall detail" }).filter({ hasNotText: "Transmittal" }).click();
+  await viewer.getByRole("button", { name: "Messages", exact: true }).click();
+  await expect(viewer).toHaveCount(0);
+  await expect(messages.locator("tr.mail-thread").filter({ hasText: "TR Wall detail" })).toBeVisible();
+  await page.screenshot({ path: "test-results/messages-list.png" });
+  // New message is a window, wider, in the same layout.
+  await page.getByRole("button", { name: "New message" }).click();
+  await expect(page.getByRole("dialog", { name: "New message" })).toBeVisible();
+  await page.screenshot({ path: "test-results/messages-new-window.png" });
+  await page.getByRole("dialog", { name: "New message" }).getByRole("button", { name: "Discard" }).click();
 
   // The engineer replies: filed (A1), and joins the transmittal's conversation.
   const record = await (await page.request.get(`/api/projects/${project}/mail`)).json();

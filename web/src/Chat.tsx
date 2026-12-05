@@ -405,6 +405,9 @@ export default function Chat({ projectId, pick = null, onConversation, view, ope
   const holding = useRef(false);
   const [replies, setReplies] = useVoiceReplies();
   const [firstUse, setFirstUse] = useState(false);
+  // What a turn that only moved the screen did, said in one line on the
+  // folded bar until the PM types or opens the chat.
+  const [movedLine, setMovedLine] = useState("");
   const voice = useVoice({
     onWords: words => { dictated.current = true; setText(words); },
     onDone: (words, how: HeardHow) => {
@@ -520,6 +523,13 @@ export default function Chat({ projectId, pick = null, onConversation, view, ope
     setFirstUse(false);
     setText("");
     setBusy(true);
+    // Folded, the strip is one bar with nothing above it, so a message
+    // sent from it opens the chat to show its answer. A turn that only moved
+    // the screen folds it again at the end, as a brief's line does: the
+    // screen is its answer, and the bar says what moved.
+    const moves: string[] = [];
+    setMovedLine("");
+    setOpen(true);
     // What the turn came to, for the read-back.
     const heard: TurnHeard = { cards: [] };
     setTurns(all => [...all, { key, text: typed, status: "running", doing: "Thinking…", streamed: "", cards: [], moved: [], steps: {} }]);
@@ -547,12 +557,13 @@ export default function Chat({ projectId, pick = null, onConversation, view, ope
         else if (ev.type === "plan" && ev.plan) { const plan = ev.plan; patch(key, t => ({ ...t, plan })); }
         else if (ev.type === "view" && ev.view) {
           const v = ev.view;
+          moves.push(v.line);
           patch(key, t => ({ ...t, doing: "", moved: [...t.moved, v.line] }));
           void moveScreen(v, onShow, onShowDocuments, onShowRegister, onShowMessages).then(note => { if (note) patch(key, t => ({ ...t, error: note })); });
         }
         else if ((ev.type === "undone" || ev.type === "pressed" || ev.type === "dismissed") && ev.text) setTurns(all => decided(all, ev));
         else if (ev.type === "step" && ev.step) setTurns(all => decided(all, ev));
-        else if (ev.type === "go") { const view = VIEW[ev.text ?? ""]; if (view) onShow(view); patch(key, t => ({ ...t, doing: "", answer: { text: `Opened ${AREA[ev.text ?? ""] ?? ev.text}.` } })); }
+        else if (ev.type === "go") { const view = VIEW[ev.text ?? ""]; if (view) { moves.push(`Opened ${AREA[ev.text ?? ""] ?? ev.text}.`); onShow(view); } patch(key, t => ({ ...t, doing: "", answer: { text: `Opened ${AREA[ev.text ?? ""] ?? ev.text}.` } })); }
         else if (ev.type === "error") fail(ev.text ?? "Chat is unavailable. Nothing was changed.");
         else if (ev.type === "done") { conversation.current = ev.conversation_id ?? conversation.current; onConversation?.(conversation.current); patch(key, t => t.status === "running" ? { ...t, id: ev.turn_id, status: "done", doing: "" } : { ...t, id: ev.turn_id }); }
       });
@@ -561,6 +572,7 @@ export default function Chat({ projectId, pick = null, onConversation, view, ope
       fail("Can't reach SiteWise. Check the screen before trying again.");
     } finally {
       setBusy(false);
+      if (moves.length > 0 && heard.cards.length === 0 && !heard.plan && !heard.error) { setOpen(false); setMovedLine(moves.join(" ")); }
       // Back to the strip, unless the PM has moved on to a cell editor or
       // another control while the turn ran: a view never takes focus.
       const active = document.activeElement;
@@ -698,9 +710,11 @@ export default function Chat({ projectId, pick = null, onConversation, view, ope
     }
   }
 
-  const shown = open ? turns : turns.slice(-1);
+  // Folded, nothing of the conversation shows: the strip alone, one bar
+  // (owner, 6 December 2026).
+  const shown = open ? turns : [];
   return (
-    <section className={`chat${open ? " chat-open" : ""}`} aria-label="Chat">
+    <section className={`chat${open ? " chat-open" : " chat-folded"}`} aria-label="Chat">
       {shown.length > 0 && (
         <div className="chat-log" ref={log} role="log" aria-live="polite">
           {shown.map(t => (
@@ -744,13 +758,14 @@ export default function Chat({ projectId, pick = null, onConversation, view, ope
           ))}
         </div>
       )}
+      {!open && movedLine && <p className="chat-said" role="status">{movedLine}</p>}
       {(firstUse || voice.note) && <VoiceNote note={voice.note} />}
       <form className="chat-strip" onSubmit={send} data-hearing={voice.listening ? "" : undefined} data-sound={voice.sound ? "" : undefined}>
         <label className="sr-only" htmlFor="chat-input">Tell SiteWise what to change, or ask about this project</label>
         <div className="chat-field">
           <input id="chat-input" ref={input} value={text} disabled={!!unavailable} autoComplete="off" maxLength={4000}
             className={voice.listening && voice.words.length ? "field-plain chat-input-hearing" : "field-plain"}
-            onChange={e => { voice.hush(); if (voice.listening) voice.stop("keep"); if (!e.target.value) dictated.current = false; setText(e.target.value); }}
+            onChange={e => { setMovedLine(""); voice.hush(); if (voice.listening) voice.stop("keep"); if (!e.target.value) dictated.current = false; setText(e.target.value); }}
             onFocus={warm} onKeyDown={onKey} onKeyUp={onKeyUp}
             placeholder={unavailable || (voice.listening ? "Listening…" : needsPlaceholder(needs) || "Tell SiteWise what to change, or ask about this project")} />
           {voice.listening && <HeardWords words={voice.words} />}

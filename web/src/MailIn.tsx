@@ -1,15 +1,16 @@
-import { useEffect, useMemo, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
 import { ApiError, request } from "./api";
 import { dialogOf, showingLine, useChatTable } from "./chatView";
 import { ConfirmDialog } from "./ConfirmDialog";
-import { IconAttach, IconForward, IconMail, IconReply, IconRetry } from "./icons";
+import type { DocumentOrigin } from "./DocumentWorkspace";
+import { IconAttach, IconChevronLeft, IconChevronRight, IconConfirmed, IconCopy, IconDownload, IconForward, IconReply, IconRetry, IconSearch } from "./icons";
 import { HELD_WORDS, NOTICE_WORDS, readMail, readMessage, transmittalNumber, type MailList, type MailMessage, type MailPart } from "./mailApi";
 import { filesOf, forwardFields, fullDate, groupThreads, inFilter, initial, listDate, matches, people, replyFields, senderLabel, threadOf, threadSubject, type MailFilter, type Thread } from "./mailThreads";
 import { BackButton, MoreMenu } from "./PageActions";
 import { PanelHead, PrimaryButton } from "./PanelHead";
 import { packageApi } from "./packageApi";
 import { invoiceApi, uploadInvoice, type Contract } from "./invoiceApi";
-import { sendState } from "./SendDialog";
+import { dockReplies, sendState } from "./SendDialog";
 import { clickRow, emptySelection, selectAll, type Selection } from "./table/selection";
 import "./mail.css";
 
@@ -58,7 +59,8 @@ interface Props {
   tick: number;
   /** Correspondence's heading (its Register | Messages tabs); the reading view wears its own. */
   head: MailHead;
-  onOpenDocument: (id: string) => boolean;
+  /** Opens a filed document in the viewer, with the way back; false when it is not filed yet. */
+  onOpenDocument: (id: string, from?: DocumentOrigin) => boolean;
   /** Whether the project has mail, so the panel's switch offers Messages. */
   onMail: (state: MailState) => void;
 }
@@ -87,14 +89,17 @@ export function MailRepository({ projectId, tick, head, onOpenDocument, onMail }
   // The list's heading: New message as the one primary action, the address's acts in the three dots.
   const listHead = head(
     list?.address ? <MoreMenu label="Messages actions" items={[
-      { label: copied ? "Copied" : "Copy the project's address", icon: <IconMail />, onSelect: () => void copy() },
+      { label: copied ? "Copied" : "Copy the project's address", icon: <IconCopy />, onSelect: () => void copy() },
       { label: "New address…", icon: null, onSelect: () => setRotate(true) },
     ]} /> : undefined,
     <PrimaryButton onClick={newMessage}>New message</PrimaryButton>,
   );
   const address = list?.address ? <p className="mail-address">
-    Email documents to <code>{list.address}</code>{" "}
-    <button type="button" className="cell-link" onClick={() => void copy()}>{copied ? "Copied" : "Copy"}</button>
+    Email documents to <code>{list.address}</code>
+    <button type="button" className="mail-icon-button mail-copy" aria-label={copied ? "Copied" : "Copy the address"} title={copied ? "Copied" : "Copy the address"} onClick={() => void copy()}>
+      {copied ? <IconConfirmed /> : <IconCopy />}
+    </button>
+    <span className="sr-only" role="status">{copied ? "Copied" : ""}</span>
   </p> : null;
   return (
     <div className="mail-repository">
@@ -113,7 +118,7 @@ const FILTERS: { id: MailFilter; label: string }[] = [{ id: "all", label: "All" 
 interface Open { thread: string; message?: string }
 
 function Messages({ projectId, list, reload, onOpenDocument, head, address }: {
-  projectId: string; list: MailList; reload: () => Promise<void>; onOpenDocument: (id: string) => boolean; head: ReactNode; address: ReactNode;
+  projectId: string; list: MailList; reload: () => Promise<void>; onOpenDocument: (id: string, from?: DocumentOrigin) => boolean; head: ReactNode; address: ReactNode;
 }) {
   const [open, setOpen] = useState<Open | null>(null);
   const [filter, setFilter] = useState<MailFilter>("all");
@@ -168,6 +173,7 @@ function Messages({ projectId, list, reload, onOpenDocument, head, address }: {
   };
   const acts: MessageActs = {
     busy, packages, onOpenDocument,
+    toList: () => { setOpen(null); setNotice(""); },
     package: (m, id) => void act(() => patch(m, { package_id: id }), "Saved."),
     accept: m => void act(() => request("POST", `/projects/${projectId}/mail/${m.id}/accept`), "Accepted. Its files are filing."),
     discard: m => setDiscard(m),
@@ -209,7 +215,10 @@ function Messages({ projectId, list, reload, onOpenDocument, head, address }: {
           {FILTERS.filter(f => f.id !== "held" || heldCount > 0).map(f => <button key={f.id} type="button" className="mail-filter" aria-pressed={shownFilter === f.id && !only}
             onClick={() => { setOnly(null); setFilter(f.id); }}>{f.label}{f.id === "held" ? ` ${heldCount}` : ""}</button>)}
         </div>
-        <input type="search" className="input mail-search" placeholder="Search messages" aria-label="Search messages" value={query} onChange={e => { setOnly(null); setQuery(e.target.value); }} />
+        <label className="mail-search">
+          <IconSearch />
+          <input type="search" className="field-plain" placeholder="Search messages" aria-label="Search messages" value={query} onChange={e => { setOnly(null); setQuery(e.target.value); }} />
+        </label>
         {address}
       </div>
       {notice && <p className="reg-notice" role="status">{notice}</p>}
@@ -217,7 +226,7 @@ function Messages({ projectId, list, reload, onOpenDocument, head, address }: {
       <div className="register-scroll">
         <table className="register-table mail-list" aria-label="Messages. Click to open.">
           <colgroup><col className="mail-col-who" /><col /><col className="mail-col-clip" /><col className="mail-col-pkg" /><col className="mail-col-date" /></colgroup>
-          <thead><tr><th scope="col">With</th><th scope="col">Subject</th><th scope="col"><span className="sr-only">Files</span></th><th scope="col">Package</th><th scope="col" className="mail-date">Date</th></tr></thead>
+          <thead><tr><th scope="col">With</th><th scope="col">Subject</th><th scope="col"><span className="sr-only">Files</span></th><th scope="col">Discipline</th><th scope="col" className="mail-date">Date</th></tr></thead>
           <tbody>
             {rows.map(t => <ThreadRow key={t.id} thread={t} selected={selection.ids.includes(t.id)} onClick={e => choose(t, e)}
               onKey={e => { if (e.key === "Enter") { setOpen({ thread: t.id }); setNotice(""); } }} />)}
@@ -272,7 +281,9 @@ function ThreadRow({ thread: t, selected, onClick, onKey }: {
 interface MessageActs {
   busy: boolean;
   packages: { id: string; title: string }[];
-  onOpenDocument: (id: string) => boolean;
+  onOpenDocument: (id: string, from?: DocumentOrigin) => boolean;
+  /** Back past the conversation to the list (the viewer's breadcrumb). */
+  toList: () => void;
   package: (m: MailMessage, id: string) => void;
   accept: (m: MailMessage) => void;
   discard: (m: MailMessage) => void;
@@ -295,49 +306,61 @@ function ThreadView({ projectId, thread, focus, acts, notice, position, onStep, 
     requestAnimationFrame(() => document.getElementById(`mail-card-${focus}`)?.scrollIntoView({ block: "nearest" }));
   }, [focus]);
   useEffect(() => {
-    // Escape goes back to the list, as the register's sheet does.
-    const key = (e: globalThis.KeyboardEvent) => { if (e.key === "Escape" && !(e.target as HTMLElement).closest("input,textarea,select,[role=menu],[role=dialog],.project-side-panel")) onBack(); };
+    // Escape goes back to the list, as the register's sheet does; not from the reply being written.
+    const key = (e: globalThis.KeyboardEvent) => { if (e.key === "Escape" && !(e.target as HTMLElement).closest("input,textarea,select,[role=menu],[role=dialog],.project-side-panel,.mc")) onBack(); };
     document.addEventListener("keydown", key);
     return () => document.removeEventListener("keydown", key);
   }, [onBack]);
+  // Reply and Forward are written under the conversation, as a mail client
+  // does: Send docks them in this slot while the conversation is on screen.
+  const slot = useRef<HTMLDivElement>(null);
+  const ids = thread.messages.map(m => m.id).join(",");
+  useEffect(() => slot.current ? dockReplies({ thread: thread.id, messages: ids.split(","), el: slot.current }) : undefined, [thread.id, ids]);
   const toggle = (id: string) => setUnfolded(s => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
   const reply = (m: MailMessage) => dialogOf("send")?.open(replyFields(m));
   const forward = async (m: MailMessage) => {
     const full = m.body !== undefined ? m : await readMessage(projectId, m.id).catch(() => m);
-    dialogOf("send")?.open(forwardFields(full));
+    // The original folds under the box; it goes after the PM's words.
+    const f = forwardFields(full);
+    dialogOf("send")?.open({ ...f, note: "", quote: f.note });
   };
   const pkg = latest.package || thread.messages.find(x => x.package)?.package || "";
   const pickMsg = [...thread.messages].reverse().find(m => m.notice && CHIP_ACTIONS[chipAction(m.notice)]);
   const held = latest.status === "held";
   const subject = threadSubject(thread);
+  // One band: the way back, the subject, and on its right the stepper and the
+  // three dots. What the conversation is filed as sits under the subject.
   return <section className="mail-reading" aria-label={`Conversation: ${subject}`}>
     <PanelHead className="mail-reading-head"
       crumbs={<BackButton to="Messages" onClick={onBack} title="Back to Messages (Esc)" here={subject} />}
       title={subject}
-      action={held ? undefined : <PrimaryButton onClick={() => reply(latest)}>Reply</PrimaryButton>}
-      more={<MoreMenu label="Conversation actions" items={[
-        { label: "Reply", icon: <IconReply />, disabled: held, onSelect: () => reply(latest) },
-        { label: "Forward", icon: <IconForward />, disabled: held, onSelect: () => void forward(latest) },
-      ]} />}
-    >
-      {pkg && <span className="register-chip">{pkg}</span>}
+      more={<>
+        {position.of > 1 && <span className="mail-step">
+          <button type="button" className="mail-icon-button" aria-label="Newer conversation" title="Newer" disabled={!position.prev} onClick={() => position.prev && onStep(position.prev)}><IconChevronLeft /></button>
+          <span>{position.at + 1} of {position.of}</span>
+          <button type="button" className="mail-icon-button" aria-label="Older conversation" title="Older" disabled={!position.next} onClick={() => position.next && onStep(position.next)}><IconChevronRight /></button>
+        </span>}
+        <MoreMenu label="Conversation actions" items={[
+          { label: "Reply", icon: <IconReply />, disabled: held, onSelect: () => reply(latest) },
+          { label: "Forward", icon: <IconForward />, disabled: held, onSelect: () => void forward(latest) },
+        ]} />
+      </>}
+    />
+    {(pkg || pickMsg) && <p className="mail-reading-tags">
+      {pkg && <span className="register-chip" title="Discipline">{pkg}</span>}
       {pickMsg && <span className="register-chip" data-band="amber">Possible {NOTICE_WORDS[pickMsg.notice!] ?? "notice"} · to check</span>}
-      {position.of > 1 && <span className="mail-step">
-        <button type="button" className="cell-link" aria-label="Newer conversation" disabled={!position.prev} onClick={() => position.prev && onStep(position.prev)}>‹</button>
-        {position.at + 1} of {position.of}
-        <button type="button" className="cell-link" aria-label="Older conversation" disabled={!position.next} onClick={() => position.next && onStep(position.next)}>›</button>
-      </span>}
-    </PanelHead>
+    </p>}
     {notice && <p className="reg-notice" role="status">{notice}</p>}
     <div className="mail-cards">
       {thread.messages.map(m => unfolded.has(m.id)
-        ? <MessageCard key={m.id} projectId={projectId} message={m} acts={acts} onFold={m.id === latest.id ? undefined : () => toggle(m.id)} onReply={() => reply(m)} />
+        ? <MessageCard key={m.id} projectId={projectId} message={m} subject={subject} acts={acts} onFold={m.id === latest.id ? undefined : () => toggle(m.id)} onReply={() => reply(m)} />
         : <FoldedCard key={m.id} message={m} onOpen={() => toggle(m.id)} />)}
     </div>
     {!held && <p className="mail-answer">
-      <button type="button" className="btn btn-small" onClick={() => reply(latest)}><IconReply /> Reply</button>
-      <button type="button" className="btn btn-small" onClick={() => void forward(latest)}><IconForward /> Forward</button>
+      <button type="button" className="btn mail-answer-button" onClick={() => reply(latest)}><IconReply /> Reply</button>
+      <button type="button" className="btn mail-answer-button" onClick={() => void forward(latest)}><IconForward /> Forward</button>
     </p>}
+    <div ref={slot} className="mail-compose-slot" />
   </section>;
 }
 
@@ -362,10 +385,12 @@ function fileType(p: MailPart): string {
   return (p.content_type.split("/")[1] ?? "FILE").toUpperCase().slice(0, 5);
 }
 
-function MessageCard({ projectId, message, acts, onFold, onReply }: {
-  projectId: string; message: MailMessage; acts: MessageActs; onFold?: () => void; onReply: () => void;
+function MessageCard({ projectId, message, subject, acts, onFold, onReply }: {
+  projectId: string; message: MailMessage; subject: string; acts: MessageActs; onFold?: () => void; onReply: () => void;
 }) {
   const [m, setM] = useState<MailMessage>(message);
+  // An attachment pressed before its document has filed: said on its tile.
+  const [filing, setFiling] = useState<number | null>(null);
   useEffect(() => { setM(message); readMessage(projectId, message.id).then(setM).catch(() => undefined); }, [projectId, message.id, message.version, message.send_status, message.status]);
   // The list's copy carries the latest state; the read adds the body.
   const view: MailMessage = { ...m, ...message, body: m.body, parts: m.parts.length ? m.parts : message.parts };
@@ -373,7 +398,17 @@ function MessageCard({ projectId, message, acts, onFold, onReply }: {
   const files = filesOf(view);
   const received = view.direction === "in" && view.status === "filed";
   const action = view.notice ? chipAction(view.notice) : null;
-  const open = (p: MailPart) => { if (!p.document_id || !acts.onOpenDocument(p.document_id)) window.open(`/api/projects/${projectId}/mail/${view.id}/parts/${p.n}`); };
+  const raw = (p: MailPart) => `/api/projects/${projectId}/mail/${view.id}/parts/${p.n}`;
+  const held = view.status === "held";
+  // A filed attachment opens in the document viewer, as one from the
+  // documents panel does; its breadcrumb and Esc come back to this message,
+  // and its arrows step through this message's attachments.
+  const attached = files.flatMap(p => p.document_id ? [p.document_id] : []);
+  const open = (p: MailPart) => {
+    if (!p.document_id) { window.open(raw(p)); return; }
+    const opened = acts.onOpenDocument(p.document_id, { trail: "Messages", here: subject, ids: attached, noun: "attachment", returnTo: `mail-card-${view.id}`, onTrail: acts.toList });
+    setFiling(opened ? null : p.n);
+  };
   return <article id={`mail-card-${view.id}`} className="mail-card" data-held={view.status === "held" || undefined}>
     <header className="mail-card-head" onClick={onFold} data-folds={onFold ? true : undefined}>
       <Avatar label={who} out={view.direction === "out"} />
@@ -390,17 +425,27 @@ function MessageCard({ projectId, message, acts, onFold, onReply }: {
       <div className="mail-card-when">
         {view.number ? <span className="mail-number">{transmittalNumber(view.number)}</span> : null}
         <span>{fullDate(view.received_at)}</span>
-        {view.status === "filed" && <button type="button" className="mail-icon-button" aria-label="Reply to this message" title="Reply" onClick={e => { e.stopPropagation(); onReply(); }}><IconReply /></button>}
+        {view.status === "filed" && <button type="button" className="mail-icon-button mail-reply" aria-label="Reply to this message" title="Reply" onClick={e => { e.stopPropagation(); onReply(); }}><IconReply /></button>}
       </div>
     </header>
     <pre className="mail-text">{view.body ?? view.snippet ?? ""}</pre>
     {files.length > 0 && <ul className="mail-tiles" aria-label="Files">{files.map(p => <li key={p.n}>
       {p.skipped && !p.document_id
         ? <span className="mail-tile" data-off="true"><span className="mail-tile-type">{fileType(p)}</span><span className="mail-tile-name">{p.filename}</span><span className="mail-tile-meta">{p.skipped === "listed" ? "listed, download from link" : "not kept"}</span></span>
+        // Held: nothing of it is filed until the PM accepts the message, so
+        // it does not open in the viewer; its bytes can still be looked at.
+        : held && !p.document_id
+        ? <span className="mail-tile" data-off="true">
+          <span className="mail-tile-type">{fileType(p)}</span>
+          <span className="mail-tile-name" title={p.filename}>{p.filename}</span>
+          <span className="mail-tile-meta">Accept the message to open it</span>
+          <a className="mail-tile-download" href={raw(p)} download aria-label={`Download ${p.filename}`} title="Download"><IconDownload /></a>
+        </span>
         : <button type="button" className="mail-tile" onClick={() => open(p)} title={p.title || p.filename}>
           <span className="mail-tile-type">{fileType(p)}</span>
           <span className="mail-tile-name">{p.title || p.filename}</span>
-          <span className="mail-tile-meta">{[p.number, p.revision ? `rev ${p.revision}` : "", p.skipped === "listed" ? "listed, download from link" : ""].filter(Boolean).join(" · ")}</span>
+          <span className="mail-tile-meta" role={filing === p.n ? "status" : undefined}>{filing === p.n ? "Still filing. It opens here once filed."
+            : [p.number, p.revision ? `rev ${p.revision}` : "", p.skipped === "listed" ? "listed, download from link" : ""].filter(Boolean).join(" · ")}</span>
         </button>}
     </li>)}</ul>}
     {view.send_status === "failed" && <p className="send-error">Not sent: {view.send_error}{" "}
@@ -421,11 +466,13 @@ function MessageCard({ projectId, message, acts, onFold, onReply }: {
       <button type="button" className="cell-link" disabled={acts.busy || !view.parts.some(p => p.n > 0 && p.document_id)} onClick={() => acts.chip(view, "claim")}>Read as progress claim…</button>
       <button type="button" className="cell-link" disabled={acts.busy} onClick={() => acts.chip(view, "variation")}>Add variation…</button>
     </p>}
-    {view.status === "filed" && <p className="mail-acts">
-      <label className="mail-pkg-label" htmlFor={`mail-pkg-${view.id}`}>Package</label>
-      <select id={`mail-pkg-${view.id}`} className="select mail-pkg-select" aria-label={`Package of ${view.subject}`} disabled={acts.busy} value={view.package_id ?? ""}
+    {/* The package, called Discipline as the documents and invoices call it.
+        The PM's pick; Go fills it for a tender's own mail. */}
+    {view.status === "filed" && <p className="mail-acts mail-discipline">
+      <label className="mail-pkg-label" htmlFor={`mail-pkg-${view.id}`}>Discipline</label>
+      <select id={`mail-pkg-${view.id}`} className="field-plain mail-pkg-select" aria-label={`Discipline of ${view.subject}`} disabled={acts.busy} value={view.package_id ?? ""}
         onChange={e => acts.package(view, e.target.value)}>
-        <option value="">—</option>
+        <option value="">Not set</option>
         {acts.packages.map(p => <option key={p.id} value={p.id}>{p.title}</option>)}
       </select>
     </p>}

@@ -418,6 +418,34 @@
   flex: 1 0 100%;
 }
 
+/* Folded: one bar, as a chat app's reply bar is. The words and the
+   buttons share the line, and nothing of the conversation shows above it
+   (owner, 6 December 2026). */
+.chat-folded .chat-strip {
+  flex-wrap: nowrap;
+  margin-block: 0.5rem;
+  padding-block: 0.25rem;
+}
+
+.chat-folded .chat-strip .chat-field {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* What a turn that only moved the screen did: one quiet line over the bar,
+   gone once the PM types or opens the chat. */
+.chat-said {
+  box-sizing: border-box;
+  width: calc(100% - 2.5rem);
+  max-width: 46rem;
+  margin: 0.375rem auto 0;
+  overflow: hidden;
+  color: var(--sw-text-secondary);
+  font-size: 0.8125rem;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
 .chat-strip input {
   flex: 1;
   width: 100%;

@@ -120,7 +120,7 @@ test("with the model off, Ask SiteWise… and both Draft links are not shown", a
   const dialog = page.getByRole("dialog");
   await expect(dialog.getByRole("checkbox", { name: "With my comments" })).toBeChecked();
   await expect(dialog.getByRole("button", { name: "Draft", exact: true })).toHaveCount(0);
-  await dialog.getByRole("button", { name: "Cancel" }).click();
+  await dialog.getByRole("button", { name: "Discard" }).click();
 
   const sheet = await openRFI(page);
   await expect(sheet.getByRole("button", { name: "Draft", exact: true })).toHaveCount(0);
@@ -145,6 +145,10 @@ test("Draft on an RFI writes chat's reply in the box; the PM records it", async 
   await expect(draft).toHaveCount(0);
   const view = await (await page.request.get(`/api/projects/${project}/delivery`)).json() as { items: { title: string; messages?: unknown[] }[] };
   expect(view.items.find(i => i.title.startsWith("Footing depth"))?.messages ?? []).toHaveLength(0);
+  // The turn only moved the screen, so chat folded back over the box it
+  // filled; the conversation keeps the turn (6 December 2026).
+  await expect(page.locator(".chat-turn")).toHaveCount(0);
+  await page.getByRole("button", { name: "Expand chat" }).click();
   await expect(page.locator(".chat-turn").last()).toContainText("Draft a reply to RFI-001");
 });
 
@@ -169,7 +173,7 @@ test("Draft at Send's note writes the cover note and keeps what the PM typed", a
   await dialog.screenshot({ path: "test-results/chat-drafts-send-dialog.png" });
 
   await draft.click();
-  await expect(dialog.getByLabel("Note")).toHaveValue("Please see my comments marked on the attached sheets.");
+  await expect(dialog.getByLabel("Message", { exact: true })).toHaveValue("Please see my comments marked on the attached sheets.");
   await expect(dialog.getByLabel("To")).toHaveValue("Eng Smith <eng@consult.test>");
   await expect(dialog.getByRole("checkbox", { name: "With my comments" })).toBeChecked();
   await expect(dialog.locator(".send-docs li")).toHaveCount(1);

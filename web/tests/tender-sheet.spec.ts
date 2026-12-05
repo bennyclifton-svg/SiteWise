@@ -402,7 +402,7 @@ test("Close out: a clarification to one firm, the close-out letters, the tender 
   await expect(dialog.getByLabel("To")).toHaveValue("office@bayside.test");
   await expect(dialog.getByLabel("To")).toHaveAttribute("readonly", "");
   await expect(dialog.getByLabel("Subject")).toHaveValue("Clarification: Town Planner proposal");
-  await expect(dialog.getByLabel("Note")).toHaveValue(/^Bayside Planning,\n\nWe are reviewing your proposal for Town Planner/);
+  await expect(dialog.getByLabel("Message", { exact: true })).toHaveValue(/^Bayside Planning,\n\nWe are reviewing your proposal for Town Planner/);
   const clarified = page.waitForResponse(r => r.url().endsWith(`/projects/${project}/transmittals`) && r.request().method() === "POST");
   await dialog.getByRole("button", { name: "Send", exact: true }).click();
   expect((await clarified).status()).toBe(202);

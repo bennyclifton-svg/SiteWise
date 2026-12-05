@@ -2,7 +2,7 @@ import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type 
 import { Pending } from "./Activity";
 import type { Catalog, Doc } from "./api";
 import { IconAsk, IconCheck, IconChevronLeft, IconChevronRight, IconClose, IconComment, IconDownload, IconEyeOff, IconOpen, IconPrint, IconRetry, IconTag } from "./icons";
-import { MoreMenu, type MenuItem } from "./PageActions";
+import { BackButton, MoreMenu, type MenuItem } from "./PageActions";
 import { PanelHead } from "./PanelHead";
 import { FIELDS, FieldCell, HeadState, notFiledReason, stateOf, type RowModel } from "./DocumentRow";
 import { OCRStatus } from "./OCRStatus";
@@ -45,6 +45,27 @@ interface Props {
   earlierTick?: number;
   /** Opens another document of the project in this viewer. */
   onOpenDocument?: (id: string) => void;
+  /** Opened from somewhere other than the documents panel: its breadcrumb
+   * back, and the documents the arrows step through there. */
+  from?: DocumentOrigin;
+}
+
+/** Where a document was opened from, when it was not the documents panel:
+ * a message's attachments, a register sheet's documents. Close goes back
+ * there; the arrows step through its documents, not the whole panel. */
+export interface DocumentOrigin {
+  /** The breadcrumb's first word: "Messages", "Correspondence". */
+  trail: string;
+  /** What was open there: the conversation's subject, the row's number. */
+  here: string;
+  /** The documents opened there, in its order. */
+  ids: string[];
+  /** What each one is called, for the arrows: "attachment". */
+  noun?: string;
+  /** The element brought back into view on return. */
+  returnTo?: string;
+  /** The breadcrumb's first word, pressed: back past what was open, to its list. */
+  onTrail: () => void;
 }
 
 // Filing sits beside the page once the pane can hold both: a readable page
@@ -114,7 +135,7 @@ function identity(doc: Doc, catalog: Catalog | null, titled: boolean): string[] 
   ].filter(Boolean);
 }
 
-export function DocumentWorkspace({ row, catalog, priorLabel, onCorrect, onRetry, onSplit, onJump, onDismiss, onClose, onPrevious, onNext, onOpenMessage, marksTick = 0, earlier, earlierTick = 0, onOpenDocument }: Props) {
+export function DocumentWorkspace({ row, catalog, priorLabel, onCorrect, onRetry, onSplit, onJump, onDismiss, onClose, onPrevious, onNext, onOpenMessage, marksTick = 0, earlier, earlierTick = 0, onOpenDocument, from }: Props) {
   const doc = row.doc;
   const pdf = !!doc && /\.pdf$/i.test(doc.filename);
   const markdown = !!doc && /\.(md|markdown)$/i.test(doc.filename);
@@ -431,6 +452,7 @@ export function DocumentWorkspace({ row, catalog, priorLabel, onCorrect, onRetry
     ...(markable && store.marks.length > 0 ? [{ label: "Hide comments", icon: <IconEyeOff />, checked: hidden, onSelect: () => setHidden(!hidden) }] : []),
   ];
   const named = title || row.filename;
+  const noun = from?.noun ?? "document";
   const Drawer = drawer;
 
   return <section ref={root} className="document-workspace" id="document-workspace" aria-label="Document viewer" data-filename={row.filename} data-layout={layout} data-filing={filing || undefined} data-comments={commentMode || undefined}>
@@ -438,6 +460,8 @@ export function DocumentWorkspace({ row, catalog, priorLabel, onCorrect, onRetry
         and the three dots. */}
     <PanelHead
       className="document-head"
+      crumbs={from ? <BackButton before={[{ label: from.trail, onClick: () => { onClose(); from.onTrail(); } }]} to={from.here} onClick={onClose}
+        title={`Back to ${from.here} (Esc)`} here={named} /> : undefined}
       lead={<button type="button" className="document-close" aria-label="Close" title="Close (Esc)" onClick={onClose}><IconClose /></button>}
       title={<span title={number ? `${number} ${named}` : named}>{number && <span className="document-number">{number}</span>}{named}</span>}
       more={<>
@@ -465,8 +489,8 @@ export function DocumentWorkspace({ row, catalog, priorLabel, onCorrect, onRetry
             </> : undefined} />
           : <p className="document-wait" role="status"><Pending delayed>Loading document…</Pending></p>}
         {commentMode && Drawer && <CommentTools tool={tool} onTool={setTool} colour={colour} onColour={setColour} canUndo={store.canUndo} onUndo={store.undo} />}
-        {onPrevious && <button type="button" className="document-step" data-step="previous" aria-label="Previous document" title="Previous document (Alt+↑)" onClick={() => { chosen.stepping = commentMode; onPrevious(); }}><IconChevronLeft /></button>}
-        {onNext && <button type="button" className="document-step" data-step="next" aria-label="Next document" title="Next document (Alt+↓)" onClick={() => { chosen.stepping = commentMode; onNext(); }}><IconChevronRight /></button>}
+        {onPrevious && <button type="button" className="document-step" data-step="previous" aria-label={`Previous ${noun}`} title={`Previous ${noun} (Alt+↑)`} onClick={() => { chosen.stepping = commentMode; onPrevious(); }}><IconChevronLeft /></button>}
+        {onNext && <button type="button" className="document-step" data-step="next" aria-label={`Next ${noun}`} title={`Next ${noun} (Alt+↓)`} onClick={() => { chosen.stepping = commentMode; onNext(); }}><IconChevronRight /></button>}
       </div>}
       {commentMode && <CommentsColumn id={commentsId} store={store} paged={pages > 1} colour={colour} selected={selected} onGo={goToMark} onWords={reword} onSend={sendComments} onOpenMessage={onOpenMessage} earlier={earlierColumn} />}
       <p className="sr-only" role="status" aria-live="polite">{notice}</p>

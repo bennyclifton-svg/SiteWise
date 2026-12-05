@@ -70,7 +70,7 @@ test("draw a comment, Send comments…, send with a tracked reply, then the fold
   // commented sheets only, no tracking until the PM asks.
   await column.getByRole("button", { name: "Send comments…" }).click();
   const dialog = page.getByRole("dialog");
-  await expect(dialog.getByRole("heading", { name: "Send" })).toBeVisible();
+  await expect(dialog.getByRole("heading", { name: "New message" })).toBeVisible();
   const withComments = dialog.getByRole("checkbox", { name: "With my comments" });
   await expect(withComments).toBeChecked();
   await expect(dialog.getByRole("radio", { name: "Commented sheets only" })).toBeChecked();
@@ -78,7 +78,7 @@ test("draw a comment, Send comments…, send with a tracked reply, then the fold
   const track = dialog.getByRole("checkbox", { name: "Track a reply in the Register" });
   await expect(track).not.toBeChecked();
   await expect(dialog.locator(".send-docs li")).toContainText("1 comment");
-  await dialog.getByLabel("Note").fill("Please see my comment on the fall.");
+  await dialog.getByLabel("Message", { exact: true }).fill("Please see my comment on the fall.");
   await dialog.getByLabel("To").fill("Eng Smith <eng@consult.test>");
   await dialog.getByLabel("Subject").fill("Comments on A-101");
   await track.check();

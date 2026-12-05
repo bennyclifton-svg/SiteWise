@@ -21,7 +21,7 @@ test("a typed command applies, the screen behind updates, and Undo restores it",
   await modelSwitch(page, true);
   const id = await project(page, "Chat strip");
   await page.goto(`/projects/${id}?view=costs`);
-  const chat = page.getByRole("region", { name: "Chat" });
+  const chat = page.getByRole("region", { name: "Chat", exact: true });
   await expect(chat).toBeVisible();
 
   await say(page, "Add a joinery line to Fitout, $45,000");
@@ -44,22 +44,24 @@ test("the strip expands over the panel and collapses back", async ({ page }) => 
   await modelSwitch(page, true);
   const id = await project(page, "Chat expand");
   await page.goto(`/projects/${id}`);
-  const chat = page.getByRole("region", { name: "Chat" });
+  const chat = page.getByRole("region", { name: "Chat", exact: true });
   await say(page, "Change it");
   await expect(chat).toContainText("Which line do you mean?");
   await say(page, "Add a joinery line, $45,000");
   await expect(chat.locator(".chat-card")).toContainText("Joinery");
-  // Collapsed, only the latest turn shows; expanded, the whole conversation.
-  await expect(chat.locator(".chat-turn")).toHaveCount(1);
-  await page.getByRole("button", { name: "Expand chat" }).click();
+  // Sending opens it over the panel, the whole conversation; folded, it is
+  // the input bar alone, with nothing of the conversation (6 December 2026).
   await expect(chat.locator(".chat-turn")).toHaveCount(2);
   await expect(chat).toContainText("Which line do you mean?");
   await page.getByRole("button", { name: "Collapse chat" }).click();
-  await expect(chat.locator(".chat-turn")).toHaveCount(1);
+  await expect(chat.locator(".chat-turn")).toHaveCount(0);
+  await page.getByRole("button", { name: "Expand chat" }).click();
+  await expect(chat.locator(".chat-turn")).toHaveCount(2);
+  await page.getByRole("button", { name: "Collapse chat" }).click();
   // The conversation is still there after a reload.
   await page.reload();
   await page.getByRole("button", { name: "Expand chat" }).click();
-  await expect(page.getByRole("region", { name: "Chat" }).locator(".chat-turn")).toHaveCount(2);
+  await expect(page.getByRole("region", { name: "Chat", exact: true }).locator(".chat-turn")).toHaveCount(2);
 });
 
 test("a change the PM vouches for waits for Apply", async ({ page }) => {
@@ -67,7 +69,7 @@ test("a change the PM vouches for waits for Apply", async ({ page }) => {
   await modelSwitch(page, true);
   const id = await project(page, "Chat click");
   await page.goto(`/projects/${id}?view=costs`);
-  const chat = page.getByRole("region", { name: "Chat" });
+  const chat = page.getByRole("region", { name: "Chat", exact: true });
   await say(page, "Add a joinery line, $45,000");
   await expect(chat.locator(".chat-card")).toContainText("Joinery");
   await say(page, "Freeze the cost plan");
@@ -86,7 +88,7 @@ test("with the model down or the switch off, the workbench works as before", asy
   await freshOwner(page, "chat-down");
   const id = await project(page, "Chat down");
   await page.goto(`/projects/${id}?view=costs`);
-  const chat = page.getByRole("region", { name: "Chat" });
+  const chat = page.getByRole("region", { name: "Chat", exact: true });
   // The switch is off: the strip says where to turn it on.
   await expect(chat.getByRole("textbox")).toBeDisabled();
   await expect(chat.getByRole("textbox")).toHaveAttribute("placeholder", /owner can switch it on under Account/);

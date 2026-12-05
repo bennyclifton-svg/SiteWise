@@ -9,9 +9,16 @@
 .mail-filter { border: 0; background: none; padding: 2px 8px; font: inherit; font-size: var(--fs-sm, 13px); color: var(--sw-text-secondary); cursor: pointer; border-radius: 0; }
 .mail-filter:hover { background: var(--state-hover); }
 .mail-filter[aria-pressed="true"] { color: var(--sw-text-primary); background: var(--state-selected); }
-.mail-search { flex: 0 1 16rem; min-width: 9rem; font-size: var(--fs-sm, 13px); }
-.mail-address { margin: 0 0 0 auto; font-size: var(--fs-xs, 12px); color: var(--sw-text-secondary); overflow-wrap: anywhere; }
+/* Search: square and quiet, the filters' height, with its lens. */
+.mail-search { display: inline-flex; flex: 0 1 16rem; align-items: center; gap: 6px; min-width: 9rem; height: 28px; padding: 0 8px; border: 1px solid var(--sw-border-default); border-radius: 0; background: var(--sw-surface); color: var(--sw-text-tertiary); cursor: text; }
+.mail-search:focus-within { border-color: var(--sw-text-secondary); color: var(--sw-text-secondary); }
+.mail-search svg { flex: none; width: 14px; height: 14px; }
+.mail-search input { flex: 1; min-width: 0; height: 26px; padding: 0; border: 0; border-radius: 0; background: none; color: var(--sw-text-primary); font: inherit; font-size: var(--fs-sm, 13px); outline: none; }
+.mail-search input::placeholder { color: var(--sw-text-tertiary); }
+.mail-address { display: inline-flex; align-items: center; gap: 4px; margin: 0 0 0 auto; font-size: var(--fs-xs, 12px); color: var(--sw-text-secondary); overflow-wrap: anywhere; }
 .mail-address code { font-size: var(--fs-xs, 12px); }
+.mail-address .mail-copy { width: 24px; height: 24px; }
+.mail-address .mail-copy svg { width: 14px; height: 14px; }
 
 /* The list: one row per conversation. */
 .mail-list { table-layout: fixed; }
@@ -42,12 +49,17 @@
 .mail-chip { display: inline-flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: var(--fs-xs, 12px); color: var(--origin-check, #8a5a00); }
 
 /* The reading view: the conversation, oldest first, the newest open. */
-/* As wide as the RFI's compose card (register.css), not the panel. */
+/* As wide as the RFI's mc card (register.css), not the panel. */
 .mail-reading { display: flex; flex-direction: column; gap: 10px; max-width: 47.5rem; padding-bottom: 24px; }
-.mail-reading-head .register-chip { font-size: var(--fs-sm); padding: 1px 8px; border: 1px solid var(--sw-border-subtle); border-radius: 999px; }
-.mail-reading-head .register-chip[data-band="amber"] { box-shadow: none; border-color: var(--state-check-edge); color: var(--origin-check); }
-.mail-step { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; font-variant-numeric: tabular-nums; font-size: var(--fs-sm, 13px); }
-.mail-step button { padding: 0 4px; font-size: 1.1em; line-height: 1; }
+/* The band: the way back above; the subject, then the stepper and the three
+   dots on its line; what the conversation is filed as just under it. */
+.mail-reading .mail-reading-head { margin-bottom: 0; }
+.mail-reading-tags { display: flex; flex-wrap: wrap; gap: 6px; margin: -2px 0 4px; }
+.mail-reading-tags .register-chip { font-size: var(--fs-sm); padding: 1px 8px; border: 1px solid var(--sw-border-subtle); border-radius: 999px; color: var(--sw-text-secondary); }
+.mail-reading-tags .register-chip[data-band="amber"] { box-shadow: none; border-color: var(--state-check-edge); color: var(--origin-check); }
+.mail-step { display: inline-flex; align-items: center; gap: 2px; font-variant-numeric: tabular-nums; font-size: var(--fs-sm, 13px); color: var(--sw-text-secondary); white-space: nowrap; }
+.mail-step .mail-icon-button { width: 28px; height: 28px; }
+.mail-step .mail-icon-button:disabled { opacity: .35; cursor: default; background: none; }
 .mail-cards { display: flex; flex-direction: column; border-top: 1px solid var(--sw-border-subtle); }
 .mail-card { display: flex; flex-direction: column; gap: 8px; padding: 12px 4px 14px; border-bottom: 1px solid var(--sw-border-subtle); background: none; }
 .mail-card-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: start; }
@@ -63,6 +75,10 @@
 .mail-number { font-variant-numeric: tabular-nums; }
 .mail-icon-button { display: inline-grid; place-items: center; width: 26px; height: 26px; border: 0; border-radius: 0; background: none; color: var(--sw-text-secondary); cursor: pointer; }
 .mail-icon-button:hover { background: var(--state-hover); color: var(--sw-text-primary); }
+.mail-icon-button:focus-visible { outline: 2px solid var(--sw-action-focus, var(--azure)); outline-offset: 0; }
+/* Each message's reply: the drawn arrow, large enough to find at a glance. */
+.mail-card-when .mail-reply { width: 32px; height: 32px; color: var(--sw-text-primary); }
+.mail-card-when .mail-reply svg { width: 18px; height: 18px; }
 .mail-text { margin: 0 0 0 42px; white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; font-size: var(--fs-md, 14px); line-height: 1.5; color: var(--ink-body, var(--sw-text-primary)); }
 .mail-card-folded { display: grid; grid-template-columns: auto 11rem minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 8px 4px; border: 0; border-bottom: 1px solid var(--sw-border-subtle); font: inherit; text-align: left; cursor: pointer; color: var(--sw-text-secondary); }
 .mail-card-folded:hover { background: var(--state-hover); }
@@ -80,13 +96,23 @@
 .mail-tile-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-sm, 13px); }
 .mail-tile-meta { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-xs, 11px); color: var(--sw-text-secondary); }
 .mail-tile-meta:empty { display: none; }
+.mail-tile[data-off] { position: relative; padding-right: 34px; }
+.mail-tile-download { position: absolute; top: 50%; right: 6px; display: inline-grid; place-items: center; width: 24px; height: 24px; transform: translateY(-50%); color: var(--sw-text-secondary); }
+.mail-tile-download:hover { background: var(--state-hover); color: var(--sw-text-primary); }
+.mail-tile-download svg { width: 14px; height: 14px; }
 
 .mail-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 0 0 0 42px; font-size: var(--fs-sm, 13px); }
+/* Discipline reads as text, as the invoice table's does; a click drops the list open. */
 .mail-pkg-label { color: var(--sw-text-secondary); }
-/* Two classes, so it wins over sizing.css's field height, which loads later. */
-.mail-acts .mail-pkg-select { min-width: 12rem; height: 28px; min-height: 0; padding-block: 0; font-size: var(--fs-sm, 13px); }
-.mail-answer { display: flex; gap: 8px; margin: 4px 0 0 42px; }
-.mail-answer .btn svg, .mail-acts .cell-link svg { width: 14px; height: 14px; vertical-align: -2px; }
+.mail-acts .mail-pkg-select { width: auto; min-width: 0; max-width: 20rem; height: 22px; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 0; outline: none; box-shadow: none; appearance: none; background: transparent; color: var(--sw-text-primary); font: inherit; font-size: var(--fs-sm, 13px); cursor: pointer; }
+.mail-acts .mail-pkg-select:hover { text-decoration: underline; }
+.mail-acts .mail-pkg-select:focus-visible { box-shadow: inset 0 -1px 0 var(--sw-text-tertiary); }
+/* Reply and Forward under the conversation; the reply being written takes their place. */
+.mail-answer { display: flex; gap: 10px; margin: 6px 0 0 42px; }
+.mail-answer-button svg { width: 16px; height: 16px; }
+.mail-reading:has(.mc-inline) .mail-answer { display: none; }
+.mail-compose-slot:empty { display: none; }
+.mail-acts .cell-link svg { width: 14px; height: 14px; vertical-align: -2px; }
 
 /* Send and the claim and variation pickers. */
 .mail-skipped { color: var(--sw-text-secondary); }
@@ -94,15 +120,53 @@
 .confirm:has(> .send-dialog) { width: min(34rem, calc(100vw - 32px)); }
 .send-dialog { display: grid; gap: 4px; min-width: 0; }
 .send-dialog textarea { resize: vertical; }
-/* Draft: chat writes the cover note; a quiet link on the Note label's line. */
-.send-note-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+
+/* The composer (SendDialog.tsx), as a mail client's (owner, 6 December
+   2026): To, Cc and Subject as ruled lines, the message as the big box,
+   Send and the bin at the foot. A window for a new message; docked under
+   the conversation for a reply or a forward. */
+.mc-window { width: min(44rem, calc(100vw - 32px)); max-height: calc(100dvh - 48px); padding: 0; border: 1px solid var(--sw-border-strong); border-radius: var(--radius-control, 8px); background: var(--sw-surface); color: var(--sw-text-primary); box-shadow: 0 10px 32px rgb(0 0 0 / .18); overflow: hidden; }
+.mc-window[open] { display: flex; flex-direction: column; }
+.mc-window::backdrop { background: rgba(32, 33, 36, .4); }
+.mc-title { display: flex; flex: none; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 8px 6px 16px; border-bottom: 1px solid var(--sw-border-subtle); background: var(--sw-surface-elevated); }
+.mc-title h2 { margin: 0; font-size: var(--fs-md, 14px); font-weight: 600; color: var(--sw-text-primary); }
+.mc-form { display: flex; flex-direction: column; min-width: 0; }
+.mc-window .mc-form { flex: 1; min-height: 0; padding: 0 16px 12px; overflow: auto; }
+.mc-warning { margin-top: 8px; }
+.mc-line { display: flex; align-items: center; gap: 8px; min-height: 2.5rem; border-bottom: 1px solid var(--sw-border-subtle); }
+.mc-line:focus-within { border-bottom-color: var(--sw-text-secondary); }
+.mc-line label { flex: none; width: 3.5rem; color: var(--sw-text-secondary); font-size: var(--fs-sm, 13px); }
+.mc-line input { flex: 1; min-width: 0; height: 2.375rem; padding: 0; border: 0; border-radius: 0; background: none; color: var(--sw-text-primary); font: inherit; font-size: var(--fs-md, 14px); outline: none; }
+.mc-line input::placeholder { color: var(--sw-text-tertiary); }
+.mc-line input[readonly] { color: var(--sw-text-secondary); }
+.mc-body { box-sizing: border-box; width: 100%; min-height: 14rem; margin: 0; padding: 12px 0; border: 0; border-radius: 0; background: none; color: var(--sw-text-primary); font: inherit; font-size: var(--fs-md, 14px); line-height: 1.55; resize: vertical; outline: none; }
+.mc-body::placeholder { color: var(--sw-text-tertiary); }
+.mc-inline .mc-body { min-height: 9rem; }
+/* A forward's quoted message, folded: the three dots a mail client shows. */
+.mc-quote { align-self: flex-start; height: 14px; margin: 0 0 8px; padding: 0 8px; border: 0; border-radius: 0; background: var(--state-selected); color: var(--sw-text-secondary); font-size: 9px; line-height: 14px; letter-spacing: .12em; cursor: pointer; }
+.mc-quote:hover { background: var(--state-hover); color: var(--sw-text-primary); }
+.mc-foot { display: flex; align-items: center; gap: 12px; margin-top: 8px; padding-top: 12px; border-top: 1px solid var(--sw-border-subtle); }
+.mc-send { min-width: 6rem; justify-content: center; }
+.mc-hint { flex: 1; min-width: 0; margin: 0; color: var(--sw-text-secondary); font-size: var(--fs-xs, 12px); line-height: 1.35; }
+.mc-discard svg { width: 16px; height: 16px; }
+.mc-discard:disabled { opacity: .45; cursor: default; }
+.mc-inline { margin: 6px 0 0 42px; padding: 4px 16px 14px; border: 1px solid var(--sw-border-strong); background: var(--sw-surface); box-shadow: 0 1px 6px rgb(0 0 0 / .08); }
+.mc-inline-head { display: flex; align-items: center; gap: 6px; margin: 6px 0 2px; color: var(--sw-text-secondary); font-size: var(--fs-sm, 13px); }
+.mc-inline-head svg { width: 16px; height: 16px; }
+/* Draft: chat writes the cover note; a quiet link beside Send. */
 .send-draft { font-size: 12px; }
-.send-docs-head { margin: 6px 0 0; font-size: 12px; color: var(--muted, #667); }
-.send-docs { margin: 0; padding-left: 18px; font-size: 12px; max-height: 160px; overflow: auto; }
-.send-docs li button { margin-left: 8px; }
+/* The documents that go, as a mail client's attachment chips. */
+.send-docs-head { margin: 8px 0 4px; font-size: 12px; color: var(--sw-text-secondary); }
+.send-docs { display: flex; flex-wrap: wrap; gap: 6px; max-height: 160px; margin: 0 0 4px; padding: 0; overflow: auto; list-style: none; font-size: 12px; }
+.send-docs li { display: inline-flex; align-items: center; gap: 6px; max-width: 20rem; padding: 3px 3px 3px 10px; border: 1px solid var(--sw-border-subtle); background: var(--sw-surface-elevated); }
+.send-doc-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--sw-text-primary); }
+.send-doc-note { white-space: nowrap; }
+.send-doc-out { display: inline-grid; flex: none; place-items: center; width: 20px; height: 20px; padding: 0; border: 0; background: none; color: var(--sw-text-secondary); cursor: pointer; }
+.send-doc-out:hover { background: var(--state-hover); color: var(--sw-text-primary); }
+.send-doc-out svg { width: 12px; height: 12px; }
 .send-error { margin: 4px 0 0; color: var(--alert, #b42318); font-size: 12px; }
 /* The comments group: shown only when a listed document has unsent comments. */
-.send-doc-note { color: var(--muted, #667); }
+.send-doc-note { color: var(--sw-text-secondary); }
 .send-comments { display: grid; gap: 4px; margin: 8px 0 12px; padding: 8px 0 0; border: 0; border-top: 1px solid var(--sw-border-subtle); font-size: 13px; }
 .send-tick, .send-choices label { display: flex; align-items: center; gap: 6px; }
 .send-choices { display: flex; gap: 16px; padding-left: 22px; }

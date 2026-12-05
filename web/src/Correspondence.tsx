@@ -5,6 +5,7 @@
 // (docs/design/2026-12-05-messages-as-mail.md). A register row drills in to
 // its sheet, with a breadcrumb back to here.
 
+import type { DocumentOrigin } from "./DocumentWorkspace";
 import type { ReactNode } from "react";
 import { RegisterList } from "./Delivery";
 import { PanelHead } from "./PanelHead";
@@ -27,7 +28,7 @@ interface Props {
   onMail: (state: MailState) => void;
   raise: { documentId: string; title: string; n: number } | null;
   onOpenRow: (id: string) => void;
-  onOpenDocument: (id: string) => boolean;
+  onOpenDocument: (id: string, from?: DocumentOrigin) => boolean;
   onShowView: (view: WorkbenchView) => void;
   documents: { id: string; title: string; kind: string }[];
 }

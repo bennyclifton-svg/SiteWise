@@ -90,3 +90,43 @@ but the newest, so it stays one screen.
 Read and unread (it needs a per-person record), stars, labels other than
 the package, archive and delete (a filed or sent message is a record and is
 never removed), rich text, and search inside bodies on the server.
+
+## Owner's changes, 6 December 2026
+
+Built the same day, lane B, screen only (no Go change, no new route, nothing
+calls Jev or the model):
+
+- **Writing a message** is one composer laid out as a mail client's
+  (`web/src/SendDialog.tsx`): To, Cc and Subject as ruled lines, the
+  message as the big box ("Write your message"; the old "Note" label is
+  gone), Send and the bin at the foot with the transmittal line beside
+  them. New message opens it as a wider window. Reply and Forward dock it
+  under the open conversation instead of a window: Send's host renders it
+  into the conversation's slot (`dockReplies`) when the fields reply to one
+  of its messages, or forward from it, and the conversation is on screen;
+  otherwise the window opens as before. Chat's `mail.send` fills reach the
+  docked composer the same way. A forward's quoted message folds under the
+  box and goes after the PM's words. The PM's press of Send is still the
+  only thing that sends.
+- **The conversation's band**: the breadcrumb, the subject with the stepper
+  and the three dots on its line, and the discipline and "to check" chips
+  under it. The header's Reply button is gone (it is in the three dots);
+  each message keeps its larger reply arrow, and Reply and Forward sit as
+  buttons under the conversation.
+- **Package is called Discipline**, as the documents and invoices call it.
+  It stays the PM's pick; Go fills it for a tender's own mail.
+- **An attachment opens in the document viewer**, as one from the
+  documents panel does (`DocumentOrigin` in `DocumentWorkspace.tsx`). The
+  viewer's breadcrumb reads Messages › subject › file: the subject (or Esc,
+  or the cross) comes back to the conversation at that message, Messages
+  goes to the list, and the arrows step through that message's
+  attachments. A register sheet's documents open the same way, back to the
+  sheet. A held message's files are not filed until it is accepted, so they
+  do not open in the viewer; their bytes can still be downloaded. A file
+  that has not filed yet says so on its tile.
+- **Search and the address line**: the search field is square with a lens;
+  the address's Copy is a copy icon.
+- **Chat folded is one bar** (`web/src/Chat.tsx`): no turn shows. Sending
+  from it opens the chat to show the answer; a turn that only moved the
+  screen folds it again and leaves one line on the bar saying what moved,
+  gone once the PM types or opens the chat. It opens folded on each load.

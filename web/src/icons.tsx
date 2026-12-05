@@ -366,6 +366,22 @@ export const IconForward = () => (
   </Icon>
 );
 
+/** Copy: two sheets, one laid over the other. */
+export const IconCopy = () => (
+  <Icon>
+    <path d="M5.5 5.5h8v8h-8z" />
+    <path d="M10.5 2.5h-8v8" />
+  </Icon>
+);
+
+/** Search: a lens and its handle. */
+export const IconSearch = () => (
+  <Icon>
+    <circle cx="7" cy="7" r="4" />
+    <path d="M10 10l3.5 3.5" />
+  </Icon>
+);
+
 /** Attached: a paper clip. */
 export const IconAttach = () => (
   <Icon>

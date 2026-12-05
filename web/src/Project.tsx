@@ -28,7 +28,7 @@ import { LeftNav, type WorkbenchView } from "./LeftNav";
 import { ChatThreads } from "./ChatThreads";
 import { Profile, type ProfileRunState } from "./Profile";
 import { Register } from "./Register";
-import { DocumentWorkspace } from "./DocumentWorkspace";
+import { DocumentWorkspace, type DocumentOrigin } from "./DocumentWorkspace";
 import { Procurement } from "./Procurement";
 import { ShareHost } from "./ShareDialog";
 import { type MailState } from "./MailIn";
@@ -36,7 +36,7 @@ import { SendHost } from "./SendDialog";
 import { Costs } from "./Costs";
 import { Program } from "./Program";
 import { Correspondence, type CorrespondenceTab } from "./Correspondence";
-import { RegisterSheet, type SheetFill } from "./RegisterSheet";
+import { RegisterSheet, rowLabel, type SheetFill } from "./RegisterSheet";
 import { useRegisterData } from "./registerData";
 import { ProjectReport } from "./ProjectReport";
 import { useProjectReportDialog } from "./ProjectReportButton";
@@ -272,6 +272,9 @@ export function Project({ projectId, catalog, projects, navigate, onSignedOut, o
   const [announcement, setAnnouncement] = useState("");
   const [flash, setFlash] = useState<string | null>(null);
   const [openDocument, setOpenDocument] = useState<string | null>(null);
+  // Where the open document came from when it was not the documents panel
+  // (a message's attachment, a register sheet): the viewer's way back.
+  const [docFrom, setDocFrom] = useState<DocumentOrigin | null>(null);
   const [now, setNow] = useState(() => Date.now());
   const [profileTick, setProfileTick] = useState(0);
   // The profile's update as the nav and tab title show it; views opened since it finished.
@@ -737,11 +740,24 @@ export function Project({ projectId, catalog, projects, navigate, onSignedOut, o
   );
 
   const viewingRow = rows.find(row => row.key === openDocument);
-  // The documents panel reports the order it shows; the viewer steps through it.
+  // The origin holds while the open document is one of its own; opened any
+  // other way (the panel, chat), the viewer is the documents panel's again.
+  const from = docFrom && openDocument && docFrom.ids.includes(openDocument) ? docFrom : null;
+  useEffect(() => { if (docFrom && !from) setDocFrom(null); }, [docFrom, from]);
+  // The documents panel reports the order it shows; the viewer steps through
+  // it, or through the origin's own documents.
   const [documentOrder, setDocumentOrder] = useState<string[]>([]);
-  const openAt = viewingRow ? documentOrder.indexOf(viewingRow.key) : -1;
-  const previousDocument = openAt > 0 ? documentOrder[openAt - 1] : undefined;
-  const nextDocument = openAt >= 0 && openAt < documentOrder.length - 1 ? documentOrder[openAt + 1] : undefined;
+  const stepOrder = from ? from.ids.filter(id => state.docs[id]) : documentOrder;
+  const openAt = viewingRow ? stepOrder.indexOf(viewingRow.key) : -1;
+  const previousDocument = openAt > 0 ? stepOrder[openAt - 1] : undefined;
+  const nextDocument = openAt >= 0 && openAt < stepOrder.length - 1 ? stepOrder[openAt + 1] : undefined;
+  /** Opens a document in the viewer from somewhere other than the panel; false when it is not filed (yet). */
+  const openFrom = (id: string, origin?: DocumentOrigin) => {
+    if (!state.docs[id]) return false;
+    setDocFrom(origin ?? null);
+    setOpenDocument(id);
+    return true;
+  };
 
   // The right-hand panel is the documents only (owner, 25 November 2026).
   const showDocumentsPanel = useCallback(() => setRepositoryOpenRequest(n => n + 1), []);
@@ -925,15 +941,19 @@ export function Project({ projectId, catalog, projects, navigate, onSignedOut, o
       {reportsOpened && <div className="project-reports" hidden={covered || !showReports}><Procurement transmittal={transmittal} documents={tenderDocuments} project={projectFacts} projectId={projectId} tick={profileTick + reportTick} onSignedOut={onSignedOut} onOpenCostPlan={() => showView("costs")} onOpenProfile={() => showView("profile")} onOpenDocument={id => { if (!state.docs[id]) return false; setOpenDocument(id); return true; }} onOpenQuery={openTenderQuery} /></div>}
       {opened.has("correspondence") && <div className="project-reports" hidden={covered || !showCorrespondence}><Correspondence tab={corrTab} onTab={setCorrTab} shown={showCorrespondence && !covered}
         data={register} projectId={projectId} mailTick={mailTick} mail={mail} onMail={setMail} raise={raiseRFI} onOpenRow={openRegisterItem} onShowView={showView} documents={registerDocuments}
-        onOpenDocument={id => { if (!state.docs[id]) return false; setOpenDocument(id); return true; }} /></div>}
+        onOpenDocument={openFrom} /></div>}
       {opened.has("report") && <div className="project-reports" hidden={covered || !showReport}><ProjectReport projectId={projectId} reportId={reportId} onReport={setReportId} tick={reportTick + readerTick} onSignedOut={onSignedOut} /></div>}
       {registerItem && !viewingRow && <div className="project-reports"><RegisterSheet data={register} id={registerItem} projectId={projectId} backTo={registerBack || "Correspondence"} onClose={closeSheet}
-        documents={registerDocuments} transmittal={transmittal} onOpenDocument={id => { if (state.docs[id]) setOpenDocument(id); }} onOpenMessage={id => void openMessage(id)}
+        onOpenDocument={id => { const row = register.rowOf(registerItem); openFrom(id, { trail: registerBack || "Correspondence", here: row ? rowLabel(row) : "Register row", ids: [id], onTrail: closeSheet }); }}
+        documents={registerDocuments} transmittal={transmittal} onOpenMessage={id => void openMessage(id)}
         onSent={() => setMailTick(n => n + 1)} fill={sheetFill} /></div>}
       {viewingRow && <DocumentWorkspace key={viewingRow.key} row={viewingRow} catalog={catalog} priorLabel={priorLabel} onCorrect={correct} onRetry={retry} onSplit={split} onJump={jump} onDismiss={key => dispatch({ type: "dismiss", key })} marksTick={marksTicks[viewingRow.doc?.id ?? ""] ?? 0} onOpenMessage={id => void openMessage(id)}
-        earlier={earlierRevision(viewingRow.doc, state.docs)} earlierTick={marksTicks[viewingRow.doc?.supersedes_id ?? ""] ?? 0} onOpenDocument={id => { if (state.docs[id]) setOpenDocument(id); }} onClose={() => {
+        earlier={earlierRevision(viewingRow.doc, state.docs)} earlierTick={marksTicks[viewingRow.doc?.supersedes_id ?? ""] ?? 0} onOpenDocument={id => { if (state.docs[id]) setOpenDocument(id); }} from={from ?? undefined} onClose={() => {
         setOpenDocument(null);
-        document.querySelector<HTMLElement>(`#doc-${viewingRow.doc?.id} .reg-line`)?.focus({ preventScroll: true });
+        // Back where it was opened: the message or the row it came from, else its line in the panel.
+        const back = from?.returnTo ? document.getElementById(from.returnTo) : null;
+        if (back) requestAnimationFrame(() => back.scrollIntoView({ block: "nearest" }));
+        else document.querySelector<HTMLElement>(`#doc-${viewingRow.doc?.id} .reg-line`)?.focus({ preventScroll: true });
       }}
         onPrevious={previousDocument ? () => setOpenDocument(previousDocument) : undefined}
         onNext={nextDocument ? () => setOpenDocument(nextDocument) : undefined} />}

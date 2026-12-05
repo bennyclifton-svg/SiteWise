@@ -293,7 +293,7 @@ test("Tender journey: Release to the tender record, the PM and four firms in the
   await expect(dialog.getByRole("heading", { name: `Clarification to ${firm("C").name}` })).toBeVisible();
   await expect(dialog.getByLabel("To")).toHaveValue(firm("C").email);
   await expect(dialog.getByLabel("Subject")).toHaveValue("Clarification: Town Planner proposal");
-  const note = dialog.getByLabel("Note");
+  const note = dialog.getByLabel("Message", { exact: true });
   await expect(note).toHaveValue(/^Cremorne Planning,\n\nWe are reviewing your proposal for Town Planner/);
   await note.fill(`${await note.inputValue()}Please confirm your proposal allows for Addendum 2 (the revised site plan).\n`);
   await shot(page, "clarification-to-c");
