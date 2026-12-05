@@ -344,6 +344,13 @@ document and is refused if a comment moved after the card was made. The
 marks drawn are frozen by trigger (`protect_document_mark`) in the
 transaction that queues the message; after that only the report flag and
 its closing move, and a sent mark goes only with its document or project.
+Send carries and freezes only what is drawn on a page (a shape, or a
+comment with a place: `DocumentMark.Drawn`). A comment with no place (a
+general comment, or any comment chat adds) is never drawn, sent or frozen,
+and is not counted as unsent; its words reach the other party only in the
+PM's note. One send draws copies at a time, within 2 minutes, from
+originals of at most 64 MB each and 256 MB in all; a document's unsent pen
+strokes hold at most 200,000 points.
 The next revision lists the earlier one's sent comments for the PM to close
 or reopen; nothing is copied onto the new page. Snip copies a region with
 its marks as an image and saves no mark. A refused

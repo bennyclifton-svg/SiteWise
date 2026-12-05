@@ -158,13 +158,71 @@ This note was written without running any test; only
 - No send went through real Mailgun; Mail's Task 0 has still not run
   (`AGENTS.md`, Mail).
 
+## After an independent review, 6 December 2026
+
+Seven defects fixed (lanes A and C); `docs/decisions.md`, section
+`2026-12-05-document-comments`, lists what changed and why.
+
+New limits:
+
+- A document's unsent pen strokes hold at most 200,000 points together
+  (`store.MarkPenPointsMax`), checked when a pen mark is made or its shape
+  changed.
+- One send draws copies at a time in the process; the whole of it, the wait
+  included, has 2 minutes, past which it is refused with 503 and nothing is
+  frozen or kept.
+- An original drawn on is at most 64 MB, and a send draws on at most 256 MB,
+  both from the recorded sizes before any file is read. A pack already over
+  Send's 10 MB is refused then too, in Send's own words.
+- A page the flatten fallback cannot render within 24 million pixels even at
+  50 dpi is refused as "could not mark up".
+- Send carries and freezes only marks drawn on a page; a comment with no
+  place is never sent and is not counted as unsent.
+
+Checks run before the commit:
+
+- `go build ./...` and `go vet ./...`: clean.
+- `go test -count=1 -p 1` over markup, store, httpapi, latency, db and
+  reports: the only failures were `TestTaxInvoiceLinkRuleCases` (flaky),
+  `TestTransmittalPools` and `TestTransmittalFromAndGlobalCap`, all of which
+  fail without this change. `TestCloseCommentFromTheNextRevision` also failed,
+  because its unsent fixture comment had no place. It now has one, and it
+  passes.
+- Every new test failed before its fix. F4, F5 and F7 were checked by
+  reverting each fix in turn and running its test.
+- `python tools/check_knowledge.py --strict`: no errors (one warning that was
+  there before).
+- `npm run build`.
+- vitest: 391 passed, with only the three known failures in the Program
+  engine.
+- Playwright `comments`, `comments-send`, `comments-revision`, `chat-drafts`
+  and `viewer`: 15 passed.
+
+Timing after the fixes, on the local test database, from
+`TestDocumentMarksBudget` and `TestCommentsSendBudgets`:
+
+| Path | Budget p50 / p90 | Measured p50 / p90 |
+|---|---|---|
+| `document_marks_write` (now including 500-point pen creates, which run the cap's query) | 50 / 150 ms | 1.7 / 3.2 ms |
+| `document_marks_read` | 50 / 150 ms | 2.6 / 3.7 ms |
+| `project_document_list` | 50 / 150 ms | 1.9 / 2.5 ms |
+| `comments_copy` | 500 / 1,000 ms | 133 / 140 ms |
+| `comments_send` (with the gate and the size check) | 2,000 / 4,000 ms | 686 / 704 ms |
+
 ## Known limits
 
 - PDF form fields are drawn, not editable.
 - A copy of marked pages only drops an owner-restricted PDF's restrictions,
   and the file's permission bits are not checked.
-- Copies share filing's single PDFium worker, so a large send can make
-  filing wait.
+- Copies share filing's single PDFium worker, so a send can make filing
+  wait, at most for one send's 2 minute deadline; one send draws at a time.
+- A send stops at its deadline between documents, between pages and every
+  64 drawn objects within a page. One PDFium call (opening a large file,
+  saving the copy, rendering a fallback page) is not interrupted, so a send
+  can run past 2 minutes by that one call.
+- A general comment, or any comment with no place on a page (the only kind
+  chat makes), is not sent: its words reach the other party only through the
+  PM's own cover note.
 - A small window lies between the press card's check and the route building
   the copies; the version check at freeze still catches a moved mark.
 - Chat's done line does not mention a tracking letter that failed to be

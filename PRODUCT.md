@@ -55,11 +55,13 @@ the spot to where the words sit, and type), Box, Cloud, Line and Pen, in red
 or blue, with Undo. Each change saves at once; nothing is saved over the
 original file. Comments are numbered and listed in a column beside the page,
 with a line for a general comment and a flag that puts a comment in the
-project report; a document row shows a pen and the count of comments not yet
-sent. Send comments… opens the existing Send with "With my comments", and a
-choice of the commented sheets only or the entire pack: the drawings go as
-copies with the marks drawn on them, under the PM's own cover note, and the
-comments lock once sent. "Track a reply in the Register" also raises a
+project report; a document row shows a pen and the count of comments drawn
+on its pages and not yet sent. Send comments… opens the existing Send with
+"With my comments", and a choice of the commented sheets only or the entire
+pack: the drawings go as copies with the marks drawn on them, under the PM's
+own cover note, and the marks drawn lock once sent. A general comment is not
+drawn on the copy and is not sent; its words go in the cover note, which
+Draft writes. "Track a reply in the Register" also raises a
 letter. Ask SiteWise… opens chat on the document with "Summarise this
 document." ready to send, and a summary can be kept as a general comment in
 one click. None of this calls Jev; only chat reaches the model.
