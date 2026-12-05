@@ -55,13 +55,15 @@ type fixture struct {
 	Conditions map[string]conditionPick
 	// Messages are the project's correspondence record (mail.go).
 	Messages []messageFix
-	// Comments are the PM's own general comments on documents, in order.
+	// Comments are the PM's own comments on documents, in order.
 	Comments []commentFix
 }
 
-// commentFix is one general comment, by its document's title.
+// commentFix is one comment, by its document's title: a general comment,
+// or with Drawn one placed on page 1. Send carries only a drawn comment.
 type commentFix struct {
 	Document, Body string
+	Drawn          bool
 }
 
 var fixtures = map[string]fixture{
@@ -99,6 +101,7 @@ var fixtures = map[string]fixture{
 		Comments: []commentFix{
 			{Document: "Structural sketch SK-04", Body: "Show the footing depth at the rear retaining wall on the plan."},
 			{Document: "Structural sketch SK-04", Body: "Confirm the rock anchors with the geotechnical engineer."},
+			{Document: "Structural sketch SK-04", Body: "Dimension the footing here.", Drawn: true},
 		},
 		Documents: []chatfix.Document{
 			{Title: "Structural sketch SK-04", Kind: "drawing", Discipline: "structural", Number: "SK-04", Pages: []string{

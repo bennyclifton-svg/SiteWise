@@ -404,8 +404,10 @@ c("pp8", "press", "press", "house", "Cancel", [K("no_change"), K("no_model")], b
 
 # --- the comments group (plan 2026-12-05-document-comments, section 9; draft,
 # not owner-reviewed). The house's SK-04 holds two general comments of the
-# PM's: 1 about the footing depth, 2 about the rock anchors. A comment's
-# words are the PM's own record; chat adds, flags and sends them, never draws.
+# PM's: 1 about the footing depth, 2 about the rock anchors; and comment 3,
+# drawn on page 1, which is the one Send carries (a general comment is not
+# sent). A comment's words are the PM's own record; chat adds, flags and
+# sends them, never draws.
 SUMMARY = "Summarise the structural sketch SK-04"
 c("cm1", "comments", "comments", "house", "Keep that as a comment", [state("comments", ["general:", "not sent"], count=3)], before=[SUMMARY], note="The turn before read SK-04 and summarised it. Keeping it adds the summary as a general comment on SK-04, at once with Undo: this turn read nothing outside.")
 c("cm2", "comments", "comments", "house", "Flag comment 2 for the report", [state("comments", ["Confirm the rock anchors", "flagged for the report"], count=1)], screen=screen(open="Structural sketch SK-04"), note="The open document names which comment 2. Only that comment is flagged; comment 1 is not.")

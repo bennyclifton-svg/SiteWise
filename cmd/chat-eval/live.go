@@ -528,7 +528,12 @@ func (s *session) seed(ctx context.Context, f fixture, needs []string) error {
 		}
 	}
 	for _, c := range f.Comments {
-		if err := s.must(http.MethodPost, base+"/documents/"+docs[c.Document]+"/marks", map[string]any{"kind": "comment", "body": c.Body}, nil); err != nil {
+		mark := map[string]any{"kind": "comment", "body": c.Body}
+		if c.Drawn {
+			mark["page"] = 1
+			mark["shape"] = map[string]any{"tip": nil, "at": []float64{100, 100}, "lines": []string{c.Body}, "size": 12, "page_w": 595, "page_h": 842}
+		}
+		if err := s.must(http.MethodPost, base+"/documents/"+docs[c.Document]+"/marks", mark, nil); err != nil {
 			return fmt.Errorf("comments: %w", err)
 		}
 	}
