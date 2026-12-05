@@ -115,6 +115,51 @@ var markForwards = []forward{
 		},
 		Done: func(f map[string]any) string { return fieldText(f, "_done") },
 	},
+	{
+		Name:   "documents.comment_close",
+		About:  "close a sent comment that a later revision answers, or reopen one (closed false); it applies at once and Undo puts it back. Only a sent comment is closed; its words never change.",
+		Fields: `document (id of the document the comment was made on: the earlier revision, as read comments names it under From); comment (its number, as read comments shows it, or its id); closed (true closes it, the default; false reopens it)`,
+		Route:  "PATCH /projects/{id}/documents/{doc}/marks/{mark}",
+		Undo:   true,
+		Send: func(ctx context.Context, d Deps, who opActor, project string, f map[string]any) (sent, error) {
+			v, name, m, err := commentRef(ctx, d, who, project, f)
+			if err != nil {
+				return sent{}, err
+			}
+			closed := true
+			if raw, ok := f["closed"]; ok && raw != nil {
+				on, isBool := raw.(bool)
+				if !isBool {
+					return sent{}, refuse("closed", "closed is true or false.")
+				}
+				closed = on
+			}
+			which := commentName(m) + " on " + markDocName(v, name)
+			if !m.Sent() || m.Body == "" {
+				return sent{}, refuse("comment", "%s has not been sent. Only a sent comment is closed.", capitalise(which))
+			}
+			switch {
+			case closed && m.ClosedAt != nil:
+				return sent{}, refuse("comment", "%s is already closed.", capitalise(which))
+			case !closed && m.ClosedAt == nil:
+				return sent{}, refuse("comment", "%s is open.", capitalise(which))
+			}
+			if closed {
+				f["_done"] = "Closed " + which + "."
+			} else {
+				f["_done"] = "Reopened " + which + "."
+			}
+			return sent{Path: map[string]string{"doc": v.ID, "mark": m.ID}, Body: map[string]any{"version": m.Version, "closed": closed}}, nil
+		},
+		Done: func(f map[string]any) string { return fieldText(f, "_done") },
+	},
+}
+
+func capitalise(s string) string {
+	if s == "" {
+		return s
+	}
+	return strings.ToUpper(s[:1]) + s[1:]
 }
 
 // markDocName is a document as a comment's line names it: its number and
@@ -185,8 +230,10 @@ func commentRef(ctx context.Context, d Deps, who opActor, project string, f map[
 }
 
 // readComments is the read area comments: one document's comments (part
-// is its id), or with no document every comment on the project that is
-// unsent or flagged for the report. The words are the PM's own record.
+// is its id), with the sent comments of the revision it supersedes, each
+// open or closed; or with no document every comment on the project that is
+// unsent or flagged for the report, and how many sent comments are still
+// open on each document. The words are the PM's own record.
 func readComments(ctx context.Context, d Deps, who opActor, project, part string, r *reader) error {
 	views, err := chatDocumentViews(ctx, d, who.OrgID, project)
 	if err != nil {
@@ -223,17 +270,45 @@ func readComments(ctx context.Context, d Deps, who opActor, project, part string
 				r.line("%s", commentLine(r, m))
 			}
 		}
+		// The revision it supersedes: its sent comments, each open or
+		// closed, which documents.comment_close ticks on that document.
+		if prior, ok := byID[v.SupersedesID]; ok && v.SupersedesID != "" {
+			earlier, err := d.Store.DocumentMarks(ctx, who.OrgID, project, prior.ID)
+			if err != nil {
+				return err
+			}
+			var sent []store.DocumentMark
+			open := 0
+			for _, m := range earlier {
+				if m.Sent() && m.Body != "" {
+					sent = append(sent, m)
+					if m.ClosedAt == nil {
+						open++
+					}
+				}
+			}
+			if len(sent) > 0 {
+				r.line("From %s%s, the revision this one supersedes: %s sent, %d still open.", r.id(prior.ID), markDocName(prior, documentName(prior)), countOf(len(sent), "comment"), open)
+				for _, m := range sent {
+					r.line("  %s", commentLine(r, m))
+				}
+			}
+		}
 		return nil
 	}
 	marks, err := d.Store.ProjectComments(ctx, who.OrgID, project)
 	if err != nil {
 		return err
 	}
+	open, err := d.Store.OpenSentComments(ctx, who.OrgID, project)
+	if err != nil {
+		return err
+	}
 	if len(marks) == 0 {
 		r.line("No comment on any document is unsent or flagged for the report.")
-		return nil
+	} else {
+		r.line("Comments that are unsent or flagged for the report, by document.")
 	}
-	r.line("Comments that are unsent or flagged for the report, by document.")
 	last := ""
 	for _, m := range marks {
 		v, ok := byID[m.DocumentID]
@@ -245,6 +320,17 @@ func readComments(ctx context.Context, d Deps, who opActor, project, part string
 			r.line("%s%s:", r.id(v.ID), markDocName(v, documentName(v)))
 		}
 		r.line("  %s", commentLine(r, m))
+	}
+	// Sent and not yet closed, per document, in the documents' order: read
+	// one document for its lines.
+	var still []string
+	for _, v := range views {
+		if n := open[v.ID]; n > 0 {
+			still = append(still, fmt.Sprintf("%s%s %d", r.id(v.ID), markDocName(v, documentName(v)), n))
+		}
+	}
+	if len(still) > 0 {
+		r.line("Sent comments still open, by document: %s.", strings.Join(still, "; "))
 	}
 	return nil
 }
@@ -265,6 +351,11 @@ func commentLine(r *reader, m store.DocumentMark) string {
 	b.WriteString(strings.Join(strings.Fields(m.Body), " "))
 	if m.Sent() {
 		fmt.Fprintf(&b, " (sent %s", m.SentAt.In(sydneyLocation()).Format("2 Jan 2006"))
+		if m.ClosedAt != nil {
+			fmt.Fprintf(&b, "; closed %s", m.ClosedAt.In(sydneyLocation()).Format("2 Jan 2006"))
+		} else {
+			b.WriteString("; open")
+		}
 	} else {
 		b.WriteString(" (not sent")
 	}

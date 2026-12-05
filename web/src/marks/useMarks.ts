@@ -26,6 +26,8 @@ export interface MarksStore {
   /** Shows a shape without saving it, while it is dragged. */
   preview: (key: string, shape: Shape) => void;
   remove: (key: string) => void;
+  /** Closes a sent comment, or reopens it. Not in undo: the tick undoes itself. */
+  close: (key: string, closed: boolean) => void;
   retry: (key: string) => void;
   undo: () => void;
   redo: () => void;
@@ -261,6 +263,21 @@ export function useMarks(projectId: string, documentId: string | null, tick: num
     setHist(record(historyRef.current, { type: "delete", key, before: contentOf(m) }));
   }, [sendDelete, setHist]);
 
+  const close = useCallback((key: string, closed: boolean) => {
+    const m = get(key);
+    if (!documentId || !m || !isSent(m)) return;
+    patch(key, { closedAt: closed ? new Date().toISOString() : undefined, state: "saving" });
+    const task = async () => {
+      const at = server.current.get(key);
+      if (!at) return;
+      const saved = await marksApi.close(projectId, documentId, at.id, at.version, closed);
+      server.current.set(key, { id: saved.id, version: saved.version });
+      patch(key, { version: saved.version, closedAt: saved.closed_at });
+    };
+    const attempt = () => { patch(key, { state: "saving" }); enqueue(key, task, e => failed(key, e, attempt)); };
+    enqueue(key, task, e => failed(key, e, attempt));
+  }, [documentId, projectId, enqueue, failed, patch]);
+
   const retry = useCallback((key: string) => { retries.current.get(key)?.(); }, []);
 
   // A step about a mark that has since been sent is dropped, not run.
@@ -278,6 +295,6 @@ export function useMarks(projectId: string, documentId: string | null, tick: num
 
   return useMemo(() => ({
     marks, replyTo, status, canUndo: history.done.length > 0, canRedo: history.undone.length > 0,
-    nextNumber: nextNumber(marks, highest.current), create, update, preview, remove, retry, undo, redo, reload,
-  }), [marks, replyTo, status, history, create, update, preview, remove, retry, undo, redo, reload]);
+    nextNumber: nextNumber(marks, highest.current), create, update, preview, remove, close, retry, undo, redo, reload,
+  }), [marks, replyTo, status, history, create, update, preview, remove, close, retry, undo, redo, reload]);
 }

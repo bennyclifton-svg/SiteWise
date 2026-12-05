@@ -242,8 +242,46 @@
 .comments-sent-line svg { flex: none; width: 12px; height: 12px; }
 .comments-sent-open { margin: 0; padding: 8px 12px; border-bottom: 1px solid var(--trace-rule); font-size: var(--fs-xs); }
 
+/* Closed: a sent comment a later revision answered. Its tick stays shown,
+   its words go quiet; the same tick reopens it. */
+.comment-close[aria-pressed="true"] { visibility: visible; color: var(--sw-text-primary); }
+.comment-row[data-closed] .comment-words { color: var(--sw-text-tertiary); }
+.comment-row[data-sent]:is(:hover, :focus-within) .comment-words { padding-right: 78px; }
+.comment-row[data-sent][data-closed]:not(:hover, :focus-within) .comment-words { padding-right: 52px; }
+/* The revision this one supersedes: one tick per line, always there. */
+.comments-earlier .comment-act { visibility: visible; }
+.comments-earlier .comment-row[data-sent] .comment-words,
+.comments-earlier .comment-row[data-sent]:is(:hover, :focus-within) .comment-words,
+.comments-earlier .comment-row[data-sent][data-closed]:not(:hover, :focus-within) .comment-words { padding-right: 30px; }
+.comment-close:disabled { cursor: default; }
+
 .comments-foot { position: sticky; bottom: 0; z-index: 1; margin-top: auto; padding: 10px 12px; border-top: 1px solid var(--sw-border-default); background: var(--sw-surface); }
 .comments-foot .btn { border-radius: 0; }
+
+/* ---------- Snip: the region, and one quiet note at it ---------- */
+
+.marks-layer[data-mode="on"][data-tool="snip"] .mark { cursor: crosshair; }
+.snip-region { fill: none; stroke: var(--azure); stroke-width: 1px; stroke-dasharray: 4 3; vector-effect: non-scaling-stroke; pointer-events: none; }
+.snip-note {
+  position: absolute;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 6px;
+  padding: 5px 10px;
+  border: 1px solid var(--sw-border-default);
+  background: var(--sw-surface);
+  box-shadow: 0 2px 10px rgb(0 0 0 / .10);
+  color: var(--sw-text-secondary);
+  font-size: var(--fs-xs);
+  line-height: 1.4;
+  white-space: nowrap;
+  pointer-events: auto;
+}
+/* Near the page's foot the note sits above the region instead. */
+.snip-note[data-above] { margin-top: 0; transform: translateY(calc(-100% - 6px)); }
+.snip-note .cell-link { font-size: inherit; }
 
 @media print {
   .comment-tools, .document-comments { display: none; }

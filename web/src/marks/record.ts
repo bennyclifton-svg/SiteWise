@@ -21,6 +21,8 @@ export interface ServerMark {
   sent_at?: string;
   /** The transmittal number of the message it went on. */
   sent_number?: number;
+  /** A sent comment a later revision answered, ticked closed. */
+  closed_at?: string;
   created_at: string;
   version: number;
 }
@@ -36,6 +38,8 @@ export interface Mark extends Content {
   sentAt?: string;
   sentMessage?: string;
   sentNumber?: number;
+  /** Closed: a sent comment a later revision answered. */
+  closedAt?: string;
   createdAt: string;
   /** saving: on its way; failed: not saved, the PM can retry. */
   state: "saved" | "saving" | "failed";
@@ -57,14 +61,22 @@ export const marksApi = {
     request<ServerMark>("PATCH", `${path(project, doc)}/${id}`, { version, report }),
   remove: (project: string, doc: string, id: string, version: number) =>
     request<void>("DELETE", `${path(project, doc)}/${id}?version=${version}`),
+  /** Closes a sent comment, or reopens it. */
+  close: (project: string, doc: string, id: string, version: number, closed: boolean) =>
+    request<ServerMark>("PATCH", `${path(project, doc)}/${id}`, { version, closed }),
 };
 
 export function fromServer(m: ServerMark, key = m.id): Mark {
   return {
     key, id: m.id, version: m.version, kind: m.kind, page: m.page, shape: m.shape, body: m.body, colour: m.colour,
     report: !!m.report_at, number: m.number, sentAt: m.sent_message_id ? m.sent_at ?? m.created_at : undefined,
-    sentMessage: m.sent_message_id || undefined, sentNumber: m.sent_number, createdAt: m.created_at, state: "saved",
+    sentMessage: m.sent_message_id || undefined, sentNumber: m.sent_number, closedAt: m.closed_at, createdAt: m.created_at, state: "saved",
   };
+}
+
+/** The sent comments a later revision lists under "From Rev A", by number. */
+export function sentComments(marks: Mark[]): Mark[] {
+  return marks.filter(m => isSent(m) && hasWords(m)).sort((a, b) => (a.number ?? Infinity) - (b.number ?? Infinity) || a.createdAt.localeCompare(b.createdAt));
 }
 
 export const contentOf = (m: Mark): Content => ({ kind: m.kind, page: m.page, shape: m.shape, body: m.body, colour: m.colour, report: m.report });

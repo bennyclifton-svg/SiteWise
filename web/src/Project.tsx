@@ -45,6 +45,18 @@ import { newerAnnouncement, type RemoteProgram } from "./programApi";
 import { SpecificationSchedule as Specifications } from "./SpecificationSchedule";
 import { ocrStage } from "./OCRStatus";
 
+/** The revision a document supersedes, for the "From Rev A" fold in its
+ * comments column: named by its revision, else its number. Only the one
+ * immediately before; a chain further back is not followed. */
+function earlierRevision(doc: Doc | undefined, docs: Record<string, Doc>): { id: string; label: string } | undefined {
+  const prior = doc?.supersedes_id ? docs[doc.supersedes_id] : undefined;
+  if (!prior) return undefined;
+  const value = (field: string) => prior.fields.find(f => f.field === field)?.value || "";
+  const rev = value("revision") || prior.revision || "";
+  const label = rev ? (/^rev/i.test(rev) ? rev : `Rev ${rev}`) : value("number") || prior.number || prior.filename;
+  return { id: prior.id, label };
+}
+
 const STALE_MS = 8000;
 const UPLOAD_CONCURRENCY = 4;
 const ACCEPT = ".pdf,.docx,.xlsx,.md,.markdown";
@@ -918,7 +930,8 @@ export function Project({ projectId, catalog, projects, navigate, onSignedOut, o
       {registerItem && !viewingRow && <div className="project-reports"><RegisterSheet data={register} id={registerItem} projectId={projectId} backTo={registerBack || "Correspondence"} onClose={closeSheet}
         documents={registerDocuments} transmittal={transmittal} onOpenDocument={id => { if (state.docs[id]) setOpenDocument(id); }} onOpenMessage={id => void openMessage(id)}
         onSent={() => setMailTick(n => n + 1)} fill={sheetFill} /></div>}
-      {viewingRow && <DocumentWorkspace key={viewingRow.key} row={viewingRow} catalog={catalog} priorLabel={priorLabel} onCorrect={correct} onRetry={retry} onSplit={split} onJump={jump} onDismiss={key => dispatch({ type: "dismiss", key })} marksTick={marksTicks[viewingRow.doc?.id ?? ""] ?? 0} onOpenMessage={id => void openMessage(id)} onClose={() => {
+      {viewingRow && <DocumentWorkspace key={viewingRow.key} row={viewingRow} catalog={catalog} priorLabel={priorLabel} onCorrect={correct} onRetry={retry} onSplit={split} onJump={jump} onDismiss={key => dispatch({ type: "dismiss", key })} marksTick={marksTicks[viewingRow.doc?.id ?? ""] ?? 0} onOpenMessage={id => void openMessage(id)}
+        earlier={earlierRevision(viewingRow.doc, state.docs)} earlierTick={marksTicks[viewingRow.doc?.supersedes_id ?? ""] ?? 0} onOpenDocument={id => { if (state.docs[id]) setOpenDocument(id); }} onClose={() => {
         setOpenDocument(null);
         document.querySelector<HTMLElement>(`#doc-${viewingRow.doc?.id} .reg-line`)?.focus({ preventScroll: true });
       }}

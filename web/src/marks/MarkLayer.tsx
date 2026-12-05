@@ -1,7 +1,8 @@
 // The marks on one page: an SVG whose viewBox is the page in points, so a
 // mark stays on its spot through zoom, scroll and redraw for free. In
 // comment mode it takes the pointer (a tablet pen too) and draws; outside
-// it, only the marks take a click, which opens comment mode on one.
+// it, only the marks take a click, which opens comment mode on one. Snip
+// drags a region and hands it on; it draws nothing that is kept.
 
 import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import {
@@ -13,7 +14,7 @@ import type { Content } from "./history";
 import { MARK_FONT, contentOf, fontMetrics, isSent, measureText, type Mark } from "./record";
 import type { MarksStore } from "./useMarks";
 
-export type Tool = "select" | "comment" | "box" | "cloud" | "line" | "pen";
+export type Tool = "select" | "comment" | "box" | "cloud" | "line" | "pen" | "snip";
 
 /** A comment being typed: a new one, or an existing one's words (key set).
  * The block sits on `anchor` by `align`: [0, 0] puts its top left there,
@@ -49,11 +50,16 @@ export interface Marking {
   commitDraft: (draft: Draft) => void;
   /** Something half drawn that Escape cancels; null when nothing is. */
   setPending: (cancel: (() => void) | null) => void;
+  /** Snip: a region dragged on a page, in page points. It saves no mark. */
+  snip: (page: number, region: Rect) => void;
+  /** The region last snipped, outlined while its note shows. */
+  snipped: { page: number; region: Rect } | null;
 }
 
 type Gesture =
   | { type: "comment"; tip: Pt; now: Pt; screen: Pt; moved: boolean }
   | { type: "rect"; kind: "box" | "cloud"; from: Pt; now: Pt }
+  | { type: "snip"; from: Pt; now: Pt }
   | { type: "pen"; points: Pt[] }
   | { type: "line"; points: Pt[]; hover: Pt | null; down: Pt | null; screen: Pt | null }
   | { type: "move"; key: string; from: Pt; before: Content; all: boolean; moved: boolean; screen: Pt }
@@ -140,6 +146,12 @@ export function MarkLayer({ page, width: pageW, height: pageH, marks, ctl }: { p
       return;
     }
     svg.current?.setPointerCapture(e.pointerId);
+    // Snip takes the region as drawn, marks and all: a press on a mark starts one too.
+    if (ctl.tool === "snip") {
+      ctl.select(null);
+      setGesture({ type: "snip", from: p, now: p });
+      return;
+    }
     if (handle && hit) {
       const key = hit.dataset.markKey!, m = markOf(key);
       if (!m || isSent(m)) return;
@@ -167,7 +179,7 @@ export function MarkLayer({ page, width: pageW, height: pageH, marks, ctl }: { p
     const p = onPage(point(e), size);
     switch (g.type) {
       case "comment": setGesture({ ...g, now: p, moved: g.moved || far(g.screen, [e.clientX, e.clientY]) }); break;
-      case "rect": setGesture({ ...g, now: p }); break;
+      case "rect": case "snip": setGesture({ ...g, now: p }); break;
       case "pen": {
         const events = (e.nativeEvent as PointerEvent).getCoalescedEvents?.() ?? [];
         const added = (events.length ? events : [e.nativeEvent]).map(ev => onPage(point(ev), size));
@@ -229,6 +241,12 @@ export function MarkLayer({ page, width: pageW, height: pageH, marks, ctl }: { p
         ctl.store.create({ kind: g.kind, page, shape: { ...base, rect: r.map(v => Math.round(v * 100) / 100) as Rect, width } as RectShape, body: "", colour: ctl.colour, report: false });
         break;
       }
+      case "snip": {
+        const r = rectFrom(g.from, p);
+        if (r[2] * pxPerPt < CLICK || r[3] * pxPerPt < CLICK) break;
+        ctl.snip(page, r);
+        break;
+      }
       case "pen": {
         const points = simplifyStroke([...g.points, p], 0.6 / pxPerPt).map(roundPt);
         if (points.length < 2 || !far([points[0][0] * pxPerPt, points[0][1] * pxPerPt], [points[points.length - 1][0] * pxPerPt, points[points.length - 1][1] * pxPerPt]) && points.length < 3) break;
@@ -245,7 +263,7 @@ export function MarkLayer({ page, width: pageW, height: pageH, marks, ctl }: { p
   };
 
   const doubleClick = (e: React.MouseEvent<SVGSVGElement>) => {
-    if (!ctl.on) return;
+    if (!ctl.on || ctl.tool === "snip") return;
     if (gestureRef.current?.type === "line") { finishLine(); return; }
     // The press took the pointer, so the double-click lands on the layer: look beneath it.
     const hit = document.elementFromPoint(e.clientX, e.clientY)?.closest<SVGElement>("[data-mark-key]");
@@ -276,6 +294,7 @@ export function MarkLayer({ page, width: pageW, height: pageH, marks, ctl }: { p
   >
     {shown.map(m => <MarkShape key={m.key} mark={m} hitWidth={12 / pxPerPt} />)}
     {gesture && <GestureShape g={gesture} colour={COLOURS[ctl.colour]} width={lineWidth()} />}
+    {ctl.on && ctl.snipped?.page === page && !gesture && <path className="snip-region" d={rectPath(ctl.snipped.region)} />}
     {selected && <Selection mark={selected} handle={handlePx} />}
     {marks.filter(m => m.state === "failed").map(m => <NotSaved key={`f-${m.key}`} mark={m} pxPerPt={pxPerPt} onRetry={() => ctl.store.retry(m.key)} />)}
     {ctl.draft && ctl.draft.page === page && <DraftEditor draft={ctl.draft} number={ctl.draft.key ? marks.find(m => m.key === ctl.draft!.key)?.number ?? null : ctl.store.nextNumber} ctl={ctl} />}
@@ -358,6 +377,8 @@ function GestureShape({ g, colour, width }: { g: Gesture; colour: string; width:
       const r = rectFrom(g.from, g.now);
       return <path className="mark-drawing" d={g.kind === "cloud" ? cloudPath(r, width) : rectPath(r)} {...stroke} />;
     }
+    // The region being snipped: a quiet outline, never a mark.
+    case "snip": return <path className="snip-region" d={rectPath(rectFrom(g.from, g.now))} />;
     case "pen": return <path className="mark-drawing" d={polylinePath(g.points)} {...stroke} />;
     case "line": return <path className="mark-drawing" d={polylinePath(g.hover ? [...g.points, g.hover] : g.points)} {...stroke} />;
     default: return null;

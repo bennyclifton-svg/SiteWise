@@ -539,6 +539,24 @@ SELECT sub.org_id, gen_random_uuid(), sub.project_id, sub.package_id, sub.id, it
 		}
 		w.WriteHeader(http.StatusNoContent)
 	})
+	// The next revision (comments, plan section 11): link a document to the
+	// one it supersedes, as filing links a newer revision of a number.
+	mux.HandleFunc("POST /__e2e/supersede", func(w http.ResponseWriter, r *http.Request) {
+		q := r.URL.Query()
+		conn, err := pgx.Connect(r.Context(), dsn)
+		if err != nil {
+			http.Error(w, err.Error(), 500)
+			return
+		}
+		defer conn.Close(r.Context())
+		if _, err := conn.Exec(r.Context(), `INSERT INTO supersessions (org_id, document_id, prior_document_id)
+SELECT d.org_id, d.id, p.id FROM documents d JOIN documents p ON p.org_id=d.org_id AND p.project_id=d.project_id AND p.id=$2::uuid
+WHERE d.id=$1::uuid ON CONFLICT (org_id, document_id) DO UPDATE SET prior_document_id=EXCLUDED.prior_document_id`, q.Get("doc"), q.Get("prior")); err != nil {
+			http.Error(w, err.Error(), 500)
+			return
+		}
+		w.WriteHeader(http.StatusNoContent)
+	})
 	mux.HandleFunc("POST /__e2e/run-consent", func(w http.ResponseWriter, r *http.Request) {
 		if err := runConsent(r.Context(), st, orgs["a"]); err != nil {
 			http.Error(w, err.Error(), 500)

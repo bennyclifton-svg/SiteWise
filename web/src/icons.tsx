@@ -433,6 +433,13 @@ export const IconFreehand = () => (
   </Icon>
 );
 
+/** Snip: the four corners of a region. */
+export const IconSnip = () => (
+  <Icon>
+    <path d="M3 6V3h3M10 3h3v3M13 10v3h-3M6 13H3v-3" />
+  </Icon>
+);
+
 /** For the report: a flag. */
 export const IconFlag = () => (
   <Icon strokeLinejoin="round">

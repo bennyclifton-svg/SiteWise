@@ -19,6 +19,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import { createPortal } from "react-dom";
 import { Pending } from "./Activity";
 import { IconChevronDown, IconChevronUp, IconFitScreen, IconFitWidth, IconMinus, IconPlus } from "./icons";
+import type { RegionDrawer } from "./marks/snip";
 import "./pdf-view.css";
 
 GlobalWorkerOptions.workerSrc = workerSrc;
@@ -53,6 +54,9 @@ interface Props {
   pageLayer?: (size: PdfPageSize) => ReactNode;
   /** The file's page count, once it is open. */
   onPages?: (count: number) => void;
+  /** Given, once the file is open, a way to draw a region of a page afresh
+   * at any scale (a snip); null when the file closes. */
+  onRegionDrawer?: (draw: RegionDrawer | null) => void;
 }
 
 interface Layer extends PdfPageSize {
@@ -63,7 +67,7 @@ interface Layer extends PdfPageSize {
 // with the whole page in view, and Fit returns to whichever it opened with.
 const fitFor = (pages: number) => (pages === 1 ? "page-fit" : "page-width");
 
-export default function PdfView({ url, goTo, onFail, pageLayer, onPages }: Props) {
+export default function PdfView({ url, goTo, onFail, pageLayer, onPages, onRegionDrawer }: Props) {
   const scroller = useRef<HTMLDivElement>(null);
   const pagesEl = useRef<HTMLDivElement>(null);
   const viewerRef = useRef<PDFViewer | null>(null);
@@ -73,6 +77,8 @@ export default function PdfView({ url, goTo, onFail, pageLayer, onPages }: Props
   failRef.current = onFail;
   const pagesRef = useRef(onPages);
   pagesRef.current = onPages;
+  const regionRef = useRef(onRegionDrawer);
+  regionRef.current = onRegionDrawer;
   const [count, setCount] = useState(0);
   const [page, setPage] = useState(1);
   const [scale, setScale] = useState(1);
@@ -182,10 +188,19 @@ export default function PdfView({ url, goTo, onFail, pageLayer, onPages }: Props
       linkService.setDocument(pdf);
       setCount(pdf.numPages);
       pagesRef.current?.(pdf.numPages);
+      // A region drawn on its own canvas: page points (the viewport at scale
+      // 1, as the marks are kept) taken to the canvas by `transform`, which
+      // PDF.js applies before the viewport's. The canvas clips the rest.
+      regionRef.current?.(async (n, out, transform) => {
+        if (over) throw new Error("closed");
+        const page = await pdf.getPage(n);
+        await page.render({ canvas: out, viewport: page.getViewport({ scale: 1 }), transform, annotationMode: AnnotationMode.ENABLE }).promise;
+      });
     })().catch(() => fail());
 
     return () => {
       over = true;
+      regionRef.current?.(null);
       abort.abort();
       refit.disconnect();
       viewerRef.current = null;

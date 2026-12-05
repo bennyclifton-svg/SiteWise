@@ -11,10 +11,12 @@ import { dialogOf } from "./chatView";
 import { askChat, useChatOn } from "./chatBrief";
 import { readDocumentSends, shortDay, transmittalNumber, type DocumentSends } from "./mailApi";
 import { CommentTools, toolForKey } from "./marks/CommentTools";
-import { CommentsColumn } from "./marks/CommentsColumn";
-import { commentBlock, keepOnPage, roundPt, wrapLines, type Colour, type CommentShape } from "./marks/geometry";
+import { CommentsColumn, type Earlier } from "./marks/CommentsColumn";
+import { commentBlock, keepOnPage, planSnip, roundPt, sharpenSnip, wrapLines, type Colour, type CommentShape, type Rect } from "./marks/geometry";
 import { MarkLayer, draftAt, type Draft, type Marking, type Tool } from "./marks/MarkLayer";
-import { contentOf, hasWords, measureText, type Mark } from "./marks/record";
+import { contentOf, hasWords, measureText, sentComments, type Mark } from "./marks/record";
+import { addSnipToReport, composeSnip, copyImage, pageCanvas, pngOf, sharpSnip, type RegionDrawer } from "./marks/snip";
+import { SnipNote, type Snip } from "./marks/SnipNote";
 import { useMarks } from "./marks/useMarks";
 import "./document-workspace.css";
 import "./marks/marks.css";
@@ -37,6 +39,12 @@ interface Props {
   onOpenMessage?: (id: string) => void;
   /** Counts the server's word that this document's marks changed. */
   marksTick?: number;
+  /** The revision this document supersedes: its sent comments are listed
+   * in the comments column, each with a tick to close it. */
+  earlier?: { id: string; label: string };
+  earlierTick?: number;
+  /** Opens another document of the project in this viewer. */
+  onOpenDocument?: (id: string) => void;
 }
 
 // Filing sits beside the page once the pane can hold both: a readable page
@@ -65,7 +73,17 @@ function loadPdfView(): Promise<PdfDrawer> {
 // What the PM chose stays chosen for the visit: the tool, the colour and
 // Hide comments. Comment mode carries to the next document when the arrows
 // step there, so a set is reviewed without pressing Comment on each sheet.
-const chosen = { tool: "comment" as Tool, colour: "red" as Colour, hidden: false, stepping: false };
+const chosen = { tool: "comment" as Tool, colour: "red" as Colour, hidden: false, stepping: false, openMark: null as { doc: string; mark: string } | null };
+
+/** A comment the next viewer opens at: a line of "From Rev A" opens the
+ * earlier revision in comment mode with that comment chosen. Taken once. */
+function takeOpenMark(doc: string | undefined): string | null {
+  const at = chosen.openMark;
+  if (!at || !doc || at.doc !== doc) return null;
+  chosen.openMark = null;
+  chosen.hidden = false;
+  return at.mark;
+}
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
@@ -74,6 +92,12 @@ function longDate(value: string): string {
   const m = value.match(/^(\d{4})-(\d{2})-(\d{2})/);
   const month = m ? MONTHS[Number(m[2]) - 1] : undefined;
   return m && month ? `${Number(m[3])} ${month} ${m[1]}` : value;
+}
+
+/** The filed revision as words ("Rev A"), or "" when none is filed. */
+function revisionWords(doc: Doc): string {
+  const revision = doc.fields.find(f => f.field === "revision")?.value || doc.revision || "";
+  return revision && (/^rev/i.test(revision) ? revision : `Rev ${revision}`);
 }
 
 /** The identity beside the title: only what is filed, so a blank stays out.
@@ -90,7 +114,7 @@ function identity(doc: Doc, catalog: Catalog | null, titled: boolean): string[] 
   ].filter(Boolean);
 }
 
-export function DocumentWorkspace({ row, catalog, priorLabel, onCorrect, onRetry, onSplit, onJump, onDismiss, onClose, onPrevious, onNext, onOpenMessage, marksTick = 0 }: Props) {
+export function DocumentWorkspace({ row, catalog, priorLabel, onCorrect, onRetry, onSplit, onJump, onDismiss, onClose, onPrevious, onNext, onOpenMessage, marksTick = 0, earlier, earlierTick = 0, onOpenDocument }: Props) {
   const doc = row.doc;
   const pdf = !!doc && /\.pdf$/i.test(doc.filename);
   const markdown = !!doc && /\.(md|markdown)$/i.test(doc.filename);
@@ -127,21 +151,29 @@ export function DocumentWorkspace({ row, catalog, priorLabel, onCorrect, onRetry
   const [drawer, setDrawer] = useState<PdfDrawer | null>(null);
   const [framed, setFramed] = useState(false);
   const markable = pdf && !framed && !!doc && !doc.sealed;
-  const [commenting, setCommenting] = useState(() => { const carry = chosen.stepping; chosen.stepping = false; return carry; });
+  const [openAt] = useState(() => takeOpenMark(doc?.id));
+  const [commenting, setCommenting] = useState(() => { const carry = chosen.stepping || !!openAt; chosen.stepping = false; return carry; });
   const commentMode = markable && commenting;
   const [tool, setToolState] = useState<Tool>(chosen.tool);
   const [colour, setColourState] = useState<Colour>(chosen.colour);
   const [hidden, setHiddenState] = useState(chosen.hidden);
   const chatOn = useChatOn();
-  const [selected, setSelected] = useState<string | null>(null);
+  const [selected, setSelected] = useState<string | null>(openAt);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [pages, setPages] = useState(0);
   const [notice, setNotice] = useState("");
+  const [snip, setSnip] = useState<Snip | null>(null);
+  // PdfView's way to draw a region afresh, once the file is open.
+  const regionDrawer = useRef<RegionDrawer | null>(null);
   const pending = useRef<(() => void) | null>(null);
   const store = useMarks(doc?.project_id ?? "", pdf && doc && !doc.sealed ? doc.id : null, marksTick, setNotice);
+  // The revision this one supersedes: only its sent comments are shown here,
+  // and only their tick writes; nothing is copied onto this page.
+  // Read when comment mode opens, not with every document.
+  const earlierStore = useMarks(doc?.project_id ?? "", commentMode && earlier ? earlier.id : null, earlierTick, setNotice);
 
   const filing = layout === "alone" || (!commentMode && (layout === "beside" ? !besideClosed : overOpen));
-  const leaveComments = () => { pending.current?.(); setDraft(null); setSelected(null); setCommenting(false); };
+  const leaveComments = () => { pending.current?.(); setDraft(null); setSelected(null); setCommenting(false); setSnip(null); };
   const enterComments = (key?: string) => { setCommenting(true); setHiddenState(false); chosen.hidden = false; setOverOpen(false); setSelected(key ?? null); };
   // Opening one column closes the other.
   const toggleFiling = () => {
@@ -209,7 +241,64 @@ export function DocumentWorkspace({ row, catalog, priorLabel, onCorrect, onRetry
   };
   // Send comments… opens Send with the comments ticked, commented sheets
   // only, and To the document's sender (or its firm) when SiteWise knows it.
-  const sendComments = () => { if (doc) dialogOf("send")?.open({ documents: doc.id, comments: "marked", ...(store.replyTo ? { to: store.replyTo } : {}) }); };
+  const sendComments = () => { if (doc) dialogOf("send")?.open({ documents: doc.id, comments: "marked", ...(store.replyTo ? { to: store.replyTo, to_suggested: "yes" } : {}) }); };
+
+  // Opened from the next revision's "From Rev A": go to that comment once
+  // the marks and the pages are in.
+  const opening = useRef(openAt);
+  useEffect(() => {
+    const id = opening.current;
+    if (!id || store.status !== "ready" || pages === 0) return;
+    opening.current = null;
+    const m = store.marks.find(x => x.id === id);
+    if (m) goToMark(m.key);
+  }, [store.status, store.marks, pages]);
+
+  // A line of "From Rev A" opens the earlier revision at its comment.
+  const earlierColumn: Earlier | undefined = earlier && {
+    label: earlier.label,
+    marks: sentComments(earlierStore.marks),
+    onClose: (m, closed) => earlierStore.close(m.key, closed),
+    onRetry: m => earlierStore.retry(m.key),
+    onOpen: m => {
+      if (!onOpenDocument || !m.id) return;
+      chosen.openMark = { doc: earlier.id, mark: m.id };
+      onOpenDocument(earlier.id);
+    },
+  };
+
+  // Snip: the region as drawn, with its marks, onto the clipboard, and a
+  // quiet note at the region for a few seconds with Add to report.
+  const takeSnip = (page: number, region: Rect) => {
+    const canvas = root.current ? pageCanvas(root.current, page) : null;
+    const layer = root.current?.querySelector<HTMLElement>(`.document-pdf-layer[data-page="${page}"]`);
+    const size = layer ? { page_w: Number(layer.dataset.width), page_h: Number(layer.dataset.height) } : null;
+    const plan = canvas && size ? planSnip(region, size, canvas) : null;
+    if (!canvas || !size || !plan) { setSnip({ id: Date.now(), page, region, size: size ?? { page_w: 1, page_h: 1 }, copied: "failed", png: null }); return; }
+    let png: Promise<Blob>;
+    try {
+      const marks = store.marks.filter(m => m.page === page);
+      // The screen's pixels, taken now; drawn afresh at a readable size when
+      // they are too few, and kept for when that drawing fails.
+      const screen = composeSnip(canvas, plan, marks);
+      const sharp = sharpenSnip(plan);
+      const draw = regionDrawer.current;
+      png = (sharp !== plan && draw ? sharpSnip(draw, page, sharp, marks, screen) : Promise.resolve(screen)).then(pngOf);
+    } catch {
+      setSnip({ id: Date.now(), page, region, size, copied: "failed", png: null });
+      return;
+    }
+    const id = Date.now();
+    setSnip({ id, page, region, size, copied: "copying", png });
+    // Written in the press's own turn, so the browser takes it as the PM's act.
+    void copyImage(png).then(ok => setSnip(s => (s?.id === id ? { ...s, copied: ok ? "copied" : "failed" } : s)));
+  };
+  // The report row names the document as the notes table does: number,
+  // revision and title; the image's caption adds the page.
+  const revision = doc ? revisionWords(doc) : "";
+  const snipDocument = [number, revision, title || row.filename].filter(Boolean).join(" ");
+  const snipCaption = (page: number) => [number || title || row.filename, revision, pages > 1 ? `p. ${page}` : ""].filter(Boolean).join(", ");
+  const addSnip = (s: Snip) => s.png ? s.png.then(png => addSnipToReport(doc!.project_id, png, snipDocument, snipCaption(s.page))) : Promise.reject(new Error("no image"));
 
   const marking: Marking = {
     store, on: commentMode, hidden, tool, colour, selected, draft,
@@ -218,6 +307,8 @@ export function DocumentWorkspace({ row, catalog, priorLabel, onCorrect, onRetry
     setDraft,
     commitDraft: useCallback((d: Draft) => commitRef.current(d), []),
     setPending: useCallback((cancel: (() => void) | null) => { pending.current = cancel; }, []),
+    snip: takeSnip,
+    snipped: snip && { page: snip.page, region: snip.region },
   };
   const commentCount = store.status === "ready" ? store.marks.filter(hasWords).length : doc?.unsent_comments ?? 0;
 
@@ -367,14 +458,17 @@ export function DocumentWorkspace({ row, catalog, priorLabel, onCorrect, onRetry
       {preview && <div className="document-page">
         {!pdf ? <MarkdownPage key={doc.id} doc={doc} />
           : framed ? <PdfPage key={`${doc.id}:${at.request}`} doc={doc} page={at.page} frame={frame} />
-          : Drawer ? <Drawer key={doc.id} url={`/api/documents/${doc.id}/file`} goTo={at} onFail={() => setFramed(true)} onPages={setPages}
-            pageLayer={markable ? size => <MarkLayer page={size.page} width={size.width} height={size.height} marks={store.marks.filter(m => m.page === size.page)} ctl={marking} /> : undefined} />
+          : Drawer ? <Drawer key={doc.id} url={`/api/documents/${doc.id}/file`} goTo={at} onFail={() => setFramed(true)} onPages={setPages} onRegionDrawer={draw => { regionDrawer.current = draw; }}
+            pageLayer={markable ? size => <>
+              <MarkLayer page={size.page} width={size.width} height={size.height} marks={store.marks.filter(m => m.page === size.page)} ctl={marking} />
+              {commentMode && snip?.page === size.page && <SnipNote key={snip.id} snip={snip} onAdd={() => addSnip(snip)} onDone={() => setSnip(s => (s?.id === snip.id ? null : s))} />}
+            </> : undefined} />
           : <p className="document-wait" role="status"><Pending delayed>Loading document…</Pending></p>}
         {commentMode && Drawer && <CommentTools tool={tool} onTool={setTool} colour={colour} onColour={setColour} canUndo={store.canUndo} onUndo={store.undo} />}
         {onPrevious && <button type="button" className="document-step" data-step="previous" aria-label="Previous document" title="Previous document (Alt+↑)" onClick={() => { chosen.stepping = commentMode; onPrevious(); }}><IconChevronLeft /></button>}
         {onNext && <button type="button" className="document-step" data-step="next" aria-label="Next document" title="Next document (Alt+↓)" onClick={() => { chosen.stepping = commentMode; onNext(); }}><IconChevronRight /></button>}
       </div>}
-      {commentMode && <CommentsColumn id={commentsId} store={store} paged={pages > 1} colour={colour} selected={selected} onGo={goToMark} onWords={reword} onSend={sendComments} onOpenMessage={onOpenMessage} />}
+      {commentMode && <CommentsColumn id={commentsId} store={store} paged={pages > 1} colour={colour} selected={selected} onGo={goToMark} onWords={reword} onSend={sendComments} onOpenMessage={onOpenMessage} earlier={earlierColumn} />}
       <p className="sr-only" role="status" aria-live="polite">{notice}</p>
       {filing && <aside className="document-filing" id={filingId} aria-label="Filing details">
         <div className="section-band"><h3>Filing</h3><span className="document-filing-state"><HeadState row={row} onRetry={onRetry} onDismiss={onDismiss} /></span></div>

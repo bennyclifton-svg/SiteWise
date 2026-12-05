@@ -1,9 +1,11 @@
 // The comments column: one line per comment with words, a ghost line for a
 // general comment, and Send comments… while any are unsent. It takes the
 // Filing column's slot (docs/plans/2026-12-05-document-comments.md, section 7).
+// A sent comment carries a tick to close it, and the revision this one
+// supersedes lists its sent comments under one fold (section 11).
 
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactElement } from "react";
-import { IconBin, IconChevronDown, IconChevronRight, IconFlag, IconLock } from "../icons";
+import { IconBin, IconChevronDown, IconChevronRight, IconConfirmed, IconFlag, IconLock } from "../icons";
 import { transmittalNumber } from "../mailApi";
 import type { Colour } from "./geometry";
 import type { Content } from "./history";
@@ -23,11 +25,25 @@ interface Props {
   onSend: () => void;
   /** Opens the message a send went on, in Correspondence › Messages. */
   onOpenMessage?: (id: string) => void;
+  /** The revision this one supersedes, when it has sent comments: listed
+   * under one fold, each with a tick to close it (plan section 11). */
+  earlier?: Earlier;
+}
+
+/** The earlier revision's sent comments, as the next revision lists them. */
+export interface Earlier {
+  /** "Rev A", or the earlier document's number. */
+  label: string;
+  marks: Mark[];
+  onClose: (mark: Mark, closed: boolean) => void;
+  /** Opens the earlier revision at the comment. */
+  onOpen: (mark: Mark) => void;
+  onRetry: (mark: Mark) => void;
 }
 
 const day = (iso: string) => new Date(iso).toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric" });
 
-export function CommentsColumn({ id, store, paged, colour, selected, onGo, onWords, onSend, onOpenMessage }: Props) {
+export function CommentsColumn({ id, store, paged, colour, selected, onGo, onWords, onSend, onOpenMessage, earlier }: Props) {
   const { unsent, sends } = listed(store.marks);
   const [editing, setEditing] = useState<string | null>(null);
   const empty = unsent.length === 0 && sends.length === 0;
@@ -36,7 +52,7 @@ export function CommentsColumn({ id, store, paged, colour, selected, onGo, onWor
     const sent = isSent(m);
     const on = selected === m.key;
     const go = () => { if (on && !sent) setEditing(m.key); else onGo(m.key); };
-    return <li key={m.key} className="comment-row" data-selected={on || undefined} data-state={m.state === "saved" ? undefined : m.state} data-report={m.report || undefined} data-sent={sent || undefined}>
+    return <li key={m.key} className="comment-row" data-selected={on || undefined} data-state={m.state === "saved" ? undefined : m.state} data-report={m.report || undefined} data-sent={sent || undefined} data-closed={m.closedAt ? "" : undefined}>
       {editing === m.key
         ? <div className="comment-line">
           <CommentNo mark={m} />
@@ -51,6 +67,7 @@ export function CommentsColumn({ id, store, paged, colour, selected, onGo, onWor
       {editing !== m.key && <span className="comment-actions">
         <button type="button" className="comment-act comment-flag" aria-label="For the report" title="For the report" aria-pressed={m.report}
           onClick={() => store.update(m.key, { ...contentOf(m), report: !m.report } satisfies Content)}><IconFlag /></button>
+        {sent && <CloseTick mark={m} onClose={closed => store.close(m.key, closed)} />}
         {sent ? <span className="comment-act comment-lock" title="Sent: part of the record"><IconLock /><span className="sr-only">Sent</span></span>
           : <button type="button" className="comment-act" aria-label="Delete comment" title="Delete" onClick={() => store.remove(m.key)}><IconBin /></button>}
       </span>}
@@ -71,6 +88,7 @@ export function CommentsColumn({ id, store, paged, colour, selected, onGo, onWor
     {unsent.length > 0 && <ol className="comments-list">{unsent.map(row)}</ol>}
     <GhostLine onAdd={body => store.create({ kind: "comment", page: null, shape: {}, body, colour, report: false })} />
     {sends.map(s => <SentFold key={s.message} send={s} row={row} selected={selected} onOpenMessage={onOpenMessage} />)}
+    {earlier && earlier.marks.length > 0 && <EarlierFold earlier={earlier} />}
     {unsent.length > 0 && <div className="comments-foot"><button type="button" className="btn btn-small" onClick={onSend}>Send comments…</button></div>}
   </aside>;
 }
@@ -98,6 +116,42 @@ function SentFold({ send, row, selected, onOpenMessage }: {
       <ol className="comments-list">{send.marks.map(row)}</ol>
       {onOpenMessage && <p className="comments-sent-open"><button type="button" className="cell-link" onClick={() => onOpenMessage(send.message)}>Open {tr || "the message"} in Messages</button></p>}
     </>}
+  </section>;
+}
+
+/** The tick on a sent comment: closed once a later revision answers it,
+ * and the same tick reopens it. */
+function CloseTick({ mark, onClose }: { mark: Mark; onClose: (closed: boolean) => void }) {
+  const closed = !!mark.closedAt;
+  const name = `comment ${mark.number ?? ""}`.trim();
+  return <button type="button" className="comment-act comment-close" aria-pressed={closed}
+    aria-label={closed ? `Reopen ${name}` : `Close ${name}`} title={closed ? "Closed · Reopen" : "Close"}
+    disabled={mark.state === "saving"} onClick={() => onClose(!closed)}><IconConfirmed /></button>;
+}
+
+/** The revision this one supersedes: its sent comments under one fold,
+ * open while any is still open. A line opens that revision at the comment;
+ * nothing is copied onto this page. */
+function EarlierFold({ earlier }: { earlier: Earlier }) {
+  const open = earlier.marks.filter(m => !m.closedAt).length;
+  const [shown, setShown] = useState(open > 0);
+  const closed = earlier.marks.length - open;
+  const line = [`From ${earlier.label}`, open > 0 && `${open} open`, closed > 0 && `${closed} closed`].filter(Boolean).join(" · ");
+  const paged = earlier.marks.some(m => (m.page ?? 1) > 1);
+  return <section className="comments-sent comments-earlier" aria-label={`From ${earlier.label}`}>
+    <button type="button" className="comments-sent-line" aria-expanded={shown} onClick={() => setShown(s => !s)}>
+      {shown ? <IconChevronDown /> : <IconChevronRight />}{line}
+    </button>
+    {shown && <ol className="comments-list">{earlier.marks.map(m => <li key={m.key} className="comment-row" data-sent="" data-closed={m.closedAt ? "" : undefined} data-state={m.state === "saved" ? undefined : m.state}>
+      <button type="button" className="comment-line comment-go" title={`Open ${earlier.label} at this comment`} onClick={() => earlier.onOpen(m)}>
+        <CommentNo mark={m} />
+        {paged && m.page !== null && <span className="comment-page">p. {m.page}</span>}
+        <span className="comment-words">{m.body}</span>
+        {m.closedAt && <span className="sr-only"> (closed)</span>}
+      </button>
+      <span className="comment-actions"><CloseTick mark={m} onClose={c => earlier.onClose(m, c)} /></span>
+      {m.state === "failed" && <button type="button" className="comment-retry" onClick={() => earlier.onRetry(m)}>Not saved · Retry</button>}
+    </li>)}</ol>}
   </section>;
 }
 

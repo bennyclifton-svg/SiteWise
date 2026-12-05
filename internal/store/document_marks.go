@@ -95,6 +95,9 @@ type MarkEdit struct {
 	Shape   json.RawMessage `json:"shape"`
 	Colour  *string         `json:"colour"`
 	Report  *bool           `json:"report"`
+	// Closed closes a sent comment (true) or reopens it (false): the next
+	// revision's column ticks it (CloseMark). It goes on its own.
+	Closed *bool `json:"closed"`
 }
 
 // The shapes, in page points as displayed (after the page's rotation),
@@ -438,6 +441,9 @@ WHERE m.org_id=$1::uuid AND m.project_id=$2::uuid AND m.document_id=$3::uuid AND
 // EditMark changes a mark's words, shape, colour or report flag under its
 // version. A sent mark takes only the report flag.
 func (s *Store) EditMark(ctx context.Context, org, project, document, id string, in MarkEdit) (DocumentMark, error) {
+	if in.Closed != nil {
+		return DocumentMark{}, markInvalid("Close or reopen a comment on its own.")
+	}
 	if in.Body == nil && len(in.Shape) == 0 && in.Colour == nil && in.Report == nil {
 		return DocumentMark{}, markInvalid("Nothing to change.")
 	}
@@ -498,6 +504,75 @@ RETURNING `+markColumns, org, project, document, id, body, colour, string(shape)
 		return m, err
 	}
 	return out, tx.Commit(ctx)
+}
+
+// ErrMarkNotSent refuses closing a comment that has not gone out: only what
+// was sent is answered by a later revision.
+var ErrMarkNotSent = fmt.Errorf("%w: Only a sent comment is closed. This one has not gone out.", ErrInvalidMark)
+
+// CloseMark closes a sent comment, or reopens it (closed false), under its
+// version: the next revision's comments column ticks it (plan section 11).
+// Only closed_at and closed_by move, which the trigger allows on a sent
+// row; Undo puts them back. A mark of another document, project or org is
+// ErrNotFound.
+func (s *Store) CloseMark(ctx context.Context, org, project, actor, document, id string, version int64, closed bool) (DocumentMark, error) {
+	if !validUUID(actor) {
+		return DocumentMark{}, ErrNotFound
+	}
+	tx, err := s.markTx(ctx, org, project, document)
+	if err != nil {
+		return DocumentMark{}, err
+	}
+	defer tx.Rollback(ctx)
+	m, err := lockedMark(ctx, tx, org, project, document, id)
+	if err != nil {
+		return m, err
+	}
+	if version != m.Version {
+		return m, ErrVersionConflict
+	}
+	if !m.Sent() || m.Body == "" {
+		return m, ErrMarkNotSent
+	}
+	if (m.ClosedAt != nil) == closed {
+		return m, nil
+	}
+	out, err := scanMark(tx.QueryRow(ctx, `UPDATE document_marks AS m SET
+ closed_at = CASE WHEN $5 THEN now() END, closed_by = CASE WHEN $5 THEN $6::uuid END,
+ updated_at=now(), version=m.version+1
+WHERE m.org_id=$1::uuid AND m.project_id=$2::uuid AND m.document_id=$3::uuid AND m.id=$4::uuid
+RETURNING `+markColumns, org, project, document, id, closed, actor))
+	if err != nil {
+		return m, frozenMark(err)
+	}
+	if err := s.marksChanged(ctx, tx, org, project, document); err != nil {
+		return m, err
+	}
+	return out, tx.Commit(ctx)
+}
+
+// OpenSentComments counts, per document, the sent comments with words that
+// are not closed: what chat's comments read says is still open.
+func (s *Store) OpenSentComments(ctx context.Context, org, project string) (map[string]int, error) {
+	out := map[string]int{}
+	if !validUUID(org) || !validUUID(project) {
+		return out, ErrNotFound
+	}
+	rows, err := s.pool.Query(ctx, `SELECT document_id::text, count(*) FROM document_marks
+WHERE org_id=$1::uuid AND project_id=$2::uuid AND sent_message_id IS NOT NULL AND closed_at IS NULL AND body<>'' GROUP BY document_id`, org, project)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var id string
+		var n int
+		if err := rows.Scan(&id, &n); err != nil {
+			return nil, err
+		}
+		out[id] = n
+	}
+	return out, rows.Err()
 }
 
 // DeleteMark removes an unsent mark. Version 0 deletes whatever version is

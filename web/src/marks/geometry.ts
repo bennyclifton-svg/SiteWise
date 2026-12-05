@@ -285,6 +285,70 @@ export function withinPage(points: Pt[], page: PageSize): boolean {
   return points.every(p => p[0] >= -0.1 * page.page_w && p[0] <= 1.1 * page.page_w && p[1] >= -0.1 * page.page_h && p[1] <= 1.1 * page.page_h);
 }
 
+// ---------- Snip ----------
+
+/** A snip's long side is held to about this many pixels. */
+export const SNIP_MAX_PX = 4000;
+
+/** How a snip is made from the page canvas: the region in the canvas's own
+ * pixels, the image's size, and how a page point lands on the image, so the
+ * marks drawn over it sit where the screen shows them. */
+export interface SnipPlan {
+  /** The region in the page canvas's pixels: x, y, w, h, whole pixels. */
+  source: Rect;
+  width: number;
+  height: number;
+  /** Image pixels per page point, across and down. */
+  scaleX: number;
+  scaleY: number;
+  /** The image's top left, in page points. */
+  origin: Pt;
+}
+
+/** The snip of `region` (page points) from a page canvas of `canvas`
+ * pixels: at the canvas's own resolution, the long side held to `max`.
+ * Null when the region holds no whole pixel. */
+export function planSnip(region: Rect, page: PageSize, canvas: { width: number; height: number }, max = SNIP_MAX_PX): SnipPlan | null {
+  if (page.page_w <= 0 || page.page_h <= 0 || canvas.width < 1 || canvas.height < 1) return null;
+  const kx = canvas.width / page.page_w, ky = canvas.height / page.page_h;
+  const x0 = clamp(region[0], 0, page.page_w), y0 = clamp(region[1], 0, page.page_h);
+  const x1 = clamp(region[0] + region[2], 0, page.page_w), y1 = clamp(region[1] + region[3], 0, page.page_h);
+  // Whole pixels that hold the region, kept on the canvas.
+  const sx = Math.floor(x0 * kx + 1e-6), sy = Math.floor(y0 * ky + 1e-6);
+  const sw = Math.min(canvas.width, Math.ceil(x1 * kx - 1e-6)) - sx, sh = Math.min(canvas.height, Math.ceil(y1 * ky - 1e-6)) - sy;
+  if (sw < 1 || sh < 1) return null;
+  const fit = Math.min(1, max / Math.max(sw, sh));
+  const width = Math.max(1, Math.round(sw * fit)), height = Math.max(1, Math.round(sh * fit));
+  return { source: [sx, sy, sw, sh], width, height, scaleX: (width / sw) * kx, scaleY: (height / sh) * ky, origin: [sx / kx, sy / ky] };
+}
+
+/** A snip narrower than this on its long side is drawn afresh from the PDF
+ * at a scale that gives it this many pixels: a sheet opened to fit its page
+ * would otherwise give an image too small to read in a report. */
+export const SNIP_SHARP_PX = 1600;
+
+/** The same region, enlarged so its long side is `min` pixels (never past
+ * `max`); a plan already that large is returned as it is. The region, its
+ * origin and its proportions do not change, only the pixels per point. */
+export function sharpenSnip(plan: SnipPlan, min = SNIP_SHARP_PX, max = SNIP_MAX_PX): SnipPlan {
+  const long = Math.max(plan.width, plan.height);
+  if (long >= min) return plan;
+  const f = Math.min(min, max) / long;
+  const width = Math.max(1, Math.round(plan.width * f)), height = Math.max(1, Math.round(plan.height * f));
+  return { ...plan, width, height, scaleX: plan.scaleX * (width / plan.width), scaleY: plan.scaleY * (height / plan.height) };
+}
+
+/** The transform from page points to a snip's image pixels, for a drawing
+ * that works in page points (PDF.js's viewport at scale 1, the marks). */
+export function snipTransform(plan: SnipPlan): [number, number, number, number, number, number] {
+  return [plan.scaleX, 0, 0, plan.scaleY, -plan.origin[0] * plan.scaleX, -plan.origin[1] * plan.scaleY];
+}
+
+/** Where a page point lands on a snip's image. */
+export function onSnip(plan: SnipPlan, p: Pt): Pt {
+  return [(p[0] - plan.origin[0]) * plan.scaleX, (p[1] - plan.origin[1]) * plan.scaleY];
+}
+
 /** A point held on the page. */
 export function onPage(p: Pt, page: PageSize): Pt {
   return [clamp(p[0], 0, page.page_w), clamp(p[1], 0, page.page_h)];

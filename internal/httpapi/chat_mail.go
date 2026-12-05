@@ -278,7 +278,20 @@ func init() {
 // message of this project, an issue an issued version of this project's
 // report, a claim one whose payment schedule is issued. Nothing is sent:
 // the PM presses Send.
+//
+// A To that Go filled in itself (where the documents came from, a reply's
+// sender, a claim's parties) rather than one chat was given is marked
+// to_suggested: the dialog takes it only while its own To is empty, so a
+// fill never overwrites what the PM typed.
 func checkSendDialog(ctx context.Context, d Deps, who opActor, project string, f map[string]string) (map[string]string, string, string) {
+	out, line, bad := sendDialogFields(ctx, d, who, project, f)
+	if bad == "" && out["to"] != "" && strings.TrimSpace(f["to"]) == "" {
+		out["to_suggested"] = "yes"
+	}
+	return out, line, bad
+}
+
+func sendDialogFields(ctx context.Context, d Deps, who opActor, project string, f map[string]string) (map[string]string, string, string) {
 	out := map[string]string{}
 	views, err := chatDocumentViews(ctx, d, who.OrgID, project)
 	if err != nil {

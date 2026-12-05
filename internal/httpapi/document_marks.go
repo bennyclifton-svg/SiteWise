@@ -10,6 +10,7 @@ import (
 
 // Comments on documents, the record (docs/plans/2026-12-05-document-comments.md,
 // section 6): one document's marks, and a mark's create, edit and delete.
+// PATCH with closed alone closes or reopens a sent comment (section 11).
 // Every route is the session's org and the route's project; a document of
 // another project or org is a 404, and a tender sealed until closing takes
 // no marks. Nothing here calls Jev or the model.
@@ -113,7 +114,14 @@ func patchMark(w http.ResponseWriter, r *http.Request, deps Deps) {
 		http.Error(w, "invalid body", http.StatusBadRequest)
 		return
 	}
-	m, err := deps.Store.EditMark(r.Context(), session.OrgID, r.PathValue("id"), r.PathValue("doc"), r.PathValue("mark"), in)
+	var m store.DocumentMark
+	var err error
+	if in.Closed != nil && in.Body == nil && len(in.Shape) == 0 && in.Colour == nil && in.Report == nil {
+		// Closing or reopening a sent comment, ticked on the next revision.
+		m, err = deps.Store.CloseMark(r.Context(), session.OrgID, r.PathValue("id"), session.UserID, r.PathValue("doc"), r.PathValue("mark"), in.Version, *in.Closed)
+	} else {
+		m, err = deps.Store.EditMark(r.Context(), session.OrgID, r.PathValue("id"), r.PathValue("doc"), r.PathValue("mark"), in)
+	}
 	if err != nil {
 		markError(w, deps, err)
 		return

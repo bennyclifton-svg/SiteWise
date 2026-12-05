@@ -13,6 +13,9 @@ export interface SendFields {
   /** Comma-separated document ids. */
   documents?: string;
   to?: string;
+  /** "yes": To is SiteWise's suggestion (where the documents came from, a
+   * reply's sender), not words the PM gave: it fills an empty To only. */
+  to_suggested?: string;
   cc?: string;
   subject?: string;
   note?: string;
@@ -66,6 +69,14 @@ export function FirmAddresses({ id }: { id: string }) {
 
 export const split = (s?: string) => (s ?? "").split(",").map(x => x.trim()).filter(Boolean);
 
+/** To after a fill while the dialog is open: a To given in the fill (the
+ * PM's own words to chat) replaces it; SiteWise's suggestion only fills it
+ * while it is empty, so what the PM typed is never overwritten. */
+export function filledTo(now: string, fill: SendFields): string {
+  if (fill.to === undefined) return now;
+  return fill.to_suggested === "yes" && now.trim() ? now : fill.to;
+}
+
 export function SendDialog({ projectId, projectName, fields, update, documentOf, onSent, onClose }: {
   projectId: string;
   projectName: string;
@@ -94,7 +105,7 @@ export function SendDialog({ projectId, projectName, fields, update, documentOf,
   const first = useRef(update);
   useEffect(() => {
     if (!update || update === first.current) return;
-    if (update.to !== undefined) setTo(update.to);
+    if (update.to !== undefined) setTo(now => filledTo(now, update));
     if (update.cc !== undefined) setCc(update.cc);
     if (update.subject !== undefined) setSubject(update.subject);
     if (update.note !== undefined) setNote(update.note);

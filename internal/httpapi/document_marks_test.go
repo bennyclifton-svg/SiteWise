@@ -31,6 +31,7 @@ type markJSON struct {
 	Number        *int            `json:"number"`
 	ReportAt      *string         `json:"report_at"`
 	SentMessageID string          `json:"sent_message_id"`
+	ClosedAt      *string         `json:"closed_at"`
 	Version       int64           `json:"version"`
 }
 
@@ -312,6 +313,119 @@ func TestDocumentCommentOperationsUndo(t *testing.T) {
 	m.undo(t, project, out.ChangeID, http.StatusOK)
 	if got := m.marks(t, project, doc); got[0].ReportAt != nil {
 		t.Fatalf("undo of the flag on a sent comment %+v", got)
+	}
+}
+
+// The next revision (plan section 11): a sent comment on the revision a
+// document supersedes is closed and reopened through the PATCH route and
+// chat's documents.comment_close, with Undo; an unsent one is refused; the
+// read names the earlier revision's sent comments, open or closed.
+func TestCloseCommentFromTheNextRevision(t *testing.T) {
+	var next []map[string]any
+	a, m, project, _ := chatApp(t, func(int, llm.Conversation) llm.Turn { return applyCall("documents", true, next...) })
+	revA := m.upload(t, project, "identity-page.pdf", http.StatusCreated).ID
+	revB := m.upload(t, project, "docx-table.docx", http.StatusCreated).ID
+	ctx := context.Background()
+	conn := testDB(t)
+	if _, err := conn.Exec(ctx, `INSERT INTO supersessions (org_id, document_id, prior_document_id) VALUES ($1::uuid,$2::uuid,$3::uuid)`, m.orgID, revB, revA); err != nil {
+		t.Fatal(err)
+	}
+	sent := m.addMark(t, project, revA, map[string]any{"kind": "comment", "page": 1, "body": "Show the fall to the outlet"})
+	unsent := m.addMark(t, project, revA, map[string]any{"kind": "comment", "body": "Not gone yet"})
+	message := newUUID(t)
+	if _, err := conn.Exec(ctx, `INSERT INTO mail_messages (org_id,id,project_id,message_id,webhook_token,sender,status,thread_id) VALUES ($1::uuid,$2::uuid,$3::uuid,$4,$4,'pm@example.test','filed',$2::uuid)`,
+		m.orgID, message, project, "<"+message+"@example.test>"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := conn.Exec(ctx, `UPDATE document_marks SET sent_message_id=$2::uuid, sent_at=now() WHERE org_id=$1::uuid AND id=$3::uuid`, m.orgID, message, sent.ID); err != nil {
+		t.Fatal(err)
+	}
+	sent = m.marks(t, project, revA)[0]
+
+	// The route: an unsent comment, and a close with other changes, are refused in words.
+	for _, c := range []struct {
+		mark string
+		body map[string]any
+		want string
+	}{
+		{unsent.ID, map[string]any{"version": unsent.Version, "closed": true}, "Only a sent comment is closed. This one has not gone out."},
+		{sent.ID, map[string]any{"version": sent.Version, "closed": true, "report": true}, "Close or reopen a comment on its own."},
+	} {
+		if code, words := m.text(t, http.MethodPatch, marksPath(project, revA)+"/"+c.mark, jsonBody(c.body)); code != http.StatusUnprocessableEntity || strings.TrimSpace(words) != c.want {
+			t.Errorf("%v: %d %q", c.body, code, words)
+		}
+	}
+	// Another org, and the mark through the next revision's path, are 404.
+	stranger := a.member(t, newUUID(t))
+	if code := stranger.status(t, http.MethodPatch, marksPath(project, revA)+"/"+sent.ID, jsonBody(map[string]any{"version": sent.Version, "closed": true})); code != http.StatusNotFound {
+		t.Fatalf("another org's close = %d", code)
+	}
+	if code := m.status(t, http.MethodPatch, marksPath(project, revB)+"/"+sent.ID, jsonBody(map[string]any{"version": sent.Version, "closed": true})); code != http.StatusNotFound {
+		t.Fatalf("a close through another document = %d", code)
+	}
+
+	// The read on the next revision lists the earlier one's sent comment, open.
+	readB := func() string {
+		_, words := m.text(t, http.MethodGet, "/api/projects/"+project+"/chat/read?area=comments&part="+revB, nil)
+		return words
+	}
+	if got := readB(); !strings.Contains(got, "the revision this one supersedes: 1 comment sent, 1 still open.") || !strings.Contains(got, "Show the fall to the outlet (sent ") || !strings.Contains(got, "; open)") || strings.Contains(got, "Not gone yet") {
+		t.Fatalf("the next revision's read:\n%s", got)
+	}
+	if got := m.plainRead(t, project, "comments"); !strings.Contains(got, "Sent comments still open, by document: ") {
+		t.Fatalf("the project read does not count the open sent comment:\n%s", got)
+	}
+
+	// Chat closes it at once, with Undo.
+	strip := func(list []markJSON) string {
+		for i := range list {
+			list[i].Version = 0
+		}
+		raw, _ := json.Marshal(list)
+		return string(raw)
+	}
+	before := strip(m.marks(t, project, revA))
+	next = []map[string]any{op("documents.comment_close", map[string]any{"document": revA, "comment": 1})}
+	card := cardOf(t, m.chat(t, project, "", "Close comment 1 on Rev A, the new revision answers it."), "change")
+	if card.Card.ChangeID == "" || !strings.Contains(strings.Join(card.Card.Lines, " "), "Closed comment 1 on ") {
+		t.Fatalf("close card %+v", card.Card)
+	}
+	got := m.marks(t, project, revA)
+	if got[0].ClosedAt == nil || got[0].Body != "Show the fall to the outlet" || got[1].ClosedAt != nil {
+		t.Fatalf("after the close %+v", got)
+	}
+	if read := readB(); !strings.Contains(read, "1 comment sent, 0 still open.") || !strings.Contains(read, "; closed ") {
+		t.Fatalf("the read after the close:\n%s", read)
+	}
+	if n := m.unsentComments(t, project, revB); n != 0 {
+		t.Fatalf("the next revision counts %d comments of its own", n)
+	}
+	if n := m.unsentComments(t, project, revA); n != 1 {
+		t.Fatalf("the earlier revision counts %d unsent comments, want 1", n)
+	}
+	// Closing it again, and closing an unsent one, are refused in words.
+	for call, want := range map[string]string{
+		"1": "is already closed",
+		"2": "has not been sent",
+	} {
+		if code, words := m.text(t, http.MethodPost, "/api/projects/"+project+"/ops", jsonBody(map[string]any{"area": "documents", "ops": []any{op("documents.comment_close", map[string]any{"document": revA, "comment": call})}})); code != http.StatusUnprocessableEntity || !strings.Contains(words, want) {
+			t.Errorf("close comment %s = %d %s", call, code, words)
+		}
+	}
+	m.undo(t, project, card.Card.ChangeID, http.StatusOK)
+	if after := strip(m.marks(t, project, revA)); after != before {
+		t.Fatalf("undo of the close: %s, want %s", after, before)
+	}
+
+	// Reopen by chat: closed false; Undo closes it again.
+	m.ops(t, project, "documents", http.StatusOK, op("documents.comment_close", map[string]any{"document": revA, "comment": 1}))
+	out := m.ops(t, project, "documents", http.StatusOK, op("documents.comment_close", map[string]any{"document": revA, "comment": 1, "closed": false}))
+	if got := m.marks(t, project, revA); got[0].ClosedAt != nil {
+		t.Fatalf("reopened %+v", got)
+	}
+	m.undo(t, project, out.ChangeID, http.StatusOK)
+	if got := m.marks(t, project, revA); got[0].ClosedAt == nil {
+		t.Fatalf("undo of the reopen %+v", got)
 	}
 }
 

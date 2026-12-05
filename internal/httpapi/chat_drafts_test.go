@@ -1,6 +1,7 @@
 package httpapi_test
 
 import (
+	"context"
 	"net/http"
 	"strings"
 	"testing"
@@ -209,6 +210,58 @@ func TestChatDrafts(t *testing.T) {
 	cardOf(t, events, "change")
 	if got := m.marks(t, project, doc); len(got) != 2 || got[1].ReportAt == nil {
 		t.Fatalf("flag after reading comments %+v", got)
+	}
+}
+
+// A To that Go fills in itself (where the documents came from) is marked a
+// suggestion, which Send takes only while its To is empty; a To chat was
+// given (the PM's own words) is not, and replaces what Send holds.
+func TestSendFillMarksASuggestedTo(t *testing.T) {
+	var play func(int, llm.Conversation) llm.Turn
+	_, m, project, _ := chatApp(t, func(n int, conv llm.Conversation) llm.Turn { return play(n, conv) })
+	// Send takes filed documents only: wait for the filing.
+	stream := m.events(t, 0)
+	doc := m.upload(t, project, "identity-page.pdf", http.StatusCreated).ID
+	stream.next(t, "filing", doc)
+	stream.close()
+	m.addMark(t, project, doc, map[string]any{"kind": "comment", "page": 1, "body": "Show the fall to the outlet"})
+	ctx := context.Background()
+	in := newUUID(t)
+	for _, q := range []struct {
+		sql  string
+		args []any
+	}{
+		{`INSERT INTO mail_messages(org_id,id,project_id,message_id,webhook_token,sender,status,direction,thread_id,received_at)
+ VALUES ($1::uuid,$2::uuid,$3::uuid,'<origin@e2e>','tok-` + in + `','eng@consult.test','filed','in',$2::uuid,now())`, []any{m.orgID, in, project}},
+		{`INSERT INTO mail_parts(org_id,message_id,n,filename,sha256,document_id) VALUES ($1::uuid,$2::uuid,0,'sheet.pdf',decode($3,'hex'),$4::uuid)`, []any{m.orgID, in, strings.Repeat("ab", 32), doc}},
+	} {
+		if _, err := testDB(t).Exec(ctx, q.sql, q.args...); err != nil {
+			t.Fatal(err)
+		}
+	}
+	sendFields := func(text string, fields map[string]string) map[string]string {
+		t.Helper()
+		play = byRound(toolTurn("view", map[string]any{"do": "open", "dialog": "send", "final": true, "fields": fields}))
+		for _, e := range m.chat(t, project, "", text) {
+			if e.Type == "view" && e.View != nil && e.View.Dialog == "send" {
+				return e.View.Fields
+			}
+		}
+		t.Fatalf("%q opened no Send", text)
+		return nil
+	}
+	got := sendFields("Send my comments on the sheet", map[string]string{"documents": doc, "comments": "marked"})
+	if !strings.Contains(got["to"], "eng@consult.test") || got["to_suggested"] != "yes" {
+		t.Fatalf("Go's own To was not marked a suggestion: %+v", got)
+	}
+	got = sendFields("Send my comments on the sheet to arch@studio.example", map[string]string{"documents": doc, "comments": "marked", "to": "arch@studio.example"})
+	if got["to"] != "arch@studio.example" || got["to_suggested"] != "" {
+		t.Fatalf("the PM's To was marked a suggestion: %+v", got)
+	}
+	// A note alone stays a note alone.
+	got = sendFields("Draft the cover note", map[string]string{"note": "Please see my comments."})
+	if len(got) != 1 || got["note"] != "Please see my comments." {
+		t.Fatalf("a drafted note opened Send with %+v", got)
 	}
 }
 

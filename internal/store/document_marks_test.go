@@ -234,6 +234,105 @@ SELECT $1::uuid, gen_random_uuid(), $2::uuid, $3::uuid, 1, 'box', '{}', '', $4::
 	}
 }
 
+// Closing (plan section 11): only a sent comment closes and reopens, under
+// its version, by its own project and org; the close moves nothing else,
+// and the trigger still refuses every other change to the sent row.
+func TestCloseSentComment(t *testing.T) {
+	ctx := context.Background()
+	s := profileStore(t)
+	conn := markConn(t)
+	unsent, err := s.CreateMark(ctx, orgA, projectA, userA, docA, store.MarkInput{Kind: "comment", Page: intp(1), Body: "Not sent yet"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	m, err := s.CreateMark(ctx, orgA, projectA, userA, docA, store.MarkInput{Kind: "comment", Page: intp(1), Shape: json.RawMessage(placed), Body: "Check the fall"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.CloseMark(ctx, orgA, projectA, userA, docA, unsent.ID, unsent.Version, true); !errors.Is(err, store.ErrMarkNotSent) || store.MarkRefusal(err) != "Only a sent comment is closed. This one has not gone out." {
+		t.Fatalf("closing an unsent comment: %v", err)
+	}
+	message := newID(t)
+	if _, err := conn.Exec(ctx, `INSERT INTO mail_messages (org_id,id,project_id,message_id,webhook_token,sender,status,thread_id) VALUES ($1::uuid,$2::uuid,$3::uuid,$4,$4,'pm@example.test','filed',$2::uuid)`,
+		orgA, message, projectA, "<"+message+"@example.test>"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := conn.Exec(ctx, `UPDATE document_marks SET sent_message_id=$2::uuid, sent_at=now() WHERE org_id=$1::uuid AND id=$3::uuid`, orgA, message, m.ID); err != nil {
+		t.Fatal(err)
+	}
+	marks, err := s.DocumentMarks(ctx, orgA, projectA, docA)
+	if err != nil {
+		t.Fatal(err)
+	}
+	sent := marks[1]
+	// Another org, another project's document, a stale version: refused.
+	other := newID(t)
+	if err := s.CreateProject(ctx, orgA, other, "Other"); err != nil {
+		t.Fatal(err)
+	}
+	otherDoc := markDoc(t, s, other, 3)
+	for name, try := range map[string]func() error{
+		"another org":                 func() error { _, err := s.CloseMark(ctx, orgB, projectA, userA, docA, sent.ID, sent.Version, true); return err },
+		"through another project":     func() error { _, err := s.CloseMark(ctx, orgA, other, userA, docA, sent.ID, sent.Version, true); return err },
+		"through another document":    func() error { _, err := s.CloseMark(ctx, orgA, other, userA, otherDoc, sent.ID, sent.Version, true); return err },
+		"a malformed actor":           func() error { _, err := s.CloseMark(ctx, orgA, projectA, "nobody", docA, sent.ID, sent.Version, true); return err },
+	} {
+		if err := try(); !errors.Is(err, store.ErrNotFound) {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+	if _, err := s.CloseMark(ctx, orgA, projectA, userA, docA, sent.ID, sent.Version+3, true); !errors.Is(err, store.ErrVersionConflict) {
+		t.Fatalf("a stale close: %v", err)
+	}
+	closed, err := s.CloseMark(ctx, orgA, projectA, userA, docA, sent.ID, sent.Version, true)
+	if err != nil || closed.ClosedAt == nil || closed.Version != sent.Version+1 || closed.Body != sent.Body || closed.SentMessageID != message || string(closed.Shape) != string(sent.Shape) {
+		t.Fatalf("closed %+v %v", closed, err)
+	}
+	var by string
+	if err := conn.QueryRow(ctx, `SELECT closed_by::text FROM document_marks WHERE org_id=$1::uuid AND id=$2::uuid`, orgA, sent.ID).Scan(&by); err != nil || by != userA {
+		t.Fatalf("closed by %q %v", by, err)
+	}
+	// The flag still moves on a closed comment; words and delete still do not.
+	on := true
+	flagged, err := s.EditMark(ctx, orgA, projectA, docA, sent.ID, store.MarkEdit{Version: closed.Version, Report: &on})
+	if err != nil || flagged.ClosedAt == nil || flagged.ReportAt == nil {
+		t.Fatalf("flag a closed comment: %+v %v", flagged, err)
+	}
+	words := "Changed"
+	if _, err := s.EditMark(ctx, orgA, projectA, docA, sent.ID, store.MarkEdit{Version: flagged.Version, Body: &words}); !errors.Is(err, store.ErrMarkSent) {
+		t.Fatalf("words on a closed comment: %v", err)
+	}
+	if _, err := s.EditMark(ctx, orgA, projectA, docA, sent.ID, store.MarkEdit{Version: flagged.Version, Body: &words, Closed: &on}); !errors.Is(err, store.ErrInvalidMark) {
+		t.Fatalf("a close with other changes: %v", err)
+	}
+	if _, err := conn.Exec(ctx, `UPDATE document_marks SET body='Changed', closed_at=NULL WHERE org_id=$1::uuid AND id=$2::uuid`, orgA, sent.ID); err == nil || !strings.Contains(err.Error(), "a sent comment is never") {
+		t.Fatalf("the trigger let words change with the close: %v", err)
+	}
+	// Reopen: both close columns clear; reopening an open one changes nothing.
+	open, err := s.CloseMark(ctx, orgA, projectA, userA, docA, sent.ID, flagged.Version, false)
+	if err != nil || open.ClosedAt != nil || open.ReportAt == nil {
+		t.Fatalf("reopened %+v %v", open, err)
+	}
+	if err := conn.QueryRow(ctx, `SELECT COALESCE(closed_by::text,'') FROM document_marks WHERE org_id=$1::uuid AND id=$2::uuid`, orgA, sent.ID).Scan(&by); err != nil || by != "" {
+		t.Fatalf("reopened, closed_by %q %v", by, err)
+	}
+	again, err := s.CloseMark(ctx, orgA, projectA, userA, docA, sent.ID, open.Version, false)
+	if err != nil || again.Version != open.Version {
+		t.Fatalf("reopening an open comment moved it: %+v %v", again, err)
+	}
+	// What chat's read counts as still open.
+	counts, err := s.OpenSentComments(ctx, orgA, projectA)
+	if err != nil || counts[docA] != 1 || len(counts) != 1 {
+		t.Fatalf("open sent comments %v %v", counts, err)
+	}
+	if _, err := s.CloseMark(ctx, orgA, projectA, userA, docA, sent.ID, open.Version, true); err != nil {
+		t.Fatal(err)
+	}
+	if counts, err := s.OpenSentComments(ctx, orgA, projectA); err != nil || counts[docA] != 0 {
+		t.Fatalf("after the close %v %v", counts, err)
+	}
+}
+
 // A mark that went out on a message is frozen at the database: words,
 // shape and delete are refused; the report flag and the close move. It
 // goes with its document or its project.
