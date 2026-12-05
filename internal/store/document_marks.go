@@ -9,6 +9,7 @@ import (
 	"math"
 	"strings"
 	"time"
+	"unicode"
 	"unicode/utf8"
 
 	"github.com/jackc/pgx/v5"
@@ -27,6 +28,10 @@ const (
 	MarkShapeMax     = 64 << 10
 	MarksPerDocument = 2000
 	MarkPointsMax    = 2000
+	// MarkPenPointsMax bounds the pen points one document's unsent marks
+	// hold together, so one send's copy has a bounded drawing (independent
+	// review, 6 December 2026).
+	MarkPenPointsMax = 200000
 	markPageMax      = 5000
 	// The largest page PDF allows at the default user unit, in points.
 	markPageSideMax = 14400
@@ -75,6 +80,22 @@ type DocumentMark struct {
 
 // Sent reports whether the mark went out on a message.
 func (m DocumentMark) Sent() bool { return m.SentMessageID != "" }
+
+// Drawn says whether the mark is drawn on a page, and so whether Send
+// carries it and freezes it: a shape, or a comment with a place. A comment
+// with no place (a general comment, or one on a page with shape {}) is the
+// PM's own note on the document: it is never sent. markDrawnSQL is the same
+// rule in a query.
+func (m DocumentMark) Drawn() bool { return m.Page != nil && hasPlace(m.Shape) }
+
+// markDrawnSQL is Drawn on the alias m. checkMark stores a comment with no
+// place as {} exactly, so the two agree.
+const markDrawnSQL = `m.page IS NOT NULL AND m.shape <> '{}'::jsonb`
+
+func hasPlace(shape json.RawMessage) bool {
+	raw := bytes.TrimSpace(shape)
+	return len(raw) > 0 && !bytes.Equal(raw, []byte("null")) && !bytes.Equal(raw, []byte("{}"))
+}
 
 // MarkInput is a new mark as the screen sends it. Report flags it for the
 // project report.
@@ -191,6 +212,11 @@ func checkMark(kind string, page *int, shape json.RawMessage, body, colour strin
 		if n > MarkBodyMax {
 			return nil, markInvalid("The words are longer than 4,000 characters.")
 		}
+		// The page and the copy print the lines, the column and the report
+		// the words: they must be the same words.
+		if !sameWords(c.Lines, body) {
+			return nil, markInvalid("The words drawn on the page are not the comment's words. Type them again.")
+		}
 		if c.Lines == nil {
 			c.Lines = []string{}
 		}
@@ -244,6 +270,106 @@ func checkMark(kind string, page *int, shape json.RawMessage, body, colour strin
 }
 
 func finite(f float64) bool { return !math.IsNaN(f) && !math.IsInf(f, 0) }
+
+// sameWords says whether a placed comment's lines hold its words, the
+// breaks aside: both with every space removed are the same. The screen
+// (web/src/marks/geometry.ts wrapLines) only splits and joins at spaces and
+// breaks a long word by UTF-16 unit, which can split a character outside
+// the BMP into two halves that arrive as U+FFFD; so U+FFFD and characters
+// outside the BMP are left out of the comparison too, and a real save is
+// never refused for them.
+func sameWords(lines []string, body string) bool {
+	squeeze := func(s string) string {
+		return strings.Map(func(r rune) rune {
+			if unicode.IsSpace(r) || r == utf8.RuneError || r > 0xFFFF {
+				return -1
+			}
+			return r
+		}, s)
+	}
+	return squeeze(strings.Join(lines, "")) == squeeze(body)
+}
+
+// rewrapComment breaks a placed comment's new words into lines as the
+// screen would and keeps the block on its page, so the page, the copy and
+// the column never disagree when the words change without a shape (chat's
+// documents.comment_edit, or a PATCH of body alone). The lines are as wide,
+// in characters, as the widest line was (at least 16); the PM's own breaks
+// stay; a word longer than a line is broken. The block is sized from the
+// drawing rule (line height 1.3 size, padding 0.35 size, the number's
+// square) with 0.6 size a character, a safe width, and moved only as far as
+// it must to stay on the page. A shape with no place comes back as it is.
+func rewrapComment(shape json.RawMessage, body string) (json.RawMessage, error) {
+	if !hasPlace(shape) {
+		return shape, nil
+	}
+	var c commentShape
+	if err := json.Unmarshal(shape, &c); err != nil || len(c.At) != 2 {
+		return shape, nil // checkMark refuses it in its own words
+	}
+	width := 16
+	for _, l := range c.Lines {
+		width = max(width, utf8.RuneCountInString(l))
+	}
+	lines := wrapWords(body, width)
+	for len(lines) > 200 && width < MarkBodyMax {
+		width *= 2
+		lines = wrapWords(body, width)
+	}
+	widest := 0
+	for _, l := range lines {
+		widest = max(widest, utf8.RuneCountInString(l))
+	}
+	lh, pad := 1.3*c.Size, 0.35*c.Size
+	w := pad + lh + pad + 0.6*c.Size*float64(widest) + pad
+	h := 2*pad + float64(max(1, len(lines)))*lh
+	keep := func(v, size, page float64) float64 {
+		return math.Round(math.Min(math.Max(v, 0), math.Max(0, page-size))*100) / 100
+	}
+	if c.At[0] < 0 || c.At[0]+w > c.PageW {
+		c.At[0] = keep(c.At[0], w, c.PageW)
+	}
+	if c.At[1] < 0 || c.At[1]+h > c.PageH {
+		c.At[1] = keep(c.At[1], h, c.PageH)
+	}
+	c.Lines = lines
+	return json.Marshal(c)
+}
+
+// wrapWords breaks words into lines of at most width characters: the
+// words' own line breaks first, then at spaces, a word longer than a line
+// broken where it reaches the edge. Blank lines at either end are dropped,
+// as the screen drops them.
+func wrapWords(words string, width int) []string {
+	var out []string
+	for _, para := range strings.Split(strings.ReplaceAll(strings.ReplaceAll(words, "\r\n", "\n"), "\r", "\n"), "\n") {
+		current := []rune{}
+		for _, word := range strings.Fields(para) {
+			w := []rune(word)
+			switch {
+			case len(current) == 0:
+				current = w
+			case len(current)+1+len(w) <= width:
+				current = append(append(current, ' '), w...)
+			default:
+				out = append(out, string(current))
+				current = w
+			}
+			for len(current) > width {
+				out = append(out, string(current[:width]))
+				current = current[width:]
+			}
+		}
+		out = append(out, string(current))
+	}
+	for len(out) > 1 && out[len(out)-1] == "" {
+		out = out[:len(out)-1]
+	}
+	for len(out) > 1 && out[0] == "" {
+		out = out[1:]
+	}
+	return out
+}
 
 const markColumns = `m.id::text, m.document_id::text, m.page, m.kind, m.shape, m.body, m.colour, m.number, m.report_at,
  COALESCE(m.sent_message_id::text,''), m.sent_at, m.closed_at, m.created_by::text, m.created_at, m.updated_at, m.version`
@@ -370,6 +496,26 @@ RETURNING last`, org, project, document).Scan(&n)
 	return n, err
 }
 
+// checkPenPoints refuses a pen mark that would take the document's unsent
+// pen points past MarkPenPointsMax, under the project lock the write holds:
+// one send draws them all on one copy. except is the mark being edited.
+func checkPenPoints(ctx context.Context, tx pgx.Tx, org, project, document, except string, shape json.RawMessage) error {
+	var p pathShape
+	if err := json.Unmarshal(shape, &p); err != nil {
+		return markInvalid("The shape is not in the form a pen takes.")
+	}
+	var held int
+	if err := tx.QueryRow(ctx, `SELECT COALESCE(sum(jsonb_array_length(shape->'points')),0) FROM document_marks
+WHERE org_id=$1::uuid AND project_id=$2::uuid AND document_id=$3::uuid AND kind='pen' AND sent_message_id IS NULL
+ AND id::text<>$4`, org, project, document, strings.ToLower(except)).Scan(&held); err != nil {
+		return err
+	}
+	if held+len(p.Points) > MarkPenPointsMax {
+		return markInvalid("This document has too much pen drawing to add more. Remove some pen marks first.")
+	}
+	return nil
+}
+
 // marksChanged tells screens a document's marks moved.
 func (s *Store) marksChanged(ctx context.Context, tx pgx.Tx, org, project, document string) error {
 	payload, _ := json.Marshal(map[string]string{"project_id": project, "document_id": document})
@@ -404,6 +550,11 @@ func (s *Store) CreateMark(ctx context.Context, org, project, actor, document st
 	}
 	if count >= MarksPerDocument {
 		return DocumentMark{}, markInvalid("This document has 2,000 marks, the most it takes.")
+	}
+	if in.Kind == "pen" {
+		if err := checkPenPoints(ctx, tx, org, project, document, "", shape); err != nil {
+			return DocumentMark{}, err
+		}
 	}
 	var number *int
 	if in.Body != "" {
@@ -473,8 +624,20 @@ func (s *Store) EditMark(ctx context.Context, org, project, document, id string,
 		return m, ErrMarkSent
 	}
 	if !m.Sent() {
+		// New words with no shape: the lines on the page follow them, so
+		// the page, the copy and the column cannot disagree.
+		if m.Kind == "comment" && len(in.Shape) == 0 && body != m.Body {
+			if shape, err = rewrapComment(shape, body); err != nil {
+				return m, err
+			}
+		}
 		if shape, err = checkMark(m.Kind, m.Page, shape, body, colour); err != nil {
 			return m, err
+		}
+		if m.Kind == "pen" && len(in.Shape) > 0 && !sameJSON(shape, m.Shape) {
+			if err := checkPenPoints(ctx, tx, org, project, document, m.ID, shape); err != nil {
+				return m, err
+			}
 		}
 	}
 	report := m.ReportAt != nil
@@ -621,8 +784,10 @@ func sameJSON(a, b json.RawMessage) bool {
 	return bytes.Equal(ra, rb)
 }
 
-// markCounts sets each view's unsent comments: marks with words that have
-// not gone out on a message. One query for the whole list.
+// markCounts sets each view's unsent comments: comments with words and a
+// place on a page that have not gone out on a message, what Send would
+// carry (Drawn). A general comment is not counted: it is never sent. One
+// query for the whole list.
 func (s *Store) markCounts(ctx context.Context, org, project string, views []DocumentView) error {
 	if len(views) == 0 {
 		return nil
@@ -631,8 +796,9 @@ func (s *Store) markCounts(ctx context.Context, org, project string, views []Doc
 	for i, v := range views {
 		ids[i] = v.ID
 	}
-	rows, err := s.pool.Query(ctx, `SELECT document_id::text, count(*) FROM document_marks
-WHERE org_id=$1::uuid AND project_id=$2::uuid AND document_id=ANY($3::uuid[]) AND sent_message_id IS NULL AND body<>'' GROUP BY document_id`, org, project, ids)
+	rows, err := s.pool.Query(ctx, `SELECT m.document_id::text, count(*) FROM document_marks m
+WHERE m.org_id=$1::uuid AND m.project_id=$2::uuid AND m.document_id=ANY($3::uuid[]) AND m.sent_message_id IS NULL AND m.body<>''
+ AND `+markDrawnSQL+` GROUP BY m.document_id`, org, project, ids)
 	if err != nil {
 		return err
 	}

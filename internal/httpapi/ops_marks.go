@@ -20,7 +20,7 @@ import (
 var markForwards = []forward{
 	{
 		Name:   "documents.comment",
-		About:  "add a comment to a document: a general comment on the whole document, or one on a page with no place on it (only the screen draws); it applies at once and Undo removes it.",
+		About:  "add a comment to a document: a general comment on the whole document, or one on a page with no place on it (only the screen draws). It stays in the comments column: it is not drawn on the copy and Send does not carry it, so words for the other party go in the cover note. It applies at once and Undo removes it.",
 		Fields: `document (id from documents); body (the words); page (optional: the page it is about); report (optional: true flags it for the project report)`,
 		Route:  "POST /projects/{id}/documents/{doc}/marks",
 		Undo:   true,
@@ -356,6 +356,10 @@ func commentLine(r *reader, m store.DocumentMark) string {
 		} else {
 			b.WriteString("; open")
 		}
+	} else if !m.Drawn() {
+		// Send carries only what is drawn on a page: its words go only in
+		// the PM's note.
+		b.WriteString(" (not drawn, so not sent")
 	} else {
 		b.WriteString(" (not sent")
 	}

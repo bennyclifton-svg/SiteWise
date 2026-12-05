@@ -333,16 +333,24 @@ func sendDialogFields(ctx context.Context, d Deps, who opActor, project string, 
 	switch c := strings.TrimSpace(f["comments"]); c {
 	case "":
 	case commentsMarked, commentsPack:
-		marks, err := d.Store.UnsentMarks(ctx, who.OrgID, project, docs)
+		marks, err := d.Store.MarksToSend(ctx, who.OrgID, project, docs)
 		if err != nil {
 			return nil, "", "The comments could not be read."
 		}
 		if len(marks) == 0 {
-			return nil, "", "None of these documents has comments that have not been sent. Nothing on screen was changed."
+			return nil, "", "None of these documents has comments drawn on a page that have not been sent. A general comment goes in the note. Nothing on screen was changed."
 		}
 		out["comments"] = c
 		if out["to"] == "" {
-			origin, err := documentsOrigin(ctx, d, who.OrgID, project, docs)
+			// Where the commented documents came from: the comments go back
+			// there, and the press checks To against the same documents.
+			var marked []string
+			for _, id := range docs {
+				if len(marks[id]) > 0 {
+					marked = append(marked, id)
+				}
+			}
+			origin, err := documentsOrigin(ctx, d, who.OrgID, project, marked)
 			if err != nil {
 				return nil, "", "Where the documents came from could not be read."
 			}

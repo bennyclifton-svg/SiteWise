@@ -44,7 +44,10 @@ async function openRFI(page: Page) {
 }
 
 async function comment(page: Page, project: string, doc: string) {
-  const made = await page.request.post(`/api/projects/${project}/documents/${doc}/marks`, { headers, data: { kind: "comment", body: "Show the setback to the boundary." } });
+  // Drawn on the page: a general comment is not sent, so Send would have nothing to carry.
+  const body = "Show the setback to the boundary.";
+  const shape = { tip: null, at: [100, 100], lines: [body], size: 10, width: 1, page_w: A4.width, page_h: A4.height };
+  const made = await page.request.post(`/api/projects/${project}/documents/${doc}/marks`, { headers, data: { kind: "comment", page: 1, body, shape } });
   expect(made.ok(), await made.text()).toBeTruthy();
 }
 

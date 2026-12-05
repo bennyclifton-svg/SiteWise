@@ -706,7 +706,9 @@ func readSend(ctx context.Context, d Deps, who opActor, project string, f map[st
 	m.comments, m.track = out["comments"], out["track"] == "yes"
 	if m.comments != "" {
 		// The PM's own comments: read from the record, never outside text.
-		if m.marks, err = d.Store.UnsentMarks(ctx, who.OrgID, project, docs); err != nil {
+		// Only those drawn on a page go, so the card's counts and its seal
+		// are exactly the marks the send will freeze.
+		if m.marks, err = d.Store.MarksToSend(ctx, who.OrgID, project, docs); err != nil {
 			return m, err
 		}
 	}
@@ -1063,14 +1065,25 @@ func pressRecorded(ctx context.Context, d Deps, who opActor, project, op string,
 			}
 		}
 	case "mail.send":
-		// Comments go back to where their documents came from.
+		// Comments go back to where their documents came from: only a
+		// document whose marks this send carries vouches for its origin.
 		if fieldText(f, "comments") != "" {
 			if docs, err := filedDocuments(ctx, d, who, project, refList(f["documents"])); err == nil {
 				ids := make([]string, len(docs))
 				for i, v := range docs {
 					ids[i] = v.ID
 				}
-				if origins, err := d.Store.DocumentOrigins(ctx, who.OrgID, project, ids); err == nil {
+				marks, err := d.Store.MarksToSend(ctx, who.OrgID, project, ids)
+				if err != nil {
+					return out
+				}
+				var marked []string
+				for _, id := range ids {
+					if len(marks[id]) > 0 {
+						marked = append(marked, id)
+					}
+				}
+				if origins, err := d.Store.DocumentOrigins(ctx, who.OrgID, project, marked); err == nil {
 					for _, o := range origins {
 						add(originAddress(o))
 					}

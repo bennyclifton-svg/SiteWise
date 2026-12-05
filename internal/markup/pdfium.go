@@ -123,7 +123,10 @@ func build(ctx context.Context, original []byte, marks []Mark, onlyMarked bool, 
 		}
 		var drawErr error
 		if opt.force == engineInPlace {
-			drawErr = drawOnPage(inst, fonts, target, at[i], pm)
+			drawErr = drawOnPage(ctx, inst, fonts, target, at[i], pm)
+			if ctx.Err() != nil {
+				return nil, ctx.Err()
+			}
 			if drawErr == nil {
 				continue
 			}
@@ -215,11 +218,16 @@ func geometry(inst pdfium.Pdfium, page requests.Page) (pageGeometry, error) {
 	return g, nil
 }
 
+// checkEvery is how many drawn objects go between two looks at the send's
+// deadline inside one page: a page of 2,000 pen strokes is many thousand
+// PDFium calls.
+const checkEvery = 64
+
 // drawOnPage draws one page's marks onto page index of doc, as new objects
 // in a content stream of their own; the page's own content is kept as it is.
 // On an error nothing is written: the page is closed without its content
-// being generated.
-func drawOnPage(inst pdfium.Pdfium, fonts *fontCache, doc references.FPDF_DOCUMENT, index int, pm pageMarks) error {
+// being generated. It stops, with ctx's error, once ctx is done.
+func drawOnPage(ctx context.Context, inst pdfium.Pdfium, fonts *fontCache, doc references.FPDF_DOCUMENT, index int, pm pageMarks) error {
 	loaded, err := inst.FPDF_LoadPage(&requests.FPDF_LoadPage{Document: doc, Index: index})
 	if err != nil {
 		return err
@@ -234,7 +242,12 @@ func drawOnPage(inst pdfium.Pdfium, fonts *fontCache, doc references.FPDF_DOCUME
 	if err != nil {
 		return err
 	}
-	for _, it := range items {
+	for i, it := range items {
+		if i%checkEvery == 0 {
+			if err := ctx.Err(); err != nil {
+				return err
+			}
+		}
 		var obj references.FPDF_PAGEOBJECT
 		if it.isText() {
 			font, err := fonts.get(doc)
@@ -385,7 +398,7 @@ func replaceWithFallback(ctx context.Context, inst pdfium.Pdfium, src, target re
 	defer inst.FPDF_CloseDocument(&requests.FPDF_CloseDocument{Document: doc.Document})
 	fonts := &fontCache{inst: inst}
 	defer fonts.close()
-	if err := drawOnPage(inst, fonts, doc.Document, 0, pm); err != nil {
+	if err := drawOnPage(ctx, inst, fonts, doc.Document, 0, pm); err != nil {
 		return err
 	}
 	if _, err := inst.FPDFPage_Delete(&requests.FPDFPage_Delete{Document: target, PageIndex: index}); err != nil {

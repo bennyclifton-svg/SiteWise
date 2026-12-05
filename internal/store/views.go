@@ -61,8 +61,9 @@ type DocumentView struct {
 	// Sealed is set on a tender document while its package holds its
 	// figures: the view then carries only its name and when it came.
 	Sealed *SealedTender `json:"sealed,omitempty"`
-	// UnsentComments counts the document's marks with words that have not
-	// gone out on a message (document_marks).
+	// UnsentComments counts the document's comments with words and a place
+	// on a page that have not gone out on a message (document_marks): what
+	// Send carries. A general comment is not counted; it is never sent.
 	UnsentComments int `json:"unsent_comments,omitempty"`
 }
 

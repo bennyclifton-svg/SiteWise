@@ -53,6 +53,42 @@ describe("breaking the words into lines", () => {
   });
 });
 
+// The server refuses a placed comment whose lines are not its words
+// (internal/store/document_marks.go sameWords): both, with every space
+// removed, must be the same, U+FFFD and characters outside the BMP aside.
+// These pin the screen's side, so a real save is never refused.
+describe("the lines hold the words the server keeps", () => {
+  // What Go reads: JSON.stringify sends a lone surrogate as \udXXX, which Go
+  // decodes as U+FFFD.
+  const asGoReads = (s: string) => s.replace(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g, "�");
+  // Go's rule: no space of any kind, no U+FFFD, nothing outside the BMP.
+  const squeeze = (s: string) => asGoReads(s).replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, "").replace(/[\s\u0085�]/g, "");
+  const cases: [string, string][] = [
+    ["a long word", "supercalifragilisticexpialidocious and more"],
+    ["tabs", "Grid\tC to\t\tgrid D"],
+    ["repeated spaces", "Check   the  fall    to the outlet"],
+    ["blank lines", "First\n\n\nSecond\n"],
+    ["trimmed ends", "   \n  words at the ends  \n\n "],
+    ["Windows breaks", "One\r\nTwo\rThree"],
+    ["a long word with an emoji in it", "abcdefgh😀ijklmnopqrstu😀vwxyz"],
+    ["characters drawings use", "Ø150 at 1:100 – 2° fall, 3 m² × 2 “typ.”"],
+    ["no break space", "100 mm"],
+  ];
+  for (const [name, text] of cases) {
+    it(`keeps every word for ${name}`, () => {
+      // The saved words are trimmed (DocumentWorkspace commitDraft), the
+      // lines broken from them at several widths.
+      const words = text.trim();
+      for (const width of [15, 25, 50, 500]) {
+        const lines = wrapLines(words, 10, half, width);
+        expect(squeeze(lines.join(""))).toBe(squeeze(words));
+        // And from the untrimmed words, as reword passes them.
+        expect(squeeze(wrapLines(text, 10, half, width).join(""))).toBe(squeeze(words));
+      }
+    });
+  }
+});
+
 describe("the arrow", () => {
   it("leaves the block from the border point nearest the tip", () => {
     expect(nearestOnRect([0, 0, 100, 50], [150, 20])).toEqual([100, 20]);

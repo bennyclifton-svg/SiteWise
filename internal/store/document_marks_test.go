@@ -99,18 +99,21 @@ func TestDocumentMarksRoundTripAndNumbers(t *testing.T) {
 	if err != nil || worded.Number == nil || *worded.Number != 4 {
 		t.Fatalf("worded shape %+v %v", worded, err)
 	}
-	// The documents list counts unsent marks with words.
+	// The documents list counts unsent marks with words and a place on a
+	// page, what Send carries: the worded cloud. The general comment and the
+	// comment on page 4 with no place are never sent, so they are not
+	// counted (independent review, 6 December 2026).
 	views, err := s.ProjectDocumentViews(ctx, orgA, projectA)
 	if err != nil {
 		t.Fatal(err)
 	}
 	for _, v := range views {
-		if v.ID == docA && v.UnsentComments != 3 {
-			t.Fatalf("unsent comments %d, want 3", v.UnsentComments)
+		if v.ID == docA && v.UnsentComments != 1 {
+			t.Fatalf("unsent comments %d, want 1", v.UnsentComments)
 		}
 	}
 	one, err := s.DocumentView(ctx, orgA, docA)
-	if err != nil || one.UnsentComments != 3 {
+	if err != nil || one.UnsentComments != 1 {
 		t.Fatalf("one view %d %v", one.UnsentComments, err)
 	}
 	// Flag on and off; a bare shape cannot be flagged.
@@ -245,7 +248,7 @@ func TestCloseSentComment(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	m, err := s.CreateMark(ctx, orgA, projectA, userA, docA, store.MarkInput{Kind: "comment", Page: intp(1), Shape: json.RawMessage(placed), Body: "Check the fall"})
+	m, err := s.CreateMark(ctx, orgA, projectA, userA, docA, store.MarkInput{Kind: "comment", Page: intp(1), Shape: json.RawMessage(placed), Body: "Check the fall to the outlet"})
 	if err != nil {
 		t.Fatal(err)
 	}

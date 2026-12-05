@@ -11,6 +11,7 @@ import (
 	"net/mail"
 	"path/filepath"
 	"strings"
+	"time"
 
 	"sitewise/internal/delivery"
 	"sitewise/internal/markup"
@@ -19,12 +20,13 @@ import (
 
 // Sending comments (docs/plans/2026-12-05-document-comments.md, section 8,
 // "The send"). Send carries the PM's marks drawn on the drawings: with
-// "marked" each listed document with unsent marks goes as a copy of its
-// marked pages and the rest are left out; with "pack" every listed document
-// goes whole, as its copy when it has unsent marks. The marks drawn freeze
-// in the transaction that queues the message. It is the PM's press of Send
-// (or of chat's mail.send card), like any send. Nothing here calls Jev or
-// the model.
+// "marked" each listed document with unsent marks drawn on a page goes as a
+// copy of its marked pages and the rest are left out; with "pack" every
+// listed document goes whole, as its copy when it has such marks. The marks
+// drawn freeze in the transaction that queues the message; a comment with
+// no place on a page is not drawn, not sent and not frozen. It is the PM's
+// press of Send (or of chat's mail.send card), like any send. Nothing here
+// calls Jev or the model.
 
 // pathCommentsSend times a send with comments: it draws the copies, so it
 // has its own budget row, not transmittal_send's.
@@ -36,9 +38,27 @@ const (
 	commentsPack   = "pack"
 )
 
-// The largest original drawn on. A copy of marked pages can be far smaller
-// than its original, so this is not Send's 10 MB; it only bounds the work.
-const commentOriginalMax = 256 << 20
+// The largest original drawn on, and the most one send draws on in all,
+// each from the documents' recorded sizes before any file is read. A copy
+// of marked pages can be far smaller than its original, so these are not
+// Send's 10 MB; they bound the work and the memory (independent review,
+// 6 December 2026).
+const (
+	commentOriginalMax  = 64 << 20
+	commentOriginalsMax = 256 << 20
+)
+
+// commentGate lets one send draw copies at a time in this process: the
+// copies share filing's one PDFium worker (identity.PDFium) and hold their
+// originals in memory. A send waits for it under its own deadline.
+var commentGate = make(chan struct{}, 1)
+
+// commentDeadline bounds a send with comments, the wait for the gate
+// included. A variable so a test can shorten it.
+var commentDeadline = 2 * time.Minute
+
+// msgCommentsTooSlow refuses a send whose copies were not drawn in time.
+const msgCommentsTooSlow = "Drawing these comments took too long, so nothing was sent. Send fewer documents at a time."
 
 // speedPathKey carries a timed request's other budget row, when its body
 // says it is one (timeAs).
@@ -51,17 +71,40 @@ func timeAs(r *http.Request, path string) {
 	}
 }
 
-// msgNoComments refuses a send with comments when no listed document has any.
-const msgNoComments = "None of these documents has comments that have not been sent, so nothing was sent."
+// msgNoComments refuses a send with comments when no listed document has a
+// mark drawn on a page that has not gone out. A general comment is not
+// sent: its words go in the PM's own note.
+const msgNoComments = "None of these documents has comments drawn on a page that have not been sent, so nothing was sent. A general comment goes in your note."
 
 // commentCopies makes the listed documents' copies and says which marks
 // they carry, after every check that needs no copy has passed (sending set
-// up, the address confirmed, the plan, the addresses). Each copy is stored
-// and staged under this send, so a send that is then refused leaves none
+// up, the address confirmed, the plan, the addresses). Only marks drawn on
+// a page go (store.DocumentMark.Drawn, read by MarksToSend): a comment with
+// no place is never sealed. It waits for the gate, then reads the marks
+// and the documents' sizes, and refuses on size before any file is read.
+// The whole of it runs under commentDeadline. Each copy is stored and
+// staged under this send, so a send that is then refused leaves none
 // behind (finish).
 func (o *outboundSender) commentCopies(in store.Outbound, mode string) (store.Outbound, error) {
+	ctx, cancel := context.WithTimeout(o.ctx, commentDeadline)
+	defer cancel()
+	out, err := o.drawComments(ctx, in, mode)
+	if err != nil && errors.Is(ctx.Err(), context.DeadlineExceeded) && o.ctx.Err() == nil {
+		return in, &sendError{http.StatusServiceUnavailable, msgCommentsTooSlow}
+	}
+	return out, err
+}
+
+func (o *outboundSender) drawComments(ctx context.Context, in store.Outbound, mode string) (store.Outbound, error) {
+	select {
+	case commentGate <- struct{}{}:
+	case <-ctx.Done():
+		return in, ctx.Err()
+	}
+	defer func() { <-commentGate }()
+
 	org := o.session.OrgID
-	docs, err := o.deps.Store.SendableDocuments(o.ctx, org, o.project, in.DocumentIDs)
+	docs, err := o.deps.Store.SendableDocuments(ctx, org, o.project, in.DocumentIDs)
 	if err != nil {
 		return in, err
 	}
@@ -69,8 +112,11 @@ func (o *outboundSender) commentCopies(in store.Outbound, mode string) (store.Ou
 	for i, d := range docs {
 		ids[i] = d.ID
 	}
-	marks, err := o.deps.Store.UnsentMarks(o.ctx, org, o.project, ids)
+	marks, err := o.deps.Store.MarksToSend(ctx, org, o.project, ids)
 	if err != nil {
+		return in, err
+	}
+	if err := commentSizes(in, docs, marks, mode); err != nil {
 		return in, err
 	}
 	var keep []string
@@ -84,16 +130,25 @@ func (o *outboundSender) commentCopies(in store.Outbound, mode string) (store.Ou
 			}
 			continue
 		}
-		keep = append(keep, d.ID)
-		for _, m := range ms {
-			seals = append(seals, store.MarkSeal{ID: m.ID, Version: m.Version})
+		if err := ctx.Err(); err != nil {
+			return in, err
 		}
-		f, drawn, err := o.commentCopy(d, ms, mode == commentsMarked)
+		f, drawn, err := o.commentCopy(ctx, d, ms, mode == commentsMarked)
 		if err != nil {
 			return in, err
 		}
-		if drawn {
-			copies[d.ID] = f
+		if !drawn {
+			// Nothing was drawn, so nothing is sealed: the document goes as
+			// filed in a pack and is left out of commented sheets only.
+			if mode == commentsPack {
+				keep = append(keep, d.ID)
+			}
+			continue
+		}
+		keep = append(keep, d.ID)
+		copies[d.ID] = f
+		for _, m := range ms {
+			seals = append(seals, store.MarkSeal{ID: m.ID, Version: m.Version})
 		}
 	}
 	if len(seals) == 0 {
@@ -103,23 +158,49 @@ func (o *outboundSender) commentCopies(in store.Outbound, mode string) (store.Ou
 	return in, nil
 }
 
-// commentCopy draws one document's marks and stores the copy. A document
-// whose marks are all general comments (no page) is not drawn on: it goes
-// as filed, and drawn is false.
-func (o *outboundSender) commentCopy(d store.SentDocument, ms []store.DocumentMark, onlyMarked bool) (store.OutboundFile, bool, error) {
-	placed := false
-	for _, m := range ms {
-		placed = placed || m.Page != nil
+// commentSizes refuses, from the documents' recorded sizes and before any
+// file is read, a send that would draw on an original over
+// commentOriginalMax or on more than commentOriginalsMax in all; and, in a
+// pack, one whose documents already come to more than Send's 10 MB, in
+// Send's own words (store.MailTooLarge).
+func commentSizes(in store.Outbound, docs []store.SentDocument, marks map[string][]store.DocumentMark, mode string) error {
+	var drawn, total int64
+	for _, d := range docs {
+		total += d.Size
+		if len(marks[d.ID]) == 0 {
+			continue
+		}
+		if d.Size > commentOriginalMax {
+			return &sendError{http.StatusRequestEntityTooLarge, fmt.Sprintf("%s is larger than 64 MB, too large to mark up. Send the original and your comments separately.", commentDocumentName(d))}
+		}
+		drawn += d.Size
 	}
-	if !placed {
-		return store.OutboundFile{}, false, nil
+	if drawn > commentOriginalsMax {
+		return &sendError{http.StatusRequestEntityTooLarge, "These documents come to more than 256 MB to mark up at once, so nothing was sent. Send fewer documents at a time."}
 	}
+	if mode == commentsPack && !in.Listed {
+		for _, f := range in.Files {
+			total += f.Size
+		}
+		if total > store.MailSendMaxBytes {
+			return store.MailTooLarge{Bytes: total}
+		}
+	}
+	return nil
+}
+
+// commentCopy draws one document's marks and stores the copy. A copy that
+// would be the original's own bytes is not drawn: drawn is false and the
+// document is not sent under a "- comments.pdf" name.
+func (o *outboundSender) commentCopy(ctx context.Context, d store.SentDocument, ms []store.DocumentMark, onlyMarked bool) (store.OutboundFile, bool, error) {
 	original, err := readOriginal(o.deps, d.SHA256)
 	if err != nil {
 		return store.OutboundFile{}, false, err
 	}
-	out, err := markup.Build(o.ctx, original, markupMarks(ms), onlyMarked)
+	out, err := markup.Build(ctx, original, markupMarks(ms), onlyMarked)
 	switch {
+	case ctx.Err() != nil:
+		return store.OutboundFile{}, false, ctx.Err()
 	case errors.Is(err, markup.ErrNoMarkedPages):
 		return store.OutboundFile{}, false, nil
 	case errors.Is(err, markup.ErrNoPage):
@@ -130,6 +211,8 @@ func (o *outboundSender) commentCopy(d store.SentDocument, ms []store.DocumentMa
 		return store.OutboundFile{}, false, &sendError{http.StatusUnprocessableEntity, markup.Refusal(d.Filename)}
 	case err != nil:
 		return store.OutboundFile{}, false, err
+	case bytes.Equal(out, original):
+		return store.OutboundFile{}, false, nil
 	}
 	f, err := o.stage(out)
 	if err != nil {
@@ -166,7 +249,8 @@ func readOriginal(deps Deps, sum []byte) ([]byte, error) {
 		return nil, err
 	}
 	if len(b) > commentOriginalMax {
-		return nil, &sendError{http.StatusRequestEntityTooLarge, "A document is larger than 256 MB, too large to mark up. Send the original and your comments separately."}
+		// The recorded size said otherwise (commentSizes); the bytes decide.
+		return nil, &sendError{http.StatusRequestEntityTooLarge, "A document is larger than 64 MB, too large to mark up. Send the original and your comments separately."}
 	}
 	return b, nil
 }

@@ -13,10 +13,11 @@ import (
 )
 
 // Sending comments (docs/plans/2026-12-05-document-comments.md, section 8,
-// "The send"). The send reads each listed document's unsent marks, draws
-// them on a copy, and queues the message; in the same transaction the marks
-// it drew take the message and are frozen from then (migration 104's
-// trigger). Nothing here calls Jev or the model.
+// "The send"). The send reads each listed document's unsent marks drawn on
+// a page, draws them on a copy, and queues the message; in the same
+// transaction the marks it drew take the message and are frozen from then
+// (migration 104's trigger). A comment with no place is never sent. Nothing
+// here calls Jev or the model.
 
 // ErrMarksMoved: a mark drawn on a copy was edited or removed, or sent by
 // another send, between the drawing and the queueing. Nothing was queued.
@@ -29,11 +30,13 @@ type MarkSeal struct {
 	Version int64
 }
 
-// UnsentMarks are the listed documents' marks that have not gone out on a
-// message, by document, each document's in the order made. A document of
+// MarksToSend are the listed documents' marks a send carries: drawn on a
+// page (DocumentMark.Drawn) and not yet gone out on a message, by document,
+// each document's in the order made. A comment with no place is never
+// among them: it is the PM's own note and is never sealed. A document of
 // another project or org has none; the send checks the documents
 // themselves (SendableDocuments).
-func (s *Store) UnsentMarks(ctx context.Context, org, project string, documents []string) (map[string][]DocumentMark, error) {
+func (s *Store) MarksToSend(ctx context.Context, org, project string, documents []string) (map[string][]DocumentMark, error) {
 	out := map[string][]DocumentMark{}
 	if !validUUID(org) || !validUUID(project) || len(documents) == 0 {
 		return out, nil
@@ -54,6 +57,9 @@ ORDER BY m.created_at, m.id`, org, project, lower(documents))
 		m, err := scanMark(rows)
 		if err != nil {
 			return nil, err
+		}
+		if !m.Drawn() {
+			continue
 		}
 		out[m.DocumentID] = append(out[m.DocumentID], m)
 	}

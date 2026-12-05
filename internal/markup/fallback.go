@@ -78,7 +78,9 @@ func singlePage(inst pdfium.Pdfium, doc references.FPDF_DOCUMENT, index int) ([]
 
 // The flattened page's resolution: 150 dpi (text 2 mm high on an A1 sheet
 // is about 12 pixels), less on a page so large that 150 dpi would pass
-// flattenPixels.
+// flattenPixels, never under flattenMinDPI. A page still over flattenPixels
+// at flattenMinDPI is not flattened at all (flattenPage refuses it), so the
+// floor never takes the image past the cap.
 const (
 	flattenDPI     = 150
 	flattenMinDPI  = 50
@@ -94,12 +96,21 @@ func flattenDPIFor(w, h float64) int {
 	return max(flattenMinDPI, int(dpi))
 }
 
+// flattenTooLarge says whether a page of w by h points passes flattenPixels
+// even at flattenMinDPI.
+func flattenTooLarge(w, h float64) bool {
+	return (w/72*flattenMinDPI)*(h/72*flattenMinDPI) > flattenPixels
+}
+
 // flattenPage renders source page index to a JPEG and sets it as a page.
 func flattenPage(ctx context.Context, inst pdfium.Pdfium, src references.FPDF_DOCUMENT, index int, g pageGeometry) ([]byte, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
 	w, h := g.displaySize()
+	if flattenTooLarge(w, h) {
+		return nil, fmt.Errorf("%w: the page is %.0f by %.0f points, too large to flatten", ErrCannotMarkUp, w, h)
+	}
 	loaded, err := inst.FPDF_LoadPage(&requests.FPDF_LoadPage{Document: src, Index: index})
 	if err != nil {
 		return nil, err

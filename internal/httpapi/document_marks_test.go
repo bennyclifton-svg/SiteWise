@@ -121,8 +121,15 @@ func TestDocumentMarkRoutes(t *testing.T) {
 	if got := m.marks(t, project, doc); len(got) != 3 {
 		t.Fatalf("%d marks, want 3", len(got))
 	}
-	if n := m.unsentComments(t, project, doc); n != 2 {
-		t.Fatalf("documents list counts %d unsent comments, want 2", n)
+	// The general comment and the page comment with no place are never
+	// sent, so the list counts neither; nor the bare box, which has no words.
+	if n := m.unsentComments(t, project, doc); n != 0 {
+		t.Fatalf("documents list counts %d unsent comments, want 0", n)
+	}
+	m.addMark(t, project, doc, map[string]any{"kind": "comment", "page": 1, "body": "Placed",
+		"shape": map[string]any{"tip": nil, "at": []float64{300, 250}, "lines": []string{"Placed"}, "size": 12, "page_w": 595, "page_h": 842}})
+	if n := m.unsentComments(t, project, doc); n != 1 {
+		t.Fatalf("documents list counts %d unsent comments, want the placed one", n)
 	}
 	// A limit refuses in plain words; an unknown field is a bad body.
 	for _, c := range []struct {
@@ -171,7 +178,7 @@ func TestDocumentMarkRoutes(t *testing.T) {
 			t.Errorf("%s = %d, want 404", name, code)
 		}
 	}
-	if got := m.marks(t, project, doc); len(got) != 3 {
+	if got := m.marks(t, project, doc); len(got) != 4 {
 		t.Fatalf("a refused request changed the marks: %d", len(got))
 	}
 	// Deleting the document takes its marks with it.
@@ -284,8 +291,9 @@ func TestDocumentCommentOperationsUndo(t *testing.T) {
 	if after := strip(m.marks(t, project, doc)); after != before {
 		t.Fatalf("undo of the remove: %s, want %s", after, before)
 	}
-	if n := m.unsentComments(t, project, doc); n != 1 {
-		t.Fatalf("documents list counts %d, want 1", n)
+	// A comment on a page with no place is not counted: Send never carries it.
+	if n := m.unsentComments(t, project, doc); n != 0 {
+		t.Fatalf("documents list counts %d, want 0", n)
 	}
 
 	// A comment that is not there, and a sent one, are refused in words.
@@ -331,7 +339,8 @@ func TestCloseCommentFromTheNextRevision(t *testing.T) {
 		t.Fatal(err)
 	}
 	sent := m.addMark(t, project, revA, map[string]any{"kind": "comment", "page": 1, "body": "Show the fall to the outlet"})
-	unsent := m.addMark(t, project, revA, map[string]any{"kind": "comment", "body": "Not gone yet"})
+	// Placed, so it is a comment Send would carry and the count includes it.
+	unsent := m.addMark(t, project, revA, csPlaced("Not gone yet"))
 	message := newUUID(t)
 	if _, err := conn.Exec(ctx, `INSERT INTO mail_messages (org_id,id,project_id,message_id,webhook_token,sender,status,thread_id) VALUES ($1::uuid,$2::uuid,$3::uuid,$4,$4,'pm@example.test','filed',$2::uuid)`,
 		m.orgID, message, project, "<"+message+"@example.test>"); err != nil {
@@ -444,7 +453,9 @@ func TestCommentsReadArea(t *testing.T) {
 	m.addMark(t, other, otherDoc, map[string]any{"kind": "comment", "body": "Other project's words"})
 
 	all := m.plainRead(t, project, "comments")
-	for _, want := range []string{"1. p. 2: Show the crossover (not sent; flagged for the report)", "2. general: General note here (not sent)"} {
+	// Neither has a place on a page, so neither is sent: chat writes their
+	// words into the cover note instead.
+	for _, want := range []string{"1. p. 2: Show the crossover (not drawn, so not sent; flagged for the report)", "2. general: General note here (not drawn, so not sent)"} {
 		if !strings.Contains(all, want) {
 			t.Errorf("project read lacks %q:\n%s", want, all)
 		}
@@ -480,7 +491,10 @@ func TestDocumentMarksBudget(t *testing.T) {
 	}
 	stream.close()
 	doc := docs[0]
-	shape := map[string]any{"tip": []float64{100, 200}, "at": []float64{300, 250}, "lines": []string{"Check the fall", "to the outlet"}, "size": 14, "page_w": 2384, "page_h": 1684}
+	// The lines are the words, as the screen saves them.
+	shape := func(words string) map[string]any {
+		return map[string]any{"tip": []float64{100, 200}, "at": []float64{300, 250}, "lines": []string{words}, "size": 14, "page_w": 2384, "page_h": 1684}
+	}
 	budgets, err := latency.LoadBudgets(filepath.Join("..", "..", "bench", "budgets.json"))
 	if err != nil {
 		t.Fatal(err)
@@ -492,7 +506,7 @@ func TestDocumentMarksBudget(t *testing.T) {
 	var made []markJSON
 	for i := 0; i < 200; i++ {
 		began := time.Now()
-		mk := m.addMark(t, project, doc, map[string]any{"kind": "comment", "page": 1 + i%20, "body": "Comment " + strconv.Itoa(i), "shape": shape})
+		mk := m.addMark(t, project, doc, map[string]any{"kind": "comment", "page": 1 + i%20, "body": "Comment " + strconv.Itoa(i), "shape": shape("Comment " + strconv.Itoa(i))})
 		if i < budgets.MinSamples {
 			took("document_marks_write", began)
 		}
@@ -516,6 +530,17 @@ func TestDocumentMarksBudget(t *testing.T) {
 		began = time.Now()
 		m.list(t, project)
 		took("project_document_list", began)
+	}
+	// A pen stroke is a write too, and it counts the document's unsent pen
+	// points first (store.MarkPenPointsMax): 500 points a stroke.
+	stroke := make([][]float64, 500)
+	for j := range stroke {
+		stroke[j] = []float64{float64(100 + j), float64(100 + j%40)}
+	}
+	for i := 0; i < budgets.MinSamples; i++ {
+		began := time.Now()
+		m.addMark(t, project, doc, map[string]any{"kind": "pen", "page": 1 + i%20, "shape": map[string]any{"points": stroke, "width": 1.5, "page_w": 2384, "page_h": 1684}})
+		took("document_marks_write", began)
 	}
 	if n := m.unsentComments(t, project, doc); n != 200-budgets.MinSamples {
 		t.Fatalf("count %d", n)

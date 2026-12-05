@@ -168,7 +168,8 @@ test("comment by drag, list, keep through a reload, edit, undo, a general commen
 
   // Send comments… opens the send for this document.
   await expect(column.getByRole("button", { name: "Send comments…" })).toBeVisible();
-  await expect(page.locator('tbody.reg-doc[data-filename="sheet.pdf"] .reg-comments')).toContainText("2");
+  // The row counts what Send carries: the placed comment, not the general one.
+  await expect(page.locator('tbody.reg-doc[data-filename="sheet.pdf"] .reg-comments')).toContainText("1");
 });
 
 test("the tools by key, every kind drawn, Delete, and Escape in its order", async ({ page }) => {

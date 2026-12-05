@@ -464,7 +464,8 @@ WHERE p.org_id=$1::uuid AND p.id=$2::uuid`, org, project).Scan(&g.OrgName, &g.Ad
 // reportNotes are the project's comments on documents flagged for the
 // report, by document and number: each with the document's number,
 // revision and title as the repository shows them (corrections win) and
-// the day it was flagged in Sydney. A comment goes with its document.
+// the day it was flagged in Sydney. A comment goes with its document, and
+// a tender document sealed until closing is not named (as every other read).
 func reportNotes(ctx context.Context, tx pgx.Tx, org, project string) ([]reports.GoldenNote, error) {
 	rows, err := tx.Query(ctx, `SELECT m.id::text, m.body, to_char(m.report_at AT TIME ZONE 'Australia/Sydney','YYYY-MM-DD'),
  COALESCE(NULLIF((SELECT value FROM decisions k WHERE k.org_id=d.org_id AND k.document_id=d.id AND k.field='number'),''),d.document_number,''),
@@ -472,6 +473,7 @@ func reportNotes(ctx context.Context, tx pgx.Tx, org, project string) ([]reports
  COALESCE(NULLIF((SELECT value FROM decisions k WHERE k.org_id=d.org_id AND k.document_id=d.id AND k.field='title'),''),d.filename)
 FROM document_marks m JOIN documents d ON d.org_id=m.org_id AND d.project_id=m.project_id AND d.id=m.document_id
 WHERE m.org_id=$1::uuid AND m.project_id=$2::uuid AND m.report_at IS NOT NULL AND btrim(m.body)<>''
+ AND NOT `+sealedDocSQL("d")+`
 ORDER BY 4, 6, d.id, m.number NULLS LAST, m.created_at`, org, project)
 	if err != nil {
 		return nil, err

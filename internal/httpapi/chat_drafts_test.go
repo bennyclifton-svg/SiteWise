@@ -224,7 +224,9 @@ func TestSendFillMarksASuggestedTo(t *testing.T) {
 	doc := m.upload(t, project, "identity-page.pdf", http.StatusCreated).ID
 	stream.next(t, "filing", doc)
 	stream.close()
-	m.addMark(t, project, doc, map[string]any{"kind": "comment", "page": 1, "body": "Show the fall to the outlet"})
+	// Drawn on the page: a comment with no place is not sent.
+	m.addMark(t, project, doc, map[string]any{"kind": "comment", "page": 1, "body": "Show the fall to the outlet",
+		"shape": map[string]any{"tip": nil, "at": []float64{100, 100}, "lines": []string{"Show the fall to the outlet"}, "size": 12, "page_w": 595, "page_h": 842}})
 	ctx := context.Background()
 	in := newUUID(t)
 	for _, q := range []struct {

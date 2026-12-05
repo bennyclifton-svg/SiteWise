@@ -16,8 +16,9 @@ import (
 // section 9): read delivery with item. The list read gives columns only;
 // drafting a reply needs the question, who raised it, every response and the
 // documents, which passages can then read by id. Go prints what the record
-// holds and nothing more. Words another party wrote are outside text, so a
-// turn that read them prepares its changes for the PM's click.
+// holds and nothing more. An item the host did not raise is another party's
+// words, title and all, so a turn that read one prepares its changes for the
+// PM's click.
 
 // itemWordFields are the details that hold an item's own words, in the order
 // a reader wants them, with the label each is printed under.
@@ -83,7 +84,10 @@ func readRegisterItem(ctx context.Context, d Deps, who opActor, project, ref str
 			wrote = true
 		}
 	}
-	if wrote && !raised {
+	// An item the host did not raise is another party's whatever was
+	// printed: its title, From, their reference and a condition's heading
+	// come from outside too (independent review, 6 December 2026).
+	if !raised {
 		r.outside = "a register item's words from another party"
 	}
 	if !wrote {

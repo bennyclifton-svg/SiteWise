@@ -179,6 +179,8 @@ export default function PdfView({ url, goTo, onFail, pageLayer, onPages, onRegio
         wasmUrl: `${assets}wasm/`,
         useWasm: false,
         enableXfa: false,
+        // No isEvalSupported here: this PDF.js (6.5) has dropped the option
+        // and never evaluates code; the CSP forbids eval in any case.
       });
       // A password-protected file goes to the browser's own viewer, which asks.
       task.onPassword = () => fail();

@@ -83,6 +83,10 @@ export const contentOf = (m: Mark): Content => ({ kind: m.kind, page: m.page, sh
 
 export const isSent = (m: Mark) => !!m.sentMessage;
 export const hasWords = (m: Mark) => m.body.trim() !== "";
+/** Drawn on a page, so Send carries it (the server's DocumentMark.Drawn): a
+ * shape, or a comment with a place. A comment with no place is the PM's own
+ * note on the document and is never sent. */
+export const isDrawn = (m: Mark) => m.page !== null && Object.keys(m.shape).length > 0;
 
 /** The number a new comment will most likely get: one past the highest the
  * document has shown. The server's own number replaces it when it answers;

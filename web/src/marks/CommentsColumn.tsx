@@ -1,5 +1,6 @@
 // The comments column: one line per comment with words, a ghost line for a
-// general comment, and Send comments… while any are unsent. It takes the
+// general comment, and Send comments… while any comment drawn on the page is
+// unsent (a general comment is never sent: it goes in the PM's note). It takes the
 // Filing column's slot (docs/plans/2026-12-05-document-comments.md, section 7).
 // A sent comment carries a tick to close it, and the revision this one
 // supersedes lists its sent comments under one fold (section 11).
@@ -9,7 +10,7 @@ import { IconBin, IconChevronDown, IconChevronRight, IconConfirmed, IconFlag, Ic
 import { transmittalNumber } from "../mailApi";
 import type { Colour } from "./geometry";
 import type { Content } from "./history";
-import { contentOf, isSent, listed, type Mark } from "./record";
+import { contentOf, isDrawn, isSent, listed, type Mark } from "./record";
 import type { MarksStore } from "./useMarks";
 
 interface Props {
@@ -89,7 +90,7 @@ export function CommentsColumn({ id, store, paged, colour, selected, onGo, onWor
     <GhostLine onAdd={body => store.create({ kind: "comment", page: null, shape: {}, body, colour, report: false })} />
     {sends.map(s => <SentFold key={s.message} send={s} row={row} selected={selected} onOpenMessage={onOpenMessage} />)}
     {earlier && earlier.marks.length > 0 && <EarlierFold earlier={earlier} />}
-    {unsent.length > 0 && <div className="comments-foot"><button type="button" className="btn btn-small" onClick={onSend}>Send comments…</button></div>}
+    {unsent.some(isDrawn) && <div className="comments-foot"><button type="button" className="btn btn-small" onClick={onSend}>Send comments…</button></div>}
   </aside>;
 }
 

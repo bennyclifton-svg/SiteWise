@@ -231,12 +231,14 @@ func TestSendCommentsMarkedThenPack(t *testing.T) {
 	if _, words := csText(t, f.part(t, sent.ID, 0)); !strings.Contains(words, "A-101") || !strings.Contains(words, "A-103") || strings.Contains(words, "A-102") {
 		t.Fatalf("the transmittal sheet: %q", words)
 	}
-	// Every unsent mark on a and c went with the message, the general
-	// comment too; b had none.
+	// Every unsent mark drawn on a page of a and c went with the message; the
+	// general comment is not drawn, so it was not sent and stays the PM's to
+	// edit (independent review, 6 December 2026); b had none.
 	for _, d := range []string{a, c} {
 		for _, mk := range f.m.marks(t, p, d) {
-			if mk.SentMessageID != sent.ID {
-				t.Fatalf("mark %+v not frozen on %s", mk, sent.ID)
+			general := mk.Page == nil
+			if general && mk.SentMessageID != "" || !general && mk.SentMessageID != sent.ID {
+				t.Fatalf("mark %+v on %s", mk, sent.ID)
 			}
 		}
 	}
@@ -276,8 +278,8 @@ func TestSendCommentsMarkedThenPack(t *testing.T) {
 	if pages != 3 || !strings.Contains(words, "SHEET-A-P1") || !strings.Contains(words, "NEWDOOR") || strings.Contains(words, "CHECKFALL") {
 		t.Fatalf("the pack's copy of a: %d pages, words %q", pages, words)
 	}
-	if sentN, unsent := frozen(t, f.m, p, a); sentN != 3 || unsent != 0 {
-		t.Fatalf("a: %d sent, %d unsent", sentN, unsent)
+	if sentN, unsent := frozen(t, f.m, p, a); sentN != 2 || unsent != 1 {
+		t.Fatalf("a: %d sent, %d unsent (the general comment)", sentN, unsent)
 	}
 	// Messages' record of who holds a's revision counts the copies.
 	var holders struct {
@@ -466,7 +468,8 @@ func TestChatSendsCommentsOnAPressCard(t *testing.T) {
 	p.next("mail", send())
 	card := cardOf(t, p.m.chat(t, p.project, "", ask), "prepared")
 	lines := strings.Join(card.Card.Lines, "\n")
-	for _, want := range []string{"To: arch@studio.example", "A-101 Rev A: 2 comments", "Left out, no comments: A-102.pdf, revision A", "Commented sheets only", "A reply is tracked in the Register"} {
+	// The general comment is not drawn, so the card does not count it.
+	for _, want := range []string{"To: arch@studio.example", "A-101 Rev A: 1 comment", "Left out, no comments: A-102.pdf, revision A", "Commented sheets only", "A reply is tracked in the Register"} {
 		if !strings.Contains(lines, want) {
 			t.Fatalf("card %q lacks %q", lines, want)
 		}
@@ -483,7 +486,7 @@ func TestChatSendsCommentsOnAPressCard(t *testing.T) {
 	// So does one removed.
 	p.next("mail", send())
 	card = cardOf(t, p.m.chat(t, p.project, "", ask), "prepared")
-	if !strings.Contains(strings.Join(card.Card.Lines, "\n"), "A-101 Rev A: 3 comments") {
+	if !strings.Contains(strings.Join(card.Card.Lines, "\n"), "A-101 Rev A: 2 comments") {
 		t.Fatalf("card %q", card.Card.Lines)
 	}
 	last := p.m.marks(t, p.project, doc)
@@ -501,9 +504,11 @@ func TestChatSendsCommentsOnAPressCard(t *testing.T) {
 	if n := p.messages(t); n != 1 {
 		t.Fatalf("%d messages after the press", n)
 	}
+	// The press froze exactly what the card counted: the placed comments,
+	// not the general one.
 	for _, mk := range p.m.marks(t, p.project, doc) {
-		if mk.SentMessageID == "" {
-			t.Fatalf("mark %+v not frozen by the press", mk)
+		if (mk.SentMessageID == "") != (mk.Page == nil) {
+			t.Fatalf("mark %+v after the press", mk)
 		}
 	}
 	if it := p.register(t); len(it) != 1 || it[0].Kind != delivery.KindLetter {
