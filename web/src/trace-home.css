@@ -290,6 +290,20 @@
 .entry-foot { margin: 0 auto; padding: 22px 0 40px; }
 .entry-foot .legal-links a { color: var(--sw-text-tertiary); }
 .entry-foot .legal-links a:hover { color: var(--sw-text-primary); }
+.entry-foot { display: flex; flex-direction: column; gap: 8px; }
+
+/* The eye inside the password field: the input keeps its full width and
+   leaves room on the right for the button. */
+.password-field { position: relative; display: block; }
+.password-field .input { width: 100%; padding-right: 44px; }
+.password-eye {
+  position: absolute; top: 50%; right: 6px; transform: translateY(-50%);
+  display: grid; place-items: center; width: 32px; height: 32px;
+  border: 0; border-radius: 6px; background: transparent;
+  color: var(--sw-text-tertiary); cursor: pointer;
+}
+.password-eye:hover { color: var(--sw-text-primary); background: var(--sw-hover-bg); }
+.password-eye:focus-visible { outline: 2px solid var(--sw-focus, currentColor); outline-offset: 1px; }
 
 .site-nav { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 500; }
 .site-nav a { padding: 6px 12px; border-radius: 999px; color: var(--sw-text-secondary); text-decoration: none; }

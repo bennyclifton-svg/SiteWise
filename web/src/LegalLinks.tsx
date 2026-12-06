@@ -1,6 +1,6 @@
 // Links to the public legal pages, which are plain HTML in web/public/legal
 // so they load without signing in or running scripts.
-// Sign-in leaves Pricing out: its bar already has it.
+// Sign-in leaves Pricing out: its footer lists it with the public pages.
 export function LegalLinks({ pricing = true }: { pricing?: boolean }) {
   return (
     <nav className="legal-links" aria-label="Legal">

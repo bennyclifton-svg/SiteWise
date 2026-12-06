@@ -46,6 +46,7 @@ export function SignIn({ initialError, initialMode = "signin", onSignedIn }: { i
   const [terms, setTerms] = useState(false);
   const [error, setError] = useState(resetToken || inviteToken ? "" : initialError);
   const [busy, setBusy] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
   const needsTerms = mode === "signup" || mode === "invite";
   const needsEmail = mode !== "reset" && mode !== "invite";
 
@@ -53,6 +54,7 @@ export function SignIn({ initialError, initialMode = "signin", onSignedIn }: { i
     setMode(next);
     setError("");
     setPassword("");
+    setShowPassword(false);
   }
 
   async function submit(e: FormEvent) {
@@ -106,11 +108,9 @@ export function SignIn({ initialError, initialMode = "signin", onSignedIn }: { i
           <Wordmark height={28} />
         </a>
         <span className="bar-spacer" />
+        {/* Only the logo and Sign in up here; the public pages are in the
+            footer, quieter, for someone who has just signed out. */}
         <nav className="site-nav" aria-label="Site">
-          {/* The way back to the public pages, for someone who has just signed out. */}
-          <a className="wide" href="/welcome">What it builds</a>
-          <a href="/how-it-works.html">How it works</a>
-          <a className="wide" href="/legal/pricing.html">Pricing</a>
           <a
             className="signin"
             href="/signin"
@@ -151,18 +151,30 @@ export function SignIn({ initialError, initialMode = "signin", onSignedIn }: { i
               {mode !== "forgot" && (
                 <>
                   <label htmlFor="password">{mode === "signin" ? "Password" : "New password"}</label>
-                  <input
-                    id="password"
-                    className="input"
-                    type="password"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    autoComplete={mode === "signin" ? "current-password" : "new-password"}
-                    autoFocus={mode === "reset" || mode === "invite"}
-                    maxLength={72}
-                    aria-invalid={error ? "true" : undefined}
-                    aria-describedby={mode === "signin" ? (error ? "auth-error" : undefined) : "password-hint"}
-                  />
+                  <span className="password-field">
+                    <input
+                      id="password"
+                      className="input"
+                      type={showPassword ? "text" : "password"}
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      autoComplete={mode === "signin" ? "current-password" : "new-password"}
+                      autoFocus={mode === "reset" || mode === "invite"}
+                      maxLength={72}
+                      aria-invalid={error ? "true" : undefined}
+                      aria-describedby={mode === "signin" ? (error ? "auth-error" : undefined) : "password-hint"}
+                    />
+                    <button
+                      type="button"
+                      className="password-eye"
+                      aria-label={showPassword ? "Hide password" : "Show password"}
+                      title={showPassword ? "Hide password" : "Show password"}
+                      aria-controls="password"
+                      onClick={() => setShowPassword(v => !v)}
+                    >
+                      {showPassword ? <EyeOff /> : <Eye />}
+                    </button>
+                  </span>
                   {mode !== "signin" && <span id="password-hint" className="muted">At least 8 characters.</span>}
                 </>
               )}
@@ -202,8 +214,30 @@ export function SignIn({ initialError, initialMode = "signin", onSignedIn }: { i
         </div>
       </main>
       <footer className="entry-foot">
+        <nav className="legal-links entry-site-links" aria-label="Site pages">
+          <a href="/welcome">What it builds</a>
+          <a href="/how-it-works.html">How it works</a>
+          <a href="/legal/pricing.html">Pricing</a>
+        </nav>
         <LegalLinks pricing={false} />
       </footer>
     </div>
   );
+}
+
+// The eye on the password field: shows what was typed, for someone who is
+// not sure they typed it right. Drawn here, at the input's text size.
+function Eye() {
+  return <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" />
+    <circle cx="12" cy="12" r="3" />
+  </svg>;
+}
+
+function EyeOff() {
+  return <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M10.6 5.1A10.6 10.6 0 0 1 12 5c6.4 0 10 7 10 7a17.4 17.4 0 0 1-3.2 4.1M6.6 6.6C3.7 8.4 2 12 2 12s3.6 7 10 7a9.6 9.6 0 0 0 5.4-1.6" />
+    <path d="M9.9 9.9a3 3 0 0 0 4.2 4.2" />
+    <path d="M3 3l18 18" />
+  </svg>;
 }

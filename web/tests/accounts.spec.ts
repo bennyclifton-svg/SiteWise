@@ -10,7 +10,7 @@ test("sign up, then sign in again from a fresh browser", async ({ browser }) => 
   await expect(first.getByRole("heading", { name: "Sign in" })).toBeVisible();
   await first.getByRole("button", { name: "Create an account" }).click();
   await first.getByLabel("Email").fill(email);
-  await first.getByLabel("New password").fill(password);
+  await first.getByLabel("New password", { exact: true }).fill(password);
   await first.getByRole("checkbox", { name: /I agree to the Terms of Service/ }).check();
   await first.getByRole("button", { name: "Create account" }).click();
   await expect(first.getByRole("heading", { name: "Projects" })).toBeVisible();
@@ -18,10 +18,10 @@ test("sign up, then sign in again from a fresh browser", async ({ browser }) => 
   const second = await (await browser.newContext()).newPage();
   await second.goto("/signin");
   await second.getByLabel("Email").fill(email);
-  await second.getByLabel("Password").fill("wrong password");
+  await second.getByLabel("Password", { exact: true }).fill("wrong password");
   await second.getByRole("button", { name: "Sign in" }).click();
   await expect(second.getByRole("alert")).toHaveText("Wrong email or password.");
-  await second.getByLabel("Password").fill(password);
+  await second.getByLabel("Password", { exact: true }).fill(password);
   await second.getByRole("button", { name: "Sign in" }).click();
   await expect(second.getByRole("heading", { name: "Projects" })).toBeVisible();
 });
