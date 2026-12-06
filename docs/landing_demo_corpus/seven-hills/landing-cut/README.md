@@ -19,6 +19,7 @@ numbers and advice.
 | 6 | `6-trade-quotes/` | 3 | Three plumbing quotes. Peel's leaves out the rainwater tanks; chat adds the PM's figure and compares again. |
 | 7 | `7-progress-claims/` | 4 | Ironbark's progress claims 1 to 4 on the main works, each a table SiteWise reads by rule. Claim 4 carries the roof trusses and VO-007. |
 | 8 | `8-variation-papers/` | 3 | The papers behind VO-007: the QS's cost advice, the architect's program note and the builder's request. |
+| 9 | `9-drawing-markup/` | 1 | A-101 Rev D drawn as a PDF by `../generate-landing-drawing.py` from the A-101 record, the area schedule, ACC-001 and the level survey. The landing page's comments chapter shows it marked up. Not part of the profile's folder. |
 
 The builder's ABN on its tender is the one on its claims: SiteWise takes a
 progress claim for its contract by that ABN. The main works are awarded to

@@ -1,10 +1,13 @@
 // The landing page's one moving picture: the sample project being built, one
 // view after another. Profile first, as a replay of a real Update (documents
 // taken three at a time, values written the moment a passage settles them,
-// in a different order each time), then the cost plan, the program and the
-// tenders (every quote landing on its row, then the builder's evaluation
-// read line by line to its award), then round again. Each view states the
-// time measured for it on the sample project (speed.ts). Every chapter runs on one clock, so it pauses
+// in a different order each time), then the cost plan, a drawing marked up
+// in the viewer and sent back with its comments (MarkupScreen.tsx), the
+// program and the tenders (every quote landing on its row, then the
+// builder's evaluation read line by line to its award), then round again.
+// Each view states the time measured for it on the sample project
+// (speed.ts); a view with no measured time states a plain fact instead.
+// Every chapter runs on one clock, so it pauses
 // as a whole: off screen, in a hidden tab, or when the visitor presses Pause.
 // With reduced motion nothing is covered and nothing advances by itself.
 
@@ -14,6 +17,7 @@ import { layCovers, type Covers, type Shot } from "./shotMotion";
 import { FOLDER, docsAt, findAt, makeReplay, scopeCells, type ProfileShot, type Replay } from "./profileReplay";
 import { PROCUREMENT, PROCUREMENT_END, QUOTE_COUNT, TENDER, procurementTimes } from "./tenderShots";
 import { SPEED, took } from "./speed";
+import { MARKUP, MarkupScreen, playMarkup } from "./MarkupScreen";
 import shots from "./shots.json";
 import profilePng from "./profile.webp";
 import costPng from "./cost.webp";
@@ -21,12 +25,14 @@ import programPng from "./program.webp";
 import procurementPng from "./procurement.webp";
 import tenderPng from "./tender.webp";
 
-type Id = "profile" | "cost" | "program" | "tenders";
+type Id = "profile" | "cost" | "markup" | "program" | "tenders";
 export const JOB = "11 townhouses, 14–18 Wianamatta Avenue, Seven Hills";
-/** speed is the time measured for that view on the sample project. */
-export const CHAPTERS: { id: Id; title: string; text: string; view: string; speed: string }[] = [
+/** speed is the time measured for that view on the sample project; untimed
+ * says it states a fact instead, and shows no stopwatch. */
+export const CHAPTERS: { id: Id; title: string; text: string; view: string; speed: string; untimed?: true }[] = [
   { id: "profile", view: "Project profile", title: "Builds your project profile.", text: "Press Update and it reads the whole folder: the site and planning, the 11 townhouses, the client and the scope of works, system by system. Each value is written as soon as a document settles it.", speed: `${SPEED.folderDocs} documents filed in ${took(SPEED.folderMs)}` },
   { id: "cost", view: "Cost plan", title: "Builds your cost plan.", text: "Authority fees, each consultant, the builder's contract and contingency. Award a tender and its price drops in line by line; drop in an invoice and claimed to date follows.", speed: `Opens in ${took(SPEED.costMs)}` },
+  { id: "markup", view: "Documents", title: "Marks up drawings and sends them back.", text: "Open a PDF and cloud it, box it, or write a comment in the margin with an arrow to the spot. Send makes a marked-up copy for the consultant; the original stays as it was filed.", speed: "Original never changed", untimed: true },
   { id: "program", view: "Program", title: "Builds your program.", text: "Stages and activities from the brief to the end of defects, with every date worked out. Drag a bar and every date after it moves.", speed: `28 activities dated in ${took(SPEED.programMs)}` },
   { id: "tenders", view: "Procurement", title: "Sets up and evaluates your tenders.", text: "It writes the RFP or RFT for each row and reads every quote dropped on it. Then three builders line up item by item: it shows the detention tank one left out, takes your $420,000 to close the gap, and names the lowest like for like.", speed: `3 tenders compared in ${took(SPEED.tenderMs)}` },
 ];
@@ -94,6 +100,9 @@ export function Stage() {
       end = r.end;
     } else if (id === "cost" || id === "program") {
       if (c[id]) { anims.push(...c[id].play()); end = c[id].end(); }
+    } else if (id === "markup") {
+      anims.push(...playMarkup(frames.current.markup));
+      end = MARKUP.end;
     } else {
       // The table fills as quotes land, a fresh order each time; then the
       // builder's evaluation comes up over it and is read to its award.
@@ -210,7 +219,9 @@ export function Stage() {
             <div className="stage-band">
               <span className="stage-band-view">{c.view}</span>
               <span className="stage-band-job">{JOB}</span>
-              <span className="stage-took" title="Measured on this sample project"><Stopwatch />{c.speed}</span>
+              {c.untimed
+                ? <span className="stage-took">{c.speed}</span>
+                : <span className="stage-took" title="Measured on this sample project"><Stopwatch />{c.speed}</span>}
               {c.id === "profile" && (
                 <GroundButton primary small icon="refresh" tabIndex={-1} aria-hidden="true" busy={!still && i === active && t >= PRESS && t < replay.end - 300}>
                   Update
@@ -228,6 +239,7 @@ export function Stage() {
               </>
             )}
             {c.id === "cost" && <Screen frameKey="cost" frames={frames} src={costPng} shot={shots.cost as unknown as Shot} alt="Cost plan being set up: authority fees, five consultants with their awarded fees, the builder's $9,340,000 contract in seven lines, contingency, and a total budget of $10,522,000." />}
+            {c.id === "markup" && <MarkupScreen t={i === active ? t : Infinity} frameRef={el => { frames.current.markup = el; }} />}
             {c.id === "program" && <Screen frameKey="program" frames={frames} src={programPng} shot={shots.program as unknown as Shot} alt="Program being drawn: 28 stages and activities with days, start, finish and predecessors, and each bar of the Gantt chart from April 2025 to the end of defects in July 2028." />}
             {c.id === "tenders" && (
               <div className="landing-pair">

@@ -239,7 +239,7 @@
 .told-still > .told-turn { grid-area: auto; }
 .told-still > .told-turn + .told-turn { padding-top: 18px; border-top: 1px solid var(--l-rule); }
 
-/* ---------- the stage: four steps beside one screen ---------- */
+/* ---------- the stage: five steps beside one screen ---------- */
 .landing-stage {
   display: grid;
   grid-template-columns: minmax(0, 3fr) minmax(0, 9fr);
@@ -304,6 +304,91 @@
 .landing-pair .landing-shot:first-child { width: 92%; }
 .landing-pair .landing-shot:last-child { width: 88%; margin-top: 9.5%; justify-self: end; }
 .landing-pair .landing-shot:last-child .landing-shot-frame { box-shadow: 0 30px 60px -30px rgba(60, 64, 67, .7), 0 0 0 1px rgba(60, 64, 67, .06); }
+
+/* ---------- the comments chapter: a drawing marked up in the viewer ----------
+   The viewer as the workbench draws it in comment mode (MarkupScreen.tsx):
+   one header row, the pen set in a slim grey gutter at the page's left, the
+   page zoomed in, and the comments column with its blue band. The marks use
+   the viewer's red and its comment block (number square, white ground, a
+   border in the mark colour); the notes are sized in the picture's own
+   width (cqw), so they scale with it as marks scale with a page. */
+.lm-viewer { --lm-red: #D32F2F; display: grid; }
+.lm-head { display: flex; align-items: center; gap: 10px; min-width: 0; min-height: 44px; padding: 4px 10px 4px 4px; border-bottom: 1px solid var(--l-rule); font-size: 14px; }
+.lm-head svg { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.lm-close { display: grid; flex: none; place-items: center; width: 32px; height: 32px; color: var(--l-ink-3); }
+.lm-close svg { width: 18px; height: 18px; }
+.lm-title { min-width: 0; overflow: hidden; color: var(--l-ink); font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.lm-number { margin-right: .4em; color: var(--l-ink-3); font-weight: 500; }
+.lm-meta { flex: none; color: var(--l-ink-3); font-size: 12px; white-space: nowrap; }
+.lm-toggle { display: inline-flex; flex: none; align-items: center; gap: 6px; margin-left: auto; padding: 5px 10px; background: var(--l-butter); box-shadow: inset 0 -2px 0 var(--l-ink); color: var(--l-ink); font-size: 13px; }
+.lm-toggle svg { width: 16px; height: 16px; }
+.lm-toggle b { font-weight: 600; font-variant-numeric: tabular-nums; }
+.lm-dots { display: flex; flex: none; gap: 3px; padding: 0 4px; }
+.lm-dots i { width: 3.5px; height: 3.5px; border-radius: 50%; background: var(--l-ink-3); }
+
+.lm-body { display: grid; grid-template-columns: minmax(0, 1fr) clamp(180px, 25%, 220px); }
+.lm-page { position: relative; display: flex; flex-direction: column; min-width: 0; padding-left: 44px; background: #EEF1F5; }
+/* When the column is the taller, the zoomed sheet's paper runs on below the picture. */
+.lm-sheet { flex: 1; border-left: 1px solid var(--l-rule); background: var(--l-white); }
+.lm-pic { position: relative; container-type: inline-size; }
+
+/* The pen set, as in comment mode: seven tools, the two colours, Undo and Text size. */
+.lm-tools { position: absolute; top: 8px; left: 5px; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 1px; width: 34px; padding: 2px; border: 1px solid var(--l-rule-strong); background: var(--l-white); box-shadow: 0 2px 10px rgb(0 0 0 / .08); }
+.lm-tool, .lm-colour { display: grid; place-items: center; width: 28px; height: 28px; color: var(--l-ink-3); transition: background-color 160ms, color 160ms; }
+.lm-tool svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.lm-tool[data-on] { background: #E8EDF5; box-shadow: inset 2px 0 0 var(--l-ink); color: var(--l-ink); }
+.lm-rule { width: 16px; height: 1px; margin: 3px 0; background: var(--l-rule-strong); }
+.lm-colour i { width: 11px; height: 11px; border-radius: 50%; background: var(--lm-red); }
+.lm-colour[data-blue] i { background: #1565C0; }
+.lm-colour[data-on] i { box-shadow: 0 0 0 2px var(--l-white), 0 0 0 3.5px var(--lm-red); }
+
+/* The marks over the page, in the picture's points. */
+.lm-marks { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.lm-stroke { fill: none; stroke: var(--lm-red); stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; }
+/* A comment on the page: 8.6 of the picture's 595 points, slender and small. */
+.lm-note {
+  position: absolute;
+  display: flex;
+  align-items: flex-start;
+  gap: .35em;
+  padding: .35em;
+  border: max(.077em, .5px) solid var(--lm-red);
+  background: var(--l-white);
+  color: var(--lm-red);
+  font-size: calc(100cqw * 8.6 / 595.28);
+  line-height: 1.3;
+  white-space: nowrap;
+  transform-origin: left center;
+}
+.lm-note .lm-no { display: grid; flex: none; place-items: center; width: 1.3em; height: 1.3em; background: var(--lm-red); color: var(--l-white); font-weight: 600; line-height: 1; }
+.lm-words, .lm-note-line { display: block; }
+
+/* The comments column, in the Filing column's slot. */
+.lm-column { display: flex; flex-direction: column; min-width: 0; border-left: 1px solid var(--l-rule-strong); background: var(--l-white); font-size: 12.5px; }
+.lm-band { display: flex; align-items: center; min-height: 34px; padding: 4px 12px; border-bottom: 1px solid var(--l-rule-strong); background: color-mix(in oklab, var(--l-band-ink) 8%, var(--l-white)); color: color-mix(in oklab, var(--l-band-ink) 78%, var(--l-ink)); font-size: 11px; font-weight: 650; letter-spacing: .06em; text-transform: uppercase; }
+.lm-list { margin: 0; padding: 0; list-style: none; }
+.lm-list li { display: flex; align-items: flex-start; gap: 8px; padding: 8px 10px 9px; border-bottom: 1px solid var(--l-rule); color: var(--l-ink); line-height: 1.45; animation: lm-in 320ms var(--l-ease) both; }
+.lm-list .lm-no { display: inline-grid; flex: none; place-items: center; min-width: 17px; height: 17px; margin-top: 1px; padding: 0 4px; background: var(--lm-red); color: var(--l-white); font-size: 10.5px; font-weight: 700; line-height: 1; }
+.lm-foot { margin-top: auto; padding: 10px; border-top: 1px solid var(--l-rule-strong); }
+.lm-btn { display: inline-block; padding: 4px 11px; border: 1px solid var(--l-rule-strong); background: var(--l-white); color: var(--l-ink); font-size: 12.5px; transition: background-color 120ms, transform 120ms; }
+.lm-btn[data-pressed] { background: #E8EDF5; transform: translateY(1px); }
+.lm-btn-primary { justify-self: start; margin-top: 4px; border-color: var(--l-band-ink); background: var(--l-band-ink); color: var(--l-white); }
+.lm-btn-primary[data-pressed] { background: color-mix(in oklab, var(--l-band-ink) 80%, black); }
+/* Send, with the comments: the copy that goes, and the original left as filed. */
+.lm-send { display: grid; gap: 6px; margin-top: auto; padding: 10px 10px 12px; border-top: 1px solid var(--l-rule-strong); color: var(--l-ink-2); font-size: 12px; line-height: 1.4; animation: lm-in 360ms var(--l-ease) both; }
+.lm-send p { margin: 0; }
+.lm-send-to { color: var(--l-ink); }
+.lm-send-to span { margin-right: 8px; color: var(--l-ink-3); }
+.lm-send-doc { display: grid; gap: 1px; }
+.lm-send-doc span { color: var(--l-ink); overflow-wrap: anywhere; }
+.lm-send-doc em { color: var(--l-ink-3); font-size: 11.5px; font-style: normal; }
+.lm-tick, .lm-radio, .lm-sent { display: flex; align-items: center; gap: 7px; }
+.lm-tick svg { box-sizing: border-box; width: 14px; height: 14px; padding: 1px; border: 1px solid var(--l-ink); background: var(--l-ink); fill: none; stroke: var(--l-white); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.lm-radio { padding-left: 21px; }
+.lm-radio i { width: 13px; height: 13px; border: 1px solid var(--l-ink); border-radius: 50%; background: var(--l-ink); box-shadow: inset 0 0 0 2.5px var(--l-white); }
+.lm-sent { margin-top: 4px; color: var(--l-doc); font-weight: 600; animation: lm-in 320ms var(--l-ease) both; }
+.lm-sent svg { flex: none; width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+@keyframes lm-in { from { opacity: 0; transform: translateY(5px); } }
 
 /* ---------- the profile's strip, as it reads during an Update ---------- */
 .lp-strip {
@@ -377,7 +462,7 @@
   .landing-open .told { margin-top: 24px; }
   .stage-side { position: static; padding-top: 0; }
   /* The steps become a row; the open one is underlined. */
-  .stage-steps { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 12px; }
+  .stage-steps { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0 12px; }
   .stage-step, .stage-step:first-child { align-content: start; padding: 0 0 10px; border-top: 0; border-bottom: 2px solid var(--l-rule); }
   .stage-step-title { font-size: 14px; }
   .stage-step[aria-selected="true"] { border-bottom-color: var(--l-ink); }
@@ -404,6 +489,16 @@
   .told-steps, .told-card, .told-answer { font-size: 14px; }
   .told-steps li { grid-template-columns: 16px minmax(0, 1fr); }
   .told-undo { grid-column: 2; margin-top: -4px; }
+  /* The comments column goes under the page, as in a narrow viewer; the pen
+     set keeps its seven tools. */
+  .lm-body { grid-template-columns: minmax(0, 1fr); }
+  .lm-column { border-top: 1px solid var(--l-rule-strong); border-left: 0; }
+  .lm-meta, .lm-toggle > span { display: none; }
+  .lm-page { padding-left: 32px; }
+  .lm-tools { top: 5px; left: 3px; width: 26px; padding: 1px; }
+  .lm-tool { width: 22px; height: 22px; }
+  .lm-tool svg { width: 13px; height: 13px; }
+  .lm-tools > :nth-child(n+8) { display: none; }
 }
 @media (max-width: 560px) {
   .landing-price .landing-wide { display: none; }
@@ -414,6 +509,7 @@
 @media (prefers-reduced-motion: reduce) {
   .stage-view, .stage-view[data-on] { transition: none; }
   .lp-find { animation: none; }
+  .lm-list li, .lm-send, .lm-sent { animation: none; }
   /* Told.tsx shows its still stack; nothing in it rises or draws. */
   .told * { animation: none !important; transition: none !important; }
 }

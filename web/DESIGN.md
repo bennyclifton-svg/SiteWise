@@ -103,7 +103,8 @@ gets, in plain words; it does not explain provenance (owner, 14 Nov 2026).
 
 25 Nov 2026 (owner): one simple page. The headline is "Files your documents
 in about a second."; directly under it is the stage (`Stage.tsx`): four
-steps (profile, cost plan, program, tenders) beside one screen of the
+steps (profile, cost plan, program, tenders; five since 6 Dec 2026, with
+the drawing marked up after the cost plan) beside one screen of the
 sample project, which builds itself and moves on to the next step by
 itself, then round again. Pricing and the footer follow. The old opening
 table, document-register note and closing band are gone.
@@ -125,6 +126,17 @@ table, document-register note and closing band are gone.
   takes the picture; the procurement and tender boxes (`tenderShots.ts`)
   are measured by hand from their pictures. It is a replay over a still,
   not a recording.
+- **A drawing marked up and sent** (6 Dec 2026, third step;
+  `MarkupScreen.tsx`). The viewer in comment mode, drawn in landing CSS:
+  the header, the pen set in its grey gutter, A-101 zoomed on Townhouse 1,
+  and the comments column. A revision cloud and a box are drawn, three
+  slender comments in the viewer's red type into the clear field east of
+  the boundary with arrows to their spots, the column lists each as it is
+  saved, and Send goes with the comments. The sample had no drawn sheets,
+  so `docs/landing_demo_corpus/seven-hills/generate-landing-drawing.py`
+  draws A-101 from its records and renders the view; every figure a
+  comment quotes is on that sheet. Its chip states a fact, not a time:
+  nothing on this path was measured.
 - **One clock.** The whole stage pauses off screen, in a hidden tab, or on
   Pause. Choosing a step plays it from empty. Reduced motion lays no
   covers and moves nothing by itself; the steps still switch the screen.

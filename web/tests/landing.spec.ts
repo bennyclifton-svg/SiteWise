@@ -4,7 +4,7 @@ import { expect, test } from "@playwright/test";
 // being built, and its one action leads to the create-account panel.
 
 const HEADLINE = "Tenders, RFIs and claims, done by asking.";
-const STEPS = ["Builds your project profile.", "Builds your cost plan.", "Builds your program.", "Sets up and evaluates your tenders."];
+const STEPS = ["Builds your project profile.", "Builds your cost plan.", "Marks up drawings and sends them back.", "Builds your program.", "Sets up and evaluates your tenders."];
 
 test("a signed-out visitor sees the landing page and can start an account", async ({ page }) => {
   await page.goto("/");
@@ -23,8 +23,8 @@ test("a signed-out visitor sees the landing page and can start an account", asyn
   await page.locator("#stage").scrollIntoViewIfNeeded();
   await expect(page.locator(".lp-strip[data-mode=run]")).toBeVisible({ timeout: 5000 });
   // Each step can be chosen; Pause holds the stage where it is.
-  await page.getByRole("tab", { name: STEPS[3] }).click();
-  await expect(page.getByRole("tab", { name: STEPS[3] })).toHaveAttribute("aria-selected", "true");
+  await page.getByRole("tab", { name: STEPS[4] }).click();
+  await expect(page.getByRole("tab", { name: STEPS[4] })).toHaveAttribute("aria-selected", "true");
   await page.getByRole("button", { name: "Pause" }).click();
   await expect(page.getByRole("button", { name: "Play" })).toBeVisible();
   await page.getByRole("button", { name: "Start a project free" }).first().click();
@@ -54,6 +54,10 @@ test("the landing page fits a phone and reads without motion", async ({ page }) 
   await expect(page.locator(".lp-strip[data-mode=done]")).toBeVisible();
   await page.getByRole("tab", { name: STEPS[1] }).click();
   await expect(page.getByRole("tab", { name: STEPS[1] })).toHaveAttribute("aria-selected", "true");
+  // The drawing shows marked up and sent: three comments, and the original unchanged.
+  await page.getByRole("tab", { name: STEPS[2] }).click();
+  await expect(page.locator(".lm-list li")).toHaveCount(3);
+  await expect(page.locator(".lm-sent")).toContainText("unchanged");
 });
 
 test("a link from an email opens the sign-in panel, not the landing page", async ({ page }) => {
