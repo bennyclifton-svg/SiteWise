@@ -16,7 +16,7 @@ test("a dropped claim becomes a payment schedule the PM cuts and issues", async 
   await page.request.post(`/__e2e/contract?project=${project}`);
 
   await page.getByRole("button", { name: "Costs", exact: true }).click();
-  await expect(page.getByRole("tab")).toHaveText(["Cost Plan", "Claims / Invoices", "Variations"]);
+  await expect(page.getByRole("tablist", { name: "Cost plan views" }).getByRole("tab")).toHaveText(["Cost Plan", "Claims / Invoices", "Variations"]);
   await page.getByRole("tab", { name: "Claims / Invoices" }).click();
   const list = page.getByRole("region", { name: "Invoices", exact: true });
   await expect(list).toContainText("No claims or invoices yet");

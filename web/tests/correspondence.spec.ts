@@ -195,8 +195,8 @@ test("an RFI sent from its sheet, its reply in the history, used as the answer",
   });
   expect(reply.status()).toBe(200);
   await expect(async () => {
+    // The sheet's tab is kept over a reload, so the RFI is open again.
     await page.reload();
-    await page.locator(".register-list tr", { hasText: "Basement wall waterproofing" }).locator('td[data-field="title"]').click();
     await expect(history.locator('li[data-kind="reply"]')).toContainText("Reply from MBM Structural", { timeout: 1_000 });
   }).toPass({ timeout: 15_000 });
   await expect(history.locator('li[data-kind="reply"] .register-quote')).toHaveText("Use the sheet membrane, laps 150 mm.\nTurn it 300 mm up the wall.");

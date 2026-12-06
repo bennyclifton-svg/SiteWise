@@ -81,7 +81,7 @@ test("ten invoices dropped at once land in the ledger, re-map moves the summary,
     expect(r.status()).toBe(201);
   }
   await page.getByRole("button", { name: "Costs", exact: true }).click();
-  await expect(page.getByRole("tab", { name: /Cost plan/i })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("tablist", { name: "Cost plan views" }).getByRole("tab", { name: /Cost plan/i })).toHaveAttribute("aria-selected", "true");
   const plan = page.locator("#cost-panel-plan");
   // The invoice footer is not part of the plan.
   await expect(plan.getByRole("row", { name: /^Total/ })).toBeVisible();
@@ -143,7 +143,7 @@ test("ten invoices dropped at once land in the ledger, re-map moves the summary,
   await expect(table.getByRole("row")).toHaveCount(11);
 
   // Cost plan: invoices that landed on a line stay in that line's invoiced column.
-  await page.getByRole("tab", { name: /Cost plan/i }).click();
+  await page.getByRole("tablist", { name: "Cost plan views" }).getByRole("tab", { name: /Cost plan/i }).click();
   await expectNoInvoiceFooter(plan);
   const before = await ledgerSummary(page, project);
   expect(before.unallocated.invoiced).toBe("0.00");
@@ -174,7 +174,7 @@ test("ten invoices dropped at once land in the ledger, re-map moves the summary,
   await expect(panel.getByText("Cleared by you").first()).toBeVisible();
   await panel.getByRole("button", { name: "Close", exact: true }).click();
   await expect(rowLine).toHaveValue("");
-  await page.getByRole("tab", { name: /Cost plan/i }).click();
+  await page.getByRole("tablist", { name: "Cost plan views" }).getByRole("tab", { name: /Cost plan/i }).click();
   await expect(plan.getByRole("row", { name: /^Total/ })).toBeVisible();
   await expectNoInvoiceFooter(plan);
   const after = await ledgerSummary(page, project);

@@ -190,9 +190,9 @@ test("an RFI's sheet: To, Cc and Subject kept over a reload, Ref only as their r
   await expect(s.locator(".rfp-transmittal-table tbody tr")).toContainText("Slab edge detail");
   await expect(send).toHaveAttribute("title", "Send to 2 addresses with 1 document");
 
-  // A reload keeps what the PM typed.
+  // A reload keeps what the PM typed. The sheet's tab is kept too, so it is open again.
   await page.reload();
-  await row.locator('td[data-field="title"]').click();
+  await expect(s).toBeVisible();
   await expect(s.getByLabel("To", { exact: true })).toHaveValue("eng@consult.test");
   await expect(s.getByLabel("Cc", { exact: true })).toHaveValue("site@builder.test");
   await expect(s.getByLabel("Subject", { exact: true })).toHaveValue("RFI-001 Slab edge set-down at the balcony");
@@ -209,7 +209,7 @@ test("an RFI's sheet: To, Cc and Subject kept over a reload, Ref only as their r
     await route.fulfill({ response: res, json: { ...(await res.json()), send_off: "Sending mail is not set up on this server." } });
   });
   await page.reload();
-  await row.locator('td[data-field="title"]').click();
+  await expect(s).toBeVisible();
   await expect(send).toBeDisabled();
   await expect(send).toHaveAttribute("title", "Sending mail is not set up on this server.");
   await expect(s.locator(".register-send-what")).toHaveText("Sending mail is not set up on this server.");
