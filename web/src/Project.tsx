@@ -314,7 +314,8 @@ export function Project({ projectId, catalog, projects, navigate, onSignedOut, o
   const [chatPick, setChatPick] = useState<{ id: string; n: number } | null>(null);
   const [chatActive, setChatActive] = useState("");
   const [chatTick, setChatTick] = useState(0);
-  const [sheetFill, setSheetFill] = useState<SheetFill | undefined>();
+  // What chat wrote into one item's sheet; it goes once the PM moves off that item.
+  const [sheetFill, setSheetFill] = useState<(SheetFill & { item: string }) | undefined>();
   const [repositoryOpenRequest, setRepositoryOpenRequest] = useState(0);
   const [documentSelection, setDocumentSelection] = useState<Selection>(emptySelection);
   const showReports = view === "procurement", showCosts = view === "costs", showSpecifications = view === "specifications", showProgram = view === "program";
@@ -866,13 +867,15 @@ export function Project({ projectId, catalog, projects, navigate, onSignedOut, o
   // Chat's Send for an RFI opens its sheet with To, Cc and Subject filled in.
   useEffect(() => registerDialog("rfi-sheet", { open: f => {
     if (!f.rfi) return;
-    setSheetFill(prev => ({ n: (prev?.n ?? 0) + 1, to: f.to, cc: f.cc, subject: f.subject, warning: f.warning }));
+    const item = f.rfi;
+    setSheetFill(prev => ({ n: (prev?.n ?? 0) + 1, item, to: f.to, cc: f.cc, subject: f.subject, warning: f.warning }));
     openRegisterItem(f.rfi);
   } }), [openRegisterItem]);
   // Chat's respond opens the item's sheet with the reply written in; the PM presses Record reply.
   useEffect(() => registerDialog("respond", { open: f => {
     if (!f.item) return;
-    setSheetFill(prev => ({ n: (prev?.n ?? 0) + 1, reply: f.body ?? "" }));
+    const item = f.item;
+    setSheetFill(prev => ({ n: (prev?.n ?? 0) + 1, item, reply: f.body ?? "" }));
     openRegisterItem(f.item);
   } }), [openRegisterItem]);
   useEffect(() => registerHost("register", showRegisterPanel), [showRegisterPanel]);
@@ -901,6 +904,7 @@ export function Project({ projectId, catalog, projects, navigate, onSignedOut, o
   const transmittal = { selectedIds: documentSelection.ids, onSelectDocuments: (ids: readonly string[]) => setDocumentSelection(selectDocumentRows(ids)),
     onShowDocuments: (ids: readonly string[]) => { setNotReadOnly(false); showDocumentsPanel(); setDocumentSelection(selectDocumentRows(ids.filter(id => state.docs[id]))); } };
   const covered = !!activeWork;
+  useEffect(() => { if (sheetFill && sheetFill.item !== registerItem) setSheetFill(undefined); }, [sheetFill, registerItem]);
 
   // A section or a work page asks to close a tab and, with `then`, to land somewhere.
   const closeWork = useCallback((key: string, then?: ShowPlace) => {
@@ -1057,7 +1061,7 @@ export function Project({ projectId, catalog, projects, navigate, onSignedOut, o
       {registerItem && <div className="project-reports"><RegisterSheet key={registerItem} data={register} id={registerItem} projectId={projectId} backTo={registerBack || "Correspondence"} onClose={() => closeSheet(registerItem, registerBack)}
         onOpenDocument={id => { const row = register.rowOf(registerItem), item = registerItem, back = registerBack; openFrom(id, { trail: back || "Correspondence", here: row ? rowLabel(row) : "Register row", ids: [id], onTrail: () => closeSheet(item, back) }); }}
         documents={registerDocuments} transmittal={transmittal} onOpenMessage={id => void openMessage(id)}
-        onSent={() => setMailTick(n => n + 1)} fill={sheetFill} /></div>}
+        onSent={() => setMailTick(n => n + 1)} fill={sheetFill?.item === registerItem ? sheetFill : undefined} /></div>}
       {viewingRow && <DocumentWorkspace key={viewingRow.key} row={viewingRow} catalog={catalog} priorLabel={priorLabel} onCorrect={correct} onRetry={retry} onSplit={split} onJump={jump} onDismiss={key => dispatch({ type: "dismiss", key })} marksTick={marksTicks[viewingRow.doc?.id ?? ""] ?? 0} onOpenMessage={id => void openMessage(id)}
         earlier={earlierRevision(viewingRow.doc, state.docs)} earlierTick={marksTicks[viewingRow.doc?.supersedes_id ?? ""] ?? 0} onOpenDocument={id => { if (state.docs[id]) openDoc(id); }} from={from ?? undefined} onClose={() => {
         // Its tab closes: back to the sheet or conversation it came from, else the tab to its left.

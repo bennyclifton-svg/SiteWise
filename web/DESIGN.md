@@ -145,15 +145,31 @@ table, document-register note and closing band are gone.
 - **Sample data only.** The page is public: every screen is a synthetic
   project (T05 from `testing/synthetic`), never a client job.
 
+## Shell and tab row (6 Dec 2026)
+
+`docs/plans/2026-12-06-workbench-tabs.md`, option A. The left nav (full,
+icons only, hidden; Ctrl+B) and the documents panel (shown or hidden;
+Ctrl+Alt+B) run the full height; the header sits over the middle column
+only, its two toggles mirror images at either end; both choices are kept
+in the browser. Under the header, on the perspex with it, the tab row
+(`WorkTabs.tsx`, `work-tabs.css`, state in `workTabState.ts`): the section
+first, never closed, with Cost Plan's or Correspondence's sub-view in grey;
+then one tab per document, register item, payment schedule or
+conversation, the one showing in the sheet's white and joined to the page,
+an amber dot for drawn comments not sent. A section click keeps the open
+work. Quiet: no icons on work tabs, the cross only on hover or the tab
+showing.
+
 ## One heading per view (25 Nov 2026)
 
 Every view in the middle panel opens with `PanelHead` (`src/PanelHead.tsx`,
 `panel-head.css`), owner direction 25 Nov 2026:
 
 - Top line, only when drilled in: the breadcrumb (`BackButton`).
-- Main line: the view's title, or its tabs as large words with the open one
-  underlined in pencil (Cost Plan | Invoices | Variations and claims;
-  Consultants | Trades; Register | Messages).
+- Main line: the view's title; or, for a view with sub-views (Cost Plan |
+  Claims / Invoices | Variations; Register | Messages), one segmented
+  switcher at the left in its place, with its counts, the tab row naming
+  the section (owner, 6 Dec 2026).
 - Right end: at most one primary action as the ground-line button
   (`UpdateButton`, or `PrimaryButton` for New), then the three dots
   (`MoreMenu`) for everything else: downloads, print, export, import,
