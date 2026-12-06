@@ -260,7 +260,7 @@ test("an EOT claim is numbered in its own run, due by the default, assessed in p
   await expect(s.locator(".register-result > p .register-result-chip")).toHaveText("2 of 5 days granted");
   // The result is a formal response on the item's thread; a reply is correspondence.
   await expect(s.locator(".register-message .register-result-chip")).toHaveText("2 of 5 days granted");
-  await s.getByLabel("Reply").fill("Please send the site diary for the other three days.");
+  await s.getByLabel("Reply", { exact: true }).fill("Please send the site diary for the other three days.");
   await s.getByRole("button", { name: "Record reply" }).click();
   await expect(s.locator(".register-message")).toHaveCount(2);
   // A changed result supersedes the first; both stay.

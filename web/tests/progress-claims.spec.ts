@@ -274,7 +274,7 @@ test("an issued schedule is sent from the sheet and its served date is confirmed
   await sheet.getByRole("button", { name: "Send", exact: true }).click();
   const dialog = page.getByRole("dialog");
   await expect(dialog.getByLabel("Subject")).toHaveValue("Payment schedule PC-04 · Main Works");
-  await expect(dialog.getByLabel("To")).toHaveValue(/principal@client\.test/);
+  await expect(dialog.getByLabel("To", { exact: true })).toHaveValue(/principal@client\.test/);
   await expect(dialog).toContainText("The payment schedule goes as it was issued");
   await page.screenshot({ path: testInfo.outputPath("send-dialog.png") });
   await dialog.getByRole("button", { name: "Send" }).click();

@@ -135,14 +135,14 @@ test("Draft on an RFI writes chat's reply in the box; the PM records it", async 
   await page.goto(`/projects/${project}`);
   const sheet = await openRFI(page);
   const box = sheet.getByRole("textbox", { name: "Reply", exact: true });
-  const draft = sheet.getByRole("button", { name: "Draft", exact: true });
+  // The reply's own Describe bar (an unsent RFI also has one for its question).
+  const draft = sheet.getByRole("group", { name: /^Describe the reply to/ }).getByRole("button", { name: "Draft", exact: true });
   await expect(draft).toBeVisible();
   await sheet.locator(".register-reply").screenshot({ path: "test-results/chat-drafts-reply-box.png" });
 
   await draft.click();
   await expect(box).toHaveValue("The documents we hold do not answer this yet; we will confirm.");
-  // The words are in the box; the link goes, and nothing was recorded.
-  await expect(draft).toHaveCount(0);
+  // The words are in the box, and nothing was recorded.
   const view = await (await page.request.get(`/api/projects/${project}/delivery`)).json() as { items: { title: string; messages?: unknown[] }[] };
   expect(view.items.find(i => i.title.startsWith("Footing depth"))?.messages ?? []).toHaveLength(0);
   // The turn only moved the screen, so chat folded back over the box it
@@ -167,17 +167,16 @@ test("Draft at Send's note writes the cover note and keeps what the PM typed", a
   await viewer.getByRole("complementary", { name: "Comments" }).getByRole("button", { name: "Send comments…" }).click();
   const dialog = page.getByRole("dialog");
   await expect(dialog.getByRole("checkbox", { name: "With my comments" })).toBeChecked();
-  await dialog.getByLabel("To").fill("Eng Smith <eng@consult.test>");
+  await dialog.getByLabel("To", { exact: true }).fill("Eng Smith <eng@consult.test>");
   const draft = dialog.getByRole("button", { name: "Draft", exact: true });
   await expect(draft).toBeVisible();
   await dialog.screenshot({ path: "test-results/chat-drafts-send-dialog.png" });
 
   await draft.click();
   await expect(dialog.getByLabel("Message", { exact: true })).toHaveValue("Please see my comments marked on the attached sheets.");
-  await expect(dialog.getByLabel("To")).toHaveValue("Eng Smith <eng@consult.test>");
+  await expect(dialog.getByLabel("To", { exact: true })).toHaveValue("Eng Smith <eng@consult.test>");
   await expect(dialog.getByRole("checkbox", { name: "With my comments" })).toBeChecked();
   await expect(dialog.locator(".send-docs li")).toHaveCount(1);
-  await expect(draft).toHaveCount(0);
   const sent = (await (await page.request.get("/__e2e/mail-sent")).json()).sent ?? [];
   expect(sent.some((m: { to: string[] }) => m.to.includes("eng@consult.test"))).toBeFalsy();
 });

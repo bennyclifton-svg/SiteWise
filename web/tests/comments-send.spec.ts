@@ -79,7 +79,7 @@ test("draw a comment, Send comments…, send with a tracked reply, then the fold
   await expect(track).not.toBeChecked();
   await expect(dialog.locator(".send-docs li")).toContainText("1 comment");
   await dialog.getByLabel("Message", { exact: true }).fill("Please see my comment on the fall.");
-  await dialog.getByLabel("To").fill("Eng Smith <eng@consult.test>");
+  await dialog.getByLabel("To", { exact: true }).fill("Eng Smith <eng@consult.test>");
   await dialog.getByLabel("Subject").fill("Comments on A-101");
   await track.check();
   await page.screenshot({ path: "test-results/comments-send-dialog.png" });

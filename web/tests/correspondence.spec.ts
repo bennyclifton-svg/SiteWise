@@ -75,7 +75,7 @@ test("the project's address, a held message accepted, and a transmittal sent and
   await page.getByRole("complementary", { name: "Document register" }).locator(".reg-doc").filter({ hasText: "Wall detail" }).locator("tr.reg-line").click({ button: "right" });
   await page.getByRole("menuitem", { name: "Send…" }).click();
   const dialog = page.getByRole("dialog");
-  await dialog.getByLabel("To").fill("engineer@consult.test");
+  await dialog.getByLabel("To", { exact: true }).fill("engineer@consult.test");
   await dialog.getByLabel("Subject").fill("TR Wall detail");
   await dialog.getByRole("button", { name: "Send" }).click();
   await expect(dialog).toHaveCount(0);
