@@ -26,7 +26,23 @@ a symlink to the live one; files live in `/var/lib/sitewise/files`; logs via
 ## State of the live server
 
 Live since 8 Nov 2026 (first release `79a8d5f`, fresh empty database, no
-local data copied). Current release: `3040111`, deployed 6 Dec 2026 01:41;
+local data copied). Current release: `c0f0bed`, deployed 6 Dec 2026 15:21,
+with no migration (still 104) and no new setting: the sign-in page's
+show-password eye and footer links, the viewer after the owner's review
+(Filing in the three dots, comment width and text size kept as optional
+`wrap` and `scale` in the comment shape, Polygon for the freehand pen), the
+landing page's markup chapter, and Messages as a mail client (`2acce24`).
+Roll back to `3040111` by symlink (a comment saved with a width or size
+still reads there; its `wrap` and `scale` are then ignored). Before it:
+`go vet`, the whole Go suite with `-p 1` (failing only
+`TestTransmittalPools`, `TestTransmittalFromAndGlobalCap` and the flaky
+`TestTaxInvoiceLinkRuleCases`, all known on clean code), the knowledge
+check, the build, vitest (the three known Program engine failures) and 36
+Playwright tests over the twelve specs for the changed screens (one Snip
+test failed once and passed alone). After it `/healthz`, the start-up log,
+the migration level, the CSP header, and the landing page and sign-in page
+in a headless browser; nobody signed in. The release before it was
+`3040111`, deployed 6 Dec 2026 01:41;
 it ran migrations 103 (chat thread titles) and 104 (`document_marks`:
 comments on documents) and carries the PDF.js viewer, comment mode, sending
 comments, chat's drafts, and the correspondence and chat restyle
