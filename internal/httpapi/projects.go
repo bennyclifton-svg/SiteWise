@@ -17,6 +17,7 @@ import (
 	"sitewise/internal/intake"
 	"sitewise/internal/knowledge"
 	"sitewise/internal/latency"
+	"sitewise/internal/oidc"
 	"sitewise/internal/profile"
 	"sitewise/internal/store"
 )
@@ -92,7 +93,11 @@ type Deps struct {
 	// Outbox sends queued mail (transmittals.go); nil is no sender
 	// configured, and nothing is ever queued.
 	Outbox *Outbox
-	limits *authLimits
+	// SignIn is the providers people may sign in with (Google, Microsoft),
+	// by name; empty shows no button and every /auth route answers 404.
+	SignIn   map[string]*oidc.Provider
+	limits   *authLimits
+	welcomes *welcomes
 }
 
 // InvoiceReader starts reading an invoice that outlives the upload request.
@@ -109,6 +114,7 @@ type Filer interface {
 func Handler(deps Deps) http.Handler {
 	deps.streams = newSessionStreams()
 	deps.limits = newAuthLimits()
+	deps.welcomes = newWelcomes()
 	if deps.ReportBuild == "" {
 		deps.ReportBuild = reportBuildVersion()
 	}
@@ -355,6 +361,9 @@ func apiRoutes() map[string]func(http.ResponseWriter, *http.Request, Deps) {
 		routes[pattern] = h
 	}
 	for pattern, h := range billingRoutes {
+		routes[pattern] = h
+	}
+	for pattern, h := range signInRoutes {
 		routes[pattern] = h
 	}
 	for pattern, h := range adminRoutes {

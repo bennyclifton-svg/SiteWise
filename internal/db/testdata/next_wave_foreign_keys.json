@@ -39,6 +39,7 @@
   "delivery_readings_org_id_project_id_item_id_fkey": "FOREIGN KEY (org_id, project_id, item_id) REFERENCES project_delivery_items(org_id, project_id, id) ON DELETE CASCADE",
   "delivery_settings_org_id_project_id_fkey": "FOREIGN KEY (org_id, project_id) REFERENCES projects(org_id, id) ON DELETE CASCADE",
   "document_mark_numbers_org_id_project_id_document_id_fkey": "FOREIGN KEY (org_id, project_id, document_id) REFERENCES documents(org_id, project_id, id) ON DELETE CASCADE",
+  "user_logins_org_id_user_id_fkey": "FOREIGN KEY (org_id, user_id) REFERENCES users(org_id, id) ON DELETE CASCADE",
   "document_marks_org_id_project_id_document_id_fkey": "FOREIGN KEY (org_id, project_id, document_id) REFERENCES documents(org_id, project_id, id) ON DELETE CASCADE",
   "document_marks_org_id_sent_message_id_fkey": "FOREIGN KEY (org_id, sent_message_id) REFERENCES mail_messages(org_id, id) ON DELETE CASCADE",
   "email_verifications_org_id_user_id_fkey": "FOREIGN KEY (org_id, user_id) REFERENCES users(org_id, id) ON DELETE CASCADE",

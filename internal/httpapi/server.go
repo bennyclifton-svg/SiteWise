@@ -23,6 +23,7 @@ import (
 	"sitewise/internal/jev"
 	"sitewise/internal/knowledge"
 	"sitewise/internal/llm"
+	"sitewise/internal/oidc"
 	"sitewise/internal/profile"
 	"sitewise/internal/programread"
 	"sitewise/internal/proposals"
@@ -66,6 +67,8 @@ type Options struct {
 	// Parties switches on people from outside the host organisation
 	// (Deps.Parties).
 	Parties bool
+	// SignIn is the providers people may sign in with (Deps.SignIn).
+	SignIn map[string]*oidc.Provider
 	// Admins names SiteWise's own administrators (Deps.Admins).
 	Admins []string
 	// Chat switches the chat strip on: the model, its id and the prompt.
@@ -395,6 +398,7 @@ func New(opts Options) (*Server, error) {
 		ResetMail:         opts.ResetMail,
 		Billing:           opts.Billing,
 		Parties:           opts.Parties,
+		SignIn:            opts.SignIn,
 		Admins:            opts.Admins,
 		Chat:              opts.Chat,
 		Mail:              opts.Mail,

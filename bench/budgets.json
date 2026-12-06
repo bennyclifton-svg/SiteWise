@@ -105,6 +105,12 @@
       "p90_us": 1000000
     },
     {
+      "name": "account_oauth_callback",
+      "p50_us": 1000000,
+      "p90_us": 2000000,
+      "note": "the return from Google or Microsoft: one token exchange with the provider, which SiteWise does not control, then the sign-in transaction (docs/plans/2026-12-06-sign-in-with-google-microsoft.md); held by TestProviderSignInBudget against a stand-in provider"
+    },
+    {
       "name": "billing_read",
       "p50_us": 100000,
       "p90_us": 250000,

@@ -33,6 +33,7 @@ import (
 	"sitewise/internal/knowledge"
 	"sitewise/internal/latency"
 	"sitewise/internal/llm"
+	"sitewise/internal/oidc"
 	"sitewise/internal/profile"
 	"sitewise/internal/programread"
 	feeproposals "sitewise/internal/proposals"
@@ -114,6 +115,11 @@ func runServe(args []string, getenv func(string) string, stderr, stdout io.Write
 			fmt.Fprintln(stderr, err.Error())
 			return 2
 		}
+	}
+	signIn, err := signInProviders(getenv)
+	if err != nil {
+		fmt.Fprintln(stderr, err.Error())
+		return 1
 	}
 	origin := cfg.PublicOrigin
 	if origin == "" {
@@ -342,6 +348,9 @@ func runServe(args []string, getenv func(string) string, stderr, stdout io.Write
 		// People from outside the host organisation: off unless the
 		// server says so (docs/plans/2026-12-02-correspondence-remaining-slices.md).
 		Parties: strings.TrimSpace(getenv("SITEWISE_PARTIES")) == "1",
+		// Sign in with Google or Microsoft: a button for each provider whose
+		// client id and secret are set.
+		SignIn: signIn,
 		// SiteWise's own administrators, by sign-in address; none is off.
 		Admins:         httpapi.AdminEmails(getenv("SITEWISE_ADMIN_EMAILS")),
 		MaxUploadBytes: *maxUpload,
@@ -464,6 +473,27 @@ func devLoginAllowed(env, addr string) error {
 
 // localOrigin is the development origin when none is configured. Production
 // config requires SITEWISE_PUBLIC_ORIGIN.
+// signInProviders builds Google and Microsoft sign-in from
+// SITEWISE_{GOOGLE,MICROSOFT}_CLIENT_ID and _SECRET. A provider with neither
+// set is off; one with only one of the two set stops the server, so a
+// half-made setting is never mistaken for "off".
+func signInProviders(getenv func(string) string) (map[string]*oidc.Provider, error) {
+	out := map[string]*oidc.Provider{}
+	for _, name := range []string{oidc.Google, oidc.Microsoft} {
+		prefix := "SITEWISE_" + strings.ToUpper(name) + "_CLIENT_"
+		id, secret := strings.TrimSpace(getenv(prefix+"ID")), strings.TrimSpace(getenv(prefix+"SECRET"))
+		if id == "" && secret == "" {
+			continue
+		}
+		p, err := oidc.New(name, id, secret)
+		if err != nil {
+			return nil, fmt.Errorf("%v: set both %sID and %sSECRET, or neither", err, prefix, prefix)
+		}
+		out[name] = p
+	}
+	return out, nil
+}
+
 func localOrigin(addr string) string {
 	host, port, err := net.SplitHostPort(addr)
 	if err != nil {

@@ -125,6 +125,8 @@ export interface VisualReview {
   result: { pages?: number; images?: {label: string; page: number; data: string}[]; suggestions?: Record<string, {value: string; page: number}> };
 }
 
+export type SignInProvider = "google" | "microsoft";
+
 export const api = {
   visualReview: (id: string) => request<VisualReview>("GET", `/documents/${id}/visual-review`),
   requestVisualReview: (id: string) => request<VisualReview>("POST", `/documents/${id}/visual-review`),
@@ -136,6 +138,13 @@ export const api = {
     request<void>("POST", "/signup", { email, password, accept_terms: acceptTerms }),
   acceptInvite: (token: string, password: string, acceptTerms: boolean) =>
     request<void>("POST", "/invites/accept", { token, password, accept_terms: acceptTerms }),
+  // Sign in with Google or Microsoft: the buttons this server offers, and a
+  // new person's one welcome screen.
+  signInProviders: () => request<{ providers: SignInProvider[] }>("GET", "/auth/providers"),
+  welcome: () => request<{ email: string; name: string; provider: SignInProvider }>("GET", "/auth/welcome"),
+  createFromWelcome: (acceptTerms: boolean) => request<{ next: string }>("POST", "/auth/welcome", { accept_terms: acceptTerms }),
+  // "Not you?": forget the waiting welcome so nobody else can finish it.
+  dropWelcome: () => request<void>("DELETE", "/auth/welcome"),
   verifyEmail: (token: string) => request<void>("POST", "/email/verify", { token }),
   resendVerify: () => request<void>("POST", "/email/verify/resend"),
   account: () => request<Account>("GET", "/account"),

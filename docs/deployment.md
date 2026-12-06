@@ -241,6 +241,49 @@ counts, never the key or the document.
 the prices the pass reads. Leave it unset until the going-live checklist in
 `docs/evidence/2026-11-14-tender-comparison-slice8.md` has been run.
 
+## Sign in with Google or Microsoft (optional; off until set)
+
+`docs/plans/2026-12-06-sign-in-with-google-microsoft.md`. A button shows on
+the sign-in and sign-up pages for each provider whose two settings are set
+in `/etc/sitewise/sitewise.env`; one of a pair alone stops the server at
+start, so a half-made setting is never read as "off":
+
+```
+SITEWISE_GOOGLE_CLIENT_ID=...
+SITEWISE_GOOGLE_CLIENT_SECRET=...
+SITEWISE_MICROSOFT_CLIENT_ID=...
+SITEWISE_MICROSOFT_CLIENT_SECRET=...
+```
+
+Registered by the owner on 6 December 2026: Google Cloud project
+**SiteWise** (Google Auth Platform, client "SiteWise", scopes openid, email
+and profile; in **Testing** until published, so only listed test users can
+sign in) and Microsoft Entra app registration **SiteWise** in the owner's
+Default Directory (any company directory and personal accounts). Both have
+two redirect addresses: `https://sitewise.au/api/auth/{google|microsoft}/callback`
+and `http://localhost:8080/api/auth/{google|microsoft}/callback`.
+
+- **Microsoft's optional claims**: under Token configuration, add the
+  optional claims `email` and `xms_edov` to the ID token. Without
+  `xms_edov` every company account is refused as "no confirmed email";
+  personal accounts work either way.
+- **Microsoft's secret expires** 24 months after it was made (about
+  December 2028). Make a new one under Certificates & secrets before then
+  and replace `SITEWISE_MICROSOFT_CLIENT_SECRET`, or Microsoft sign-in
+  stops.
+- **Company Microsoft accounts** are mostly refused until SiteWise is a
+  verified publisher: sitewise.au added as a custom domain in Entra (a DNS
+  TXT record), a work login on sitewise.au, the Microsoft AI Cloud Partner
+  Program, and its Partner ID entered under Branding & properties. Personal
+  Outlook and Hotmail accounts work without it.
+- **Google** shows the app to anyone once **Publish app** is pressed on its
+  Audience page; with a logo uploaded, Google checks the brand first (a few
+  days).
+- **On this machine**: the redirect address is `localhost`, so to try it
+  set `SITEWISE_PUBLIC_ORIGIN=http://localhost:8080` and the four values in
+  `.env`, restart the dev server and open `http://localhost:8080` (not
+  `127.0.0.1`).
+
 ## Project email (optional; off until set)
 
 Each project has an address named after it (`st13_house@sitewise.au` for

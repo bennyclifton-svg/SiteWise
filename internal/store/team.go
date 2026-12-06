@@ -77,7 +77,8 @@ func (s *Store) CreateTeamInvite(ctx context.Context, orgID, email string, token
 	err = tx.QueryRow(ctx, `
 		SELECT (SELECT count(*) FROM memberships WHERE org_id = $1)
 		     + (SELECT count(*) FROM invites WHERE org_id = $1 AND consumed_at IS NULL AND expires_at > $3),
-		       EXISTS (SELECT 1 FROM users WHERE lower(email) = $2 AND password_hash IS NOT NULL),
+		       EXISTS (SELECT 1 FROM users WHERE lower(email) = $2 AND password_hash IS NOT NULL)
+		    OR EXISTS (SELECT 1 FROM user_logins l JOIN users u ON u.org_id = l.org_id AND u.id = l.user_id WHERE lower(u.email) = $2),
 		       EXISTS (SELECT 1 FROM invites WHERE org_id = $1 AND lower(email) = $2 AND consumed_at IS NULL AND expires_at > $3)`,
 		orgID, email, now).Scan(&used, &taken, &pending)
 	if err != nil {
@@ -146,6 +147,10 @@ func (s *Store) RemoveMember(ctx context.Context, orgID, userID string) error {
 	if _, err := tx.Exec(ctx, `UPDATE users SET password_hash = NULL WHERE org_id = $1 AND id::text = $2`, orgID, userID); err != nil {
 		return err
 	}
+	// So does signing in to this org with Google or Microsoft.
+	if _, err := tx.Exec(ctx, `DELETE FROM user_logins WHERE org_id = $1 AND user_id::text = $2`, orgID, userID); err != nil {
+		return err
+	}
 	return tx.Commit(ctx)
 }
 
@@ -169,9 +174,21 @@ func (s *Store) AcceptTeamInvite(ctx context.Context, tokenHash, passwordHash []
 	if err != nil {
 		return Session{}, err
 	}
+	// One address is one account: one that signs in with a password, or
+	// with Google or Microsoft, already has it.
+	if err := lockLoginEmail(ctx, tx, email); err != nil {
+		return Session{}, err
+	}
 	var taken bool
 	if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM users WHERE lower(email) = $1 AND password_hash IS NOT NULL)`, email).Scan(&taken); err != nil {
 		return Session{}, err
+	}
+	if !taken {
+		linked, err := signsInWithProvider(ctx, tx, email)
+		if err != nil {
+			return Session{}, err
+		}
+		taken = linked
 	}
 	if taken {
 		return Session{}, ErrEmailTaken

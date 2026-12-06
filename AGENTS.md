@@ -231,6 +231,23 @@ without payment sits beside Stripe's and ends on its date
 operation for it. Not built: deleting or exporting an account, signing in
 as a customer, a second sign-in factor.
 
+Sign in with Google or Microsoft (`docs/plans/2026-12-06-sign-in-with-google-microsoft.md`,
+built 6 December 2026, lane C) is off for a provider until the server sets
+its `SITEWISE_{GOOGLE,MICROSOFT}_CLIENT_ID` and `_SECRET`; off, its `/auth`
+routes answer 404 and no button shows. It is the OpenID Connect code flow
+with PKCE in Go's standard library (`internal/oidc`): no new dependency,
+and the endpoints are fixed in code, never a setting. A provider identity
+is linked to one user (`user_logins`, migration 105); a returning person is
+found by that link, else by the provider-confirmed email (a Microsoft
+work address counts only with `xms_edov`). An account that never
+confirmed its address loses its password when a provider confirms it,
+but only while it holds its maker alone (no project, no other member, no
+open invite); otherwise it is refused. A new person agrees to the terms on one welcome screen before
+anything is written. None of it calls Jev or the LLM, and chat has no
+operation for it. Not built: accepting a team invite or an outside party's
+link with Google or Microsoft, linking or unlinking a provider on the
+Account page.
+
 Variations sit on the Cost Plan's Variations tab. Progress claims and
 invoices share its Claims / Invoices tab, one table (29 November 2026,
 `docs/decisions.md` (`2026-11-29-claims-invoices-one-table`); earlier plans

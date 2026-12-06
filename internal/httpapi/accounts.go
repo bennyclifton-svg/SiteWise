@@ -147,7 +147,9 @@ func forgotPassword(w http.ResponseWriter, r *http.Request, deps Deps) {
 func sendReset(deps Deps, email string) {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
-	account, err := deps.Store.AccountByEmail(ctx, email)
+	// Someone who signs in with Google or Microsoft gets a link too, so they
+	// can add a password.
+	account, err := deps.Store.AccountForReset(ctx, email)
 	if errors.Is(err, store.ErrNotFound) {
 		return
 	}

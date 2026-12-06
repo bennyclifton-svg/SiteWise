@@ -28,6 +28,8 @@ var noOperation = map[string]string{
 	"POST /projects/{id}/delivery/{item}/variation":           "puts a variation claim on the Cost Plan through the variation add; chat adds one with variations.add",
 	"POST /projects/{id}/delivery/{item}/approve":             "recording the principal's approval is an owner's press, never chat's",
 	"DELETE /session":                                              "signing in, signing up and passwords are never done from chat",
+	"POST /auth/welcome":                                           "signing in, signing up and passwords are never done from chat",
+	"DELETE /auth/welcome":                                         "signing in, signing up and passwords are never done from chat",
 	"POST /admin/accounts/{org}/suspend":                           "SiteWise's own administration is never done from chat",
 	"POST /admin/accounts/{org}/reactivate":                        "SiteWise's own administration is never done from chat",
 	"PUT /admin/accounts/{org}/plan":                               "SiteWise's own administration is never done from chat",

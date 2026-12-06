@@ -200,6 +200,7 @@ func TestCommittedBudgets(t *testing.T) {
 		"comments_send":             {2_000_000, 4_000_000},
 		"project_invite_auth":       {100_000, 250_000},
 		"account_auth":              {500_000, 1_000_000},
+		"account_oauth_callback":    {1_000_000, 2_000_000},
 		"health_speed":              {25_000, 100_000},
 		"sse_reconnect":             {100_000, 250_000},
 		"project_profile_read":      {50_000, 150_000},

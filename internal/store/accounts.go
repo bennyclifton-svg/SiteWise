@@ -9,7 +9,8 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 )
 
-// ErrEmailTaken means a password account already uses that email.
+// ErrEmailTaken means an account already signs in with that email, by
+// password or with Google or Microsoft.
 var ErrEmailTaken = errors.New("email taken")
 
 // ErrResetUsed means a reset link was already used or has expired.
@@ -34,6 +35,17 @@ func (s *Store) CreateAccount(ctx context.Context, email string, hash []byte, te
 		return Session{}, err
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
+	// An address that signs in with Google or Microsoft already has its
+	// account; a second one with a password would split the person in two.
+	if err := lockLoginEmail(ctx, tx, email); err != nil {
+		return Session{}, err
+	}
+	if linked, err := signsInWithProvider(ctx, tx, email); err != nil || linked {
+		if err == nil {
+			err = ErrEmailTaken
+		}
+		return Session{}, err
+	}
 	orgID, userID, sessionID := newID(), newID(), newID()
 	if _, err := tx.Exec(ctx, `INSERT INTO orgs (id, name) VALUES ($1, $2)`, orgID, email); err != nil {
 		return Session{}, err

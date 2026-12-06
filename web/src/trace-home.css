@@ -305,6 +305,53 @@
 .password-eye:hover { color: var(--sw-text-primary); background: var(--sw-hover-bg); }
 .password-eye:focus-visible { outline: 2px solid var(--sw-focus, currentColor); outline-offset: 1px; }
 
+/* Continue with Google or Microsoft: the quickest way in, so first and full
+   width. Neutral buttons carrying each provider's own mark, as both
+   providers' guidelines ask; the label is centred, the mark sits at the left. */
+.provider-buttons { display: grid; gap: 10px; }
+.provider-button {
+  position: relative; display: flex; align-items: center; justify-content: center;
+  min-height: 46px; padding: 0 44px; border: 1px solid var(--sw-border-strong); border-radius: 6px;
+  background: var(--sw-surface); color: var(--sw-text-primary);
+  font-size: 15px; font-weight: 500; text-decoration: none;
+  transition: border-color .15s ease, background-color .15s ease, box-shadow .15s ease;
+}
+.provider-button:hover { border-color: var(--sw-text-tertiary); background: var(--sw-hover-bg); box-shadow: 0 1px 2px rgba(0, 0, 0, .06); }
+.provider-button:active { transform: translateY(1px); }
+.provider-button:focus-visible { outline: 2px solid var(--sw-focus, currentColor); outline-offset: 2px; }
+.provider-button .provider-mark { position: absolute; left: 16px; }
+.provider-button[aria-busy="true"] { cursor: progress; background: var(--sw-hover-bg); }
+.provider-button[aria-busy="true"] .provider-mark { animation: provider-pulse 1.2s ease-in-out infinite; }
+.provider-button[aria-disabled="true"] { opacity: .5; pointer-events: none; }
+@keyframes provider-pulse { 50% { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) {
+  .provider-button, .provider-button .provider-mark { transition: none; animation: none; }
+}
+
+/* "or use your email": a rule either side of the words. */
+.entry-or {
+  display: flex; align-items: center; gap: 12px; margin: 20px 0 16px;
+  color: var(--sw-text-tertiary); font-size: 13px;
+}
+.entry-or::before, .entry-or::after { content: ""; flex: 1; border-top: 1px solid var(--sw-border-default); }
+
+/* A sign-in that did not finish: a calm callout above the buttons, where the
+   person tries again; red only in its edge. */
+.entry-body > .entry-provider-error {
+  margin: 0 0 16px; padding: 10px 14px; border-left: 3px solid var(--alert); border-radius: 0 6px 6px 0;
+  background: var(--sw-surface-inset); color: var(--sw-text-primary); font-size: 14px; line-height: 1.45;
+}
+.entry-note { font-size: 13px; }
+
+/* The welcome screen: who the provider confirmed, before they agree. */
+.welcome-who {
+  display: flex; align-items: center; gap: 12px; margin-bottom: 18px; padding: 12px 14px;
+  border: 1px solid var(--sw-border-default); border-radius: 6px; background: var(--sw-surface-inset);
+}
+.welcome-who > span { display: grid; gap: 2px; min-width: 0; }
+.welcome-who strong { overflow-wrap: anywhere; font-weight: 600; }
+.welcome-who .muted { font-size: 13px; }
+
 .site-nav { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 500; }
 .site-nav a { padding: 6px 12px; border-radius: 999px; color: var(--sw-text-secondary); text-decoration: none; }
 .site-nav a:hover { background: var(--sw-hover-bg); color: var(--sw-text-primary); }

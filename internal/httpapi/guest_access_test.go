@@ -330,6 +330,15 @@ var publicRoutes = map[string]bool{
 	"POST /signup": true, "POST /signin": true, "POST /password/forgot": true, "POST /password/reset": true,
 	"POST /session": true, "POST /invites/accept": true, "POST /email/verify": true, "POST /email/verify/resend": true,
 	"POST /stripe/webhook": true,
+	"GET /auth/providers":  true, "GET /auth/{provider}/start": true, "GET /auth/{provider}/callback": true,
+	"GET /auth/welcome": true, "POST /auth/welcome": true, "DELETE /auth/welcome": true,
+}
+
+// sameForEveryone answer every visitor alike, signed in, a guest or nobody,
+// and read no record: they succeed with a guest cookie as without one.
+var sameForEveryone = map[string]bool{
+	"GET /auth/providers":  true, // which sign-in buttons the page shows
+	"DELETE /auth/welcome": true, // forgets the browser's own waiting welcome, if any
 }
 
 // fill puts real ids into a route pattern: the project's own records, so a
@@ -409,7 +418,7 @@ func TestGuestReachesOnlyItsGrant(t *testing.T) {
 			resp.Body.Close()
 			code := resp.StatusCode
 			if publicRoutes[pattern] {
-				if code >= 200 && code < 300 {
+				if code >= 200 && code < 300 && !sameForEveryone[pattern] {
 					t.Errorf("%s with a guest cookie = %d", pattern, code)
 				}
 			} else if code != 401 && code != 403 && code != 404 {
