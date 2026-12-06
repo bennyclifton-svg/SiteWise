@@ -2,8 +2,9 @@
 // Accessible names stay the short labels the tests and existing calls use
 // ("Profile", "Costs"); the visible labels match the Clerk shell.
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { AccountMenu } from "./AccountMenu";
+import { ShellContext } from "./CockpitFrame";
 import { requestCostSettings } from "./costSettingsRequest";
 import { Wordmark } from "./Wordmark";
 
@@ -47,6 +48,18 @@ const VIEWS: { id: WorkbenchView; label: string; name?: string; icon: NavIcon; t
 /** A view's name as the nav shows it, for a Back button that returns to it. */
 export const viewLabel = (view: WorkbenchView): string => VIEWS.find(v => v.id === view)?.label ?? (view === "register" ? "Correspondence" : view === "specifications" ? "Specifications" : "");
 
+/** A view's line drawing, as the nav draws it; the section tab wears it too. */
+export function ViewIcon({ view }: { view: WorkbenchView }) {
+  const item = VIEWS.find(v => v.id === (view === "register" ? "correspondence" : view));
+  if (!item) return null;
+  return (
+    <svg className="nav-icon" data-tone={item.tone} viewBox="0 0 24 24" aria-hidden="true">
+      {item.icon.wash && <path className="nav-icon-wash" d={item.icon.wash} />}
+      <path d={item.icon.line} fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
 export function LeftNav({ projects, currentId, navigate, view, onView, marks, chats }: Props) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -54,6 +67,10 @@ export function LeftNav({ projects, currentId, navigate, view, onView, marks, ch
   const menuButton = useRef<HTMLButtonElement>(null);
   const box = useRef<HTMLDivElement>(null);
   const current = projects?.find((p) => p.id === currentId);
+  // Icons only: the views' drawings with their counts as dots, a chat icon
+  // that opens the nav full on the chats list, and the account.
+  const { navMode, setNavMode } = useContext(ShellContext);
+  const icons = navMode === "icons";
 
   useEffect(() => {
     if (!open) return;
@@ -70,7 +87,7 @@ export function LeftNav({ projects, currentId, navigate, view, onView, marks, ch
   };
 
   return (
-    <nav className="leftnav" aria-label="Projects" data-mobile-open={mobileOpen || undefined} onKeyDown={e => { if (e.key === "Escape" && !open) { setMobileOpen(false); menuButton.current?.focus(); } }}>
+    <nav className="leftnav" aria-label="Projects" data-mode={navMode} data-mobile-open={mobileOpen || undefined} onKeyDown={e => { if (e.key === "Escape" && !open) { setMobileOpen(false); menuButton.current?.focus(); } }}>
       <button ref={menuButton} type="button" className="btn mobile-nav-toggle" aria-expanded={mobileOpen} aria-controls="project-navigation" onClick={() => setMobileOpen(value => !value)}>Project navigation</button>
       <div id="project-navigation" className="navigation-content">
       <a
@@ -134,7 +151,7 @@ export function LeftNav({ projects, currentId, navigate, view, onView, marks, ch
               aria-describedby={mark ? `nav-mark-${item.id}` : undefined}
               aria-disabled={item.idle || undefined}
               disabled={item.idle}
-              title={item.idle ? "Not in this build yet" : undefined}
+              title={item.idle ? "Not in this build yet" : icons ? item.label : undefined}
               onClick={() => {
                 if (!item.idle) {
                   onView(item.id as WorkbenchView); setMobileOpen(false);
@@ -142,21 +159,28 @@ export function LeftNav({ projects, currentId, navigate, view, onView, marks, ch
                 }
               }}
             >
-              <svg className="nav-icon" data-tone={item.tone} viewBox="0 0 24 24" aria-hidden="true">
-                {item.icon.wash && <path className="nav-icon-wash" d={item.icon.wash} />}
-                <path d={item.icon.line} fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
+              <ViewIcon view={item.id} />
               <span>{item.label}{item.idle && <small className="nav-planned">Planned</small>}</span>
               {mark && <span id={`nav-mark-${item.id}`} className="nav-mark">{mark}</span>}
             </button>
           );
         })}
       </div>
-      {chats}
+      {icons
+        ? <button type="button" className="nav-item nav-chats-icon" aria-label="Chats" title="Chats" onClick={() => setNavMode("full")}><ChatIcon /></button>
+        : chats}
       <div className="nav-spacer" />
       <AccountMenu onCostSettings={() => { onView("costs"); setMobileOpen(false); requestCostSettings(); }} />
       </div>
     </nav>
+  );
+}
+
+function ChatIcon() {
+  return (
+    <svg className="nav-icon" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M4 5.5h16v10H10l-4 3.5v-3.5H4z" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />
+    </svg>
   );
 }
 

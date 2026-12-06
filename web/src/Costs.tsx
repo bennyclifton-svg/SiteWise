@@ -13,6 +13,7 @@ import { invoiceApi, type InvoiceFilter, type Ledger } from "./invoiceApi";
 import { MoreMenu } from "./PageActions";
 import { PanelHead } from "./PanelHead";
 import { registerDialog, registerHost } from "./chatView";
+import { useWorkTabs, WorkPage } from "./WorkTabs";
 import { IconDecimals, IconDownload, IconEye, IconLock, IconPrint, IconQuantity, IconUndo, IconUpload } from "./icons";
 import "./invoices.css";
 import "./reports.css";
@@ -24,7 +25,7 @@ const words = (s: string) => s.replaceAll("_", " ");
 
 const content = editContent;
 const valueBlank = (): CostValue => ({ amount: null, low: null, high: null, value_state: "unknown", as_of: null, origin: "user", meaning: "allowance", rationale: "" });
-type CostTab = "plan" | "invoices" | "variations";
+export type CostTab = "plan" | "invoices" | "variations";
 const NO_FILTER: InvoiceFilter = { supplier: "", month: "", line: "", status: "" };
 
 type PlanMenu = { quantities: boolean; onQuantities: () => void; decimals: boolean; onDecimals: () => void; onFreeze?: () => void; canFreeze: boolean; baseline?: { viewing: boolean; onToggle: () => void; disabled: boolean } };
@@ -50,20 +51,36 @@ function CostMenu({ projectId, tab, filter, onUpload, plan }: { projectId: strin
   ]} />;
 }
 
-export function Costs({ projectId, tick, invoiceTick = 0, onSignedOut }: { projectId: string; tick: number; invoiceTick?: number; onSignedOut: () => void }) {
+export function Costs({ projectId, tick, invoiceTick = 0, onSignedOut, onTab }: { projectId: string; tick: number; invoiceTick?: number; onSignedOut: () => void;
+  /** Tells the section tab which view is open (Claims / Invoices, Variations). */
+  onTab?: (tab: CostTab) => void }) {
   const [tab, setActiveTab] = useState(() => readLocationChoice<CostTab>("costTab", ["plan", "invoices", "variations"], "plan"));
   function setTab(next: CostTab) {
     writeLocationChoice("costTab", next);
     setActiveTab(next);
   }
+  useEffect(() => { onTab?.(tab); }, [tab, onTab]);
   const [ledger, setLedger] = useState<Ledger | null>(null), [ledgerReload, setLedgerReload] = useState(0), [ledgerError, setLedgerError] = useState(false);
   const [filter, setFilter] = useState<InvoiceFilter>(NO_FILTER), [invoice, setInvoice] = useState("");
   const [incoming, setIncoming] = useState<File[] | null>(null);
   const uploadInput = useRef<HTMLInputElement>(null);
-  // The claim whose payment schedule is open as a sheet. Chat opens it filled
-  // in; the PM presses Issue there.
-  const [openClaim, setOpenClaim] = useState("");
-  const sheetClaim = openClaim;
+  // A claim's payment schedule opens as a work tab (docs/plans/2026-12-06-
+  // workbench-tabs.md) and is drawn from here, over the hidden Cost Plan.
+  // Chat opens it filled in; the PM presses Issue there. The ledger read
+  // carries the sheet of the schedule last shown, so moving between this
+  // section and that tab reads nothing again.
+  const work = useWorkTabs();
+  const workRef = useRef(work);
+  workRef.current = work;
+  const shownClaim = work.active?.kind === "claim" ? work.active.id : "";
+  const [sheetClaim, setSheetClaim] = useState(shownClaim);
+  useEffect(() => { if (shownClaim && shownClaim !== sheetClaim) setSheetClaim(shownClaim); }, [shownClaim, sheetClaim]);
+  const claimWords = (id: string, l: Ledger | null) => { const n = l?.claims?.find(c => c.invoice_id === id)?.display_number; return n ? `${n} payment schedule` : ""; };
+  const ledgerRef = useRef<Ledger | null>(null);
+  const setOpenClaim = (id: string) => {
+    if (!id) return;
+    workRef.current.open({ kind: "claim", id, label: claimWords(id, ledgerRef.current) || "Payment schedule" });
+  };
   // One ledger feeds every tab, so a change in one shows in the others. With
   // a schedule open, the same read carries its sheet.
   useEffect(() => {
@@ -72,14 +89,17 @@ export function Costs({ projectId, tick, invoiceTick = 0, onSignedOut }: { proje
       invoiceApi.ledger(projectId, sheetClaim).then(l => { if (!stop) { setLedger(l); setLedgerError(false); } }).catch(e => {
         if (stop) return;
         if (e instanceof ApiError && e.status === 401) onSignedOut();
-        // The claim is gone (removed, or its award undone): back to the list.
-        else if (e instanceof ApiError && e.status === 404 && sheetClaim) setOpenClaim("");
+        // The claim is gone (removed, or its award undone): its tab closes.
+        else if (e instanceof ApiError && e.status === 404 && sheetClaim) { workRef.current.close(`claim:${sheetClaim}`); setSheetClaim(""); }
         else setLedgerError(true);
       });
     }, ledger ? 120 : 0);
     return () => { stop = true; clearTimeout(t); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [projectId, tick, invoiceTick, ledgerReload, sheetClaim]);
+  ledgerRef.current = ledger;
+  // The schedule's tab takes the claim's number once the ledger names it.
+  useEffect(() => { const words = claimWords(shownClaim, ledger); if (words) work.relabel(`claim:${shownClaim}`, words); }, [shownClaim, ledger, work]);
   const [reveal, setReveal] = useState<{ id: string }>();
   function showCostLine(id: string) { setTab("plan"); setReveal({ id }); }
   // Chat naming cost lines brings the grid's tab forward first.
@@ -194,10 +214,11 @@ export function Costs({ projectId, tick, invoiceTick = 0, onSignedOut }: { proje
   // or unknown (amber), from the claims the server worked out.
   const overdue = (ledger?.claims ?? []).filter(c => c.alert === "overdue"), due = (ledger?.claims ?? []).filter(c => c.alert === "soon" || c.alert === "check");
   const contractTitle = (pkg: string) => ledger?.contracts?.find(c => c.package_id === pkg)?.title ?? "";
-  if (sheetClaim) return <section className="costs" aria-label="Costs">
-    <PaymentSchedule projectId={projectId} ledger={ledger} claimId={sheetClaim} onClose={() => setOpenClaim("")} reload={() => setLedgerReload(n => n + 1)} onSignedOut={onSignedOut} />
-  </section>;
-  return <section className="costs" aria-label="Costs" aria-busy={busy} {...(tab === "invoices" ? {} : dropFiles)}>
+  const schedule = shownClaim && <WorkPage kind="claim" id={shownClaim}><section className="costs" aria-label="Costs">
+    <PaymentSchedule projectId={projectId} ledger={ledger} claimId={shownClaim} onClose={() => { work.close(`claim:${shownClaim}`, "costs"); setTab("invoices"); }} reload={() => setLedgerReload(n => n + 1)} onSignedOut={onSignedOut} />
+  </section></WorkPage>;
+  // The schedule sits outside the section, so the plan's file drop never reaches it.
+  return <>{schedule}<section className="costs" aria-label="Costs" aria-busy={busy} {...(tab === "invoices" ? {} : dropFiles)}>
     <PanelHead<CostTab>
       title="Cost Plan"
       tabs={{ label: "Cost plan views", idPrefix: "cost", value: tab, onChange: setTab, items: [
@@ -241,6 +262,6 @@ export function Costs({ projectId, tick, invoiceTick = 0, onSignedOut }: { proje
       {settings && <section className="report-section"><h2>Cost settings</h2><form className="package-scope-form" onSubmit={e => { e.preventDefault(); void save(() => costApi.settings(projectId, settings.base, settings.input)); }}><fieldset disabled={busy || stale(settings.base)}>{(["currency", "tax_rate", "price_date", "coverage", "funding_target"] as const).map(k => <div key={k}><label htmlFor={`settings-${k}`}>{words(k)}{k === "tax_rate" ? " (decimal rate, e.g. 0.10)" : ""}</label><input id={`settings-${k}`} type={k === "price_date" ? "date" : "text"} value={settings.input[k] ?? ""} onChange={e => setSettings({ ...settings, input: { ...settings.input, [k]: ["tax_rate", "price_date", "funding_target"].includes(k) ? e.target.value || null : e.target.value, funding_target_provenance: k === "funding_target" ? { source: "User entered in cost settings" } : settings.input.funding_target_provenance } })} /></div>)}<label htmlFor="settings-tax-basis">Tax basis</label><select id="settings-tax-basis" value={settings.input.tax_basis} onChange={e => setSettings({ ...settings, input: { ...settings.input, tax_basis: e.target.value } })}><option value="ex_tax">Excluding tax</option><option value="inc_tax">Including tax</option></select><button className="btn">Save cost settings</button></fieldset><button className="btn" type="button" onClick={() => setSettings(null)}>Cancel settings</button></form></section>}
       {split && <section className="report-section"><h2>Subdivide allowance</h2><p>The parent becomes a group. Existing scope references remain attached to that group. An explicit residual preserves unallocated value.</p><form className="package-scope-form" onSubmit={e => { e.preventDefault(); void save(() => costApi.subdivide(projectId, split.base, split.item, split.names.map((label, i) => ({ content: { ...content(split.item), ...(split.item.line_kind === "works" ? {package_id:"",package_stage_id:""} : {}), label, code: "", quantity: null, rate: null, unit: "", rate_basis: "" }, amount: split.amounts[i] })), split.metric, split.residual)); }}><fieldset disabled={busy || stale(split.base)}><label htmlFor="split-metric">Allocation metric</label><select id="split-metric" value={split.metric} onChange={e => setSplit({ ...split, metric: e.target.value })}>{metrics.filter(m => m !== "claimed_to_date").map(m => <option key={m} value={m}>{metricLabel[m]}</option>)}</select>{split.names.map((n, i) => <div key={i}><label htmlFor={`allocation-name-${i}`}>Allocation {i + 1} label</label><input id={`allocation-name-${i}`} required value={n} onChange={e => setSplit({ ...split, names: split.names.map((v, j) => j === i ? e.target.value : v) })} /><label htmlFor={`allocation-value-${i}`}>Allocation {i + 1} amount</label><input id={`allocation-value-${i}`} value={split.amounts[i]} onChange={e => setSplit({ ...split, amounts: split.amounts.map((v, j) => j === i ? e.target.value : v) })} /></div>)}<label htmlFor="split-residual">Unallocated value</label><select id="split-residual" value={split.residual} onChange={e => setSplit({ ...split, residual: e.target.value })}><option value="explicit">Keep explicit residual</option><option value="change_total">Change total to entered allocations</option></select><button className="btn">Save subdivision</button></fieldset><button className="btn" type="button" onClick={() => setSplit(null)}>Cancel subdivision</button></form></section>}
     </aside>}
-  </section>;
+  </section></>;
 }
 

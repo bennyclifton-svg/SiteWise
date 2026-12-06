@@ -42,6 +42,10 @@ import { ProjectReport } from "./ProjectReport";
 import { useProjectReportDialog } from "./ProjectReportButton";
 import { registerDialog, registerHost, tableOf, whenReady } from "./chatView";
 import { newerAnnouncement, type RemoteProgram } from "./programApi";
+import { activeTab, closeTab, openTab, pruneTabs, readTabs, relabelTab, replaceTab, showSection, showTab, stepTab, tabKey, writeTabs, type TabsState, type WorkTab } from "./workTabState";
+import { WorkTabRow, WorkTabsContext, type ShowPlace, type WorkTabsApi } from "./WorkTabs";
+import { shellKey, typingIn } from "./shellPrefs";
+import type { CostTab } from "./Costs";
 import { SpecificationSchedule as Specifications } from "./SpecificationSchedule";
 import { ocrStage } from "./OCRStatus";
 
@@ -271,10 +275,16 @@ export function Project({ projectId, catalog, projects, navigate, onSignedOut, o
   const [over, setOver] = useState(false);
   const [announcement, setAnnouncement] = useState("");
   const [flash, setFlash] = useState<string | null>(null);
-  const [openDocument, setOpenDocument] = useState<string | null>(null);
-  // Where the open document came from when it was not the documents panel
+  // The tab row (docs/plans/2026-12-06-workbench-tabs.md): the open work,
+  // kept per project in this browser. The document, register item, payment
+  // schedule or conversation showing is the active work tab.
+  const [work, setWork] = useState<TabsState>(() => readTabs(projectId));
+  useEffect(() => writeTabs(projectId, work), [projectId, work]);
+  const activeWork = activeTab(work);
+  const openDocument = activeWork?.kind === "doc" ? activeWork.id : null;
+  // Where each open document came from when it was not the documents panel
   // (a message's attachment, a register sheet): the viewer's way back.
-  const [docFrom, setDocFrom] = useState<DocumentOrigin | null>(null);
+  const [origins, setOrigins] = useState<Record<string, DocumentOrigin>>({});
   const [now, setNow] = useState(() => Date.now());
   const [profileTick, setProfileTick] = useState(0);
   // The profile's update as the nav and tab title show it; views opened since it finished.
@@ -289,13 +299,14 @@ export function Project({ projectId, catalog, projects, navigate, onSignedOut, o
   const [view, setView] = useState<WorkbenchView>(initialView);
   const [opened, setOpened] = useState<ReadonlySet<WorkbenchView>>(() => new Set([initialView]));
   const [corrTab, setCorrTab] = useState<CorrespondenceTab>("register");
+  const [costTab, setCostTab] = useState<CostTab>("plan");
   // The project's mail, from Correspondence's Messages read: its held count.
   const [mail, setMail] = useState<MailState>({ available: false, held: 0 });
-  // The register row drilled in to from Correspondence; it covers the list
-  // until closed. The project report Report shows (chat may name it).
-  const [registerItem, setRegisterItem] = useState<string | null>(null);
-  /** Where the open register row's breadcrumb goes back to, when not Correspondence. */
-  const [registerBack, setRegisterBack] = useState("");
+  // The register row drilled in to, as a work tab, and where its breadcrumb
+  // goes back to when not Correspondence. The project report Report shows
+  // (chat may name it).
+  const registerItem = activeWork?.kind === "item" ? activeWork.id : null;
+  const registerBack = activeWork?.kind === "item" ? activeWork.back ?? "" : "";
   const [reportId, setReportId] = useState<string | null>(null);
   // The chat the left nav asked the panel to open ("" starts a new one; n
   // moves so the same pick twice still opens it), the one open, and a tick
@@ -308,7 +319,11 @@ export function Project({ projectId, catalog, projects, navigate, onSignedOut, o
   const [documentSelection, setDocumentSelection] = useState<Selection>(emptySelection);
   const showReports = view === "procurement", showCosts = view === "costs", showSpecifications = view === "specifications", showProgram = view === "program";
   const showCorrespondence = view === "correspondence", showReport = view === "report";
-  const specificationsOpened = opened.has("specifications"), costsOpened = opened.has("costs"), reportsOpened = opened.has("procurement"), programOpened = opened.has("program");
+  // A payment schedule draws from Costs and a conversation from Messages, so
+  // their sections mount (hidden) while such a tab is open.
+  const claimTabs = work.tabs.some(t => t.kind === "claim"), mailTabs = work.tabs.some(t => t.kind === "mail"), itemTabs = work.tabs.some(t => t.kind === "item");
+  const specificationsOpened = opened.has("specifications"), costsOpened = opened.has("costs") || claimTabs, reportsOpened = opened.has("procurement"), programOpened = opened.has("program");
+  const correspondenceOpened = opened.has("correspondence") || mailTabs;
   const [specificationTick, setSpecificationTick] = useState(0);
   const [invoiceTick, setInvoiceTick] = useState(0);
   // Moves on a mail event: the repository's Messages list reads again.
@@ -669,15 +684,36 @@ export function Project({ projectId, catalog, projects, navigate, onSignedOut, o
     [projectId, onSignedOut],
   );
 
+  // A document with drawn comments not yet sent is never closed to make room.
+  const keepTab = useCallback((t: WorkTab) => t.kind === "doc" && !!docsRef.current[t.id]?.unsent_comments, []);
+  const docLabel = useCallback((id: string) => {
+    const d = docsRef.current[id];
+    if (!d) return "";
+    const field = (name: string) => d.fields.find(f => f.field === name)?.value;
+    return field("number") || d.number || field("title") || d.filename;
+  }, []);
+  /** Opens a document in its own tab, or shows its tab; an origin is the viewer's way back. */
+  const openDoc = useCallback((id: string, origin?: DocumentOrigin) => {
+    setOrigins(o => {
+      if (origin) return { ...o, [id]: origin };
+      if (!o[id]) return o;
+      const next = { ...o };
+      delete next[id];
+      return next;
+    });
+    setWork(s => openTab(s, { kind: "doc", id, label: docLabel(id) || id, ...(origin && s.active ? { from: s.active } : {}) }, keepTab));
+  }, [docLabel, keepTab]);
+  const openWork = useCallback((tab: WorkTab) => setWork(s => openTab(s, tab, keepTab)), [keepTab]);
+
   const jump = useCallback((docId: string) => {
-    setOpenDocument(docId);
+    openDoc(docId);
     const el = document.getElementById(`doc-${docId}`);
     if (!el) return;
     el.scrollIntoView({ block: "center", behavior: "smooth" });
     el.focus({ preventScroll: true });
     setFlash(docId);
     setTimeout(() => setFlash((f) => (f === docId ? null : f)), 1200);
-  }, []);
+  }, [openDoc]);
 
   const priorLabel = useCallback(
     (id: string) => {
@@ -742,8 +778,8 @@ export function Project({ projectId, catalog, projects, navigate, onSignedOut, o
   const viewingRow = rows.find(row => row.key === openDocument);
   // The origin holds while the open document is one of its own; opened any
   // other way (the panel, chat), the viewer is the documents panel's again.
-  const from = docFrom && openDocument && docFrom.ids.includes(openDocument) ? docFrom : null;
-  useEffect(() => { if (docFrom && !from) setDocFrom(null); }, [docFrom, from]);
+  const origin = openDocument ? origins[openDocument] : undefined;
+  const from = origin && openDocument && origin.ids.includes(openDocument) ? origin : null;
   // The documents panel reports the order it shows; the viewer steps through
   // it, or through the origin's own documents.
   const [documentOrder, setDocumentOrder] = useState<string[]>([]);
@@ -754,9 +790,15 @@ export function Project({ projectId, catalog, projects, navigate, onSignedOut, o
   /** Opens a document in the viewer from somewhere other than the panel; false when it is not filed (yet). */
   const openFrom = (id: string, origin?: DocumentOrigin) => {
     if (!state.docs[id]) return false;
-    setDocFrom(origin ?? null);
-    setOpenDocument(id);
+    openDoc(id, origin);
     return true;
+  };
+  /** The viewer's previous or next: another document in the same tab, its origin kept. */
+  const stepDocument = (id: string) => {
+    if (!openDocument) return;
+    const was = openDocument;
+    setOrigins(o => o[was]?.ids.includes(id) ? { ...o, [id]: o[was] } : o);
+    setWork(s => replaceTab(s, tabKey({ kind: "doc", id: was }), { kind: "doc", id, label: docLabel(id) || id }));
   };
 
   // The right-hand panel is the documents only (owner, 25 November 2026).
@@ -765,8 +807,8 @@ export function Project({ projectId, catalog, projects, navigate, onSignedOut, o
     const next: WorkbenchView = asked === "register" ? "correspondence" : asked;
     setVisitedSinceRun((seen) => ({ ...seen, [next]: true }));
     writeLocationChoice("view", next);
-    setOpenDocument(null);
-    setRegisterItem(null);
+    // The section tab changes and shows; the open work tabs stay.
+    setWork(showSection);
     setOpened(o => o.has(next) ? o : new Set(o).add(next));
     setView(next);
   }, []);
@@ -809,9 +851,16 @@ export function Project({ projectId, catalog, projects, navigate, onSignedOut, o
   const documentLabel = useCallback((id: string) => docsRef.current[id]?.number || docsRef.current[id]?.filename || "", []);
 
   // A mail event reads it again too: a reply joins its RFI's history.
-  const register = useRegisterData(projectId, reportTick + mailTick, showCorrespondence || !!registerItem, onSignedOut);
+  const register = useRegisterData(projectId, reportTick + mailTick, showCorrespondence || itemTabs, onSignedOut);
+  // Read through a ref, so the callbacks chat registers do not change on every read.
+  const registerRef = useRef(register);
+  registerRef.current = register;
+  const itemLabel = useCallback((id: string) => { const row = registerRef.current.rowOf(id); return row ? rowLabel(row) : ""; }, []);
   // A row drills in from Correspondence, so its breadcrumb goes back there.
-  const openRegisterItem = useCallback((id: string) => { showView("correspondence"); setCorrTab("register"); setRegisterBack(""); setRegisterItem(id); }, [showView]);
+  const openRegisterItem = useCallback((id: string) => {
+    showView("correspondence"); setCorrTab("register");
+    openWork({ kind: "item", id, label: itemLabel(id) || "Register row", back: "" });
+  }, [showView, openWork, itemLabel]);
   // Chat names the project report: Report shows it.
   useProjectReportDialog(id => { showView("report"); setReportId(id); });
   // Chat's Send for an RFI opens its sheet with To, Cc and Subject filled in.
@@ -829,11 +878,17 @@ export function Project({ projectId, catalog, projects, navigate, onSignedOut, o
   useEffect(() => registerHost("register", showRegisterPanel), [showRegisterPanel]);
   useEffect(() => registerHost("documents", showDocumentsPanel), [showDocumentsPanel]);
   useEffect(() => registerHost("messages", showMessagesPanel), [showMessagesPanel]);
-  const closeSheet = useCallback(() => { setRegisterItem(null); setSheetFill(undefined); setRegisterBack(""); }, []);
+  // A sheet's breadcrumb closes its tab and goes back where it came from:
+  // Correspondence's register, or the Tender sheet a query was opened from.
+  const closeSheet = useCallback((id: string, back: string) => {
+    setSheetFill(undefined);
+    setWork(s => closeTab(s, tabKey({ kind: "item", id }), null));
+    if (back) showView("procurement"); else { showView("correspondence"); setCorrTab("register"); }
+  }, [showView]);
   // A tender query drills in from its package's Tender sheet, which stays
   // as it was underneath, so its breadcrumb goes back there.
   const reloadRegister = register.reload;
-  const openTenderQuery = useCallback((id: string, from: string) => { setRegisterBack(from); setRegisterItem(id); reloadRegister(); }, [reloadRegister]);
+  const openTenderQuery = useCallback((id: string, from: string) => { openWork({ kind: "item", id, label: itemLabel(id) || "Tender query", back: from }); reloadRegister(); }, [reloadRegister, openWork, itemLabel]);
   // A message of an RFI's thread opens under its row in Correspondence's Messages.
   const openMessage = useCallback(async (id: string) => {
     showMessagesPanel();
@@ -845,7 +900,55 @@ export function Project({ projectId, catalog, projects, navigate, onSignedOut, o
   const projectFacts = useMemo(() => ({ name: state.projectName, rename: renameProject, onAddress: setAddress }), [state.projectName, renameProject]);
   const transmittal = { selectedIds: documentSelection.ids, onSelectDocuments: (ids: readonly string[]) => setDocumentSelection(selectDocumentRows(ids)),
     onShowDocuments: (ids: readonly string[]) => { setNotReadOnly(false); showDocumentsPanel(); setDocumentSelection(selectDocumentRows(ids.filter(id => state.docs[id]))); } };
-  const covered = !!viewingRow || !!registerItem;
+  const covered = !!activeWork;
+
+  // A section or a work page asks to close a tab and, with `then`, to land somewhere.
+  const closeWork = useCallback((key: string, then?: ShowPlace) => {
+    setWork(s => closeTab(s, key, then ? null : undefined));
+    if (then === "messages") showMessagesPanel(); else if (then) showView(then);
+  }, [showMessagesPanel, showView]);
+  const [workHost, setWorkHost] = useState<HTMLDivElement | null>(null);
+  const relabelWork = useCallback((key: string, label: string) => setWork(s => relabelTab(s, key, label)), []);
+  const replaceWork = useCallback((key: string, tab: WorkTab) => setWork(s => replaceTab(s, key, tab)), []);
+  const workApi = useMemo<WorkTabsApi>(() => ({ active: activeWork, host: workHost, open: openWork, replace: replaceWork, close: closeWork, relabel: relabelWork }), [activeWork, workHost, openWork, replaceWork, closeWork, relabelWork]);
+  // Tabs whose record is gone close: a deleted document at once, a register
+  // item once the register has been read after a reload.
+  useEffect(() => {
+    if (state.phase !== "ready") return;
+    setWork(s => pruneTabs(s, t => t.kind === "doc" && !state.docs[t.id] && !state.uploads[t.id]));
+  }, [state.phase, state.docs, state.uploads]);
+  const itemsChecked = useRef(false);
+  useEffect(() => {
+    if (!register.view || itemsChecked.current) return;
+    itemsChecked.current = true;
+    setWork(s => pruneTabs(s, t => t.kind === "item" && !register.rowOf(t.id)));
+  }, [register]);
+  // Each tab keeps the words its record last gave it, for after a reload.
+  useEffect(() => {
+    for (const t of work.tabs) {
+      const label = t.kind === "doc" ? docLabel(t.id) : t.kind === "item" ? itemLabel(t.id) : "";
+      if (label && label !== t.label) setWork(s => relabelTab(s, tabKey(t), label));
+    }
+  }, [work.tabs, state.docs, register.view, docLabel, itemLabel]);
+  // Alt+W closes the tab showing; Alt+[ and Alt+] move along the row.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const which = shellKey(e);
+      if (!which || which === "nav" || which === "documents" || e.defaultPrevented || typingIn(e.target)) return;
+      e.preventDefault();
+      if (which === "close") setWork(s => s.active ? closeTab(s, s.active) : s);
+      else setWork(s => stepTab(s, which === "previous" ? -1 : 1));
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+  const tabRow = (
+    <WorkTabRow view={view} sub={view === "costs" ? (costTab === "invoices" ? "Claims / Invoices" : costTab === "variations" ? "Variations" : undefined) : view === "correspondence" ? (corrTab === "messages" ? "Messages" : "Register") : undefined}
+      tabs={work.tabs} active={work.active}
+      labelOf={t => (t.kind === "doc" ? docLabel(t.id) : t.kind === "item" ? itemLabel(t.id) : "") || t.label || "Untitled"}
+      dotOf={t => { const n = t.kind === "doc" ? state.docs[t.id]?.unsent_comments ?? 0 : 0; return n ? `${n} ${n === 1 ? "comment" : "comments"} not sent` : undefined; }}
+      onSection={() => setWork(showSection)} onShow={key => setWork(s => showTab(s, key))} onClose={key => setWork(s => closeTab(s, key))} />
+  );
 
   const nav = (
     <LeftNav projects={projects} currentId={projectId} navigate={navigate} view={view} onView={showView} marks={navMarks}
@@ -868,7 +971,7 @@ export function Project({ projectId, catalog, projects, navigate, onSignedOut, o
       onSplit={split}
       fileOver={over}
       openKey={openDocument}
-      onOpen={setOpenDocument}
+      onOpen={key => { if (key) openDoc(key); else setWork(showSection); }}
       onOrder={setDocumentOrder}
     />
   );
@@ -910,10 +1013,15 @@ export function Project({ projectId, catalog, projects, navigate, onSignedOut, o
     );
   }
 
+  // Chat sees the tab showing: a payment schedule is the Cost Plan's, a
+  // conversation Correspondence's; a document or register item is sent by id.
+  const chatView: WorkbenchView = activeWork?.kind === "claim" ? "costs" : activeWork?.kind === "mail" ? "correspondence" : view;
   return (
+    <WorkTabsContext.Provider value={workApi}>
     <CockpitFrame
       nav={nav}
-      actionSurface={viewingRow ? "document" : registerItem ? "register" : view === "register" ? "correspondence" : view}
+      tabs={tabRow}
+      actionSurface={viewingRow ? "document" : registerItem ? "register" : chatView === "register" ? "correspondence" : chatView}
       onRename={renameProject}
       title={state.projectName}
       subtitle={address || "Site address TBC"}
@@ -922,7 +1030,7 @@ export function Project({ projectId, catalog, projects, navigate, onSignedOut, o
       wideWorkspace={!viewingRow && view !== "profile"}
       profileFeedbackRef={setProfileFeedbackTarget}
       showProfileFeedback={!covered && view === "profile"}
-      chat={<Suspense fallback={null}><Chat projectId={projectId} pick={chatPick} onConversation={id => { setChatActive(id); setChatTick(t => t + 1); }} view={view} openDocument={viewingRow?.doc?.id ?? null} openRegister={!viewingRow ? registerItem : null} onShow={showView} onShowRegister={showRegisterPanel} onShowDocuments={() => { setNotReadOnly(false); showDocumentsPanel(); }} onShowMessages={showMessagesPanel} onOpenDocument={id => { if (state.docs[id]) setOpenDocument(id); }} /></Suspense>}
+      chat={<Suspense fallback={null}><Chat projectId={projectId} pick={chatPick} onConversation={id => { setChatActive(id); setChatTick(t => t + 1); }} view={chatView} openDocument={viewingRow?.doc?.id ?? null} openRegister={!viewingRow ? registerItem : null} onShow={showView} onShowRegister={showRegisterPanel} onShowDocuments={() => { setNotReadOnly(false); showDocumentsPanel(); }} onShowMessages={showMessagesPanel} onOpenDocument={id => { if (state.docs[id]) openDoc(id); }} /></Suspense>}
       onDragEnter={onDragEnter}
       onDragOverCapture={e => { if ((e.target as HTMLElement).closest("[data-proposal-drop]")) { dragDepth.current = 0; setOver(false); } }}
       onDropCapture={() => { dragDepth.current = 0; setOver(false); }}
@@ -935,28 +1043,33 @@ export function Project({ projectId, catalog, projects, navigate, onSignedOut, o
         <Profile projectId={projectId} tick={profileTick} workTick={reportTick} onJump={jump} onSignedOut={onSignedOut} onShowNotRead={() => setNotReadOnly(true)} onIdentity={setAddress} feedbackTarget={profileFeedbackTarget}
           documentLabel={documentLabel} onRunState={setProfileRun} onOpenView={showView} />
       </section>
-      {costsOpened && <div className="project-reports" hidden={covered || !showCosts}><Costs projectId={projectId} tick={profileTick + reportTick} invoiceTick={invoiceTick + mailTick} onSignedOut={onSignedOut} /></div>}
+      {costsOpened && <div className="project-reports" hidden={covered || !showCosts}><Costs projectId={projectId} tick={profileTick + reportTick} invoiceTick={invoiceTick + mailTick} onSignedOut={onSignedOut} onTab={setCostTab} /></div>}
       {specificationsOpened && <div className="project-reports" hidden={covered || !showSpecifications}><Specifications projectId={projectId} tick={specificationTick+profileTick+reportTick} documents={Object.values(state.docs)} onSignedOut={onSignedOut} onOpenProfile={()=>showView("profile")} /></div>}
       {programOpened && <div className="project-reports" hidden={covered || !showProgram}><Program projectId={projectId} remoteVersion={programVersion} remoteTick={programTick} onProfileChanged={() => setProfileTick((t) => t + 1)} active={showProgram && !covered} onSignedOut={onSignedOut} /></div>}
-      {reportsOpened && <div className="project-reports" hidden={covered || !showReports}><Procurement transmittal={transmittal} documents={tenderDocuments} project={projectFacts} projectId={projectId} tick={profileTick + reportTick} onSignedOut={onSignedOut} onOpenCostPlan={() => showView("costs")} onOpenProfile={() => showView("profile")} onOpenDocument={id => { if (!state.docs[id]) return false; setOpenDocument(id); return true; }} onOpenQuery={openTenderQuery} /></div>}
-      {opened.has("correspondence") && <div className="project-reports" hidden={covered || !showCorrespondence}><Correspondence tab={corrTab} onTab={setCorrTab} shown={showCorrespondence && !covered}
+      {reportsOpened && <div className="project-reports" hidden={covered || !showReports}><Procurement transmittal={transmittal} documents={tenderDocuments} project={projectFacts} projectId={projectId} tick={profileTick + reportTick} onSignedOut={onSignedOut} onOpenCostPlan={() => showView("costs")} onOpenProfile={() => showView("profile")} onOpenDocument={id => { if (!state.docs[id]) return false; openDoc(id); return true; }} onOpenQuery={openTenderQuery} /></div>}
+      {correspondenceOpened && <div className="project-reports" hidden={covered || !showCorrespondence}><Correspondence tab={corrTab} onTab={setCorrTab} shown={showCorrespondence && !covered}
         data={register} projectId={projectId} mailTick={mailTick} mail={mail} onMail={setMail} raise={raiseRFI} onOpenRow={openRegisterItem} onShowView={showView} documents={registerDocuments}
         onOpenDocument={openFrom} /></div>}
       {opened.has("report") && <div className="project-reports" hidden={covered || !showReport}><ProjectReport projectId={projectId} reportId={reportId} onReport={setReportId} tick={reportTick + readerTick} onSignedOut={onSignedOut} /></div>}
-      {registerItem && !viewingRow && <div className="project-reports"><RegisterSheet data={register} id={registerItem} projectId={projectId} backTo={registerBack || "Correspondence"} onClose={closeSheet}
-        onOpenDocument={id => { const row = register.rowOf(registerItem); openFrom(id, { trail: registerBack || "Correspondence", here: row ? rowLabel(row) : "Register row", ids: [id], onTrail: closeSheet }); }}
+      {/* The work tab showing: a register item or a document drawn here; a
+          payment schedule or a conversation drawn into the host by its section. */}
+      <div className="project-reports work-host" ref={setWorkHost} hidden={!activeWork || activeWork.kind === "doc" || activeWork.kind === "item"} />
+      {registerItem && <div className="project-reports"><RegisterSheet key={registerItem} data={register} id={registerItem} projectId={projectId} backTo={registerBack || "Correspondence"} onClose={() => closeSheet(registerItem, registerBack)}
+        onOpenDocument={id => { const row = register.rowOf(registerItem), item = registerItem, back = registerBack; openFrom(id, { trail: back || "Correspondence", here: row ? rowLabel(row) : "Register row", ids: [id], onTrail: () => closeSheet(item, back) }); }}
         documents={registerDocuments} transmittal={transmittal} onOpenMessage={id => void openMessage(id)}
         onSent={() => setMailTick(n => n + 1)} fill={sheetFill} /></div>}
       {viewingRow && <DocumentWorkspace key={viewingRow.key} row={viewingRow} catalog={catalog} priorLabel={priorLabel} onCorrect={correct} onRetry={retry} onSplit={split} onJump={jump} onDismiss={key => dispatch({ type: "dismiss", key })} marksTick={marksTicks[viewingRow.doc?.id ?? ""] ?? 0} onOpenMessage={id => void openMessage(id)}
-        earlier={earlierRevision(viewingRow.doc, state.docs)} earlierTick={marksTicks[viewingRow.doc?.supersedes_id ?? ""] ?? 0} onOpenDocument={id => { if (state.docs[id]) setOpenDocument(id); }} from={from ?? undefined} onClose={() => {
-        setOpenDocument(null);
+        earlier={earlierRevision(viewingRow.doc, state.docs)} earlierTick={marksTicks[viewingRow.doc?.supersedes_id ?? ""] ?? 0} onOpenDocument={id => { if (state.docs[id]) openDoc(id); }} from={from ?? undefined} onClose={() => {
+        // Its tab closes: back to the sheet or conversation it came from, else the tab to its left.
+        const key = tabKey({ kind: "doc", id: viewingRow.key });
+        setWork(s => closeTab(s, key, s.tabs.find(t => tabKey(t) === key)?.from));
         // Back where it was opened: the message or the row it came from, else its line in the panel.
         const back = from?.returnTo ? document.getElementById(from.returnTo) : null;
         if (back) requestAnimationFrame(() => back.scrollIntoView({ block: "nearest" }));
         else document.querySelector<HTMLElement>(`#doc-${viewingRow.doc?.id} .reg-line`)?.focus({ preventScroll: true });
       }}
-        onPrevious={previousDocument ? () => setOpenDocument(previousDocument) : undefined}
-        onNext={nextDocument ? () => setOpenDocument(nextDocument) : undefined} />}
+        onPrevious={previousDocument ? () => stepDocument(previousDocument) : undefined}
+        onNext={nextDocument ? () => stepDocument(nextDocument) : undefined} />}
       <ShareHost projectId={projectId} />
       <SendHost projectId={projectId} projectName={state.projectName || "Project"} onSent={() => setMailTick(n => n + 1)}
         documentOf={id => { const d = state.docs[id]; return d ? { id, name: d.fields.find(f => f.field === "title")?.value || d.filename, comments: d.unsent_comments } : undefined; }} />
@@ -976,5 +1089,6 @@ export function Project({ projectId, catalog, projects, navigate, onSignedOut, o
         {announcement}
       </p>
     </CockpitFrame>
+    </WorkTabsContext.Provider>
   );
 }

@@ -26,7 +26,8 @@
   --shadow-xs: none;
   --shadow-sm: 0 16px 36px color-mix(in oklab, var(--sw-p-neutral-950) 18%, transparent);
   --sans: "Instrument Sans", ui-sans-serif, system-ui, sans-serif;
-  --cockpit-ribbon-height: 6.3rem;
+  /* About 9px shorter than it was: the tab row sits under it (6 Dec 2026). */
+  --cockpit-ribbon-height: 5.75rem;
   --cockpit-shell-gutter: 0.875rem;
   --cockpit-radius: 1.25rem;
 }
@@ -139,9 +140,16 @@ body {
   grid-row: 1 / span 2;
 }
 
-.cockpit-shell-header {
-  grid-column: 2 / span 2;
+/* The header and the tab row: over the middle column only (6 Dec 2026). */
+.cockpit-head {
+  grid-column: 2;
   grid-row: 1;
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+}
+
+.cockpit-shell-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -166,7 +174,7 @@ body {
   padding-bottom: 10px;
 }
 
-.documents-toggle {
+.shell-toggle {
   display: grid;
   flex: none;
   place-items: center;
@@ -180,17 +188,23 @@ body {
   cursor: pointer;
 }
 
-.documents-toggle svg {
+.shell-toggle svg {
   width: 20px;
   height: 20px;
 }
 
-.documents-toggle:hover {
+.shell-toggle:hover {
   background: var(--sw-hover-bg);
   color: var(--sw-text-primary);
 }
 
-.documents-toggle:focus-visible {
+/* The nav's toggle sits as the documents' does, near the foot of the ribbon. */
+.nav-toggle {
+  align-self: flex-end;
+  margin-bottom: 10px;
+}
+
+.shell-toggle:focus-visible {
   outline: 2px solid var(--azure);
   outline-offset: 2px;
 }
@@ -275,10 +289,11 @@ body {
    inside the register instead of being clipped by the panel. */
 .project-side-panel > .mail-repository { display: flex; flex: 1; min-height: 0; flex-direction: column; }
 
+/* The documents panel runs the full height, as the left nav does. */
 .project-side-panel {
   position: relative;
   grid-column: 3;
-  grid-row: 2;
+  grid-row: 1 / -1;
   display: flex;
   min-width: 0;
   min-height: 0;
@@ -1133,12 +1148,15 @@ body {
   }
 
   .cockpit-shell > .leftnav,
-  .cockpit-shell-header,
+  .cockpit-head,
   .project-main-panel,
   .project-side-panel {
     grid-column: 1;
     grid-row: auto;
   }
+
+  /* Narrow keeps its own nav button; the header's toggle is for the wide shell. */
+  .nav-toggle { display: none; }
 
   .cockpit-shell > .leftnav {
     height: auto;
@@ -1465,7 +1483,7 @@ body {
 
 @media (max-width: 1100px) {
   .cockpit-shell > .leftnav { grid-row: 1; }
-  .cockpit-shell-header { grid-row: 2; }
+  .cockpit-head { grid-row: 2; }
   .project-main-panel { grid-row: 3; }
   .project-side-panel { grid-row: 4; }
 }
@@ -1561,3 +1579,36 @@ body {
    text in dark mode, so options carry the theme's colours themselves. */
 select option,
 select optgroup { background-color: var(--paper); color: var(--ink); }
+
+/* ---------- the left nav's width (6 Dec 2026) ----------
+   Full, icons only, or hidden, from the header's toggle or Ctrl+B. Wide
+   screens only; below 1101px the nav keeps its own button. */
+@media (min-width: 1101px) {
+  .cockpit-shell[data-nav="hidden"] > .leftnav { display: none; }
+  .leftnav[data-mode="icons"] .leftnav-logo,
+  .leftnav[data-mode="icons"] .switcher { display: none; }
+  .leftnav[data-mode="icons"] .nav-views { margin-top: var(--cockpit-ribbon-height); padding: 8px 8px 12px; }
+  .leftnav[data-mode="icons"] .nav-item { justify-content: center; gap: 0; padding: 8px 0; }
+  .leftnav[data-mode="icons"] .nav-item::before { left: 0; right: 0; }
+  /* The words stay for a screen reader and the hover title. */
+  .leftnav[data-mode="icons"] .nav-item > span:not(.nav-mark) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  /* A count is a dot on the icon's corner. */
+  .leftnav[data-mode="icons"] .nav-mark { position: absolute; top: 7px; right: 7px; margin: 0; }
+  .leftnav[data-mode="icons"] .nav-mark .nav-count { width: 8px; min-width: 0; height: 8px; padding: 0; border-radius: 50%; background: var(--tone-blue, var(--sw-link)); box-shadow: 0 0 0 2px var(--trace-table, var(--sw-canvas)); font-size: 0; line-height: 0; }
+  .leftnav[data-mode="icons"] .nav-mark .nav-count[data-alert="overdue"] { background: var(--sw-danger-text); }
+  .leftnav[data-mode="icons"] .nav-mark .nav-count[data-alert="due"] { background: var(--origin-check); }
+  .leftnav[data-mode="icons"] .nav-mark svg { width: 12px; height: 12px; }
+  .leftnav[data-mode="icons"] .nav-chats-icon { width: auto; margin: 10px 8px 0; }
+  .leftnav[data-mode="icons"] .account-menu { margin: 8px 8px 0; }
+  .leftnav[data-mode="icons"] .account-trigger { padding: 6px 4px; }
+  .leftnav[data-mode="icons"] .account-popover { right: auto; min-width: 200px; }
+}
+.nav-chats-icon { display: none; }
+@media (min-width: 1101px) { .leftnav[data-mode="icons"] .nav-chats-icon { display: flex; } }
+
+/* The header covers the middle column only, so the address keeps to one
+   line there; its full words are the line's hover title. */
+@media (min-width: 1101px) {
+  .cockpit-title-block { flex: 1; }
+  .cockpit-address { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}

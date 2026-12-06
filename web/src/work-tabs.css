@@ -1,0 +1,97 @@
+/* The tab row under the header (WorkTabs.tsx): the section first, then the
+   open work. It sits on the perspex band with the title, so the page
+   scrolls under both. Quiet: words in the secondary ink, the tab showing in
+   the sheet's own white, joined to the page below it. */
+
+.work-tabs {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  min-width: 0;
+  height: 36px;
+  padding: 0 20px 0 26px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  border-bottom: 1px solid var(--sw-border-default);
+  scrollbar-width: none;
+}
+.work-tabs::-webkit-scrollbar { display: none; }
+
+.work-tab {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 7px;
+  height: 31px;
+  margin-bottom: -1px;
+  padding: 0 11px;
+  border: 1px solid transparent;
+  border-bottom: 0;
+  border-radius: 5px 5px 0 0;
+  background: transparent;
+  color: var(--sw-text-secondary);
+  font: inherit;
+  font-size: var(--fs-sm);
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.work-tab:hover { background: var(--sw-hover-bg); color: var(--sw-text-primary); }
+.work-tab[aria-selected="true"] {
+  height: 32px;
+  border-color: var(--sw-border-default);
+  background: var(--trace-sheet, var(--sw-surface));
+  color: var(--sw-text-primary);
+  font-weight: 500;
+  cursor: default;
+}
+.work-tab:focus-visible { outline: 2px solid var(--azure, var(--sw-link)); outline-offset: -2px; }
+
+/* The section tab: the nav's drawing, its name, the sub-view in grey. */
+.work-tab-section { margin-right: 6px; }
+.work-tab-section .nav-icon { width: 16px; height: 16px; color: var(--tone-blue, var(--sw-link)); }
+.work-tab-sub { color: var(--sw-text-tertiary); font-weight: 400; }
+
+.work-tab-slot { position: relative; display: flex; flex: none; align-items: flex-end; }
+.work-tab-slot > .work-tab { max-width: 220px; padding-right: 30px; }
+.work-tab-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+
+/* Drawn comments not yet sent: the amber the comments column uses. */
+.work-tab-dot { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--origin-check, #EBB553); }
+
+.work-tab-close {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  margin-top: -9px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--sw-text-tertiary);
+  cursor: pointer;
+  opacity: 0;
+}
+.work-tab-slot:is(:hover, :focus-within, [data-active]) .work-tab-close { opacity: 1; }
+.work-tab-close:hover { background: var(--sw-hover-bg); color: var(--sw-text-primary); }
+.work-tab-close:focus-visible { opacity: 1; outline: 2px solid var(--azure, var(--sw-link)); outline-offset: 0; }
+
+/* A payment schedule or a conversation is drawn here by its section. */
+.work-host:empty { display: none; }
+
+@media (max-width: 1100px) {
+  .work-tabs { padding: 0 8px; }
+}
+
+@media (forced-colors: active) {
+  .work-tab[aria-selected="true"] { border-color: Highlight; }
+  .work-tab-dot { background: Mark; }
+}
+
+@media print {
+  .work-tabs { display: none !important; }
+}
