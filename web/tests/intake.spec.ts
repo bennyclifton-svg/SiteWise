@@ -280,6 +280,11 @@ test("centre viewer opens full PDFs and Markdown, with separate filing details a
   await page.getByRole("button", { name: "Hide documents" }).click();
   await expect(viewer).toHaveAttribute("data-layout", "beside");
   await expect(viewer.locator(".document-filing")).toBeVisible();
+  // Filing's own cross closes it, without going back to the three dots.
+  await viewer.getByRole("button", { name: "Close filing" }).click();
+  await expect(viewer.locator(".document-filing")).toHaveCount(0);
+  await toggleFiling(page);
+  await expect(viewer.locator(".document-filing")).toBeVisible();
   await expect(viewer.locator(".document-pdf .page canvas").first()).toBeVisible();
   await expect(viewer.locator(".document-pdf")).toHaveAttribute("data-kept", "yes");
   expect(await page.locator(".cockpit-scroll").evaluate(panel => panel.scrollHeight - panel.clientHeight)).toBe(0);

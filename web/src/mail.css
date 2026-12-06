@@ -153,8 +153,6 @@
 .mc-inline { margin: 6px 0 0 42px; padding: 4px 16px 14px; border: 1px solid var(--sw-border-strong); background: var(--sw-surface); box-shadow: 0 1px 6px rgb(0 0 0 / .08); }
 .mc-inline-head { display: flex; align-items: center; gap: 6px; margin: 6px 0 2px; color: var(--sw-text-secondary); font-size: var(--fs-sm, 13px); }
 .mc-inline-head svg { width: 16px; height: 16px; }
-/* Draft: chat writes the cover note; a quiet link beside Send. */
-.send-draft { font-size: 12px; }
 /* The documents that go, as a mail client's attachment chips. */
 .send-docs-head { margin: 8px 0 4px; font-size: 12px; color: var(--sw-text-secondary); }
 .send-docs { display: flex; flex-wrap: wrap; gap: 6px; max-height: 160px; margin: 0 0 4px; padding: 0; overflow: auto; list-style: none; font-size: 12px; }

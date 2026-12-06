@@ -544,7 +544,14 @@ export function DocumentWorkspace({ row, catalog, priorLabel, onCorrect, onRetry
       {commentMode && <CommentsColumn id={commentsId} store={store} paged={pages > 1} colour={colour} selected={selected} onGo={goToMark} onWords={reword} onSend={sendComments} onOpenMessage={onOpenMessage} earlier={earlierColumn} />}
       <p className="sr-only" role="status" aria-live="polite">{notice}</p>
       {filing && <aside className="document-filing" id={filingId} aria-label="Filing details">
-        <div className="section-band"><h3>Filing</h3><span className="document-filing-state"><HeadState row={row} onRetry={onRetry} onDismiss={onDismiss} /></span></div>
+        <div className="section-band">
+          {/* Its own close, so the PM need not go back to the three dots. With
+              no preview, filing is the whole view and has nothing to close to. */}
+          <span className="document-filing-title">
+            {layout !== "alone" && <button type="button" className="document-filing-close" aria-label="Close filing" title="Close filing" aria-controls={filingId} onClick={toggleFiling}><IconClose /></button>}
+            <h3>Filing</h3>
+          </span>
+          <span className="document-filing-state"><HeadState row={row} onRetry={onRetry} onDismiss={onDismiss} /></span></div>
         {!doc && <p className="tb-note" role="status">The document will be available when its upload completes.</p>}
         {doc && !preview && <p className="tb-note">There is no preview for this file type yet. Download the original to open it.</p>}
         {doc && <OCRStatus doc={doc} onReprocess={onRetry} />}

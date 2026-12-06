@@ -29,8 +29,13 @@ export function takeHandOff(project: string): HandOff | null {
 // its input selected. One ask is delivered once, to the one strip there is:
 // an ask made before the strip has loaded waits for it.
 
-/** One ask; done is called when its turn has ended, or at once when the words were only written in. */
-export interface Ask { text: string; fill: boolean; done: () => void }
+/**
+ * One ask; done is called when its turn has ended, or at once when the words
+ * were only written in. A quiet ask (the Describe bar) runs with the chat
+ * folded, so the PM watches the draft land where they are writing; the chat
+ * opens at the end only when the turn needs them.
+ */
+export interface Ask { text: string; fill: boolean; quiet: boolean; done: () => void }
 
 let listener: ((ask: Ask) => void) | null = null;
 let waiting: Ask | null = null;
@@ -40,11 +45,11 @@ let waiting: Ask | null = null;
  * fill writes it in the input selected. The promise settles when the turn
  * ends (or at once for fill), so a caller can say "Drafting…" until then.
  */
-export function askChat(text: string, opts: { fill?: boolean } = {}): Promise<void> {
+export function askChat(text: string, opts: { fill?: boolean; quiet?: boolean } = {}): Promise<void> {
   return new Promise(resolve => {
     const words = text.trim();
     if (!words) { resolve(); return; }
-    const ask: Ask = { text: words, fill: !!opts.fill, done: resolve };
+    const ask: Ask = { text: words, fill: !!opts.fill, quiet: !!opts.quiet, done: resolve };
     if (listener) { listener(ask); return; }
     // Only the latest ask waits; an earlier one is let go, unsent.
     waiting?.done();
@@ -63,12 +68,17 @@ export function listenForAsks(take: (ask: Ask) => void): () => void {
 
 // Whether the strip has the model: its callers are shown only then.
 let chatOn = false;
+// Unknown until the strip has asked GET /chat: the Describe bar does not
+// grey itself out before it knows.
+let chatState: "unknown" | "on" | "off" = "unknown";
 const watchers = new Set<() => void>();
 
 /** The strip says whether the org's model answers it (GET /chat's available). */
 export function setChatOn(on: boolean) {
-  if (on === chatOn) return;
+  const next = on ? "on" : "off";
+  if (on === chatOn && next === chatState) return;
   chatOn = on;
+  chatState = next;
   for (const w of watchers) w();
 }
 
@@ -77,6 +87,11 @@ const watchChatOn = (w: () => void) => { watchers.add(w); return () => { watcher
 /** True while the project's chat strip has the model; callers of askChat hide otherwise. */
 export function useChatOn(): boolean {
   return useSyncExternalStore(watchChatOn, () => chatOn, () => false);
+}
+
+/** Whether the model answers: on, off, or not yet known (the strip has not loaded). */
+export function useChatState(): "unknown" | "on" | "off" {
+  return useSyncExternalStore(watchChatOn, () => chatState, () => "unknown");
 }
 
 /** The strip's placeholder when something is overdue with the PM (Go's count), or "". */

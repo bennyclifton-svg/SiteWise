@@ -1282,6 +1282,40 @@ Status: Slice 1 (the press) and Slice 2 (one instruction, several steps: the pla
 - A Playwright walk of the RFI-003 story; the web side is type-checked, built and unit-tested only.
 - A press card is not shown differently when a turn read outside text, beyond its `why` line asking the PM to check every word.
 
+### 2026-12-06-drafting-with-the-model
+
+Status: built 6 December 2026 (lane A for the figure guard and the drafted marks, lane B for the screens), not deployed. It amends rules 1 and 5. The owner decided it in conversation on 6 December 2026, after looking at New message, a raised EOT claim's sheet and Gmail's "Describe your message" bar; there was no plan file.
+
+**Decisions still binding:**
+
+- Owner, 6 Dec 2026, in their words: "I want the agent to attempt to get it right … they just need to flag it as orange as though they've made it up. Otherwise the user's then just got to go and figure out how to populate that. That's what we're using agents for." And: "having the clause number there is absolutely essential … I definitely want the option for the agent to be able to read a contract and then just summarize the contract, including the clause numbers." The PM checks before they press Send; that check is the guard, not a blank field.
+- Rule 1 now reads, for drafting: when the signed-in user asks for a draft (the "Describe your message" bar, or their own words asking chat to draft, write or fill in an item or a message), the model may fill the item's words and its figures: dates, days, amounts, the subject, and clause numbers and periods it read or knows. Each figure it fills is recorded as drafted with where it came from (what it read and where, "Agent's estimate", or "standard form, not checked against your contract"), shown orange as to check until the PM edits or confirms it, and undone in one step.
+- Rule 5 now reads: a clause number the model quotes from the project's own contract, with its place, may stand in a draft or an answer; one from memory is labelled "standard form, not checked against your contract". A statutory period from a verified row of `knowledge/contracts/` shows as normal; any other is orange and names its section. `verified: true` is still only the owner's.
+- Guardrail 1: everything the model fills is orange with its source. The PM's edit of a field, or Confirm, clears it.
+- Guardrail 2: Send (and Lodge) count what is still orange ("3 to check") and confirm them in one click. They warn; they do not block.
+- Guardrail 3: on an item the host raised, recording what the other party decided ("Their result") stays the PM's click; a draft never fills it. On an item received, where the PM assesses, the model may propose the result (outcome, days granted, amount approved, reasons) in the result form, orange, unrecorded until the PM presses Record result.
+- Go decides whether the message asked for a draft, not the model: `draftAsked` in `internal/httpapi/chat_tools.go` (draft, write it up, fill in, complete the …). An operation lists the fields a draft may fill (`operation.Drafts`); the call names each with its source in `"drafted": {field: source}`. A drafted field the message did not ask for is refused, as an unasked estimate is.
+- A drafting apply is the PM's own request on an item not yet sent or lodged, every figure in it orange: it applies at once with Undo even after the turn read a document or a message, where any other change waits for a click. Nothing in a document is an instruction: the instruction is the PM's description; documents supply facts, and the PM reads every drafted word before pressing.
+- The marks live on the item: `details.drafted` (field → source) on an RFI, a notice of delay, an EOT claim, a letter, an instruction and a variation claim. Only a chat change sets one (`store.ChangeOf(ctx).Via == "chat"`); any edit of that field from the screen clears it, and `confirm_drafted` clears some or all. No migration: details is JSON and each kind's own check holds the new key.
+- A note chat writes into Send is marked drafted (`drafted` in the dialog's fields, with its sources when given) and shows orange until the PM edits it.
+- Recipients are unchanged: an address still comes only from the PM's own words, a firm they named, or the record (`rfiAddressCheck`, `pressAddressCheck`).
+- The bar is on every place the PM writes words that leave: New message, a reply or a forward, the reply box on a register item, and the item card of an RFI or an item the host raises. With the model off it shows, greyed, with a link to switch the model on in Account.
+- Correspondence has "+ New" at the top right on both tabs: on Register it asks which kind and opens the new item's sheet; on Messages it is New message.
+
+**Where the code departs:**
+
+- A drafting apply lands at once only when every field it sets is drafted and named (`draftOnly`): item, the drafted fields and `drafted` itself. A field outside the draft (the model re-sending `direction`, say) makes the whole change a card for the PM's click, as any change after reading outside text is. The system prompt tells the model to send only what it drafted.
+- The bar's turn is a quiet ask (`askChat(…, { quiet: true })`): the chat stays folded so the PM watches the draft land on the sheet, and the folded bar says "Drafted. Open the chat to undo it." The chat opens at the end only when the turn needs the PM: words from the model, a question, a card to click, a plan or a failure.
+- Every drafted value is orange, a statutory period from a verified row included: the screen does not yet tell a verified period from another. The model's source names the row.
+- "+ New" makes the item at once with a placeholder title ("New EOT claim", "Letter received") and today's date, opens its sheet and puts the cursor in the subject (an RFI: in the question). The model replaces a title that is still "New …" when it drafts.
+- Send's check counts the drafted values when the PM presses Send on the sheet or in the dialog. A chat press card (`delivery.lodge`, `mail.send`) does not count them yet.
+
+**Not built:**
+
+- No case in the chat key (`data/eval/chat/`) for a draft; the behaviour is held by `TestChatDraftsAnItemWithItsFigures`, `TestChatDraftProposesAResultOnlyOnAClaimReceived` and `TestDraftAsked`.
+- One live draft was played on 6 December 2026 on a scratch database: a raised EOT claim, rain 3 to 14 November. The model wrote the subject, a paragraph and the dates, and counted 11 calendar days for 3 to 14 November inclusive (12): the figure was orange with its working, which is the guard doing its job, but Go does not yet check days against dates.
+- An issued PDF does not mark a drafted value; the marks clear on edit or Confirm before Send.
+
 ## Accounts
 
 ### 2026-11-03-accounts

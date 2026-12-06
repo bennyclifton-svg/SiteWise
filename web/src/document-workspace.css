@@ -159,6 +159,24 @@
 
 .document-workspace:not([data-layout="alone"]) .document-filing .section-band { position: sticky; top: 0; z-index: 1; }
 .document-filing-state { display: inline-flex; align-items: center; gap: 8px; }
+.document-filing-title { display: inline-flex; align-items: center; gap: 4px; }
+/* The band's own close, sized to the band and pulled into its left padding. */
+.document-filing-close {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  margin-left: -6px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--sw-text-secondary);
+  cursor: pointer;
+}
+.document-filing-close svg { width: 16px; height: 16px; }
+.document-filing-close:hover { background: var(--state-hover); color: var(--sw-text-primary); }
+.document-filing-close:focus-visible { outline: 2px solid var(--azure); outline-offset: -2px; }
 .document-filing .section-band .tb-state { font-size: var(--fs-xs); }
 .document-filing .tb-note { margin: 0; padding: 10px 12px; border-bottom: 1px solid var(--trace-rule); font-size: var(--fs-sm); line-height: 1.5; }
 .document-filing .tb-note .btn { margin-left: 8px; }

@@ -20,10 +20,15 @@ import { editOps, type RegisterData } from "./registerData";
 import { rfiHistory, rowHistory, type HistoryLine } from "./registerHistory";
 import { cond, GATE_WORDS, KIND, RECEIVED, STATUSES } from "./registerKinds";
 import { FirmAddresses, split } from "./SendDialog";
+import { DescribeBar, DraftedNote, DraftedSendCheck, DraftedStrip } from "./DescribeBar";
 import "./register.css";
 
-/** What chat filled in when it opened an RFI to send (dialog send with rfi), or an item's reply (dialog respond). */
-export interface SheetFill { n: number; to?: string; cc?: string; subject?: string; warning?: string; reply?: string }
+/** What chat filled in when it opened an RFI to send (dialog send with rfi), or an item's reply (dialog respond):
+ * the reply's words with their sources, and on a claim received a proposed result. */
+export interface SheetFill {
+  n: number; to?: string; cc?: string; subject?: string; warning?: string; reply?: string; replyDrafted?: string;
+  result?: { outcome: string; days_granted?: string; approved?: string; reasons?: string; source: string };
+}
 
 interface Props {
   data: RegisterData;
@@ -95,9 +100,10 @@ export function ItemCard({ title, foot, children }: { title: string; foot?: Reac
 }
 
 /** One line of the item card: its name, then a field (a label wraps it) or a value. */
-export function CardLine({ label, children, value = false }: { label: string; children: ReactNode; value?: boolean }) {
+export function CardLine({ label, children, value = false, drafted = false }: { label: string; children: ReactNode; value?: boolean; drafted?: boolean }) {
   const inner = <><span className="compose-label">{label}</span>{children}</>;
-  return value ? <div className="compose-line compose-value">{inner}</div> : <label className="compose-line">{inner}</label>;
+  const mark = drafted ? "" : undefined;
+  return value ? <div className="compose-line compose-value" data-drafted={mark}>{inner}</div> : <label className="compose-line" data-drafted={mark}>{inner}</label>;
 }
 
 /** The Particulars card beside the item: label | value rows. */
@@ -270,6 +276,14 @@ function RfiSheet({ row, crumbs, data, projectId, documents, transmittal, onOpen
   };
   const raisedTypical = data.view?.response_typical ? " (typical)" : "";
   const theirRef = !!(d.ref || d.raised_by);
+  // What SiteWise drafted is orange with its source until the PM edits it
+  // or confirms it; Send counts it (2026-12-06-drafting-with-the-model).
+  const drafted = d.drafted ?? {};
+  const confirm = (field: string | true) => save({ confirm_drafted: field === true ? true : [field] }, field === true ? "Confirmed what SiteWise drafted." : "Confirmed.");
+  const note = (field: string) => drafted[field] ? <DraftedNote source={drafted[field]} onConfirm={() => void confirm(field)} /> : null;
+  const [checking, setChecking] = useState(false);
+  useEffect(() => setChecking(false), [row.id]);
+  const draftPrompt = (said: string) => `Draft ${number} (an RFI${recipients.length ? ` to ${recipients.join(", ")}` : ""}${docs.length ? `, with ${plural(docs.length, "document")} attached` : ""})${said ? `: ${said}` : ", from the project's records."}`;
 
   // History folds away unless a line in it waits for the PM (a reply to use,
   // a possible answer).
@@ -293,15 +307,22 @@ function RfiSheet({ row, crumbs, data, projectId, documents, transmittal, onOpen
     </Particulars>}>
       <ItemCard title={theirRef ? cardTitle("rfi", false) : row.status === "draft" ? "New RFI" : cardTitle("rfi", true)}
         foot={<>
-          <PrimaryButton disabled={!!why || sending || data.busy} busy={sending} title={why || what} aria-describedby="rfi-send-what" onClick={() => void send()}>{sending ? "Sending…" : "Send"}</PrimaryButton>
+          {checking && <DraftedSendCheck drafted={drafted} busy={data.busy || sending} act="send"
+            onConfirm={() => void confirm(true).then(ok => { setChecking(false); if (ok) void send(); })} onCancel={() => setChecking(false)} />}
+          <PrimaryButton disabled={!!why || sending || data.busy} busy={sending} title={why || what} aria-describedby="rfi-send-what"
+            onClick={() => { if (Object.keys(drafted).length) setChecking(true); else void send(); }}>{sending ? "Sending…" : "Send"}</PrimaryButton>
           <p id="rfi-send-what" className="register-send-what compose-note" role={sendNote?.error ? "alert" : "status"} data-tone={sendNote?.error || sendOff ? "alert" : undefined}>
             {sendNote?.error ?? sendNote?.done ?? (why || what)}</p>
         </>}>
+        <DraftedStrip drafted={drafted} busy={data.busy} onConfirmAll={() => void confirm(true)} />
         <CardLine label="To"><input className="field-plain" list="rfi-firms" value={to} placeholder="name@example.com, or a firm" onChange={e => setTo(e.target.value)} onBlur={() => saveIfChanged("to")} aria-label="To" /></CardLine>
         <CardLine label="Cc"><input className="field-plain" list="rfi-firms" value={cc} placeholder="You are copied in" onChange={e => setCc(e.target.value)} onBlur={() => saveIfChanged("cc")} aria-label="Cc" /></CardLine>
-        <CardLine label="Subject"><input className="field-plain" maxLength={300} value={subject} placeholder={defaultSubject} onChange={e => setSubject(e.target.value)} onBlur={() => saveIfChanged("subject")} aria-label="Subject" /></CardLine>
+        <CardLine label="Subject" drafted={!!drafted.subject}><input className="field-plain" maxLength={300} value={subject} placeholder={defaultSubject} onChange={e => setSubject(e.target.value)} onBlur={() => saveIfChanged("subject")} aria-label="Subject" />{note("subject")}</CardLine>
         <FirmAddresses id="rfi-firms" />
-        <textarea className="compose-body field-plain" aria-label="Question" placeholder="The question" value={question} maxLength={8000} rows={5} onChange={e => setQuestion(e.target.value)} onBlur={() => saveIfChanged("question")} />
+        <textarea className="compose-body field-plain" aria-label="Question" placeholder="The question" value={question} maxLength={8000} rows={5} onChange={e => setQuestion(e.target.value)} onBlur={() => saveIfChanged("question")}
+          data-drafted={drafted.question ? "" : undefined} />
+        {drafted.question && <p className="compose-pad compose-drafted">{note("question")}</p>}
+        {!d.sent_message_id && <DescribeBar prompt={draftPrompt} disabled={data.busy} placeholder="Describe what you need to know, and from whom" label={`Describe what ${number} should ask`} />}
         {/* An RFI's documents are its transmittal, chosen as an RFP's are: select
             in the repository, then Update Transmittal (owner, 20 November 2026). */}
         <div className="compose-attach register-transmittal">

@@ -479,3 +479,11 @@ export const IconAsk = () => (
     <path d="M2.5 3.5h11v7h-6l-3 3v-3h-2z" />
   </Icon>
 );
+
+/** Draft: the pen, with the spark that says SiteWise writes it. */
+export const IconDraft = () => (
+  <Icon strokeLinecap="round" strokeLinejoin="round">
+    <path d="M8.5 5l2.5 2.5-6 6-3.5 1 1-3.5z" />
+    <path d="M12.5 1v4M10.5 3h4" strokeWidth="1.25" />
+  </Icon>
+);

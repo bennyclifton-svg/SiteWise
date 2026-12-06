@@ -89,9 +89,34 @@
 .register-send-what[data-tone="alert"] { color: var(--sw-error-text); }
 .register-grid .pf-row { grid-template-columns: minmax(84px, 8.5rem) minmax(0, 1fr); gap: 8px; min-height: 30px; padding: 1px 4px; }
 .register-grid .pf-label { color: var(--ink-muted, var(--sw-text-secondary)); font-size: var(--fs-sm); }
-.register-grid .pf-value { flex-wrap: nowrap; }
-.register-grid .pf-value .input { width: 100%; min-width: 0; }
-.register-grid .pf-value .register-date { width: auto; flex: none; }
+.register-grid .pf-value { flex-wrap: nowrap; font-size: var(--fs-sm); }
+/* A value with no field (Due, Status) starts where a field's words do. */
+.register-grid .pf-value:not(:has(input, select, textarea, button)) { padding-left: 6px; }
+/* A field in the Particulars is the row's own value (owner, 6 December
+   2026): no boxed control standing past the card's edge, but the Profile's
+   plain field, shaded on hover and ringed on focus as a table cell's is. */
+.register-grid .pf-value :is(input, select) {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  max-width: none;
+  height: 28px;
+  min-height: 0;
+  padding: 2px 6px;
+  border: 0;
+  border-radius: 0;
+  background-color: transparent;
+  box-shadow: none;
+  color: var(--sw-text-primary);
+  font: inherit;
+  font-size: var(--fs-sm);
+}
+.register-grid .pf-value select { padding-right: 22px; cursor: pointer; }
+.register-grid .pf-value :is(input, select):hover:not(:disabled) { background-color: var(--sw-hover-bg); }
+.register-grid .pf-value :is(input, select):focus { outline: 1px solid var(--state-edit-ring); outline-offset: -1px; border: 0; box-shadow: none; background-color: var(--state-edit-bg); }
+.register-grid .pf-value :is(input, select):disabled { color: var(--sw-text-secondary); }
+.register-grid .pf-value input::placeholder { color: var(--sw-text-tertiary); }
+.register-grid .pf-value .register-date { flex: 1 1 auto; }
 .register-muted { color: var(--sw-text-secondary); }
 .register-question textarea { resize: vertical; }
 .register-transmittal, .register-history-band { margin: 0; }
@@ -321,6 +346,9 @@ tr[data-waiting] th, tr[data-waiting] td { font-weight: 600; }
 .compose-line input { flex: 1; min-width: 0; height: 38px; padding: 0; border: 0; background: none; color: var(--sw-text-primary); font: inherit; }
 .compose-line input:focus { outline: none; }
 .compose-line:focus-within { box-shadow: inset 0 -1px 0 var(--sw-text-secondary); }
+/* The subject: the item's number, then its title to type. */
+.compose-prefix { flex: none; color: var(--sw-text-secondary); font-variant-numeric: tabular-nums; }
+.compose-drafted { margin-top: -4px; }
 .compose-value > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--sw-text-primary); }
 .compose-body { display: block; box-sizing: border-box; width: 100%; min-height: 8rem; padding: 12px 14px; border: 0; background: none; resize: vertical;
   color: var(--sw-text-primary); font: inherit; line-height: 1.6; }

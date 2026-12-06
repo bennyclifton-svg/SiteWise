@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"maps"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -622,6 +623,12 @@ func sendRegisterEdit(ctx context.Context, d Deps, who opActor, project string, 
 	if err != nil {
 		return sent{}, err
 	}
+	// The draft marks: read before the fields are lifted into details, since
+	// lifting takes the field names away.
+	draft, err := draftOf(ctx, it.Kind, f)
+	if err != nil {
+		return sent{}, err
+	}
 	if it.Kind == "condition" {
 		if fieldText(f, "status") == "satisfied" {
 			// Only the PM marks a condition satisfied (owner decision): the
@@ -706,7 +713,124 @@ func sendRegisterEdit(ctx context.Context, d Deps, who opActor, project string, 
 			return sent{}, err
 		}
 	}
+	draft.lay(f, it.Details)
 	return sent{Path: map[string]string{"item": it.ID}, Body: f}, nil
+}
+
+// draftEdit is what one edit does to an item's drafted marks
+// (docs/decisions.md 2026-12-06-drafting-with-the-model): the fields it
+// sets lose theirs, chat's draft lays its own with their sources, and
+// confirm takes them off without a change.
+type draftEdit struct {
+	set     []string
+	marks   delivery.Drafted
+	confirm []string
+}
+
+// draftOf reads drafted and confirm_drafted off an edit, and which draft
+// fields the edit sets. Only a change chat makes lays a mark: from the
+// screen, a field the PM typed is the PM's.
+func draftOf(ctx context.Context, kind string, f map[string]any) (*draftEdit, error) {
+	rawMarks, marked := f["drafted"]
+	rawConfirm, confirming := f["confirm_drafted"]
+	delete(f, "drafted")
+	delete(f, "confirm_drafted")
+	if kind != "rfi" && !claimKind(kind) {
+		if marked || confirming {
+			return nil, refuse("drafted", "Only an RFI or a correspondence item is drafted.")
+		}
+		return nil, nil
+	}
+	e := &draftEdit{}
+	for _, k := range delivery.DraftFields {
+		if _, ok := f[k]; ok {
+			e.set = append(e.set, k)
+		}
+	}
+	if marked && rawMarks != nil {
+		if c, ok := store.ChangeOf(ctx); !ok || c.Via != "chat" {
+			return nil, refuse("drafted", "Only a draft chat writes is marked drafted.")
+		}
+		m, ok := rawMarks.(map[string]any)
+		if !ok {
+			return nil, refuse("drafted", "drafted names each field you filled, with where it came from: {\"days_claimed\": \"site diary, 14 November\"}.")
+		}
+		e.marks = delivery.Drafted{}
+		for k, v := range m {
+			source, _ := v.(string)
+			if !slices.Contains(e.set, k) {
+				return nil, refuse("drafted", "drafted names %s, which this edit does not fill.", k)
+			}
+			if strings.TrimSpace(source) == "" || len(source) > delivery.MaxSource {
+				return nil, refuse("drafted", "Say where %s came from in a few words: what you read and where, \"Agent's estimate\", or \"standard form, not checked against your contract\".", k)
+			}
+			e.marks[k] = source
+		}
+	}
+	switch v := rawConfirm.(type) {
+	case nil:
+	case bool:
+		if v {
+			e.confirm = []string{"all"}
+		}
+	case string:
+		e.confirm = []string{v}
+	case []any:
+		for _, x := range v {
+			if s, ok := x.(string); ok {
+				e.confirm = append(e.confirm, s)
+			}
+		}
+	default:
+		return nil, refuse("confirm_drafted", "confirm_drafted is true, or a list of the fields to confirm.")
+	}
+	return e, nil
+}
+
+// lay writes the marks into the details the edit sends, over what the item
+// holds now. An edit that touches no mark leaves details as the lift made
+// them.
+func (e *draftEdit) lay(f map[string]any, current json.RawMessage) {
+	if e == nil {
+		return
+	}
+	details, lifted := f["details"].(map[string]any)
+	if !lifted {
+		details = map[string]any{}
+		if len(current) > 0 {
+			_ = json.Unmarshal(current, &details)
+		}
+	}
+	now := delivery.Drafted{}
+	if m, ok := details["drafted"].(map[string]any); ok {
+		for k, v := range m {
+			if s, ok := v.(string); ok {
+				now[k] = s
+			}
+		}
+	}
+	if len(now) == 0 && len(e.marks) == 0 {
+		return
+	}
+	next := delivery.Redraft(now, e.set, e.marks, e.confirm)
+	if len(next) == len(now) && len(e.marks) == 0 && sameMarks(next, now) {
+		return
+	}
+	if next == nil {
+		delete(details, "drafted")
+	} else {
+		details["drafted"] = next
+	}
+	f["details"] = details
+}
+
+func sameMarks(a, b delivery.Drafted) bool {
+	for k, v := range a {
+		if b[k] != v {
+			return false
+		}
+	}
+	return len(a) == len(b)
 }
 
 // claimKind is a correspondence kind: a notice of delay, an EOT claim, a

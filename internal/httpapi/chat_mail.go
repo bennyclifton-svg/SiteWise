@@ -288,6 +288,11 @@ func checkSendDialog(ctx context.Context, d Deps, who opActor, project string, f
 	if bad == "" && out["to"] != "" && strings.TrimSpace(f["to"]) == "" {
 		out["to_suggested"] = "yes"
 	}
+	// A note chat wrote is its draft: Send shows it to check, with where
+	// its facts came from, until the PM edits it (2026-12-06-drafting-with-the-model).
+	if bad == "" && out["note"] != "" {
+		out["drafted"] = draftSource(f["sources"])
+	}
 	return out, line, bad
 }
 

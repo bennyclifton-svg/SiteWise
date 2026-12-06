@@ -31,7 +31,12 @@ type operation struct {
 	// "estimate": true, chat allows it only when the PM's message asked
 	// for an estimate, and the operation records the value as one.
 	Estimates []string
-	Routes    []string // the write routes this stands for
+	// Drafts names the fields a draft may fill when the PM asked for one
+	// (docs/decisions.md 2026-12-06-drafting-with-the-model): an item's
+	// words and its own figures. The call names each in "drafted" with
+	// where it came from, and the item shows it as to check.
+	Drafts []string
+	Routes []string // the write routes this stands for
 	// Click: the PM vouches for something by doing this, so chat prepares
 	// it and the PM clicks.
 	Click bool

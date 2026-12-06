@@ -141,8 +141,9 @@ func TestChatDrafts(t *testing.T) {
 	m.ops(t, project, "delivery", http.StatusOK,
 		op("delivery.add", map[string]any{"kind": "rfi", "title": "Footing depth", "question": "Confirm the footing depth.", "owner_text": "Axis Engineering"}))
 
-	// The reply: read the item, then view respond. The outcome the model
-	// sent is dropped; the form holds words only.
+	// The reply: read the item, then view respond. An RFI has no result, so
+	// the outcome the model sent is dropped; the form holds the words, marked
+	// drafted.
 	play = byRound(
 		toolTurn("read", map[string]any{"area": "delivery", "item": "RFI-001"}),
 		toolTurn("view", map[string]any{"do": "open", "dialog": "respond", "final": true, "fields": map[string]string{"item": "RFI-001", "body": "The documents do not give the footing depth.", "outcome": "answered"}}))
@@ -151,7 +152,7 @@ func TestChatDrafts(t *testing.T) {
 	for _, e := range events {
 		if e.Type == "view" && e.View != nil && e.View.Dialog == "respond" {
 			opened = true
-			if e.View.Fields["body"] != "The documents do not give the footing depth." || e.View.Fields["outcome"] != "" || len(e.View.Fields) != 2 {
+			if e.View.Fields["body"] != "The documents do not give the footing depth." || e.View.Fields["outcome"] != "" || e.View.Fields["drafted"] == "" || len(e.View.Fields) != 3 {
 				t.Fatalf("respond opened with %+v", e.View.Fields)
 			}
 		}
@@ -204,7 +205,7 @@ func TestChatDrafts(t *testing.T) {
 			}
 		}
 	}
-	if len(send) != 1 || send["note"] != "Please show the fall to the outlet on the sheet." {
+	if len(send) != 2 || send["note"] != "Please show the fall to the outlet on the sheet." || send["drafted"] == "" {
 		t.Fatalf("Send opened with %+v (a warning or a field the PM did not ask for)", send)
 	}
 	cardOf(t, events, "change")
@@ -262,7 +263,7 @@ func TestSendFillMarksASuggestedTo(t *testing.T) {
 	}
 	// A note alone stays a note alone.
 	got = sendFields("Draft the cover note", map[string]string{"note": "Please see my comments."})
-	if len(got) != 1 || got["note"] != "Please see my comments." {
+	if len(got) != 2 || got["note"] != "Please see my comments." || got["drafted"] == "" {
 		t.Fatalf("a drafted note opened Send with %+v", got)
 	}
 }

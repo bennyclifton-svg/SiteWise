@@ -1,10 +1,10 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ApiError, request } from "./api";
-import { askChat, useChatOn } from "./chatBrief";
 import { registerDialog } from "./chatView";
 import { Pending } from "./Activity";
-import { IconBin, IconClose, IconForward, IconReply } from "./icons";
+import { DescribeBar, DraftedNote } from "./DescribeBar";
+import { IconBin, IconClose, IconDraft, IconForward, IconReply } from "./icons";
 import { transmittalNumber, type MailMessage } from "./mailApi";
 
 // Send… and Reply: the one way mail leaves SiteWise. The PM presses Send; chat only opens this filled in.
@@ -37,6 +37,9 @@ export interface SendFields {
   claim?: string;
   /** Set by Go when chat filled this in after reading outside text. */
   warning?: string;
+  /** Set by Go when chat wrote the note: where its facts came from. The
+   * note shows as SiteWise's draft, to check, until the PM edits it. */
+  drafted?: string;
   /** The PM's unsent comments go, drawn on copies: "marked" sends the
    * commented sheets only, "pack" every document whole. */
   comments?: string;
@@ -127,8 +130,10 @@ export function SendDialog({ projectId, projectName, fields, update, documentOf,
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [letterError, setLetterError] = useState("");
-  const chatOn = useChatOn();
-  const [drafting, setDrafting] = useState(false);
+  // The note as SiteWise drafted it, until the PM edits it or says it is
+  // checked; Send asks once while it stands (2026-12-06-drafting-with-the-model).
+  const [noteDrafted, setNoteDrafted] = useState(fields.note && fields.drafted ? fields.drafted : "");
+  const [checking, setChecking] = useState(false);
   const frame = useRef<HTMLDialogElement>(null);
   const box = useRef<HTMLElement>(null);
   const body = useRef<HTMLTextAreaElement>(null);
@@ -141,7 +146,7 @@ export function SendDialog({ projectId, projectName, fields, update, documentOf,
     if (update.to !== undefined) setTo(now => filledTo(now, update));
     if (update.cc !== undefined) setCc(update.cc);
     if (update.subject !== undefined) setSubject(update.subject);
-    if (update.note !== undefined) setNote(update.note);
+    if (update.note !== undefined) { setNote(update.note); setNoteDrafted(update.drafted ?? ""); setChecking(false); }
     if (update.documents !== undefined) setDocs(split(update.documents));
     if (update.comments !== undefined) { setWithComments(!!update.comments); setPack(update.comments === "pack"); }
     if (update.track !== undefined) setTrack(update.track === "yes");
@@ -172,15 +177,21 @@ export function SendDialog({ projectId, projectName, fields, update, documentOf,
   // The comments group shows only when a listed document has comments not yet sent.
   const commented = known.filter(d => (d.comments ?? 0) > 0);
   const offersComments = !clarifying && !fields.issue && !fields.claim && (commented.length > 0 || !!fields.comments);
-  // Draft asks chat for the cover note from the PM's own comments; chat
-  // writes the note alone back in, so the rest stays as the PM left it.
-  const draftable = chatOn && offersComments && withComments && !note.trim();
-  const draft = () => {
+  // The Describe bar asks chat for the words, with what Send already holds,
+  // so chat writes the note (and a subject) back in and the rest stays as
+  // the PM left it. With comments ticked, the note is the cover note for them.
+  const draftPrompt = (said: string) => {
     const names = (commented.length > 0 ? commented : known).map(d => d.name).join(", ");
-    setDrafting(true);
-    void askChat(`Draft the cover note for my comments on ${names}.`).finally(() => setDrafting(false));
+    const tail = said ? `: ${said}` : ".";
+    if (offersComments && withComments) return `Draft the cover note for my comments on ${names}${tail}`;
+    const held = [recipients.length ? `to ${recipients.join(", ")}` : "", subject.trim() ? `subject "${subject.trim()}"` : "", known.length ? `with ${names}` : ""].filter(Boolean).join("; ");
+    const what = fields.reply_to ? "my reply in Send" : fields.quote !== undefined ? "the note for this forward in Send" : "the message in Send";
+    return `Draft ${what}${held ? ` (${held})` : ""}${tail}`;
   };
   const send = async () => {
+    // SiteWise's words not yet checked: say so once, and one click sends.
+    if (noteDrafted && !checking) { setChecking(true); return; }
+    setChecking(false); setNoteDrafted("");
     setBusy(true); setError("");
     try {
       const body: Record<string, unknown> = { to: recipients, cc: clarifying ? [] : split(cc), subject: subject.trim(), note: note + quote, document_ids: docs };
@@ -227,7 +238,12 @@ export function SendDialog({ projectId, projectName, fields, update, documentOf,
     </div>
     <label className="sr-only" htmlFor={`${id}-note`}>Message</label>
     <textarea id={`${id}-note`} ref={body} className="field-plain mc-body" rows={inline ? 7 : 12} maxLength={10000} value={note}
-      placeholder="Write your message" onChange={e => setNote(e.target.value)} />
+      data-drafted={noteDrafted ? "" : undefined} aria-describedby={noteDrafted ? `${id}-drafted` : undefined}
+      placeholder="Write your message, or describe it below and SiteWise drafts it" onChange={e => { setNote(e.target.value); setNoteDrafted(""); setChecking(false); }} />
+    {noteDrafted && <p id={`${id}-drafted`} className="mc-drafted">
+      <IconDraft /><span>SiteWise's draft. Check every figure and clause before you send.</span>
+      <DraftedNote source={noteDrafted === "Drafted by SiteWise" ? "" : noteDrafted} />
+      <button type="button" className="cell-link" onClick={() => { setNoteDrafted(""); setChecking(false); }}>It's checked</button></p>}
     {quote && <button type="button" className="mc-quote" title="Show the forwarded message" aria-label="Show the forwarded message"
       onClick={() => { setNote(n => n + quote); setQuote(""); }}>•••</button>}
     {fields.issue && <p className="send-docs-head">The issued report goes as it was issued.</p>}
@@ -250,11 +266,15 @@ export function SendDialog({ projectId, projectName, fields, update, documentOf,
     </fieldset>}
     {tooBig && <p className="send-error" role="alert">These come to {sizeWords(total)}, more than the 10 MB a message can carry. Send fewer at a time.</p>}
     {error && <p className="send-error" role="alert">{error}</p>}
+    <DescribeBar prompt={draftPrompt} disabled={busy} placeholder={offersComments && withComments ? "Describe the cover note for your comments" : fields.reply_to ? "Describe your reply" : "Describe your message"} />
+    {checking && <p className="drafted-check" role="alert">
+      <span><span className="drafted-count">The message is SiteWise's draft</span> and you haven't changed it. Check every figure and clause before it goes.</span>
+      <button type="submit" className="btn btn-small btn-primary" disabled={busy}>It's checked: send</button>
+      <button type="button" className="cell-link" onClick={() => { setChecking(false); body.current?.focus(); }}>Keep editing</button></p>}
     <div className="mc-foot">
       <button type="submit" className="btn btn-primary mc-send" disabled={busy || recipients.length === 0 || tooBig}>
         {busy ? <Pending delayed>Sending…</Pending> : "Send"}
       </button>
-      {draftable && <button type="button" className="cell-link send-draft" disabled={drafting} onClick={draft}>{drafting ? "Drafting…" : "Draft"}</button>}
       <p id={`${id}-hint`} className="mc-hint">{hint}</p>
       <button type="button" className="mail-icon-button mc-discard" aria-label="Discard" title="Discard" disabled={busy} onClick={onClose}><IconBin /></button>
     </div>
@@ -267,7 +287,7 @@ export function SendDialog({ projectId, projectName, fields, update, documentOf,
   return (
     <dialog ref={frame} className="mc mc-window" aria-labelledby={`${id}-title`}
       onCancel={e => { e.preventDefault(); if (!busy) onClose(); }}>
-      <header className="mc-title">
+      <header className="mc-title section-band">
         <h2 id={`${id}-title`}>{title}</h2>
         <button type="button" className="mail-icon-button" aria-label="Close" title="Close (Esc)" disabled={busy} onClick={onClose}><IconClose /></button>
       </header>

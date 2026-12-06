@@ -18,6 +18,10 @@ type InstructionDetails struct {
 	// SentMessageID is the message the item went out on. Go's: set when the
 	// PM's Send queues it, never typed.
 	SentMessageID string `json:"sent_message_id,omitempty"`
+	// Drafted are the fields chat filled in a draft the PM asked for, each
+	// with where it came from; each is to check until the PM edits or
+	// confirms it.
+	Drafted Drafted `json:"drafted,omitempty"`
 }
 
 // Instruction reads an instruction's details; anything else reads as none.
@@ -31,6 +35,9 @@ func Instruction(c Content) InstructionDetails {
 
 func (d InstructionDetails) check() error {
 	if err := checkDirection(d.Direction); err != nil {
+		return err
+	}
+	if err := d.Drafted.check(); err != nil {
 		return err
 	}
 	if !bounded(d.Ref, 100) || !bounded(d.RaisedBy, 200) || !bounded(d.Body, 8000) || (d.MessageID != "" && !uuidLike(d.MessageID)) {
@@ -82,6 +89,10 @@ type VariationClaimDetails struct {
 	// SentMessageID is the message the item went out on. Go's: set when the
 	// PM's Send queues it, never typed.
 	SentMessageID string `json:"sent_message_id,omitempty"`
+	// Drafted are the fields chat filled in a draft the PM asked for, each
+	// with where it came from; each is to check until the PM edits or
+	// confirms it.
+	Drafted Drafted `json:"drafted,omitempty"`
 }
 
 // VariationClaim reads a variation claim's details; anything else reads as none.
@@ -98,6 +109,9 @@ const MaxCents = 100_000_000_000
 
 func (d VariationClaimDetails) check(status string) error {
 	if err := checkDirection(d.Direction); err != nil {
+		return err
+	}
+	if err := d.Drafted.check(); err != nil {
 		return err
 	}
 	if !bounded(d.Ref, 100) || !bounded(d.RaisedBy, 200) || !bounded(d.Description, 8000) ||

@@ -129,6 +129,10 @@ type DelayNoticeDetails struct {
 	// SentMessageID is the message the item went out on. Go's: set when the
 	// PM's Send queues it, never typed.
 	SentMessageID string `json:"sent_message_id,omitempty"`
+	// Drafted are the fields chat filled in a draft the PM asked for, each
+	// with where it came from; each is to check until the PM edits or
+	// confirms it.
+	Drafted Drafted `json:"drafted,omitempty"`
 }
 
 // EOTClaimDetails is an extension of time claim. Its due date is
@@ -153,6 +157,10 @@ type EOTClaimDetails struct {
 	// SentMessageID is the message the item went out on. Go's: set when the
 	// PM's Send queues it, never typed.
 	SentMessageID string `json:"sent_message_id,omitempty"`
+	// Drafted are the fields chat filled in a draft the PM asked for, each
+	// with where it came from; each is to check until the PM edits or
+	// confirms it.
+	Drafted Drafted `json:"drafted,omitempty"`
 }
 
 // LetterDetails is a letter owed a response.
@@ -169,6 +177,10 @@ type LetterDetails struct {
 	// SentMessageID is the message the item went out on. Go's: set when the
 	// PM's Send queues it, never typed.
 	SentMessageID string `json:"sent_message_id,omitempty"`
+	// Drafted are the fields chat filled in a draft the PM asked for, each
+	// with where it came from; each is to check until the PM edits or
+	// confirms it.
+	Drafted Drafted `json:"drafted,omitempty"`
 }
 
 // SentMessage is the message a register item went out on, for any kind
@@ -248,6 +260,9 @@ func (d DelayNoticeDetails) check() error {
 	if err := checkDirection(d.Direction); err != nil {
 		return err
 	}
+	if err := d.Drafted.check(); err != nil {
+		return err
+	}
 	if !bounded(d.Ref, 100) || !bounded(d.RaisedBy, 200) || !bounded(d.Cause, 8000) || (d.MessageID != "" && !uuidLike(d.MessageID)) {
 		return fmt.Errorf("invalid notice of delay details")
 	}
@@ -256,6 +271,9 @@ func (d DelayNoticeDetails) check() error {
 
 func (d LetterDetails) check() error {
 	if err := checkDirection(d.Direction); err != nil {
+		return err
+	}
+	if err := d.Drafted.check(); err != nil {
 		return err
 	}
 	if !bounded(d.Ref, 100) || !bounded(d.RaisedBy, 200) || !bounded(d.Body, 8000) || !bounded(d.Answer, 8000) || (d.MessageID != "" && !uuidLike(d.MessageID)) {
@@ -269,6 +287,9 @@ func (d LetterDetails) check() error {
 // decided result.
 func (d EOTClaimDetails) check(status string) error {
 	if err := checkDirection(d.Direction); err != nil {
+		return err
+	}
+	if err := d.Drafted.check(); err != nil {
 		return err
 	}
 	if !bounded(d.Ref, 100) || !bounded(d.RaisedBy, 200) || !bounded(d.Cause, 8000) ||

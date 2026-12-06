@@ -8,15 +8,17 @@
 // totals and the approval limit are Go's; nothing here calls Jev or the
 // model.
 
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { request } from "./api";
 import { Band, CardLine, cardTitle, ItemCard, Particulars, SheetBody } from "./RegisterSheet";
 import { longDate } from "./Delivery";
 import { Addressed, Responses } from "./ItemThread";
 import { centsText, centsWords, numberLabel, type ClaimDetails, type DeliveryRecord, type EOTResult, type VariationClaimDetails } from "./deliveryApi";
 import type { RegisterData } from "./registerData";
-import { resultWords } from "./registerKinds";
+import { KIND, resultWords } from "./registerKinds";
 import { dialogOf } from "./chatView";
+import { DescribeBar, DraftedNote, DraftedSendCheck, DraftedStrip } from "./DescribeBar";
+import { IconDraft } from "./icons";
 import { stamp } from "./ItemThread";
 import type { SheetFill } from "./RegisterSheet";
 
@@ -56,13 +58,19 @@ export function ClaimDetail({ row, data, projectId, onOpenMessage, onOpenDocumen
   const save = (fields: Record<string, unknown>, label = "Saved.") =>
     data.run([{ op: "delivery.edit", fields: { item: row.id, ...fields } }], label, "sheet");
   const k = (name: string) => `${row.id}-${row.version}-${name}`;
+  // What SiteWise drafted is orange with its source until the PM edits it
+  // or confirms it (2026-12-06-drafting-with-the-model).
+  const drafted = d.drafted ?? {};
+  const confirm = (field: string | true) => save({ confirm_drafted: field === true ? true : [field] }, field === true ? "Confirmed what SiteWise drafted." : "Confirmed.");
+  const marked = (field: string) => (drafted[field] ? "" : undefined);
+  const note = (field: string) => drafted[field] ? <DraftedNote source={drafted[field]} onConfirm={() => void confirm(field)} /> : null;
   const day = (name: "received_on" | "delay_from" | "delay_to", label: string, after?: ReactNode) =>
-    <label className="pf-row"><span className="pf-label">{label}</span><span className="pf-value">
+    <label className="pf-row" data-drafted={marked(name)}><span className="pf-label">{label}</span><span className="pf-value">
       <input type="date" className="input register-date" key={k(name)} defaultValue={d[name] ?? ""} disabled={data.busy} aria-label={label}
-        onBlur={e => { if (e.target.value !== (d[name] ?? "")) void save({ [name]: e.target.value || null }); }} />{after}</span></label>;
-  const daysClaimed = <label className="pf-row"><span className="pf-label">Days claimed</span><span className="pf-value">
-    <input type="number" min={0} max={3650} className="input register-days-input" key={k("days_claimed")} defaultValue={d.days_claimed ?? ""} disabled={data.busy} aria-label="Days claimed"
-      onBlur={e => { const v = e.target.value === "" ? null : Number(e.target.value); if (v !== (d.days_claimed ?? null)) void save({ days_claimed: v }); }} /></span></label>;
+        onBlur={e => { if (e.target.value !== (d[name] ?? "")) void save({ [name]: e.target.value || null }); }} />{after}{note(name)}</span></label>;
+  const daysClaimed = <label className="pf-row" data-drafted={marked("days_claimed")}><span className="pf-label">Days claimed</span><span className="pf-value">
+    <input type="number" min={0} max={3650} className="input register-days-input" key={k("days_claimed")} defaultValue={d.days_claimed ?? ""} placeholder="Number of days" disabled={data.busy} aria-label="Days claimed"
+      onBlur={e => { const v = e.target.value === "" ? null : Number(e.target.value); if (v !== (d.days_claimed ?? null)) void save({ days_claimed: v }); }} />{note("days_claimed")}</span></label>;
 
   const kind = row.kind;
   // The guidance in each empty field is the type list's (data, not code).
@@ -90,7 +98,16 @@ export function ClaimDetail({ row, data, projectId, onOpenMessage, onOpenDocumen
   // Send carries an item we raised to the other party, as a numbered
   // transmittal through the one send path; the PM presses Send in the dialog.
   const label = numberLabel(row.kind, row.number);
-  const send = () => dialogOf("send")?.open({ rfi: row.id, to: row.owner_text.includes("@") ? row.owner_text : "", subject: `${label} ${row.title}`.trim(), note: (d[words.field] as string | undefined) ?? "" });
+  const openSend = () => dialogOf("send")?.open({ rfi: row.id, to: row.owner_text.includes("@") ? row.owner_text : "", subject: `${label} ${row.title}`.trim(), note: (d[words.field] as string | undefined) ?? "" });
+  // Send counts what is still drafted and confirms it in one click; it warns, it does not block.
+  const [checking, setChecking] = useState(false);
+  const send = () => { if (Object.keys(drafted).length) setChecking(true); else openSend(); };
+  const kindName = kind === "eot_claim" ? "EOT claim" : (KIND[kind]?.[0] ?? "item").toLowerCase();
+  const draftPrompt = (said: string) => `Draft ${label || `this ${kindName}`} (the ${kindName} we are raising${row.owner_text ? ` with ${row.owner_text}` : ""})${said ? `: ${said}` : ", from the project's records."}`;
+  const describe = kind === "eot_claim" ? "Describe the delay: what happened, when, and why it was beyond your control"
+    : kind === "delay_notice" ? "Describe the delay and what caused it"
+      : kind === "variation_claim" ? "Describe the variation, its cost and any time"
+        : kind === "instruction" ? "Describe the instruction" : "Describe the letter";
   const mail = row.thread ?? [];
   // The EOT claims that carry this variation claim's time.
   const itsTime = kind === "variation_claim" ? eots.filter(e => (e.details as ClaimDetails).variation_item_id === row.id || e.id === d.eot_item_id) : [];
@@ -115,9 +132,9 @@ export function ClaimDetail({ row, data, projectId, onOpenMessage, onOpenDocumen
       {day("received_on", dated)}
       {(kind === "eot_claim" || kind === "delay_notice") && day("delay_from", "Delay from")}
       {kind === "eot_claim" && day("delay_to", "Delay to")}
-      {kind === "variation_claim" && <label className="pf-row"><span className="pf-label">Amount claimed</span><span className="pf-value">
-        <input className="input register-money-input" inputMode="decimal" key={k("claimed")} defaultValue={centsText(d.claimed_cents)} maxLength={20} placeholder="Dollars, ex GST as claimed" disabled={data.busy} aria-label="Amount claimed"
-          onBlur={e => { const v = e.target.value.trim(); if (v !== centsText(d.claimed_cents)) void save({ claimed: v || null }); }} /></span></label>}
+      {kind === "variation_claim" && <label className="pf-row" data-drafted={marked("claimed")}><span className="pf-label">Amount claimed</span><span className="pf-value">
+        <input className="input register-money-input" inputMode="decimal" key={k("claimed")} defaultValue={centsText(d.claimed_cents)} maxLength={20} placeholder="Dollars, ex GST" disabled={data.busy} aria-label="Amount claimed"
+          onBlur={e => { const v = e.target.value.trim(); if (v !== centsText(d.claimed_cents)) void save({ claimed: v || null }); }} />{note("claimed")}</span></label>}
       {(kind === "eot_claim" || kind === "variation_claim") && daysClaimed}
       {kind === "variation_claim" && <label className="pf-row"><span className="pf-label">Due</span><span className="pf-value">
         <input type="date" className="input register-date" key={k("due")} defaultValue={row.target_date ?? ""} disabled={data.busy} aria-label="Response due"
@@ -142,25 +159,34 @@ export function ClaimDetail({ row, data, projectId, onOpenMessage, onOpenDocumen
     </Particulars>}>
     <ItemCard title={cardTitle(kind, out)}
       foot={<>
+        {checking && <DraftedSendCheck drafted={drafted} busy={data.busy} act="open Send"
+          onConfirm={() => void confirm(true).then(ok => { setChecking(false); if (ok) openSend(); })} onCancel={() => setChecking(false)} />}
         {out && <button type="button" className="btn btn-small" disabled={data.busy || !dialogOf("send")} title="Opens Send filled in; you press Send" onClick={send}>{sent ? "Send again…" : "Send…"}</button>}
         {!out && d.message_id && <button type="button" className="btn btn-small" onClick={() => onOpenMessage(d.message_id!)}>Open the message</button>}
         <p className="compose-note" role="status">{dueLine ? `${dueLine}. ` : ""}{row.target_date && row.due_basis === "typed" ? "You typed this date." : period}.</p>
       </>}>
+      <DraftedStrip drafted={drafted} busy={data.busy} onConfirmAll={() => void confirm(true)} />
       {out ? <CardLine label="To"><input className="field-plain" key={k("owner")} defaultValue={row.owner_text} maxLength={200} placeholder="Who it goes to: a firm or a person" disabled={data.busy} aria-label="To"
           onBlur={e => { if (e.target.value.trim() !== row.owner_text) void data.run([{ op: "delivery.edit", fields: { item: row.id, owner_text: e.target.value.trim() } }], "Saved.", "sheet"); }} /></CardLine>
         : cardText("raised_by", "From", "Who sent it: a firm or a person")}
       {cardText("ref", "Their ref", out ? "Their number for it, once they give one" : "Their own number, if any", 100)}
-      <CardLine label="Subject" value><span>{`${label} ${row.title}`.trim()}</span></CardLine>
+      {/* The subject is the item's number and its title: the title is the PM's to type, or SiteWise's to draft. */}
+      <CardLine label="Subject" drafted={!!drafted.title}>{label && <span className="compose-prefix">{label}</span>}
+        <input className="field-plain" key={k("title")} defaultValue={row.title} maxLength={200} disabled={data.busy} aria-label="Subject"
+          onBlur={e => { const v = e.target.value.trim(); if (!v) e.target.value = row.title; else if (v !== row.title) void save({ title: v }, "Renamed."); }} />{note("title")}</CardLine>
       <textarea className="compose-body field-plain" aria-label={message} key={k(words.field)} defaultValue={d[words.field] ?? ""} maxLength={8000} rows={kind === "letter" ? 6 : 5} disabled={data.busy} placeholder={guide[words.field] ?? words.hint}
+        data-drafted={marked(words.field)}
         onBlur={e => { if (e.target.value !== (d[words.field] ?? "")) void save({ [words.field]: e.target.value }); }} />
+      {drafted[words.field] && <p className="compose-pad compose-drafted">{note(words.field)}</p>}
+      {out && !sent && <DescribeBar prompt={draftPrompt} disabled={data.busy} placeholder={describe} label={`Describe what ${label || "it"} should say`} />}
       {mail.length > 0 && <ul className="compose-attach compose-mail" aria-label="Mail">
         {mail.map(m => <li key={m.id}>{m.direction === "out" ? `Sent${m.number ? ` as TR-${String(m.number).padStart(3, "0")}` : ""} to ${m.with}` : `Reply from ${m.with}`}, {stamp(m.at)}{" "}
           <button type="button" className="cell-link" onClick={() => onOpenMessage(m.id)}>Open</button></li>)}
       </ul>}
     </ItemCard>
     {kind === "letter" && <LetterAnswer row={row} data={data} out={out} />}
-    {kind === "eot_claim" && <ResultForm key={`r-${JSON.stringify(d.result ?? null)}`} row={row} data={data} out={out} />}
-    {kind === "variation_claim" && <VariationResultForm key={`r-${JSON.stringify(d.result ?? null)}`} row={row} data={data} out={out} projectId={projectId} />}
+    {kind === "eot_claim" && <ResultForm key={`r-${JSON.stringify(d.result ?? null)}`} row={row} data={data} out={out} fill={fill} />}
+    {kind === "variation_claim" && <VariationResultForm key={`r-${JSON.stringify(d.result ?? null)}`} row={row} data={data} out={out} projectId={projectId} fill={fill} />}
     <Addressed key={`a-${(row.addressees ?? []).map(x => x.role + x.email).join("|")}`} row={row} data={data} />
     <Responses row={row} data={data} onOpenDocument={onOpenDocument} fill={fill} />
     {history}
@@ -190,7 +216,7 @@ function LetterAnswer({ row, data, out }: { row: DeliveryRecord; data: RegisterD
 // ResultForm records an EOT claim's result as a formal response. It asks
 // for the outcome before it sends, so nobody decides a claim by accident;
 // fewer days than claimed, or a rejection, needs reasons (Go checks both).
-function ResultForm({ row, data, out }: { row: DeliveryRecord; data: RegisterData; out: boolean }) {
+function ResultForm({ row, data, out, fill }: { row: DeliveryRecord; data: RegisterData; out: boolean; fill?: SheetFill }) {
   const d = row.details as ClaimDetails;
   const r = d.result;
   const WORDING = wordingOf(data, row.kind, EOT_WORDING);
@@ -198,6 +224,9 @@ function ResultForm({ row, data, out }: { row: DeliveryRecord; data: RegisterDat
   const [days, setDays] = useState(r?.days_granted != null ? String(r.days_granted) : "");
   const [reasons, setReasons] = useState(r?.reasons ?? "");
   const [editing, setEditing] = useState(!r);
+  const proposed = useProposal(fill, out, p => {
+    setOutcome(p.outcome as EOTResult["outcome"]); setDays(p.days_granted ?? ""); setReasons(p.reasons ?? ""); setEditing(true);
+  });
   const needsDays = outcome === "granted" || outcome === "granted_in_part";
   const needsReasons = outcome === "rejected" || outcome === "granted_in_part";
   const n = days.trim() === "" ? null : Number(days);
@@ -217,7 +246,7 @@ function ResultForm({ row, data, out }: { row: DeliveryRecord; data: RegisterDat
         <span className="register-muted"> A new result supersedes this one; both stay in the thread.</span></p>
     </section>;
   }
-  return <form className="report-section register-result" onSubmit={e => {
+  return <form className="report-section register-result" data-drafted={proposed.source ? "" : undefined} onChange={proposed.clear} onSubmit={e => {
     e.preventDefault();
     if (why || !outcome) return;
     const result: Record<string, unknown> = { outcome, reasons: reasons.trim() };
@@ -226,6 +255,7 @@ function ResultForm({ row, data, out }: { row: DeliveryRecord; data: RegisterDat
     void data.respond(row, { body: reasons.trim(), result }, `Recorded the result: ${resultWords(result as unknown as EOTResult, d.days_claimed).toLowerCase()}.`);
   }}>
     <div className="report-section-head section-band"><h3>{out ? "Their result" : "Result"}</h3></div>
+    {proposed.strip}
     {out && <p className="register-muted">Record what came back from them.</p>}
     <fieldset className="register-outcomes"><legend className="sr-only">Outcome</legend>
       {OUTCOMES.map(([id, label]) => <label key={id} className="register-toggle"><input type="radio" name={`outcome-${row.id}`} value={id} checked={outcome === id}
@@ -253,13 +283,16 @@ const V_DEFAULT_WORDING: Record<VariationOutcome, string> = {
 // response. The amount is typed in dollars and Go turns it into cents and
 // applies the project's approval limit: above it the result waits for the
 // principal. The Cost Plan moves only through its own variation.
-function VariationResultForm({ row, data, out, projectId }: { row: DeliveryRecord; data: RegisterData; out: boolean; projectId: string }) {
+function VariationResultForm({ row, data, out, projectId, fill }: { row: DeliveryRecord; data: RegisterData; out: boolean; projectId: string; fill?: SheetFill }) {
   const d = row.details as VariationClaimDetails;
   const r = d.result;
   const [outcome, setOutcome] = useState<VariationOutcome | "">((r?.outcome as VariationOutcome) ?? "");
   const [amount, setAmount] = useState(centsText(r?.approved_cents));
   const [reasons, setReasons] = useState(r?.reasons ?? "");
   const [editing, setEditing] = useState(!r);
+  const proposed = useProposal(fill, out, p => {
+    setOutcome(p.outcome as VariationOutcome); setAmount(p.approved ?? ""); setReasons(p.reasons ?? ""); setEditing(true);
+  });
   const V_WORDING = wordingOf(data, row.kind, V_DEFAULT_WORDING);
   const limit = data.view?.approval_limit_cents;
   const why = !outcome ? "Choose the result."
@@ -282,13 +315,14 @@ function VariationResultForm({ row, data, out, projectId }: { row: DeliveryRecor
         <span className="register-muted"> A new result supersedes this one; both stay in the thread.</span></p>
     </section>;
   }
-  return <form className="report-section register-result" onSubmit={e => {
+  return <form className="report-section register-result" data-drafted={proposed.source ? "" : undefined} onChange={proposed.clear} onSubmit={e => {
     e.preventDefault();
     if (why || !outcome) return;
     const label = outcome === "approved" ? "Recorded the result: approved." : outcome === "rejected" ? "Recorded the result: rejected." : "Asked for more information.";
     void data.respond(row, { body: reasons.trim(), result: { outcome, reasons: reasons.trim() }, ...(outcome === "approved" ? { approved: amount.trim() } : {}) }, label);
   }}>
     {head}
+    {proposed.strip}
     {out && <p className="register-muted">Record what came back from them.</p>}
     <fieldset className="register-outcomes"><legend className="sr-only">Outcome</legend>
       {V_OUTCOMES.map(([id, label]) => <label key={id} className="register-toggle"><input type="radio" name={`outcome-${row.id}`} value={id} checked={outcome === id}
@@ -304,6 +338,28 @@ function VariationResultForm({ row, data, out, projectId }: { row: DeliveryRecor
       {why && outcome ? <span className="register-muted"> {why}</span> : null}</p>
     {!r && <CostPlanLink row={row} data={data} projectId={projectId} />}
   </form>;
+}
+
+// useProposal takes a result chat proposed on a claim received into the
+// form, orange with its source, until the PM changes any of it or records
+// it. On an item the host raised there is never one: what the other party
+// decided is the PM's to record (2026-12-06-drafting-with-the-model).
+function useProposal(fill: SheetFill | undefined, out: boolean, take: (p: NonNullable<SheetFill["result"]>) => void) {
+  const [source, setSource] = useState("");
+  const taken = useRef(fill?.n);
+  useEffect(() => {
+    const p = fill?.result;
+    if (!p || out || taken.current === fill?.n) return;
+    taken.current = fill?.n;
+    take(p);
+    setSource(p.source || "Drafted by SiteWise");
+    // take is the form's own setters: only a new fill counts.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fill, out]);
+  const strip = source ? <p className="drafted-strip" role="status"><IconDraft />
+    <span>SiteWise proposes this result{source !== "Drafted by SiteWise" ? <>, from <span className="drafted-from">{source}</span></> : null}. Nothing is recorded until you press Record result.</span>
+    <button type="button" className="cell-link" onClick={() => setSource("")}>Dismiss</button></p> : null;
+  return { source, strip, clear: () => setSource("") };
 }
 
 // CostPlanLink puts the claim on the Cost Plan as a variation on a

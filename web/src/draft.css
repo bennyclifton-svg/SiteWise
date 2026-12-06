@@ -1,0 +1,142 @@
+/* The Describe bar and drafted values (owner, 6 December 2026;
+   docs/decisions.md 2026-12-06-drafting-with-the-model). What SiteWise
+   drafted is orange, the app's to-check colour (--origin-check), with where
+   it came from beside it, until the PM edits or confirms it. */
+
+/* ---------- the bar: one quiet line under the words ---------- */
+.describe-bar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 38px;
+  padding: 0 4px 0 11px;
+  border: 1px solid var(--sw-border-default);
+  background: var(--sw-surface-elevated);
+  overflow: hidden;
+  transition: border-color .15s ease, box-shadow .15s ease;
+}
+.describe-bar:focus-within { border-color: var(--sw-action-focus); box-shadow: inset 0 0 0 1px var(--sw-action-focus); }
+.describe-icon { display: inline-grid; flex: none; place-items: center; color: var(--origin-check); }
+.describe-icon svg { width: 16px; height: 16px; }
+.describe-input {
+  flex: 1;
+  min-width: 0;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--sw-text-primary);
+  font: inherit;
+  font-size: var(--fs-sm, 13px);
+  outline: none;
+}
+.describe-input::placeholder { color: var(--sw-text-tertiary); }
+.describe-bar[data-state="done"] .describe-input::placeholder { color: var(--origin-check); }
+.describe-go {
+  flex: none;
+  height: 28px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--sw-text-secondary);
+  font: inherit;
+  font-size: var(--fs-xs, 12px);
+  font-weight: 650;
+  letter-spacing: .04em;
+  cursor: pointer;
+}
+.describe-go:hover:not(:disabled), .describe-go:focus-visible { background: var(--state-hover); color: var(--sw-text-primary); }
+.describe-bar:focus-within .describe-go:not(:disabled) { color: var(--origin-check); }
+.describe-go:disabled { cursor: default; opacity: .7; }
+.describe-status { flex: 1; min-width: 0; overflow: hidden; color: var(--sw-text-secondary); font-size: var(--fs-sm, 13px); text-overflow: ellipsis; white-space: nowrap; }
+.describe-said { color: var(--sw-text-primary); }
+
+/* Drafting: the pen writes, and a stroke runs along the bar's foot. */
+.describe-bar[data-state="drafting"] { border-color: color-mix(in oklab, var(--origin-check) 55%, var(--sw-border-default)); }
+.describe-bar[data-state="drafting"] .describe-icon svg { animation: describe-write 1.1s ease-in-out infinite; transform-origin: 30% 80%; }
+.describe-line {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--origin-check), transparent) no-repeat;
+  background-size: 35% 100%;
+  animation: describe-sweep 1.3s cubic-bezier(.45, 0, .55, 1) infinite;
+}
+@keyframes describe-sweep { from { background-position: -50% 0; } to { background-position: 150% 0; } }
+@keyframes describe-write { 0%, 100% { transform: none; } 40% { transform: translate(1px, -1px) rotate(-8deg); } 70% { transform: translate(2px, 0) rotate(4deg); } }
+
+/* Off: the bar is there, greyed, and says how to switch it on. */
+.describe-bar[data-state="off"] { border-style: dashed; background: transparent; color: var(--sw-text-tertiary); font-size: var(--fs-sm, 13px); }
+.describe-bar[data-state="off"] .describe-icon { color: var(--sw-text-tertiary); }
+.describe-off { flex: 1; min-width: 0; padding: 9px 0; }
+.describe-link { flex: none; padding: 0 8px; color: var(--sw-text-secondary); text-decoration: underline; text-underline-offset: 2px; }
+.describe-link:hover { color: var(--sw-text-primary); }
+
+/* Where the bar sits. */
+.mc-form > .describe-bar { margin: 4px 0 0; }
+.compose-card > .describe-bar { margin: 0 14px 12px; }
+.register-reply .describe-bar { margin-top: 8px; }
+
+/* ---------- a drafted value ---------- */
+.drafted-note { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; min-width: 0; color: color-mix(in oklab, var(--origin-check) 82%, var(--sw-text-secondary)); font-size: var(--fs-xs, 12px); line-height: 1.3; }
+.drafted-from { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.drafted-ok { display: inline-grid; flex: none; place-items: center; width: 18px; height: 18px; padding: 0; border: 1px solid currentColor; border-radius: 0; background: none; color: inherit; font-size: 11px; line-height: 1; cursor: pointer; }
+.drafted-ok:hover, .drafted-ok:focus-visible { background: var(--origin-check); color: var(--sw-surface); }
+
+/* In the Particulars: an orange rule at the row's edge, the value in orange,
+   its source beneath. */
+.register-grid .pf-row[data-drafted] { border-radius: 0; box-shadow: inset 2px 0 0 var(--origin-check); }
+.register-grid .pf-row[data-drafted] .pf-value { flex-direction: column; align-items: stretch; gap: 1px; }
+.register-grid .pf-row[data-drafted] .pf-value :is(input, select) { color: var(--origin-check); font-weight: 600; }
+.register-grid .pf-row[data-drafted] .drafted-note { align-items: flex-start; padding: 0 6px 3px; }
+/* The Particulars column is narrow: the source wraps rather than hides. */
+.register-grid .pf-row[data-drafted] .drafted-from { white-space: normal; overflow-wrap: anywhere; }
+
+/* On the card: a drafted line or the drafted words. */
+.compose-line[data-drafted] { box-shadow: inset 2px 0 0 var(--origin-check); }
+.compose-line[data-drafted] input { color: var(--origin-check); }
+.compose-line[data-drafted] .drafted-note { flex: 0 1 auto; max-width: 40%; }
+textarea[data-drafted] { box-shadow: inset 2px 0 0 var(--origin-check) !important; background: color-mix(in oklab, var(--origin-check) 4%, transparent) !important; }
+
+/* The card's strip: how many are still drafted, and Confirm all. */
+.drafted-strip { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 0; padding: 7px 14px; border-bottom: 1px solid var(--sw-border-subtle);
+  background: color-mix(in oklab, var(--origin-check) 7%, var(--sw-surface)); color: var(--sw-text-primary); font-size: var(--fs-sm, 13px); }
+.drafted-strip svg { width: 14px; height: 14px; color: var(--origin-check); }
+.drafted-strip > span { flex: 1 1 14rem; min-width: 0; }
+.drafted-strip .cell-link { font-size: var(--fs-xs, 12px); }
+
+/* Send with drafted values still to check: one line, and confirm in one click. */
+.drafted-check { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; flex-basis: 100%; margin: 0; padding: 8px 10px;
+  border-left: 2px solid var(--origin-check); background: color-mix(in oklab, var(--origin-check) 7%, var(--sw-surface)); font-size: var(--fs-sm, 13px); }
+.drafted-check > span { flex: 1 1 16rem; min-width: 0; }
+.drafted-count { color: var(--origin-check); font-weight: 600; }
+
+/* The result form's proposal. */
+.register-result[data-drafted] { box-shadow: inset 2px 0 0 var(--origin-check); }
+.register-result .drafted-strip { margin: 0 !important; }
+
+@media (prefers-reduced-motion: reduce) {
+  .describe-line, .describe-bar[data-state="drafting"] .describe-icon svg { animation: none; }
+  .describe-line { background: var(--origin-check); opacity: .45; }
+}
+
+/* Send: the drafted note's line under the box. */
+.mc-drafted { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 0 0 4px; padding: 6px 10px; border-left: 2px solid var(--origin-check);
+  background: color-mix(in oklab, var(--origin-check) 6%, var(--sw-surface)); font-size: var(--fs-xs, 12px); color: var(--sw-text-secondary); }
+.mc-drafted svg { width: 14px; height: 14px; flex: none; color: var(--origin-check); }
+.mc-drafted > span:first-of-type { color: var(--sw-text-primary); }
+.mc-drafted .cell-link { margin-left: auto; font-size: var(--fs-xs, 12px); }
+.mc-window .mc-title.section-band { flex: none; }
+.mc-window .mc-title.section-band .mail-icon-button { color: inherit; }
+.mc-form > .drafted-check { margin-top: 8px; }
+
+/* Correspondence's "+ New": the kinds in two short groups, each with a hint. */
+.new-menu-list { min-width: 300px; }
+.new-menu-list [role="group"] + [role="group"] { margin-top: 4px; padding-top: 4px; border-top: 1px solid var(--sw-border-subtle); }
+.new-menu-head { margin: 0; padding: 6px 14px 3px; color: var(--sw-text-tertiary); font-size: var(--fs-xs, 12px); font-weight: 650; letter-spacing: .04em; text-transform: uppercase; }
+.new-menu-name { color: var(--sw-text-primary); }

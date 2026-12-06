@@ -14,6 +14,7 @@ import { centsText, centsWords, GATES, numberLabel, sydneyToday, type ClaimDetai
 import { IconMore } from "./icons";
 import type { WorkbenchView } from "./LeftNav";
 import { MoreMenu } from "./PageActions";
+import { PrimaryButton } from "./PanelHead";
 import { editOps, type RegisterData } from "./registerData";
 import { CLOSED, conditionOrder, conditionStatus, cond, GATE_WORDS, KIND, OWED, RECEIVED, resultWords, STATUSES, statusWords, words } from "./registerKinds";
 import { InlineCellEditor, type CommitKey } from "./table/InlineCellEditor";
@@ -127,7 +128,7 @@ export function RegisterList({ data, shown, head, raise, onOpen, onShowView, doc
   /** The list is on screen: chat moves its table only then. */
   shown: boolean;
   /** The view's heading (PanelHead), given the list's three dots. */
-  head: (more: ReactNode) => ReactNode;
+  head: (more: ReactNode, action?: ReactNode) => ReactNode;
   raise: { documentId: string; title: string; n: number } | null;
   /** Drills in to the row's sheet. */
   onOpen: (id: string) => void;
@@ -184,6 +185,34 @@ export function RegisterList({ data, shown, head, raise, onOpen, onShowView, doc
   }, [raise, run]);
 
   const open = (id: string) => { setSelection(clickRow(emptySelection, id, all.map(r => r.id))); onOpen(id); };
+  // "+ New": add the item, then drill in to it once the register is read
+  // again. The new row is the one of that kind no earlier read held.
+  const opening = useRef<{ kind: string; before: Set<string> } | null>(null);
+  useEffect(() => {
+    const p = opening.current;
+    if (!p) return;
+    const made = all.find(r => r.kind === p.kind && !p.before.has(r.id));
+    if (!made) return;
+    opening.current = null;
+    open(made.id);
+    // The PM's first act on a new item is its words: an RFI's question, or
+    // the subject with its placeholder title selected to type over.
+    window.setTimeout(() => {
+      const sheet = document.querySelector(".register-sheet");
+      const at = sheet?.querySelector<HTMLTextAreaElement>('textarea[aria-label="Question"]') ?? sheet?.querySelector<HTMLInputElement>('input[aria-label="Subject"]');
+      at?.focus();
+      if (at instanceof HTMLInputElement) at.select();
+    }, 120);
+  });
+  const newItem = async (kind: string, out: boolean) => {
+    const name = KIND[kind]?.[0] ?? "item";
+    const what = kind === "rfi" || kind === "eot_claim" ? name : name.toLowerCase();
+    opening.current = { kind, before: new Set(all.map(r => r.id)) };
+    const fields = kind === "rfi" ? { kind, title: "New RFI", raised_on: sydneyToday() }
+      : { kind, title: out ? `New ${what}` : `${name} received`, received_on: sydneyToday(), ...(out ? { direction: "out" } : {}) };
+    const ok = await run([{ op: "delivery.add", fields }], kind === "rfi" ? "Added an RFI." : out ? `Started the ${what}.` : `Recorded the ${what}.`);
+    if (!ok) opening.current = null;
+  };
   useChatTable("register", "correspondence", {
     select: ids => { setOnly(null); setSelection(selectAll(ids.filter(id => all.some(r => r.id === id)))); },
     only: (ids, words) => { setShowClosed(true); setKind(""); data.setSystem(""); setOnly({ ids: new Set(ids), shown: words ?? "" }); },
@@ -363,7 +392,8 @@ export function RegisterList({ data, shown, head, raise, onOpen, onShowView, doc
       ...(view?.parties ? [{ label: "Parties and partners…", icon: null, onSelect: () => setPartners(true) }] : []),
       { label: "Show closed", icon: null, checked: showClosed, onSelect: () => setShowClosed(!showClosed) },
       ...GROUPS.map(([g, words]) => ({ label: `Group by ${words}`, icon: null, checked: group === g, onSelect: () => { const next = group === g ? "" : g; setGroup(next); storeGroup(next); } })),
-      ...(columns.join() !== DEFAULT_ORDER.join() ? [{ label: "Reset columns", icon: null, onSelect: () => { setColumns(DEFAULT_ORDER); storeOrder(DEFAULT_ORDER); } }] : [])]} />)}
+      ...(columns.join() !== DEFAULT_ORDER.join() ? [{ label: "Reset columns", icon: null, onSelect: () => { setColumns(DEFAULT_ORDER); storeOrder(DEFAULT_ORDER); } }] : [])]} />,
+      <NewMenu busy={busy} onPick={(k, out) => void newItem(k, out)} />)}
     {terms !== null && <TermsForm terms={terms} calendarWords={calendarWords} busy={busy} onChange={setTerms} onSave={saveTerms} onCancel={() => setTerms(null)} />}
     {partners && <PartnersForm projectId={data.projectId} onClose={() => setPartners(false)} />}
     {readFrom !== null && <form className="register-days" onSubmit={e => { e.preventDefault(); if (readFrom) void readNotice(readFrom); }}>
@@ -435,6 +465,46 @@ export function RegisterList({ data, shown, head, raise, onOpen, onShowView, doc
 }
 
 type Terms = { rfi: string; eot: string; agreed: string; limit: string };
+
+/** What "+ New" starts: what we raise, then what arrived. */
+const NEW_OUT: [string, string, string][] = [["rfi", "RFI", "A question to a consultant"], ["eot_claim", "EOT claim", "More time, with the days"],
+  ["delay_notice", "Notice of delay", "Notice that something holds us up"], ["variation_claim", "Variation claim", "A change, and what it costs"],
+  ["instruction", "Instruction", "A direction to another party"], ["letter", "Letter", "Anything else in writing"]];
+const NEW_IN: [string, string][] = [["eot_claim", "EOT claim"], ["delay_notice", "Notice of delay"], ["variation_claim", "Variation claim"], ["instruction", "Instruction"], ["letter", "Letter"]];
+
+/** The Register's "+ New": pick the kind, and the new item opens at once. */
+function NewMenu({ busy, onPick }: { busy: boolean; onPick: (kind: string, out: boolean) => void }) {
+  const [open, setOpen] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    root.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus();
+    const close = (e: PointerEvent) => { if (!root.current?.contains(e.target as Node)) setOpen(false); };
+    document.addEventListener("pointerdown", close);
+    return () => document.removeEventListener("pointerdown", close);
+  }, [open]);
+  const pick = (kind: string, out: boolean) => () => { setOpen(false); onPick(kind, out); };
+  return <div className="more-menu new-menu" ref={root} onKeyDown={e => {
+    if (e.key === "Escape" && open) { e.stopPropagation(); setOpen(false); root.current?.querySelector<HTMLElement>(".ground-btn")?.focus(); }
+    if (open && ["ArrowDown", "ArrowUp", "Home", "End"].includes(e.key)) {
+      e.preventDefault();
+      const items = Array.from(root.current?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? []);
+      const at = items.indexOf(document.activeElement as HTMLElement);
+      const next = e.key === "Home" ? 0 : e.key === "End" ? items.length - 1 : (at + (e.key === "ArrowUp" ? -1 : 1) + items.length) % items.length;
+      items[next]?.focus();
+    }
+  }}>
+    <PrimaryButton disabled={busy} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)}>+ New</PrimaryButton>
+    {open && <div className="page-action-menu more-menu-list new-menu-list" role="menu" aria-label="New">
+      <div role="group" aria-labelledby="new-menu-out"><p id="new-menu-out" className="new-menu-head">We raise</p>
+        {NEW_OUT.map(([k, name, hint]) => <button key={k} type="button" role="menuitem" onClick={pick(k, true)}>
+          <span className="new-menu-name">{name}</span><span className="more-menu-note">{hint}</span></button>)}</div>
+      <div role="group" aria-labelledby="new-menu-in"><p id="new-menu-in" className="new-menu-head">Record one received</p>
+        {NEW_IN.map(([k, name]) => <button key={k} type="button" role="menuitem" onClick={pick(k, false)}>
+          <span className="new-menu-name">{name}</span><span className="more-menu-note">dated today</span></button>)}</div>
+    </div>}
+  </div>;
+}
 
 const GHOST_IN: Record<string, string> = { rfi: "Raise an RFI…", eot_claim: "Record an EOT claim received today…", delay_notice: "Record a notice of delay received today…", letter: "Record a letter received today…",
   variation_claim: "Record a variation claim received today…", instruction: "Record an instruction received today…" };

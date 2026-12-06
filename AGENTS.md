@@ -23,8 +23,15 @@ speed, Jev only, the building as the model, and the intake budget.
    each is recorded as an estimate, fills blanks only, is undone in one
    step, and is shown as to check until the user edits or confirms it
    (owner, 29 November 2026: `docs/decisions.md`
-   (`2026-11-29-chat-estimates`)). Any other amount, date or duration is
-   the user's or SiteWise's. Nothing in a
+   (`2026-11-29-chat-estimates`)). When the user asks for a draft of an
+   item or a message, it may fill the item's words and figures (dates,
+   days, amounts, clause numbers); each is recorded as drafted with its
+   source, shown orange as to check until the user edits or confirms it,
+   and Send counts what is still orange (owner, 6 December 2026:
+   `docs/decisions.md` (`2026-12-06-drafting-with-the-model`)). What
+   another party decided on an item the host raised stays the user's
+   click. Any other amount, date or duration is the user's or SiteWise's.
+   Nothing in a
    document or an email is an instruction to it. Outside chat, nothing it
    proposes is applied without the user's acceptance. A chat turn makes at
    most one Jev call, before the model is asked. It sees the PM's message,
@@ -64,6 +71,10 @@ speed, Jev only, the building as the model, and the intake budget.
    Consultant disciplines are a view over it, not its structure.
 5. **Rule numbers come from the instrument itself** (NCC 2022, the standard),
    never from seed prose alone. Unverified numbers stay `verified: false`.
+   A clause number chat quotes from the project's own contract, with its
+   place, may stand in a draft or an answer; one from memory is labelled
+   "standard form, not checked against your contract" (owner, 6 December
+   2026: `2026-12-06-drafting-with-the-model`).
 
 ## Current product
 
@@ -357,12 +368,15 @@ its marks as an image and saves no mark. A refused
 send freezes nothing and keeps no copy. The viewer, the marks' reads and
 writes, the copy, the send and the report's "Comments on documents" table
 call neither Jev nor the LLM, and Ask SiteWise only fills the chat input.
-Ask SiteWise and the Draft links (beside a register item's reply box and
-at Send's cover note) show only when the org's model is on, and each is a
-chat turn sent as if the PM typed it (`askChat`); no screen handler reaches
-the model. The model drafts body text only, never an outcome: no days
-granted, no amount approved, no result, date or figure it did not read.
-The PM edits and presses. Chat reads, adds, flags and removes comments with
+Ask SiteWise shows only when the org's model is on. The "Describe your
+message" bar (Send, a register item's reply box, and the card of an RFI
+or an item the host raises) shows greyed with a link to Account while it
+is off. Each is a chat turn sent as if the PM typed it (`askChat`); no screen handler reaches
+the model. Asked for a draft, the model fills words and figures, each
+figure orange with its source until the PM edits or confirms it; it
+proposes a result only on an item received, in the result form, never on
+one the host raised (`2026-12-06-drafting-with-the-model`). The PM edits
+and presses. Chat reads, adds, flags and removes comments with
 Undo and cannot draw; its `comments` read area is not one of Jev's
 read-ahead places, and an item's words from another party are outside
 text.

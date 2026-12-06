@@ -76,6 +76,8 @@ export interface RFIDetails {
   question?: string; answer?: string; ref?: string; raised_by?: string; raised_on?: string | null;
   answer_documents?: string[]; due_typed?: boolean; sent_message_id?: string;
   to?: string[]; cc?: string[]; subject?: string;
+  /** Fields chat drafted, each with where it came from: to check until edited or confirmed. */
+  drafted?: Record<string, string> | null;
 }
 /** A consent condition's details: the notice's own number and words, and what the PM edits. */
 export interface ConditionDetails {
@@ -128,12 +130,15 @@ export interface ClaimDetails {
   variation_item_id?: string;
   /** The message the item went out on (Go's). */
   sent_message_id?: string;
+  /** Fields chat drafted, each with where it came from: to check until edited or confirmed. */
+  drafted?: Record<string, string> | null;
 }
 /** A variation claim as it was lodged. The Cost Plan's variation, once made, is the record of the money. */
 export interface VariationClaimDetails {
   direction?: "in" | "out"; ref?: string; raised_by?: string; received_on?: string | null; description?: string;
   claimed_cents?: number | null; days_claimed?: number | null; message_id?: string; eot_item_id?: string; variation_id?: string;
   result?: ItemResult | null;
+  drafted?: Record<string, string> | null;
 }
 /** "$12,500.00" from whole cents; "an amount not given" when there is none. */
 export function centsWords(c?: number | null): string {

@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
+	"strconv"
 	"strings"
 	"time"
 
@@ -299,15 +301,99 @@ func checkReportDialog(ctx context.Context, d Deps, who opActor, project string,
 // the same reading the press uses (readResponse), so what the form shows is
 // what delivery.respond would send. The PM presses Record reply there.
 func checkRespondDialog(ctx context.Context, d Deps, who opActor, project string, f map[string]string) (agent.View, string) {
-	r, err := readResponse(ctx, d, who, project, map[string]any{"item": f["item"], "body": f["body"]})
+	body := f["body"]
+	if body == "" && f["outcome"] != "" {
+		// A proposed result alone: its reasons are the words.
+		body = f["reasons"]
+	}
+	r, err := readResponse(ctx, d, who, project, map[string]any{"item": f["item"], "body": body})
 	if err != nil {
 		return agent.View{}, asOpError(-1, err).Message + " Nothing on screen was changed."
 	}
 	if len(r.body) > 20000 {
 		return agent.View{}, "The response is too long. Nothing on screen was changed."
 	}
-	return agent.View{Do: "open", Dialog: "respond", Fields: map[string]string{"item": r.item.ID, "body": r.body},
-		Line: "Opened " + itemWords(r.item) + " with the response written in. Press Record reply there to send it."}, ""
+	out := map[string]string{"item": r.item.ID, "body": r.body}
+	line := "Opened " + itemWords(r.item) + " with the response written in. Press Record reply there to send it."
+	proposed, bad := proposedResult(r.item, f)
+	if bad != "" {
+		return agent.View{}, bad + " Nothing on screen was changed."
+	}
+	switch {
+	case proposed != nil:
+		maps.Copy(out, proposed)
+		line = "Opened " + itemWords(r.item) + " with a result proposed in its result form, to check. Nothing is recorded until the PM presses Record result."
+	case f["outcome"] != "" && delivery.Raised(r.item.Content):
+		// Guardrail 3: what the other party decided is the PM's to record.
+		line += " Their result is yours to record from what they sent, so it was left blank."
+	}
+	if out["body"] != "" {
+		out["drafted"] = draftSource(f["sources"])
+	}
+	return agent.View{Do: "open", Dialog: "respond", Fields: out, Line: line}, ""
+}
+
+// draftSource is a drafted fill's sources, as the screen shows them.
+func draftSource(s string) string {
+	s = strings.TrimSpace(s)
+	if s == "" {
+		return "Drafted by SiteWise"
+	}
+	if len(s) > delivery.MaxSource {
+		s = s[:delivery.MaxSource]
+	}
+	return s
+}
+
+// proposedResult is a result chat proposes on a claim received, where the
+// PM assesses it: the outcome, the days granted or the amount approved, and
+// the reasons, for the result form, unrecorded (docs/decisions.md
+// 2026-12-06-drafting-with-the-model, guardrail 3). On an item the host
+// raised, or a kind with no result, there is none.
+func proposedResult(it delivery.Item, f map[string]string) (map[string]string, string) {
+	outcome := strings.TrimSpace(f["outcome"])
+	if outcome == "" || delivery.Raised(it.Content) {
+		return nil, ""
+	}
+	out := map[string]string{"outcome": outcome, "reasons": strings.TrimSpace(f["reasons"]), "result_drafted": draftSource(f["sources"])}
+	switch it.Kind {
+	case delivery.KindEOTClaim:
+		switch outcome {
+		case delivery.OutcomeGranted, delivery.OutcomeGrantedInPart:
+			n, err := strconv.Atoi(strings.TrimSpace(f["days_granted"]))
+			if err != nil || n < 1 || n > 3650 {
+				return nil, "A grant needs days_granted as a whole number of days."
+			}
+			out["days_granted"] = strconv.Itoa(n)
+		case delivery.OutcomeRejected, delivery.OutcomeMoreInfo:
+		default:
+			return nil, "An EOT claim's outcome is granted, granted_in_part, rejected or more_information."
+		}
+	case delivery.KindVariationClaim:
+		switch outcome {
+		case delivery.OutcomeApproved:
+			c, found, err := invoices.ParseCents(f["approved"])
+			if err != nil || !found {
+				return nil, "An approval needs approved, the amount in dollars."
+			}
+			out["approved"] = centsPlain(c)
+		case delivery.OutcomeRejected, delivery.OutcomeMoreInfo:
+		default:
+			return nil, "A variation claim's outcome is approved, rejected or more_information."
+		}
+	default:
+		return nil, ""
+	}
+	return out, ""
+}
+
+// centsPlain is whole cents as dollars the result form reads: 1234.50.
+func centsPlain(c int64) string {
+	sign := ""
+	if c < 0 {
+		sign, c = "-", -c
+	}
+	return fmt.Sprintf("%s%d.%02d", sign, c/100, c%100)
 }
 
 // checkClaimDialog opens one progress claim's panel with its assessment in

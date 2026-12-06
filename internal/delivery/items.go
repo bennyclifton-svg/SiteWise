@@ -346,6 +346,8 @@ type RFIDetails struct {
 	To      []string `json:"to,omitempty"`
 	Cc      []string `json:"cc,omitempty"`
 	Subject string   `json:"subject,omitempty"`
+	// Drafted: as on the correspondence kinds (Drafted).
+	Drafted Drafted `json:"drafted,omitempty"`
 }
 
 // MaxRecipients is the send route's limit (store.MailMaxRecipients): an
@@ -463,6 +465,9 @@ func validateDetails(c Content) error {
 			return fmt.Errorf("invalid RFI raised date")
 		}
 		if err := d.checkAddressing(); err != nil {
+			return err
+		}
+		if err := d.Drafted.check(); err != nil {
 			return err
 		}
 		seen := map[string]bool{}

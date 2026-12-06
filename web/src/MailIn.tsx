@@ -92,7 +92,7 @@ export function MailRepository({ projectId, tick, head, onOpenDocument, onMail }
       { label: copied ? "Copied" : "Copy the project's address", icon: <IconCopy />, onSelect: () => void copy() },
       { label: "New address…", icon: null, onSelect: () => setRotate(true) },
     ]} /> : undefined,
-    <PrimaryButton onClick={newMessage}>New message</PrimaryButton>,
+    <PrimaryButton onClick={newMessage} aria-label="New message" title="New message">+ New</PrimaryButton>,
   );
   const address = list?.address ? <p className="mail-address">
     Email documents to <code>{list.address}</code>

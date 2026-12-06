@@ -823,7 +823,10 @@ export function Project({ projectId, catalog, projects, navigate, onSignedOut, o
   // Chat's respond opens the item's sheet with the reply written in; the PM presses Record reply.
   useEffect(() => registerDialog("respond", { open: f => {
     if (!f.item) return;
-    setSheetFill(prev => ({ n: (prev?.n ?? 0) + 1, reply: f.body ?? "" }));
+    // Go marks the words drafted with their sources, and on a claim received
+    // may add a proposed result for the result form (2026-12-06-drafting-with-the-model).
+    const result = f.outcome ? { outcome: f.outcome, days_granted: f.days_granted, approved: f.approved, reasons: f.reasons, source: f.result_drafted ?? "" } : undefined;
+    setSheetFill(prev => ({ n: (prev?.n ?? 0) + 1, reply: f.body ?? "", replyDrafted: f.drafted, result }));
     openRegisterItem(f.item);
   } }), [openRegisterItem]);
   useEffect(() => registerHost("register", showRegisterPanel), [showRegisterPanel]);

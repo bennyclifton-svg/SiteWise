@@ -105,7 +105,7 @@ func chatTools() []llm.Tool {
 				"ids":    map[string]any{"type": "array", "items": map[string]any{"type": "string"}, "description": "row ids, at most 200"},
 				"filter": str("with select or only, in place of ids: a set SiteWise computes by rule. " + filterList() + ". Any other set: pick ids from a read"),
 				"dialog": str("a dialog to open: award, share (a guest link to documents, an issued report, or an issued RFP or RFT for one invited firm), report (the project report), send (Send or Reply, filled in; the PM presses Send), claim (a progress claim's panel), tenders (Procurement's table: every package, its RFP or RFT with where its tender stands, and its firms), tender (a package's Tender sheet), release (a package's Release dialog, filled in; the PM presses Release), addendum (a package's Add addendum dialog with its draft, while out to tender; the PM presses Issue), clarification (Send to one firm that tendered, about its own tender, after closing; the PM presses Send), closeout (a package's Close-out letters after award, the award letter first; the PM presses Send) or respond (a register item's sheet with its reply box written in; the PM edits and presses Record reply)", "award", "share", "report", "send", "claim", "tenders", "tender", "release", "addendum", "clarification", "closeout", "respond"),
-				"fields": map[string]any{"type": "object", "additionalProperties": map[string]any{"type": "string"}, "description": "award: package (a package id) and column (the firm's column id). share: kind (documents, report or package); documents (ids, comma separated), report (an id), or package (an id) and firm (the invited firm's name); shared_with and days only when the PM said them. report: issue (yes opens its issue form). send: documents (ids, comma separated), to and cc (addresses, or firm ids or names), subject, note (words you may draft), reply_to (a message id), issue (an issued report version id), comments (only when the PM asks to send their comments on documents: marked for the commented sheets only, pack for every document whole) and track (yes only when the PM asks to track a reply in the Register); to send a claim's issued payment schedule, claim (its id or number), and to and subject only if the PM gave them; for an RFI, rfi (its id or number) with to, cc and subject opens that RFI's sheet instead. claim: claim (its id or number). tenders: no fields. tender, release, addendum and closeout: package (a package id). clarification: package and firm (the firm's name or id). respond: item (its number, as RFI-003) and body (the reply's words only; never an outcome, days or an amount)"},
+				"fields": map[string]any{"type": "object", "additionalProperties": map[string]any{"type": "string"}, "description": "award: package (a package id) and column (the firm's column id). share: kind (documents, report or package); documents (ids, comma separated), report (an id), or package (an id) and firm (the invited firm's name); shared_with and days only when the PM said them. report: issue (yes opens its issue form). send: documents (ids, comma separated), to and cc (addresses, or firm ids or names), subject, note (words you may draft), sources (with a drafted note: where its facts came from, in a few words), reply_to (a message id), issue (an issued report version id), comments (only when the PM asks to send their comments on documents: marked for the commented sheets only, pack for every document whole) and track (yes only when the PM asks to track a reply in the Register); to send a claim's issued payment schedule, claim (its id or number), and to and subject only if the PM gave them; for an RFI, rfi (its id or number) with to, cc and subject opens that RFI's sheet instead. claim: claim (its id or number). tenders: no fields. tender, release, addendum and closeout: package (a package id). clarification: package and firm (the firm's name or id). respond: item (its number, as RFI-003), body (the reply's words) and sources (where its facts came from, in a few words); on an EOT claim or a variation claim received (never one you raised) you may propose the result for the PM to check: outcome (granted, granted_in_part, rejected or more_information; approved for a variation claim), days_granted, approved (dollars) and reasons"},
 				"final":  map[string]any{"type": "boolean"},
 			})},
 	}
@@ -214,6 +214,59 @@ var estimateWords = regexp.MustCompile(`(?i)\b(estimat\w*|guess\w*|ball ?park\w*
 // message).
 func estimateAsked(asked string) bool { return estimateWords.MatchString(asked) }
 
+// draftWords are the PM's words that ask for a draft: the Describe bar's
+// own ("Draft EOT-2: …") and the PM's ("write up the letter", "fill in
+// the claim"). Go decides, not the model.
+var draftWords = regexp.MustCompile(`(?i)\b(draft\w*|redraft\w*|write (it |this |that )?up|write (the|a|my|our) (\w+ )?(letter|claim|reply|response|message|email|notice|rfi|instruction|note)|fill (it |this |that )?in|fill in (the|this|that)|complete (the|this|that) (\w+ )?(claim|letter|rfi|notice|instruction|message|email))\b`)
+
+// draftAsked reports whether the PM's message of this turn asks for a
+// draft (docs/decisions.md 2026-12-06-drafting-with-the-model).
+func draftAsked(asked string) bool { return draftWords.MatchString(asked) }
+
+// draftedFields are the fields a call names in "drafted", with sources.
+func draftedFields(m map[string]any) map[string]bool {
+	out := map[string]bool{}
+	if d, ok := m["drafted"].(map[string]any); ok {
+		for k := range d {
+			out[k] = true
+		}
+	}
+	return out
+}
+
+// draftOnly reports a batch that only fills an item's draft: every call an
+// operation with Drafts, each field it sets one a draft may fill and named
+// in drafted, in a turn that asked for a draft. Its every figure is shown
+// to check, and it is the PM's own request on an item not yet sent, so it
+// applies at once with Undo even after the turn read outside text.
+func draftOnly(ops []operation, calls []opCall, st *agent.State) bool {
+	if !draftAsked(st.Asked) || len(ops) == 0 {
+		return false
+	}
+	for i, op := range ops {
+		if len(op.Drafts) == 0 {
+			return false
+		}
+		var m map[string]any
+		if json.Unmarshal(calls[i].Fields, &m) != nil {
+			return false
+		}
+		drafted := draftedFields(m)
+		if len(drafted) == 0 {
+			return false
+		}
+		for k := range m {
+			switch {
+			case k == "item" || k == "version" || k == "drafted":
+			case slices.Contains(op.Drafts, k) && drafted[k]:
+			default:
+				return false
+			}
+		}
+	}
+	return true
+}
+
 // figureCheck refuses an operation that carries an amount, a date or a
 // duration nobody gave: not in the PM's messages (as Go normalises them)
 // and not in a tool result of this turn. The one exception is an estimate
@@ -225,7 +278,12 @@ func figureCheck(op operation, fields json.RawMessage, st *agent.State) *opError
 		return nil // the operation itself refuses a bad shape
 	}
 	estimate, _ := m["estimate"].(bool)
+	drafted := draftedFields(m)
 	switch {
+	case len(drafted) > 0 && len(op.Drafts) == 0:
+		return &opError{Field: "drafted", Message: "This operation is never drafted. Leave drafted out."}
+	case len(drafted) > 0 && !draftAsked(st.Asked):
+		return &opError{Field: "drafted", Message: "The PM did not ask for a draft in this message, so nothing was marked drafted. Leave drafted out, and send only figures the PM gave or a read returned."}
 	case estimate && len(op.Estimates) == 0:
 		return &opError{Field: "estimate", Message: "This is never an estimate. Leave estimate out, and send only a figure the PM gave or a read returned."}
 	case estimate && !estimateAsked(st.Asked):
@@ -298,6 +356,12 @@ func figureCheck(op operation, fields json.RawMessage, st *agent.State) *opError
 		}
 		if estimate && slices.Contains(op.Estimates, name) {
 			continue // the PM asked for it; the operation records it as an estimate
+		}
+		if drafted[name] && slices.Contains(op.Drafts, name) {
+			continue // the PM asked for a draft; the item shows it as to check, with its source
+		}
+		if !given && draftAsked(st.Asked) && slices.Contains(op.Drafts, name) {
+			return &opError{Field: name, Message: fmt.Sprintf("%q is not in the PM's message or in anything read this turn. In a draft, name it in drafted with where it came from, and SiteWise shows it as to check.", value)}
 		}
 		if !given && estimateAsked(st.Asked) && slices.Contains(op.Estimates, name) {
 			return &opError{Field: name, Message: fmt.Sprintf("%q is not in the PM's message or in anything read this turn. If it is your estimate, send it again with \"estimate\": true.", value)}
@@ -373,7 +437,7 @@ func (b *chatBox) apply(ctx context.Context, st *agent.State, input json.RawMess
 	}
 	why := ""
 	switch {
-	case st.Outside:
+	case st.Outside && !draftOnly(ops, in.Calls, st):
 		why = "This used text from " + st.Why + ", so it waits for your click."
 	case len(b.waiting) > 0:
 		// The PM said it after a step that waits: it must not run first.

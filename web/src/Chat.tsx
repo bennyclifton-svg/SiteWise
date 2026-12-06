@@ -451,15 +451,15 @@ export default function Chat({ projectId, pick = null, onConversation, view, ope
   // words wait in the input. done ends the caller's "Drafting…".
   const asked = useRef<(ask: Ask) => void>(() => undefined);
   asked.current = ask => {
-    setOpen(true);
     if (ask.fill || busy || unavailable) {
+      setOpen(true);
       dictated.current = false;
       setText(ask.text);
       setTimeout(() => { input.current?.focus(); input.current?.select(); });
       ask.done();
       return;
     }
-    void submit(ask.text, false).finally(ask.done);
+    void submit(ask.text, false, ask.quiet).finally(ask.done);
   };
 
   useEffect(() => {
@@ -514,7 +514,7 @@ export default function Chat({ projectId, pick = null, onConversation, view, ope
 
   // submit sends one message; spoken when its words were dictated. A spoken
   // turn is read back, short, when voice replies are on; a typed one never is.
-  async function submit(said: string, spoken: boolean) {
+  async function submit(said: string, spoken: boolean, quiet = false) {
     const typed = said.trim();
     if (!typed || busy) return;
     const key = `new-${Date.now()}`;
@@ -529,7 +529,7 @@ export default function Chat({ projectId, pick = null, onConversation, view, ope
     // screen is its answer, and the bar says what moved.
     const moves: string[] = [];
     setMovedLine("");
-    setOpen(true);
+    if (!quiet) setOpen(true);
     // What the turn came to, for the read-back.
     const heard: TurnHeard = { cards: [] };
     setTurns(all => [...all, { key, text: typed, status: "running", doing: "Thinking…", streamed: "", cards: [], moved: [], steps: {} }]);
@@ -573,6 +573,14 @@ export default function Chat({ projectId, pick = null, onConversation, view, ope
     } finally {
       setBusy(false);
       if (moves.length > 0 && heard.cards.length === 0 && !heard.plan && !heard.error) { setOpen(false); setMovedLine(moves.join(" ")); }
+      else if (quiet) {
+        // A draft that only changed records stays folded: the fields on
+        // screen are its answer, and the bar keeps the Undo in reach. A
+        // question, a card to click, a plan or a failure opens the chat.
+        const needsYou = heard.error || heard.plan || heard.answer?.text || heard.cards.some(c => c.kind !== "change") || (heard.cards.length === 0 && moves.length === 0);
+        if (needsYou) setOpen(true);
+        else setMovedLine([...moves, heard.cards.length ? "Drafted. Open the chat to undo it." : ""].filter(Boolean).join(" "));
+      }
       // Back to the strip, unless the PM has moved on to a cell editor or
       // another control while the turn ran: a view never takes focus.
       const active = document.activeElement;
