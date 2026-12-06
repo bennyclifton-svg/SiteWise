@@ -26,7 +26,18 @@ a symlink to the live one; files live in `/var/lib/sitewise/files`; logs via
 ## State of the live server
 
 Live since 8 Nov 2026 (first release `79a8d5f`, fresh empty database, no
-local data copied). Current release: `c0f0bed`, deployed 6 Dec 2026 15:21,
+local data copied). Current release: `8504ea6`, deployed 6 Dec 2026 15:42,
+with no migration and no new setting: the workbench tabs and the new shell
+(`docs/plans/2026-12-06-workbench-tabs.md`, option A: a tab row under a
+shorter header, full-height left nav and documents panel with mirror
+toggles, left nav full / icons / hidden, sub-view switchers on Cost Plan
+and Correspondence). Browser only. Roll back to `c0f0bed` by symlink. Before
+it: tsc, vitest (the three known Program engine failures), the build, and
+56 Playwright tests over 18 specs for the screens the shell touches, all
+passing; Go is unchanged since `c0f0bed`'s suite. After it `/healthz`, the
+start-up log, and the sign-in and landing pages in a headless browser with
+no script error; nobody signed in, so the tabs were not seen on live. The
+release before it was `c0f0bed`, deployed 6 Dec 2026 15:21,
 with no migration (still 104) and no new setting: the sign-in page's
 show-password eye and footer links, the viewer after the owner's review
 (Filing in the three dots, comment width and text size kept as optional

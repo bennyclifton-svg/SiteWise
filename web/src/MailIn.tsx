@@ -12,6 +12,7 @@ import { packageApi } from "./packageApi";
 import { invoiceApi, uploadInvoice, type Contract } from "./invoiceApi";
 import { dockReplies, sendState } from "./SendDialog";
 import { clickRow, emptySelection, selectAll, type Selection } from "./table/selection";
+import { useWorkTabs, WorkPage } from "./WorkTabs";
 import "./mail.css";
 
 // Correspondence's Messages, laid out as a mail client
@@ -77,6 +78,10 @@ export function MailRepository({ projectId, tick, head, onOpenDocument, onMail }
   useEffect(() => { void load(); }, [projectId, tick]);
   const hasMessages = (list?.messages.length ?? 0) > 0;
   const available = !!list?.address || hasMessages, held = list?.held ?? 0;
+  // A conversation's tab restored after its mail is gone closes.
+  const work = useWorkTabs();
+  const shownThread = work.active?.kind === "mail" ? work.active.id : "";
+  useEffect(() => { if (list && !hasMessages && shownThread) work.close(`mail:${shownThread}`); }, [list, hasMessages, shownThread, work]);
   useEffect(() => onMail({ available, held }), [available, held, onMail]);
   const copy = async () => {
     try { await navigator.clipboard.writeText(list?.address ?? ""); setCopied(true); setTimeout(() => setCopied(false), 1500); } catch { setCopied(false); }
@@ -114,13 +119,14 @@ export function MailRepository({ projectId, tick, head, onOpenDocument, onMail }
 
 const FILTERS: { id: MailFilter; label: string }[] = [{ id: "all", label: "All" }, { id: "in", label: "Received" }, { id: "out", label: "Sent" }, { id: "held", label: "Held" }];
 
-/** What one open conversation shows: the thread, and the message chat or a click asked for. */
-interface Open { thread: string; message?: string }
-
 function Messages({ projectId, list, reload, onOpenDocument, head, address }: {
   projectId: string; list: MailList; reload: () => Promise<void>; onOpenDocument: (id: string, from?: DocumentOrigin) => boolean; head: ReactNode; address: ReactNode;
 }) {
-  const [open, setOpen] = useState<Open | null>(null);
+  // A conversation opens as a work tab (docs/plans/2026-12-06-workbench-tabs.md)
+  // and is drawn from here, over the hidden list; the message chat or a link
+  // asked for is kept per conversation.
+  const work = useWorkTabs();
+  const [focusOf, setFocusOf] = useState<Record<string, string>>({});
   const [filter, setFilter] = useState<MailFilter>("all");
   const [query, setQuery] = useState("");
   // Selection holds conversations; chat is told the messages they hold.
@@ -141,10 +147,23 @@ function Messages({ projectId, list, reload, onOpenDocument, head, address }: {
   const rows = useMemo(() => threads.filter(t => only ? t.messages.some(m => only.ids.has(m.id)) : inFilter(t, shownFilter) && matches(t, query)), [threads, only, shownFilter, query]);
   const rowIds = rows.map(t => t.id);
   const selectedMessages = threads.filter(t => selection.ids.includes(t.id)).flatMap(t => t.messages.map(m => m.id));
-  const openThread = open ? threads.find(t => t.id === open.thread) : undefined;
+  const shownId = work.active?.kind === "mail" ? work.active.id : "";
+  const openThread = shownId ? threads.find(t => t.id === shownId) : undefined;
+  const words = (t: Thread) => `Mail · ${threadSubject(t)}`;
+  const setOpen = (open: { thread: string; message?: string }) => {
+    const t = threads.find(x => x.id === open.thread);
+    setFocusOf(f => { const next = { ...f }; if (open.message) next[open.thread] = open.message; else delete next[open.thread]; return next; });
+    work.open({ kind: "mail", id: open.thread, label: t ? words(t) : "Mail" });
+  };
+  // Its tab closes when the conversation is gone; it takes the subject once known.
+  useEffect(() => {
+    if (!shownId) return;
+    const t = threads.find(x => x.id === shownId);
+    if (t) work.relabel(`mail:${shownId}`, words(t)); else work.close(`mail:${shownId}`);
+  }, [shownId, threads, work]);
   useChatTable("messages", "correspondence", {
-    select: ids => { setOpen(null); setSelection(selectAll(threads.filter(t => t.messages.some(m => ids.includes(m.id))).map(t => t.id))); },
-    only: (ids, shown) => { setOpen(null); setOnly({ ids: new Set(ids), shown }); },
+    select: ids => { setSelection(selectAll(threads.filter(t => t.messages.some(m => ids.includes(m.id))).map(t => t.id))); },
+    only: (ids, shown) => { setOnly({ ids: new Set(ids), shown }); },
     clear: () => { setOnly(null); setSelection(emptySelection); },
     open: id => { const t = threadOf(threads, id); if (t) setOpen({ thread: t.id, message: id }); },
   }, selectedMessages, true);
@@ -173,7 +192,7 @@ function Messages({ projectId, list, reload, onOpenDocument, head, address }: {
   };
   const acts: MessageActs = {
     busy, packages, onOpenDocument,
-    toList: () => { setOpen(null); setNotice(""); },
+    toList: () => { if (openThread) work.close(`mail:${openThread.id}`, "messages"); setNotice(""); },
     package: (m, id) => void act(() => patch(m, { package_id: id }), "Saved."),
     accept: m => void act(() => request("POST", `/projects/${projectId}/mail/${m.id}/accept`), "Accepted. Its files are filing."),
     discard: m => setDiscard(m),
@@ -189,17 +208,21 @@ function Messages({ projectId, list, reload, onOpenDocument, head, address }: {
       onConfirm={() => { const m = discard; setDiscard(null); void act(() => request("POST", `/projects/${projectId}/mail/${m.id}/discard`), "Discarded."); }} onCancel={() => setDiscard(null)} />}
   </>;
 
+  let conversation: ReactNode = null;
   if (openThread) {
     // Step through the conversations as the list shows them; one filtered
-    // out of the list (chat opened it) steps through them all.
+    // out of the list (chat opened it) steps through them all. A step puts
+    // the next one in the same tab.
     const order = rowIds.includes(openThread.id) ? rows : threads;
     const at = order.findIndex(t => t.id === openThread.id);
-    return <>
-      <ThreadView projectId={projectId} thread={openThread} focus={open?.message} acts={acts} notice={notice}
+    const key = `mail:${openThread.id}`;
+    conversation = <WorkPage kind="mail" id={openThread.id}><section className="correspondence-messages" aria-label="Conversation">
+      <ThreadView projectId={projectId} thread={openThread} focus={focusOf[openThread.id]} acts={acts} notice={notice}
         position={{ at, of: order.length, prev: order[at - 1]?.id, next: order[at + 1]?.id }}
-        onStep={id => setOpen({ thread: id })} onBack={() => { setOpen(null); setNotice(""); }} />
+        onStep={id => { const t = threads.find(x => x.id === id); work.replace(key, { kind: "mail", id, label: t ? words(t) : "Mail" }); }}
+        onBack={() => { work.close(key, "messages"); setNotice(""); }} />
       {dialogs}
-    </>;
+    </section></WorkPage>;
   }
   const choose = (t: Thread, e: { ctrlKey: boolean; metaKey: boolean; shiftKey: boolean }) => {
     const add = e.ctrlKey || e.metaKey || e.shiftKey;
@@ -209,6 +232,7 @@ function Messages({ projectId, list, reload, onOpenDocument, head, address }: {
   };
   return (
     <div className="mail-messages">
+      {conversation}
       {head}
       <div className="mail-bar">
         <div className="mail-filters" role="group" aria-label="Show">
@@ -234,7 +258,7 @@ function Messages({ projectId, list, reload, onOpenDocument, head, address }: {
           </tbody>
         </table>
       </div>
-      {dialogs}
+      {!openThread && dialogs}
     </div>
   );
 }
