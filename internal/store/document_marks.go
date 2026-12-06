@@ -133,9 +133,26 @@ type commentShape struct {
 	// zoom it was made at like a box's (plan section 7). Absent on a comment
 	// placed without one; the copy then takes it from the size.
 	Width float64 `json:"width,omitempty"`
+	// Wrap is the width the screen broke the words at, in text sizes
+	// (Narrow, Normal or Wide), and Scale the text size against the zoom's
+	// own (Small, Normal or Large). Both are optional and only let the
+	// screen show and keep the PM's pick when the words are typed again:
+	// the page and the copy draw the saved lines at the saved size.
+	Wrap  float64 `json:"wrap,omitempty"`
+	Scale float64 `json:"scale,omitempty"`
 	PageW float64 `json:"page_w"`
 	PageH float64 `json:"page_h"`
 }
+
+// The bounds a comment's optional wrap and scale are held within: wider
+// than the screen's three steps, so a later step needs no server change.
+const (
+	markWrapMin, markWrapMax   = 4.0, 80.0
+	markScaleMin, markScaleMax = 0.25, 4.0
+)
+
+// optionalIn says whether an optional number is absent (0) or within [lo, hi].
+func optionalIn(v, lo, hi float64) bool { return v == 0 || (v >= lo && v <= hi) }
 
 type rectShape struct {
 	Rect  []float64 `json:"rect"`
@@ -203,6 +220,9 @@ func checkMark(kind string, page *int, shape json.RawMessage, body, colour strin
 			return nil, bad()
 		}
 		if c.Size <= 0 || c.Size > 288 || c.Width < 0 || c.Width > 72 || len(c.Lines) > 200 {
+			return nil, bad()
+		}
+		if !optionalIn(c.Wrap, markWrapMin, markWrapMax) || !optionalIn(c.Scale, markScaleMin, markScaleMax) {
 			return nil, bad()
 		}
 		n := 0

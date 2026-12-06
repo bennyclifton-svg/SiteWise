@@ -220,3 +220,56 @@ func TestMarksToSendAreTheDrawnOnes(t *testing.T) {
 		t.Fatalf("unsent comments %d %v, want 1: the placed comment", v.UnsentComments, err)
 	}
 }
+
+// A comment's width (wrap, in text sizes) and text scale, the screen's
+// Narrow/Normal/Wide and Small/Normal/Large (6 December 2026): optional,
+// stored as sent, kept when chat changes the words alone, refused out of
+// bounds. A polygon is a line whose last point is its first: stored as sent.
+func TestCommentWrapScaleAndPolygon(t *testing.T) {
+	ctx := context.Background()
+	s := profileStore(t)
+	shape := `{"tip":null,"at":[100,100],"lines":["Check the fall to","the outlet"],"size":7,"width":1.5,"wrap":12,"scale":0.7,"page_w":2384,"page_h":1684}`
+	m, err := s.CreateMark(ctx, orgA, projectA, userA, docA, store.MarkInput{Kind: "comment", Page: intp(1), Shape: json.RawMessage(shape), Body: "Check the fall to the outlet"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var c struct {
+		Lines []string `json:"lines"`
+		Size  float64  `json:"size"`
+		Wrap  float64  `json:"wrap"`
+		Scale float64  `json:"scale"`
+	}
+	if err := json.Unmarshal(m.Shape, &c); err != nil || c.Wrap != 12 || c.Scale != 0.7 || c.Size != 7 {
+		t.Fatalf("stored %s %v", m.Shape, err)
+	}
+	words := "Check the fall to the outlet and the downpipe"
+	edited, err := s.EditMark(ctx, orgA, projectA, docA, m.ID, store.MarkEdit{Version: m.Version, Body: &words})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := json.Unmarshal(edited.Shape, &c); err != nil || c.Wrap != 12 || c.Scale != 0.7 || c.Size != 7 || len(c.Lines) < 2 {
+		t.Fatalf("words alone lost the width or scale: %s %v", edited.Shape, err)
+	}
+	for _, bad := range []string{
+		`{"tip":null,"at":[100,100],"lines":["x"],"size":7,"wrap":2,"page_w":2384,"page_h":1684}`,
+		`{"tip":null,"at":[100,100],"lines":["x"],"size":7,"wrap":-12,"page_w":2384,"page_h":1684}`,
+		`{"tip":null,"at":[100,100],"lines":["x"],"size":7,"scale":0.1,"page_w":2384,"page_h":1684}`,
+		`{"tip":null,"at":[100,100],"lines":["x"],"size":7,"scale":5,"page_w":2384,"page_h":1684}`,
+	} {
+		_, err := s.CreateMark(ctx, orgA, projectA, userA, docA, store.MarkInput{Kind: "comment", Page: intp(1), Shape: json.RawMessage(bad), Body: "x"})
+		if !errors.Is(err, store.ErrInvalidMark) || store.MarkRefusal(err) != "The shape is not in the form a comment takes." {
+			t.Errorf("%s: %v", bad, err)
+		}
+	}
+	polygon := `{"points":[[10,10],[100,10],[100,60],[10,10]],"width":1.5,"page_w":2384,"page_h":1684}`
+	p, err := s.CreateMark(ctx, orgA, projectA, userA, docA, store.MarkInput{Kind: "line", Page: intp(1), Shape: json.RawMessage(polygon)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var path struct {
+		Points [][]float64 `json:"points"`
+	}
+	if err := json.Unmarshal(p.Shape, &path); err != nil || len(path.Points) != 4 || !reflect.DeepEqual(path.Points[0], path.Points[3]) {
+		t.Fatalf("polygon stored as %s %v", p.Shape, err)
+	}
+}

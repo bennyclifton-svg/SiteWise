@@ -12,7 +12,13 @@ export type Rect = [number, number, number, number];
 export const COLOURS: Record<Colour, string> = { red: "#D32F2F", blue: "#1565C0" };
 
 export interface PageSize { page_w: number; page_h: number }
-export interface CommentShape extends PageSize { tip: Pt | null; at: Pt; lines: string[]; size: number; width: number }
+export interface CommentShape extends PageSize {
+  tip: Pt | null; at: Pt; lines: string[]; size: number; width: number;
+  /** The width its words break at, in text sizes; absent is WRAP_EMS. */
+  wrap?: number;
+  /** Its text size against the zoom's own (textSize); absent is 1. */
+  scale?: number;
+}
 export interface RectShape extends PageSize { rect: Rect; width: number }
 export interface PathShape extends PageSize { points: Pt[]; width: number }
 export type Shape = CommentShape | RectShape | PathShape;
@@ -42,6 +48,44 @@ export const roundPt = (p: Pt): Pt => [round2(p[0]), round2(p[1])];
 
 /** A comment's lines break at this many text sizes, unless the PM breaks them first. */
 export const WRAP_EMS = 22;
+
+/** The three widths the PM picks from, in text sizes: a slender note down
+ * the margin, today's block, and a wide one. No free resizing. */
+export const WRAPS = { narrow: 12, normal: WRAP_EMS, wide: 34 } as const;
+export type WrapStep = keyof typeof WRAPS;
+/** The three text sizes, against the zoom's own (textSize). */
+export const TEXT_SCALES = { small: 0.7, normal: 1, large: 1.4 } as const;
+export type TextStep = keyof typeof TEXT_SCALES;
+/** No comment's words are set smaller than this, in points. */
+export const TEXT_MIN = 4;
+
+export const wrapOf = (c: { wrap?: number }) => (c.wrap && c.wrap > 0 ? c.wrap : WRAP_EMS);
+export const scaleOf = (c: { scale?: number }) => (c.scale && c.scale > 0 ? c.scale : 1);
+
+/** The step nearest a saved value, so a comment shows which it was given. */
+export function wrapStep(ems: number): WrapStep {
+  return nearest(WRAPS, ems);
+}
+export function textStep(scale: number): TextStep {
+  return nearest(TEXT_SCALES, scale);
+}
+function nearest<K extends string>(steps: Record<K, number>, v: number): K {
+  return (Object.keys(steps) as K[]).reduce((a, b) => (Math.abs(steps[b] - v) < Math.abs(steps[a] - v) ? b : a));
+}
+
+/** A text size at a scale: the zoom's own size times it, never below TEXT_MIN. */
+export const scaledSize = (base: number, scale: number) => round2(Math.max(TEXT_MIN, base * scale));
+
+/** A placed comment set at another width or text size: its words broken
+ * again, its top left kept, the block moved only as far as it must to stay
+ * on the page. The line width stays. */
+export function restyleComment(c: CommentShape, body: string, change: { wrap?: number; scale?: number }, measure: Measure): CommentShape {
+  const wrap = change.wrap ?? wrapOf(c), scale = change.scale ?? scaleOf(c);
+  const size = scaledSize(c.size / scaleOf(c), scale);
+  const lines = wrapLines(body, size, measure, wrap * size);
+  const b = commentBlock(c.at, lines, size, measure);
+  return { ...c, size, lines, wrap, scale, at: roundPt(keepOnPage(c.at, b.w, b.h, c)) };
+}
 
 export interface BlockLayout {
   x: number; y: number; w: number; h: number;
@@ -146,7 +190,7 @@ export function commentArrow(block: BlockLayout, tip: Pt | null, width: number):
   return arrow(from, tip, width);
 }
 
-// ---------- Box, cloud, line, pen ----------
+// ---------- Box, cloud, line, polygon, pen ----------
 
 /** A rectangle from two corners, in either order. */
 export function rectFrom(a: Pt, b: Pt): Rect {
@@ -178,9 +222,31 @@ export function cloudPath(r: Rect, width: number): string {
   return `${d}Z`;
 }
 
-/** A polyline through the points, no smoothing. */
+/** A polyline through the points, no smoothing. One that ends where it
+ * began (a polygon) is closed, so its first corner joins as the others do;
+ * the copy closes it the same way (internal/markup draw.go). */
 export function polylinePath(points: Pt[]): string {
-  return points.map((p, i) => `${i ? "L" : "M"}${f(p[0])} ${f(p[1])}`).join("");
+  const shut = closed(points);
+  const open = shut ? points.slice(0, -1) : points;
+  return open.map((p, i) => `${i ? "L" : "M"}${f(p[0])} ${f(p[1])}`).join("") + (shut ? "Z" : "");
+}
+
+/** Whether a line ends exactly where it began, with a corner between: a polygon. */
+export function closed(points: Pt[]): boolean {
+  if (points.length < 3) return false;
+  const a = points[0], z = points[points.length - 1];
+  return a[0] === z[0] && a[1] === z[1];
+}
+
+/** A polygon's points as saved: the corners, then the first again. Corners
+ * on top of the one before are dropped, and so is a last corner on top of
+ * the first. Null when fewer than three corners are left. */
+export function closePolygon(corners: Pt[], near: (a: Pt, b: Pt) => boolean): Pt[] | null {
+  const kept = corners.filter((p, i) => i === 0 || !near(p, corners[i - 1]));
+  while (kept.length > 1 && near(kept[kept.length - 1], kept[0])) kept.pop();
+  if (kept.length < 3) return null;
+  const out = kept.map(roundPt);
+  return [...out, out[0]];
 }
 
 const f = (v: number) => String(Math.round(v * 100) / 100);

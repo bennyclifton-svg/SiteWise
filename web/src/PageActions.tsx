@@ -29,11 +29,15 @@ export function BackButton({ to, onClick, here, before = [], disabled, title, cl
   </nav>;
 }
 
-/** A menu item; one with `checked` is a switch that stays open when toggled. */
-export type MenuItem = { label: string; icon: ReactNode; onSelect?: () => void; href?: string; download?: boolean; newTab?: boolean; checked?: boolean; disabled?: boolean };
+/** A menu item; one with `checked` is a switch that stays open when toggled,
+ * unless `closes` (it opens or shuts a pane the menu would cover). `note`
+ * follows the label, quieter. */
+export type MenuItem = { label: string; icon: ReactNode; onSelect?: () => void; href?: string; download?: boolean; newTab?: boolean; checked?: boolean; closes?: boolean; disabled?: boolean; note?: ReactNode };
 
-/** The page's other actions behind three dots; each item shows its icon. */
-export function MoreMenu({ label, items }: { label: string; items: MenuItem[] }) {
+/** The page's other actions behind three dots; each item shows its icon.
+ * `alert` puts a small dot on the three dots and says why, for something
+ * inside that wants a look (a document's fields to check). */
+export function MoreMenu({ label, items, alert }: { label: string; items: MenuItem[]; alert?: string }) {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -45,7 +49,7 @@ export function MoreMenu({ label, items }: { label: string; items: MenuItem[] })
     document.addEventListener("pointerdown", close);
     return () => document.removeEventListener("pointerdown", close);
   }, [open]);
-  const pick = (item: MenuItem) => () => { if (item.checked === undefined) setOpen(false); item.onSelect?.(); };
+  const pick = (item: MenuItem) => () => { if (item.checked === undefined || item.closes) setOpen(false); item.onSelect?.(); };
   return <div className="more-menu" ref={root} onKeyDown={e => {
     if (e.key === "Escape") { e.stopPropagation(); setOpen(false); trigger.current?.focus(); }
     if (open && ["ArrowDown", "ArrowUp", "Home", "End"].includes(e.key)) {
@@ -56,12 +60,15 @@ export function MoreMenu({ label, items }: { label: string; items: MenuItem[] })
       all[next]?.focus();
     }
   }}>
-    <button ref={trigger} type="button" className="more-menu-btn" aria-label={label} title={label} aria-haspopup="menu" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}><IconMore /></button>
+    <button ref={trigger} type="button" className="more-menu-btn" aria-label={alert ? `${label}, ${alert}` : label} title={alert ? `${label} · ${alert}` : label} aria-haspopup="menu" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}>
+      <IconMore />{alert && <span className="more-menu-dot" aria-hidden="true" />}
+    </button>
     {open && <div id={id} className="page-action-menu more-menu-list" role="menu" aria-label={label}>
       {items.map(item => item.href
         ? <a key={item.label} role="menuitem" href={item.href} download={item.download || undefined} target={item.newTab ? "_blank" : undefined} rel={item.newTab ? "noreferrer" : undefined} onClick={pick(item)}><span className="more-menu-icon" aria-hidden="true">{item.icon}</span>{item.label}</a>
         : <button key={item.label} type="button" role={item.checked === undefined ? "menuitem" : "menuitemcheckbox"} aria-checked={item.checked} disabled={item.disabled} onClick={pick(item)}>
           <span className="more-menu-icon" aria-hidden="true">{item.icon}</span>{item.label}
+          {item.note && <span className="more-menu-note">{item.note}</span>}
           {item.checked && <span className="more-menu-tick" aria-hidden="true"><IconConfirmed /></span>}</button>)}
     </div>}
   </div>;

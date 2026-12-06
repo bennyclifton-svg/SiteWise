@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { expect, test, type Browser, type Locator, type Page } from "@playwright/test";
-import { closeDocument, showFiling } from "./filing";
+import { closeDocument, showFiling, toggleFiling } from "./filing";
 
 // Full Chromium includes the native PDF viewer; headless-shell does not.
 test.use({ channel: "chromium" });
@@ -256,11 +256,24 @@ test("centre viewer opens full PDFs and Markdown, with separate filing details a
   await expect(page.locator(".profile-col")).toBeHidden();
   await expect(row).toHaveAttribute("data-selected", "true");
   await page.screenshot({ path: "test-results/document-workspace-desktop.png", fullPage: true });
+  // Filing is in the three dots, not on the header's row; a count to check
+  // shows on its item, and as a dot on the three dots.
+  await expect(viewer.locator("header").getByRole("button", { name: /^Filing/ })).toHaveCount(0);
+  const dots = viewer.getByRole("button", { name: /^Document actions/ });
+  await dots.click();
+  const filingItem = page.getByRole("menuitemcheckbox", { name: /^Filing/ });
+  await expect(filingItem).toHaveAttribute("aria-checked", "false");
+  const warned = (await dots.getAttribute("aria-label"))!.includes("to check");
+  await expect(viewer.locator(".more-menu-dot")).toHaveCount(warned ? 1 : 0);
+  if (warned) await expect(filingItem).toContainText("to check");
+  await page.screenshot({ path: "test-results/document-filing-menu.png" });
+  await page.keyboard.press("Escape");
+  await expect(filingItem).toHaveCount(0);
   // Filing takes the page's place and gives it back without drawing the PDF again.
   await viewer.locator(".document-pdf").evaluate(el => { (el as HTMLElement).dataset.kept = "yes"; });
   await showFiling(page);
   await expect(viewer.locator('.cell[data-field="title"]')).toBeVisible();
-  await viewer.getByRole("button", { name: /^Filing/ }).click();
+  await toggleFiling(page);
   await expect(viewer.locator(".document-filing")).toHaveCount(0);
   await expect(viewer.locator(".document-pdf")).toHaveAttribute("data-kept", "yes");
   // With the register put away there is room for both, side by side, and only the page scrolls.

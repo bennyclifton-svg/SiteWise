@@ -10,9 +10,12 @@ import { VisualIdentityReview } from "./VisualIdentityReview";
 import { dialogOf } from "./chatView";
 import { askChat, useChatOn } from "./chatBrief";
 import { readDocumentSends, shortDay, transmittalNumber, type DocumentSends } from "./mailApi";
-import { CommentTools, toolForKey } from "./marks/CommentTools";
+import { CommentTools, toolForKey, type CommentStyle } from "./marks/CommentTools";
 import { CommentsColumn, type Earlier } from "./marks/CommentsColumn";
-import { commentBlock, keepOnPage, planSnip, roundPt, sharpenSnip, wrapLines, type Colour, type CommentShape, type Rect } from "./marks/geometry";
+import {
+  TEXT_SCALES, WRAPS, commentBlock, keepOnPage, planSnip, restyleComment, roundPt, scaleOf, scaledSize, sharpenSnip, textStep, wrapLines, wrapOf, wrapStep,
+  type Colour, type CommentShape, type Rect, type TextStep, type WrapStep,
+} from "./marks/geometry";
 import { MarkLayer, draftAt, type Draft, type Marking, type Tool } from "./marks/MarkLayer";
 import { contentOf, hasWords, measureText, sentComments, type Mark } from "./marks/record";
 import { addSnipToReport, composeSnip, copyImage, pageCanvas, pngOf, sharpSnip, type RegionDrawer } from "./marks/snip";
@@ -79,6 +82,25 @@ function readFilingClosed(): boolean {
 
 function storeFilingClosed(closed: boolean) {
   try { localStorage.setItem(FILING_KEY, closed ? "closed" : "open"); } catch { /* A private window can refuse storage; the choice still holds for this visit. */ }
+}
+
+// A new comment's text size and width, as the PM last picked them.
+const STYLE_KEY = "sitewise.comment.style.v1";
+type StyleChoice = { text: TextStep; wrap: WrapStep };
+
+function readStyle(): StyleChoice {
+  const fallback: StyleChoice = { text: "normal", wrap: "normal" };
+  try {
+    const saved = JSON.parse(localStorage.getItem(STYLE_KEY) ?? "null") as Partial<StyleChoice> | null;
+    return {
+      text: saved?.text && saved.text in TEXT_SCALES ? saved.text : fallback.text,
+      wrap: saved?.wrap && saved.wrap in WRAPS ? saved.wrap : fallback.wrap,
+    };
+  } catch { return fallback; }
+}
+
+function storeStyle(style: StyleChoice) {
+  try { localStorage.setItem(STYLE_KEY, JSON.stringify(style)); } catch { /* A private window can refuse storage; the choice still holds for this visit. */ }
 }
 
 // The page drawer (PDF.js) is its own chunk, fetched on the first PDF opened.
@@ -178,6 +200,7 @@ export function DocumentWorkspace({ row, catalog, priorLabel, onCorrect, onRetry
   const [tool, setToolState] = useState<Tool>(chosen.tool);
   const [colour, setColourState] = useState<Colour>(chosen.colour);
   const [hidden, setHiddenState] = useState(chosen.hidden);
+  const [style, setStyleState] = useState(readStyle);
   const chatOn = useChatOn();
   const [selected, setSelected] = useState<string | null>(openAt);
   const [draft, setDraft] = useState<Draft | null>(null);
@@ -225,9 +248,9 @@ export function DocumentWorkspace({ row, catalog, priorLabel, onCorrect, onRetry
     setDraft(null);
     const words = d.text.trim();
     if (!words) return;
-    const lines = wrapLines(words, d.size, measureText);
+    const lines = wrapLines(words, d.size, measureText, d.wrap * d.size);
     const block = commentBlock([0, 0], lines, d.size, measureText);
-    const shape: CommentShape = { tip: d.tip && roundPt(d.tip), at: draftAt(d, block.w, block.h), lines, size: d.size, width: d.width, page_w: d.page_w, page_h: d.page_h };
+    const shape: CommentShape = { tip: d.tip && roundPt(d.tip), at: draftAt(d, block.w, block.h), lines, size: d.size, width: d.width, wrap: d.wrap, scale: d.scale, page_w: d.page_w, page_h: d.page_h };
     const was = d.key ? markOf(d.key) : undefined;
     if (was) { if (was.body !== words || JSON.stringify(was.shape) !== JSON.stringify(shape)) store.update(was.key, { ...contentOf(was), body: words, shape }); }
     else if (!d.key) store.create({ kind: "comment", page: d.page, shape, body: words, colour: d.colour, report: false });
@@ -238,10 +261,35 @@ export function DocumentWorkspace({ row, catalog, priorLabel, onCorrect, onRetry
   const reword = (m: Mark, words: string) => {
     if (m.page === null || !("at" in m.shape)) { store.update(m.key, { ...contentOf(m), body: words }); return; }
     const c = m.shape as CommentShape;
-    const lines = wrapLines(words, c.size, measureText);
+    const lines = wrapLines(words, c.size, measureText, wrapOf(c) * c.size);
     const block = commentBlock(c.at, lines, c.size, measureText);
     store.update(m.key, { ...contentOf(m), body: words, shape: { ...c, lines, at: roundPt(keepOnPage(c.at, block.w, block.h, c)) } });
   };
+
+  // A comment's text size and width: the one being typed, else the chosen
+  // comment, else what the next comment takes. A pick applies to the comment
+  // open or chosen (with Undo, as any edit) and is kept for new ones.
+  const placedComment = (m: Mark | undefined) => m && m.kind === "comment" && m.page !== null && "at" in m.shape && !m.sentMessage && m.state !== "failed" ? m : undefined;
+  const chosenComment = placedComment(markOf(selected));
+  const styled = draft ?? (chosenComment && (chosenComment.shape as CommentShape));
+  const restyle = (change: { wrap?: number; scale?: number }, next: StyleChoice) => {
+    setStyleState(next);
+    storeStyle(next);
+    if (draft) {
+      const scale = change.scale ?? draft.scale;
+      setDraft({ ...draft, wrap: change.wrap ?? draft.wrap, scale, size: scaledSize(draft.size / draft.scale, scale) });
+      return;
+    }
+    if (!chosenComment) return;
+    const shape = restyleComment(chosenComment.shape as CommentShape, chosenComment.body, change, measureText);
+    if (JSON.stringify(shape) !== JSON.stringify(chosenComment.shape)) store.update(chosenComment.key, { ...contentOf(chosenComment), shape });
+  };
+  const commentStyle: CommentStyle | undefined = commentMode && (tool === "comment" || styled) ? {
+    text: styled ? textStep(scaleOf(styled)) : style.text,
+    wrap: styled ? wrapStep(wrapOf(styled)) : style.wrap,
+    onText: text => restyle({ scale: TEXT_SCALES[text] }, { ...style, text }),
+    onWrap: wrap => restyle({ wrap: WRAPS[wrap] }, { ...style, wrap }),
+  } : undefined;
 
   // The column's line goes to its mark on the page.
   const goToMark = (key: string) => {
@@ -323,6 +371,7 @@ export function DocumentWorkspace({ row, catalog, priorLabel, onCorrect, onRetry
 
   const marking: Marking = {
     store, on: commentMode, hidden, tool, colour, selected, draft,
+    wrap: WRAPS[style.wrap], scale: TEXT_SCALES[style.text],
     select: setSelected,
     openOn: key => enterComments(key),
     setDraft,
@@ -444,6 +493,10 @@ export function DocumentWorkspace({ row, catalog, priorLabel, onCorrect, onRetry
     root.current?.append(hidden);
   };
   const more: MenuItem[] = [
+    // Filing opens its pane, as the header's button did; the count to check
+    // shows on the item and as a dot on the three dots.
+    ...(preview ? [{ label: "Filing", icon: <IconTag />, checked: filing, closes: true, onSelect: toggleFiling,
+      note: toCheck > 0 ? <span className="document-tocheck"><IconCheck />{toCheck} to check</span> : undefined }] : []),
     // Chat's own words in the strip, selected, for the PM to send or change; only with the model on.
     ...(filed && doc && !doc.sealed && chatOn ? [{ label: "Ask SiteWise…", icon: <IconAsk />, onSelect: () => void askChat("Summarise this document.", { fill: true }) }] : []),
     ...(doc ? [{ label: "Download original", icon: <IconDownload />, href: `/api/documents/${doc.id}/file`, download: true }] : []),
@@ -456,8 +509,8 @@ export function DocumentWorkspace({ row, catalog, priorLabel, onCorrect, onRetry
   const Drawer = drawer;
 
   return <section ref={root} className="document-workspace" id="document-workspace" aria-label="Document viewer" data-filename={row.filename} data-layout={layout} data-filing={filing || undefined} data-comments={commentMode || undefined}>
-    {/* One row: close, what the document is, then Filing (it opens a pane)
-        and the three dots. */}
+    {/* One row: close, what the document is, then Comment and the three
+        dots (Filing is in them). */}
     <PanelHead
       className="document-head"
       crumbs={from ? <BackButton before={[{ label: from.trail, onClick: () => { onClose(); from.onTrail(); } }]} to={from.here} onClick={onClose}
@@ -469,11 +522,7 @@ export function DocumentWorkspace({ row, catalog, priorLabel, onCorrect, onRetry
           <IconComment /><span>Comment</span>
           {commentCount > 0 && <span className="document-comment-count">{commentCount}<span className="sr-only"> comments</span></span>}
         </button>}
-        {preview && <button type="button" className="page-download document-filing-toggle" aria-expanded={filing} aria-controls={filingId} title={filing ? "Hide filing details" : "Show filing details"} onClick={toggleFiling}>
-          <IconTag /><span>Filing</span>
-          {toCheck > 0 && <span className="document-tocheck" title={`${toCheck} to check`}><IconCheck />{toCheck}<span className="sr-only"> to check</span></span>}
-        </button>}
-        {more.length > 0 && <MoreMenu label="Document actions" items={more} />}
+        {more.length > 0 && <MoreMenu label="Document actions" items={more} alert={preview && toCheck > 0 ? `${toCheck} to check` : undefined} />}
       </>}
     >
       {doc && <span className="document-meta">{identity(doc, catalog, !!title).map((part, i) => <span key={i}>{part}</span>)}</span>}
@@ -488,7 +537,7 @@ export function DocumentWorkspace({ row, catalog, priorLabel, onCorrect, onRetry
               {commentMode && snip?.page === size.page && <SnipNote key={snip.id} snip={snip} onAdd={() => addSnip(snip)} onDone={() => setSnip(s => (s?.id === snip.id ? null : s))} />}
             </> : undefined} />
           : <p className="document-wait" role="status"><Pending delayed>Loading document…</Pending></p>}
-        {commentMode && Drawer && <CommentTools tool={tool} onTool={setTool} colour={colour} onColour={setColour} canUndo={store.canUndo} onUndo={store.undo} />}
+        {commentMode && Drawer && <CommentTools tool={tool} onTool={setTool} colour={colour} onColour={setColour} canUndo={store.canUndo} onUndo={store.undo} style={commentStyle} />}
         {onPrevious && <button type="button" className="document-step" data-step="previous" aria-label={`Previous ${noun}`} title={`Previous ${noun} (Alt+↑)`} onClick={() => { chosen.stepping = commentMode; onPrevious(); }}><IconChevronLeft /></button>}
         {onNext && <button type="button" className="document-step" data-step="next" aria-label={`Next ${noun}`} title={`Next ${noun} (Alt+↓)`} onClick={() => { chosen.stepping = commentMode; onNext(); }}><IconChevronRight /></button>}
       </div>}

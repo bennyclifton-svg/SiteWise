@@ -60,8 +60,8 @@
 }
 .document-meta span + span::before { content: "·"; margin: 0 .55em; }
 
-.document-filing-toggle svg { width: 18px; height: 18px; }
-/* The warning mark carries the amber; the count stays ink so it reads. */
+/* Filing's item in the three dots: the warning mark carries the amber; the
+   count stays ink so it reads. */
 .document-tocheck { display: inline-flex; align-items: center; gap: 3px; margin-left: 2px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .document-tocheck svg { width: 15px; height: 15px; color: var(--origin-check); }
 

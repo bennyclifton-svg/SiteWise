@@ -1437,7 +1437,9 @@ body {
 
 /* Three dots: the page's other actions, each with its icon (Profile, RFP). */
 .more-menu { position: relative; display: inline-flex; }
-.more-menu-btn { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--sw-text-secondary); cursor: pointer; }
+.more-menu-btn { position: relative; display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--sw-text-secondary); cursor: pointer; }
+/* Something inside wants a look: a small amber dot, nothing louder. */
+.more-menu-dot { position: absolute; top: 5px; right: 5px; width: 6px; height: 6px; border-radius: 50%; background: var(--origin-check); box-shadow: 0 0 0 1.5px var(--sw-surface); }
 .more-menu-btn svg { width: 18px; height: 18px; }
 .more-menu-btn:hover, .more-menu-btn[aria-expanded="true"] { background: var(--sw-hover-bg); color: var(--sw-text-primary); }
 .more-menu-btn:focus-visible { outline: 2px solid var(--azure); outline-offset: 2px; }
@@ -1446,6 +1448,8 @@ body {
 .more-menu-icon { display: grid; place-items: center; flex: none; width: 18px; height: 18px; color: var(--sw-text-secondary); }
 .more-menu-icon svg { width: 18px; height: 18px; }
 /* A switch in the menu shows a tick on the right while it is on. */
+.more-menu-note { margin-left: auto; padding-left: 14px; color: var(--sw-text-secondary); font-size: .92em; }
+.more-menu-note + .more-menu-tick { margin-left: 0; }
 .more-menu-tick { display: grid; place-items: center; margin-left: auto; padding-left: 14px; color: var(--sw-text-primary); }
 .more-menu-list button:disabled { color: var(--sw-text-tertiary); cursor: default; }
 .more-menu-list button:disabled:hover { background: none; }

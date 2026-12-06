@@ -163,7 +163,7 @@ test("Snip copies the region with its marks at the canvas's resolution; Add to r
   await viewer.locator(".document-pdf-scroll").focus();
   await page.keyboard.press("s");
   await expect(tools.getByRole("button", { name: "Snip", exact: true })).toHaveAttribute("aria-pressed", "true");
-  expect(await tools.locator(".comment-tool[aria-pressed]").evaluateAll(els => els.map(e => e.getAttribute("aria-label")))).toEqual(["Select", "Comment", "Box", "Cloud", "Line", "Pen", "Snip"]);
+  expect(await tools.locator(".comment-tool[aria-pressed]").evaluateAll(els => els.map(e => e.getAttribute("aria-label")))).toEqual(["Select", "Comment", "Box", "Cloud", "Line", "Polygon", "Snip"]);
   await tools.screenshot({ path: "test-results/comment-tools-seven.png" });
 
   // Esc cancels a snip in progress: nothing copied, no note.

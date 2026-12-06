@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
-  arrow, cloudPath, commentArrow, commentBlock, keepOnPage, moveShape, nearestOnRect, resizeRect, scallops, simplify,
-  simplifyStroke, snap45, strokeWidth, textSize, wrapLines, type CommentShape, type Measure, type Pt, type RectShape,
+  TEXT_SCALES, WRAPS, WRAP_EMS, arrow, closePolygon, closed, cloudPath, commentArrow, commentBlock, keepOnPage, moveShape, nearestOnRect,
+  polylinePath, resizeRect, restyleComment, scaleOf, scallops, simplify, simplifyStroke, snap45, strokeWidth, textSize, textStep,
+  wrapLines, wrapOf, wrapStep, type CommentShape, type Measure, type PathShape, type Pt, type RectShape,
 } from "./geometry";
 
 // Every character half a text size wide: easy sums.
@@ -158,5 +159,83 @@ describe("moving and resizing", () => {
     expect(p[1]).toBeCloseTo(0);
     const q = snap45([0, 0], [10, 9]);
     expect(q[0]).toBeCloseTo(q[1]);
+  });
+});
+
+describe("a comment's three widths and three text sizes", () => {
+  const words = "Check the slab set-down at the wet areas against the hydraulic falls before pour, and confirm the membrane turn-up at every door threshold with the waterproofer";
+  const shape = (extra: Partial<CommentShape> = {}): CommentShape =>
+    ({ tip: null, at: [100, 100], lines: wrapLines(words, 10, half), size: 10, width: 1.5, ...A1, ...extra });
+
+  it("Normal is today's 22 text sizes; Narrow and Wide sit either side", () => {
+    expect(WRAPS.normal).toBe(WRAP_EMS);
+    expect(WRAPS.narrow).toBeLessThan(WRAP_EMS);
+    expect(WRAPS.wide).toBeGreaterThan(WRAP_EMS);
+    expect(TEXT_SCALES.normal).toBe(1);
+    expect(TEXT_SCALES.small).toBeLessThan(1);
+    expect(TEXT_SCALES.large).toBeGreaterThan(1);
+  });
+  it("a comment saved before them reads as Normal and Normal", () => {
+    expect(wrapOf(shape())).toBe(WRAP_EMS);
+    expect(scaleOf(shape())).toBe(1);
+    expect(wrapStep(wrapOf(shape()))).toBe("normal");
+    expect(textStep(scaleOf(shape()))).toBe("normal");
+  });
+  it("Narrow breaks the words at 12 text sizes, each line within it, and keeps the words", () => {
+    const c = restyleComment(shape(), words, { wrap: WRAPS.narrow }, half);
+    expect(c.wrap).toBe(WRAPS.narrow);
+    expect(c.size).toBe(10);
+    expect(c.lines.length).toBeGreaterThan(shape().lines.length);
+    for (const l of c.lines) expect(half(l, c.size)).toBeLessThanOrEqual(WRAPS.narrow * c.size);
+    expect(c.lines.join(" ")).toBe(words);
+    expect(wrapStep(c.wrap!)).toBe("narrow");
+  });
+  it("Wide takes fewer, longer lines", () => {
+    const c = restyleComment(shape(), words, { wrap: WRAPS.wide }, half);
+    expect(c.lines.length).toBeLessThan(shape().lines.length);
+    for (const l of c.lines) expect(half(l, c.size)).toBeLessThanOrEqual(WRAPS.wide * c.size);
+  });
+  it("Small sets the words at 0.7 of the zoom's size, and back to Normal returns it", () => {
+    const small = restyleComment(shape(), words, { scale: TEXT_SCALES.small }, half);
+    expect(small.size).toBe(7);
+    expect(small.scale).toBe(TEXT_SCALES.small);
+    expect(textStep(small.scale!)).toBe("small");
+    // The width in text sizes stays, so a small note is narrower in points too.
+    for (const l of small.lines) expect(half(l, small.size)).toBeLessThanOrEqual(WRAP_EMS * small.size);
+    const back = restyleComment(small, words, { scale: TEXT_SCALES.normal }, half);
+    expect(back.size).toBe(10);
+    expect(back.lines).toEqual(shape().lines);
+  });
+  it("keeps its top left, unless the block would leave the page, and keeps its tip and line", () => {
+    const c = restyleComment(shape({ tip: [50, 50] }), words, { scale: TEXT_SCALES.large }, half);
+    expect(c.at).toEqual([100, 100]);
+    expect(c.tip).toEqual([50, 50]);
+    expect(c.width).toBe(1.5);
+    const edge = restyleComment(shape({ at: [2300, 100] }), words, { wrap: WRAPS.wide }, half);
+    const b = commentBlock(edge.at, edge.lines, edge.size, half);
+    expect(b.x + b.w).toBeLessThanOrEqual(A1.page_w + 1e-9);
+  });
+});
+
+describe("a polygon", () => {
+  const near = (a: Pt, b: Pt) => Math.hypot(a[0] - b[0], a[1] - b[1]) <= 1;
+  it("is saved as a line whose last point is its first", () => {
+    expect(closePolygon([[0, 0], [100, 0], [100, 50]], near)).toEqual([[0, 0], [100, 0], [100, 50], [0, 0]]);
+  });
+  it("drops a double-click's second corner and a last corner on the first", () => {
+    expect(closePolygon([[0, 0], [100, 0], [100, 50], [100.4, 50.2], [0.5, 0.3]], near)).toEqual([[0, 0], [100, 0], [100, 50], [0, 0]]);
+  });
+  it("needs three corners", () => {
+    expect(closePolygon([[0, 0], [100, 0]], near)).toBeNull();
+    expect(closePolygon([[0, 0], [100, 0], [0.2, 0.2]], near)).toBeNull();
+  });
+  it("is drawn closed, so its first corner joins as the others do; an open line is not", () => {
+    expect(polylinePath([[0, 0], [100, 0], [100, 50], [0, 0]])).toBe("M0 0L100 0L100 50Z");
+    expect(polylinePath([[0, 0], [100, 0], [100, 50]])).toBe("M0 0L100 0L100 50");
+    expect(closed([[0, 0], [0, 0]])).toBe(false);
+  });
+  it("moves whole, still closed", () => {
+    const s: PathShape = { points: [[0, 0], [100, 0], [100, 50], [0, 0]], width: 1, ...A1 };
+    expect(closed(moveShape("line", s, 10.005, 3).points)).toBe(true);
   });
 });

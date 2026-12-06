@@ -87,6 +87,8 @@ type shapeJSON struct {
 	Rect   []float64   `json:"rect"`
 	Points [][]float64 `json:"points"`
 	Width  float64     `json:"width"`
+	Wrap   float64     `json:"wrap"`  // a comment's: checked, not drawn from
+	Scale  float64     `json:"scale"` // a comment's: checked, not drawn from
 	PageW  float64     `json:"page_w"`
 	PageH  float64     `json:"page_h"`
 }
@@ -100,7 +102,16 @@ const (
 	bodyMax     = 4000
 	widthMax    = 72
 	sizeMax     = 288
+	// A comment's optional wrap (in text sizes) and scale; the store holds
+	// them to the same bounds.
+	wrapMin, wrapMax   = 4.0, 80.0
+	scaleMin, scaleMax = 0.25, 4.0
 )
+
+// optionalIn says whether an optional number is absent (0) or within [lo, hi].
+func optionalIn(v, lo, hi float64) bool {
+	return finite(v) && (v == 0 || (v >= lo && v <= hi))
+}
 
 func colourOf(name string) (rgb, error) {
 	switch name {
@@ -147,6 +158,9 @@ func parseShape(kind string, raw json.RawMessage) (*shapeJSON, error) {
 		// A saved width is optional on a comment; when there it is a width.
 		if !finite(s.Width) || s.Width < 0 || s.Width > widthMax {
 			return nil, fmt.Errorf("a comment's width is not between 0 and %d", widthMax)
+		}
+		if !optionalIn(s.Wrap, wrapMin, wrapMax) || !optionalIn(s.Scale, scaleMin, scaleMax) {
+			return nil, fmt.Errorf("a comment's wrap or scale is out of bounds")
 		}
 		if len(s.Lines) > linesMax {
 			return nil, fmt.Errorf("a comment has more than %d lines", linesMax)
@@ -205,19 +219,35 @@ func draw(m Mark, s *shapeJSON, colour rgb) []op {
 	case "cloud":
 		return []op{{segs: cloudPath(s.Rect[0], s.Rect[1], s.Rect[2], s.Rect[3], s.Width), stroke: &colour, width: s.Width}}
 	case "line", "pen":
-		segs := make([]seg, 0, len(s.Points))
-		for i, p := range s.Points {
-			o := byte('L')
-			if i == 0 {
-				o = 'M'
-			}
-			segs = append(segs, seg{op: o, p: [3]pt{{p[0], p[1]}}})
-		}
-		return []op{{segs: segs, stroke: &colour, width: s.Width}}
+		return []op{{segs: polyline(s.Points), stroke: &colour, width: s.Width}}
 	case "comment":
 		return drawComment(m.Number, s, colour)
 	}
 	return nil
+}
+
+// polyline runs through the points. One that ends exactly where it began,
+// with a corner between (a polygon, saved as a line), is closed instead of
+// drawn back to its start, so its first corner joins as the others do
+// (web/src/marks/geometry.ts polylinePath).
+func polyline(points [][]float64) []seg {
+	n := len(points)
+	closed := n >= 3 && points[0][0] == points[n-1][0] && points[0][1] == points[n-1][1]
+	if closed {
+		n--
+	}
+	segs := make([]seg, 0, n+1)
+	for i, p := range points[:n] {
+		o := byte('L')
+		if i == 0 {
+			o = 'M'
+		}
+		segs = append(segs, seg{op: o, p: [3]pt{{p[0], p[1]}}})
+	}
+	if closed {
+		segs = append(segs, seg{op: 'Z'})
+	}
+	return segs
 }
 
 func rectPath(x, y, w, h float64) []seg {

@@ -177,6 +177,13 @@ test("the tools by key, every kind drawn, Delete, and Escape in its order", asyn
   const project = await newProject(page, "Comment tools");
   await drop(page, [{ name: "plan.pdf", bytes: makePdf([{ ...A1, text: "A-201 Level 1 plan", grid: 40 }]) }]);
   const doc = await docId(page, "plan.pdf");
+  // A pen stroke made before the pen left the strip (6 December 2026): it
+  // still shows, moves and deletes.
+  const pen = await page.request.post(`/api/projects/${project}/documents/${doc}/marks`, {
+    data: { kind: "pen", page: 1, shape: { points: [[1500, 1400], [1700, 1400], [1900, 1400]], width: 3, page_w: A1.width, page_h: A1.height }, body: "", colour: "red", report: false },
+    headers: { Origin: new URL(page.url()).origin },
+  });
+  expect(pen.ok(), `${pen.status()} ${await pen.text()}`).toBeTruthy();
   await open(page, "plan.pdf");
   const viewer = viewerOf(page);
   await viewer.locator("header").getByRole("button", { name: /^Comment/ }).click();
@@ -184,20 +191,38 @@ test("the tools by key, every kind drawn, Delete, and Escape in its order", asyn
   const layer = viewer.locator('.marks-layer[data-page="1"]');
   await viewer.locator(".document-pdf-scroll").focus();
 
-  for (const [key, name] of [["v", "Select"], ["c", "Comment"], ["b", "Box"], ["k", "Cloud"], ["l", "Line"], ["p", "Pen"]]) {
+  for (const [key, name] of [["v", "Select"], ["c", "Comment"], ["b", "Box"], ["k", "Cloud"], ["l", "Line"], ["p", "Polygon"]]) {
     await page.keyboard.press(key);
     await expect(tools.getByRole("button", { name, exact: true })).toHaveAttribute("aria-pressed", "true");
   }
 
   const count = async () => ((await (await page.request.get(`/api/projects/${project}/documents/${doc}/marks`)).json()).marks as unknown[]).length;
-  // Pen: freehand.
+  await expect(tools.getByRole("button", { name: "Pen", exact: true })).toHaveCount(0);
+  // Polygon: a click a corner, the next edge following the pointer;
+  // Backspace takes a corner back; Shift keeps an edge square; a click on
+  // the first corner closes it, saved as a line ending where it began.
+  const q0 = await at(layer, 0.1, 0.6), q1 = await at(layer, 0.25, 0.6), q2 = await at(layer, 0.255, 0.8), stray = await at(layer, 0.15, 0.9);
+  await page.mouse.click(q0.x, q0.y);
+  await page.mouse.click(q1.x, q1.y);
+  await page.mouse.move(stray.x, stray.y);
+  await expect(viewer.locator(".mark-drawing")).toHaveCount(1);
+  await page.mouse.click(stray.x, stray.y);
+  await expect(viewer.locator("[data-polygon-start]")).toHaveCount(1);
+  await page.keyboard.press("Backspace");
+  await expect(viewer.locator("[data-polygon-start]")).toHaveCount(0);
+  await page.keyboard.down("Shift");
+  await page.mouse.click(q2.x, q2.y);
+  await page.keyboard.up("Shift");
+  await expect(viewer.locator("[data-polygon-start]")).toHaveCount(1);
   let made = saved(page, "POST");
-  const p0 = await at(layer, 0.1, 0.7);
-  await page.mouse.move(p0.x, p0.y);
-  await page.mouse.down();
-  for (let i = 1; i <= 20; i++) await page.mouse.move(p0.x + i * 8, p0.y + Math.sin(i / 2) * 20);
-  await page.mouse.up();
-  await made;
+  await page.mouse.click(q0.x, q0.y);
+  const polygon = (await (await made).json()) as { kind: string; shape: { points: number[][] } };
+  expect(polygon.kind).toBe("line");
+  expect(polygon.shape.points).toHaveLength(4);
+  expect(polygon.shape.points[3]).toEqual(polygon.shape.points[0]);
+  expect(polygon.shape.points[2][0]).toBeCloseTo(polygon.shape.points[1][0], 1);
+  await expect(viewer.locator('.mark[data-kind="line"] path').last()).toHaveAttribute("d", /Z$/);
+  await expect(viewer.locator(".mark-drawing")).toHaveCount(0);
   // Box and cloud: drag.
   await page.keyboard.press("b");
   made = saved(page, "POST");
@@ -242,8 +267,8 @@ test("the tools by key, every kind drawn, Delete, and Escape in its order", asyn
   made = saved(page, "POST");
   await page.keyboard.press("Enter");
   await made;
-  expect(await count()).toBe(7);
-  await expect(viewer.locator(".mark")).toHaveCount(7);
+  expect(await count()).toBe(8);
+  await expect(viewer.locator(".mark")).toHaveCount(8);
   // Narrow, the page and the column split the height: the whole sheet is
   // in view above the column, and the page control sits at the page area's foot.
   await expect(viewer).toHaveAttribute("data-layout", "over");
@@ -272,10 +297,23 @@ test("the tools by key, every kind drawn, Delete, and Escape in its order", asyn
   const removed = saved(page, "DELETE");
   await page.keyboard.press("Delete");
   await removed;
-  await expect(viewer.locator(".mark")).toHaveCount(6);
+  await expect(viewer.locator(".mark")).toHaveCount(7);
   made = saved(page, "POST");
   await tools.getByRole("button", { name: "Undo" }).click();
   await made;
+  await expect(viewer.locator(".mark")).toHaveCount(8);
+
+  // The old pen stroke moves and deletes as it always did.
+  const stroke = viewer.locator('.mark[data-kind="pen"]');
+  await expect(stroke).toHaveCount(1);
+  const sb = (await stroke.boundingBox())!;
+  const moved = saved(page, "PATCH");
+  await drag(page, { x: sb.x + sb.width / 2, y: sb.y + sb.height / 2 }, { x: sb.x + sb.width / 2 - 40, y: sb.y + sb.height / 2 - 30 });
+  await moved;
+  expect((await stroke.boundingBox())!.x).toBeLessThan(sb.x - 20);
+  const gone = saved(page, "DELETE");
+  await page.keyboard.press("Delete");
+  await gone;
   await expect(viewer.locator(".mark")).toHaveCount(7);
 
   // Escape: leave comment mode, then close.
@@ -291,6 +329,95 @@ test("the tools by key, every kind drawn, Delete, and Escape in its order", asyn
   await viewer.locator(".document-pdf-scroll").focus();
   await page.keyboard.press("Escape");
   await expect(viewer).toHaveCount(0);
+});
+
+test("a comment's width and text size: three steps each, kept for the next comment, undone in one step", async ({ page }) => {
+  await page.setViewportSize({ width: 1600, height: 1000 });
+  const project = await newProject(page, "Comment widths");
+  await drop(page, [{ name: "sheet.pdf", bytes: makePdf([{ ...A1, text: "A-102 First floor plan", grid: 40 }]) }]);
+  const doc = await docId(page, "sheet.pdf");
+  await open(page, "sheet.pdf");
+  const viewer = viewerOf(page);
+  await viewer.locator("header").getByRole("button", { name: /^Comment/ }).click();
+  const tools = viewer.getByRole("toolbar", { name: "Comment tools" });
+  const styleButton = tools.getByRole("button", { name: "Text size and width" });
+  const size = tools.getByRole("group", { name: "Text size" });
+  const width = tools.getByRole("group", { name: "Comment width" });
+  // One button in the strip with the Comment tool; its flyout holds the
+  // steps, Normal and Normal to begin with. Not with Box.
+  await expect(size).toHaveCount(0);
+  await styleButton.click();
+  await expect(styleButton).toHaveAttribute("aria-expanded", "true");
+  await expect(size.getByRole("button", { name: "Normal text" })).toHaveAttribute("aria-pressed", "true");
+  await expect(width.getByRole("button", { name: "Normal width" })).toHaveAttribute("aria-pressed", "true");
+  await viewer.locator(".document-pdf-scroll").focus();
+  await page.keyboard.press("b");
+  await expect(styleButton).toHaveCount(0);
+  await page.keyboard.press("c");
+  await styleButton.click();
+
+  // Narrow and small, picked first, set the comment typed next.
+  await width.getByRole("button", { name: "Narrow" }).click();
+  await size.getByRole("button", { name: "Small text" }).click();
+  const layer = viewer.locator('.marks-layer[data-page="1"]');
+  const words = "Confirm the slab set-down at the wet areas against the hydraulic falls before the pour";
+  await drag(page, await at(layer, 0.5, 0.5), await at(layer, 0.85, 0.2));
+  await page.keyboard.type(words);
+  // The flyout stays open while the comment is typed, over the page's edge.
+  await expect(size).toBeVisible();
+  await page.screenshot({ path: "test-results/comments-narrow-small.png" });
+  let wrote = saved(page, "POST");
+  await page.keyboard.press("Enter");
+  type Shape = { lines: string[]; size: number; wrap: number; scale: number };
+  const made = (await (await wrote).json()) as { shape: Shape };
+  expect(made.shape.wrap).toBe(12);
+  expect(made.shape.scale).toBe(0.7);
+  expect(made.shape.lines.length).toBeGreaterThanOrEqual(4);
+  expect(made.shape.lines.join(" ")).toBe(words);
+  const small = made.shape.size;
+
+  // Chosen on the page, it takes Wide: fewer lines, the same size; then
+  // Normal text: 1/0.7 the size. Each is one PATCH, and Undo takes it back.
+  const mark = viewer.locator('.mark[data-kind="comment"]');
+  await mark.locator("text").last().click();
+  await expect(width.getByRole("button", { name: "Narrow" })).toHaveAttribute("aria-pressed", "true");
+  wrote = saved(page, "PATCH");
+  await width.getByRole("button", { name: "Wide" }).click();
+  const wide = (await (await wrote).json()) as { shape: Shape };
+  expect(wide.shape.wrap).toBe(34);
+  expect(wide.shape.size).toBe(small);
+  expect(wide.shape.lines.length).toBeLessThan(made.shape.lines.length);
+  wrote = saved(page, "PATCH");
+  await size.getByRole("button", { name: "Normal text" }).click();
+  const normal = (await (await wrote).json()) as { shape: Shape };
+  expect(normal.shape.scale).toBe(1);
+  expect(normal.shape.size).toBeCloseTo(small / 0.7, 1);
+  await page.screenshot({ path: "test-results/comments-wide-normal.png" });
+  wrote = saved(page, "PATCH");
+  await tools.getByRole("button", { name: "Undo" }).click();
+  const back = (await (await wrote).json()) as { shape: Shape };
+  expect(back.shape.size).toBe(small);
+  expect(back.shape.wrap).toBe(34);
+
+  // Typed again, the words keep the comment's width and size.
+  await mark.locator("text").last().dblclick();
+  await page.keyboard.type(" and the screed");
+  wrote = saved(page, "PATCH");
+  await page.keyboard.press("Enter");
+  const again = (await (await wrote).json()) as { shape: Shape };
+  expect(again.shape.wrap).toBe(34);
+  expect(again.shape.size).toBe(small);
+  expect(again.shape.lines.join(" ")).toBe(`${words} and the screed`);
+
+  // The last pick (Wide, Normal text) is what the next comment takes, after a reload too.
+  await page.reload();
+  await open(page, "sheet.pdf");
+  await viewer.locator("header").getByRole("button", { name: /^Comment/ }).click();
+  await styleButton.click();
+  await expect(width.getByRole("button", { name: "Wide" })).toHaveAttribute("aria-pressed", "true");
+  await expect(size.getByRole("button", { name: "Normal text" })).toHaveAttribute("aria-pressed", "true");
+  const marks = (await (await page.request.get(`/api/projects/${project}/documents/${doc}/marks`)).json()).marks as unknown[];
+  expect(marks).toHaveLength(1);
 });
 
 test("a sent mark is locked, and another organisation's document gives no marks", async ({ page, browser }) => {

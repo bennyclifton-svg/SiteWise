@@ -445,3 +445,79 @@ func TestCommentKeepsTheScreensWidthAndColour(t *testing.T) {
 		t.Error("a negative width was taken")
 	}
 }
+
+// TestPolygonIsClosed: a polygon is saved as a line whose last point is its
+// first; the copy closes the path (as the screen's SVG does) instead of
+// drawing back to the start, so the first corner joins like the others. An
+// open line, and a pen stroke, are drawn as they always were.
+func TestPolygonIsClosed(t *testing.T) {
+	polygon := &shapeJSON{Points: [][]float64{{10, 10}, {100, 10}, {100, 60}, {10, 10}}, Width: 2, PageW: 300, PageH: 300}
+	ops := draw(Mark{Kind: "line"}, polygon, red)
+	if len(ops) != 1 {
+		t.Fatalf("%d ops, want 1", len(ops))
+	}
+	var got []byte
+	for _, s := range ops[0].segs {
+		got = append(got, s.op)
+	}
+	if string(got) != "MLLZ" {
+		t.Errorf("polygon path %q, want MLLZ", got)
+	}
+	if last := ops[0].segs[2].p[0]; last != (pt{100, 60}) {
+		t.Errorf("last corner %v, want {100 60}", last)
+	}
+
+	open := &shapeJSON{Points: [][]float64{{10, 10}, {100, 10}, {100, 60}}, Width: 2, PageW: 300, PageH: 300}
+	got = got[:0]
+	for _, s := range draw(Mark{Kind: "line"}, open, red)[0].segs {
+		got = append(got, s.op)
+	}
+	if string(got) != "MLL" {
+		t.Errorf("open line path %q, want MLL", got)
+	}
+	// Two points on the same spot are a line with no corner, not a polygon.
+	back := &shapeJSON{Points: [][]float64{{10, 10}, {10, 10}}, Width: 2, PageW: 300, PageH: 300}
+	if segs := draw(Mark{Kind: "line"}, back, red)[0].segs; len(segs) != 2 || segs[1].op != 'L' {
+		t.Errorf("a two-point line came out %v", segs)
+	}
+
+	// And it reaches a real copy through PDFium.
+	original := makePDF(t, []fpage{{w: 300, h: 300}})
+	mark := pathMark(t, 1, "line", [][]float64{{10, 10}, {100, 10}, {100, 60}, {10, 10}}, 2, 300, 300, "red")
+	if _, err := Build(context.Background(), original, []Mark{mark}, false); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// TestCommentWrapAndScale: a comment may carry the width its words broke at
+// and its text scale (the screen's Narrow, Normal, Wide and Small, Normal,
+// Large). The copy draws the saved lines at the saved size either way, and
+// refuses either out of the store's bounds.
+func TestCommentWrapAndScale(t *testing.T) {
+	ok := `{"at":[10,10],"lines":["a","b"],"size":7,"wrap":12,"scale":0.7,"page_w":300,"page_h":300}`
+	s, err := parseShape("comment", json.RawMessage(ok))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var sizes []float64
+	for _, o := range drawComment(1, s, red) {
+		if o.text == "a" || o.text == "b" {
+			sizes = append(sizes, o.size)
+		}
+	}
+	if len(sizes) != 2 || sizes[0] != 7 || sizes[1] != 7 {
+		t.Errorf("lines drawn at %v, want both at the saved 7", sizes)
+	}
+	for _, bad := range []string{
+		`{"at":[10,10],"lines":["a"],"size":7,"wrap":-1,"page_w":300,"page_h":300}`,
+		`{"at":[10,10],"lines":["a"],"size":7,"wrap":2,"page_w":300,"page_h":300}`,
+		`{"at":[10,10],"lines":["a"],"size":7,"wrap":500,"page_w":300,"page_h":300}`,
+		`{"at":[10,10],"lines":["a"],"size":7,"scale":0.1,"page_w":300,"page_h":300}`,
+		`{"at":[10,10],"lines":["a"],"size":7,"scale":9,"page_w":300,"page_h":300}`,
+		`{"at":[10,10],"lines":["a"],"size":7,"scale":"big","page_w":300,"page_h":300}`,
+	} {
+		if _, err := parseShape("comment", json.RawMessage(bad)); err == nil {
+			t.Errorf("took %s", bad)
+		}
+	}
+}

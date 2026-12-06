@@ -442,10 +442,19 @@ export const IconLine = () => (
   </Icon>
 );
 
-/** Pen: a freehand stroke. */
-export const IconFreehand = () => (
-  <Icon strokeLinecap="round" strokeLinejoin="round">
-    <path d="M2.5 11.5c1.5-3.5 3-5 4-3.5s1 3.5 2.5 3 2-5 4.5-6.5" />
+/** Polygon: a closed outline of straight edges, its corners marked. */
+export const IconPolygon = () => (
+  <Icon strokeLinejoin="round">
+    <path d="M3 12.5L4.5 4 11 2.5 13.5 9 8 13.5z" />
+    <path d="M2.2 11.7h1.6v1.6H2.2zM10.2 1.7h1.6v1.6h-1.6z" strokeWidth="1" fill="currentColor" />
+  </Icon>
+);
+
+/** A comment's text size and width: a large A and a small one. */
+export const IconTextSize = () => (
+  <Icon strokeLinejoin="round">
+    <path d="M1.5 13L5 3.5 8.5 13M2.8 9.8h4.4" />
+    <path d="M9.5 13l2.25-5.5L14 13M10.3 11.2h2.9" strokeWidth="1.3" />
   </Icon>
 );
 

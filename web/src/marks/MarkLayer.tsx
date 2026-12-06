@@ -2,19 +2,21 @@
 // mark stays on its spot through zoom, scroll and redraw for free. In
 // comment mode it takes the pointer (a tablet pen too) and draws; outside
 // it, only the marks take a click, which opens comment mode on one. Snip
-// drags a region and hands it on; it draws nothing that is kept.
+// drags a region and hands it on; it draws nothing that is kept. There is no
+// freehand pen any more (owner, 6 December 2026): a pen mark made before
+// still shows, moves, deletes and sends as it did.
 
 import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import {
-  COLOURS, arrow, bounds, cloudPath, commentArrow, commentBlock, corners, moveShape, onPage, polylinePath, rectFrom, resizeRect,
-  commentWidth, roundPt, simplifyStroke, snap45, strokeWidth, textSize, wrapLines,
+  COLOURS, arrow, bounds, closePolygon, cloudPath, commentArrow, commentBlock, corners, moveShape, onPage, polylinePath, rectFrom, resizeRect,
+  commentWidth, roundPt, scaleOf, scaledSize, snap45, strokeWidth, textSize, wrapLines, wrapOf,
   type Colour, type CommentShape, type Corner, type PathShape, type Pt, type Rect, type RectShape, type Shape,
 } from "./geometry";
 import type { Content } from "./history";
 import { MARK_FONT, contentOf, fontMetrics, isSent, measureText, type Mark } from "./record";
 import type { MarksStore } from "./useMarks";
 
-export type Tool = "select" | "comment" | "box" | "cloud" | "line" | "pen" | "snip";
+export type Tool = "select" | "comment" | "box" | "cloud" | "line" | "polygon" | "snip";
 
 /** A comment being typed: a new one, or an existing one's words (key set).
  * The block sits on `anchor` by `align`: [0, 0] puts its top left there,
@@ -28,6 +30,10 @@ export interface Draft {
   anchor: Pt;
   align: [0 | 1, 0 | 1];
   size: number;
+  /** The width the words break at, in text sizes (WRAPS). */
+  wrap: number;
+  /** The text size against the zoom's own (TEXT_SCALES); size already carries it. */
+  scale: number;
   width: number;
   colour: Colour;
   report: boolean;
@@ -41,6 +47,9 @@ export interface Marking {
   hidden: boolean;
   tool: Tool;
   colour: Colour;
+  /** A new comment's width (in text sizes) and text scale, as last picked. */
+  wrap: number;
+  scale: number;
   selected: string | null;
   select: (key: string | null) => void;
   /** Outside comment mode: a click on a mark opens comment mode on it. */
@@ -60,14 +69,17 @@ type Gesture =
   | { type: "comment"; tip: Pt; now: Pt; screen: Pt; moved: boolean }
   | { type: "rect"; kind: "box" | "cloud"; from: Pt; now: Pt }
   | { type: "snip"; from: Pt; now: Pt }
-  | { type: "pen"; points: Pt[] }
-  | { type: "line"; points: Pt[]; hover: Pt | null; down: Pt | null; screen: Pt | null }
+  // A line or a polygon, a corner a click. A line pressed and dragged is drawn
+  // at once (down, screen); a polygon closes on its first corner.
+  | { type: "line"; polygon: boolean; points: Pt[]; hover: Pt | null; down: Pt | null; screen: Pt | null }
   | { type: "move"; key: string; from: Pt; before: Content; all: boolean; moved: boolean; screen: Pt }
   | { type: "corner"; key: string; corner: Corner; before: Content }
   | { type: "tip"; key: string; before: Content };
 
 /** A press that travels less than this many pixels is a click. */
 const CLICK = 4;
+/** A polygon's click this near its first corner, in pixels, closes it. */
+const CLOSE = 8;
 
 export function MarkLayer({ page, width: pageW, height: pageH, marks, ctl }: { page: number; width: number; height: number; marks: Mark[]; ctl: Marking }) {
   const svg = useRef<SVGSVGElement>(null);
@@ -88,7 +100,8 @@ export function MarkLayer({ page, width: pageW, height: pageH, marks, ctl }: { p
     return () => ro.disconnect();
   }, [pageW, ctl.hidden && !ctl.on]);
 
-  // Escape cancels what is half drawn; Enter ends a line.
+  // Escape cancels what is half drawn; Enter ends a line or closes a polygon;
+  // Backspace takes back a line's or a polygon's last corner.
   const drawing = !!gesture && gesture.type !== "move" && gesture.type !== "corner" && gesture.type !== "tip";
   useEffect(() => {
     if (!drawing) return;
@@ -97,13 +110,20 @@ export function MarkLayer({ page, width: pageW, height: pageH, marks, ctl }: { p
   }, [drawing]);
   useEffect(() => {
     if (gesture?.type !== "line") return;
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Enter" && !e.defaultPrevented) { e.preventDefault(); finishLine(); } };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.defaultPrevented) return;
+      if (e.key === "Enter") { e.preventDefault(); finishLine(); }
+      else if (e.key === "Backspace") { e.preventDefault(); dropCorner(); }
+    };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
   });
 
-  // A tool change ends a line half drawn.
-  useEffect(() => { if (gestureRef.current?.type === "line" && ctl.tool !== "line") finishLine(); }, [ctl.tool]);
+  // A tool change ends a line or a polygon half drawn.
+  useEffect(() => {
+    const g = gestureRef.current;
+    if (g?.type === "line" && ctl.tool !== (g.polygon ? "polygon" : "line")) finishLine();
+  }, [ctl.tool]);
 
   if (ctl.hidden && !ctl.on) return null;
 
@@ -116,13 +136,29 @@ export function MarkLayer({ page, width: pageW, height: pageH, marks, ctl }: { p
   const lineWidth = () => strokeWidth(pxPerPt, pageW);
   const base = { ...size };
 
+  // Two points within a pixel on screen are one.
+  const same = (a: Pt, b: Pt) => Math.hypot(a[0] - b[0], a[1] - b[1]) * pxPerPt <= 1;
   const finishLine = () => {
     const g = gestureRef.current;
     if (g?.type !== "line") return;
     setGesture(null);
+    // A polygon is saved as a line that ends on its first corner: the server
+    // and the copy take it as a line, closed (no new kind, no migration).
+    if (g.polygon) {
+      const points = closePolygon(g.points, same);
+      if (points) ctl.store.create({ kind: "line", page, shape: { ...base, points, width: lineWidth() } as PathShape, body: "", colour: ctl.colour, report: false });
+      return;
+    }
     // A double-click lands its point twice; a point on top of the last adds nothing.
-    const points = g.points.filter((p, i) => i === 0 || Math.hypot(p[0] - g.points[i - 1][0], p[1] - g.points[i - 1][1]) * pxPerPt > 1);
+    const points = g.points.filter((p, i) => i === 0 || !same(p, g.points[i - 1]));
     if (points.length >= 2) ctl.store.create({ kind: "line", page, shape: { ...base, points: points.map(roundPt), width: lineWidth() } as PathShape, body: "", colour: ctl.colour, report: false });
+  };
+  // Backspace: the last corner goes; with none left, so does the line.
+  const dropCorner = () => {
+    const g = gestureRef.current;
+    if (g?.type !== "line") return;
+    if (g.points.length <= 1) { setGesture(null); return; }
+    setGesture({ ...g, points: g.points.slice(0, -1), down: null, screen: null });
   };
 
   const down = (e: ReactPointerEvent<SVGSVGElement>) => {
@@ -141,6 +177,8 @@ export function MarkLayer({ page, width: pageW, height: pageH, marks, ctl }: { p
     const g = gestureRef.current;
     if (g?.type === "line") {
       const last = g.points[g.points.length - 1];
+      // A click on a polygon's first corner closes it.
+      if (g.polygon && g.points.length >= 3 && Math.hypot(p[0] - g.points[0][0], p[1] - g.points[0][1]) * pxPerPt <= CLOSE) { finishLine(); return; }
       const next = e.shiftKey ? onPage(snap45(last, p), size) : p;
       setGesture({ ...g, points: [...g.points, next], hover: next, down: null, screen: null });
       return;
@@ -168,8 +206,8 @@ export function MarkLayer({ page, width: pageW, height: pageH, marks, ctl }: { p
     switch (ctl.tool) {
       case "comment": setGesture({ type: "comment", tip: p, now: p, screen, moved: false }); break;
       case "box": case "cloud": setGesture({ type: "rect", kind: ctl.tool, from: p, now: p }); break;
-      case "pen": setGesture({ type: "pen", points: [p] }); break;
-      case "line": setGesture({ type: "line", points: [p], hover: p, down: p, screen }); break;
+      case "line": setGesture({ type: "line", polygon: false, points: [p], hover: p, down: p, screen }); break;
+      case "polygon": setGesture({ type: "line", polygon: true, points: [p], hover: p, down: null, screen: null }); break;
     }
   };
 
@@ -180,12 +218,6 @@ export function MarkLayer({ page, width: pageW, height: pageH, marks, ctl }: { p
     switch (g.type) {
       case "comment": setGesture({ ...g, now: p, moved: g.moved || far(g.screen, [e.clientX, e.clientY]) }); break;
       case "rect": case "snip": setGesture({ ...g, now: p }); break;
-      case "pen": {
-        const events = (e.nativeEvent as PointerEvent).getCoalescedEvents?.() ?? [];
-        const added = (events.length ? events : [e.nativeEvent]).map(ev => onPage(point(ev), size));
-        setGesture({ ...g, points: [...g.points, ...added] });
-        break;
-      }
       case "line": {
         const last = g.points[g.points.length - 1];
         setGesture({ ...g, hover: e.shiftKey ? onPage(snap45(last, p), size) : p });
@@ -231,7 +263,7 @@ export function MarkLayer({ page, width: pageW, height: pageH, marks, ctl }: { p
         ctl.setDraft({
           page, ...size, tip: dragged ? roundPt(g.tip) : null, anchor: at,
           align: dragged ? [p[0] < g.tip[0] ? 1 : 0, p[1] < g.tip[1] ? 1 : 0] : [0, 0],
-          size: textSize(pxPerPt, pageW), width, colour: ctl.colour, report: false, text: "",
+          size: scaledSize(textSize(pxPerPt, pageW), ctl.scale), wrap: ctl.wrap, scale: ctl.scale, width, colour: ctl.colour, report: false, text: "",
         });
         break;
       }
@@ -245,12 +277,6 @@ export function MarkLayer({ page, width: pageW, height: pageH, marks, ctl }: { p
         const r = rectFrom(g.from, p);
         if (r[2] * pxPerPt < CLICK || r[3] * pxPerPt < CLICK) break;
         ctl.snip(page, r);
-        break;
-      }
-      case "pen": {
-        const points = simplifyStroke([...g.points, p], 0.6 / pxPerPt).map(roundPt);
-        if (points.length < 2 || !far([points[0][0] * pxPerPt, points[0][1] * pxPerPt], [points[points.length - 1][0] * pxPerPt, points[points.length - 1][1] * pxPerPt]) && points.length < 3) break;
-        ctl.store.create({ kind: "pen", page, shape: { ...base, points, width } as PathShape, body: "", colour: ctl.colour, report: false });
         break;
       }
       case "move": case "corner": case "tip": {
@@ -270,7 +296,7 @@ export function MarkLayer({ page, width: pageW, height: pageH, marks, ctl }: { p
     const m = hit ? markOf(hit.dataset.markKey!) : undefined;
     if (!m || m.kind !== "comment" || isSent(m) || !("at" in m.shape)) return;
     const c = m.shape as CommentShape;
-    ctl.setDraft({ key: m.key, page, ...size, tip: c.tip, anchor: c.at, align: [0, 0], size: c.size, width: commentWidth(c), colour: m.colour, report: m.report, text: m.body });
+    ctl.setDraft({ key: m.key, page, ...size, tip: c.tip, anchor: c.at, align: [0, 0], size: c.size, wrap: wrapOf(c), scale: scaleOf(c), width: commentWidth(c), colour: m.colour, report: m.report, text: m.body });
   };
 
   const handlePx = 9 / pxPerPt;
@@ -293,7 +319,7 @@ export function MarkLayer({ page, width: pageW, height: pageH, marks, ctl }: { p
     onDoubleClick={doubleClick}
   >
     {shown.map(m => <MarkShape key={m.key} mark={m} hitWidth={12 / pxPerPt} />)}
-    {gesture && <GestureShape g={gesture} colour={COLOURS[ctl.colour]} width={lineWidth()} />}
+    {gesture && <GestureShape g={gesture} colour={COLOURS[ctl.colour]} width={lineWidth()} handle={9 / pxPerPt} />}
     {ctl.on && ctl.snipped?.page === page && !gesture && <path className="snip-region" d={rectPath(ctl.snipped.region)} />}
     {selected && <Selection mark={selected} handle={handlePx} />}
     {marks.filter(m => m.state === "failed").map(m => <NotSaved key={`f-${m.key}`} mark={m} pxPerPt={pxPerPt} onRetry={() => ctl.store.retry(m.key)} />)}
@@ -362,7 +388,7 @@ function CommentBlock({ shape, colour, number, hitWidth, hideText }: { shape: Co
 }
 
 /** What a press is drawing, before it is saved. */
-function GestureShape({ g, colour, width }: { g: Gesture; colour: string; width: number }) {
+function GestureShape({ g, colour, width, handle }: { g: Gesture; colour: string; width: number; handle: number }) {
   const stroke = { fill: "none", stroke: colour, strokeWidth: width, strokeLinejoin: "round" as const, strokeLinecap: "round" as const };
   switch (g.type) {
     case "comment": {
@@ -379,8 +405,18 @@ function GestureShape({ g, colour, width }: { g: Gesture; colour: string; width:
     }
     // The region being snipped: a quiet outline, never a mark.
     case "snip": return <path className="snip-region" d={rectPath(rectFrom(g.from, g.now))} />;
-    case "pen": return <path className="mark-drawing" d={polylinePath(g.points)} {...stroke} />;
-    case "line": return <path className="mark-drawing" d={polylinePath(g.hover ? [...g.points, g.hover] : g.points)} {...stroke} />;
+    case "line": {
+      const d = polylinePath(g.hover ? [...g.points, g.hover] : g.points);
+      if (!g.polygon) return <path className="mark-drawing" d={d} {...stroke} />;
+      // A polygon shows the edge that would close it, faintly, and a ring on
+      // its first corner to click.
+      const first = g.points[0], last = g.hover ?? g.points[g.points.length - 1];
+      return <g className="mark-drawing">
+        <path d={d} {...stroke} />
+        {g.points.length >= 2 && <line className="mark-closing" x1={last[0]} y1={last[1]} x2={first[0]} y2={first[1]} stroke={colour} strokeWidth={width} strokeDasharray={`${2 * width} ${2 * width}`} />}
+        {g.points.length >= 3 && <circle className="mark-polygon-start" data-polygon-start="" cx={first[0]} cy={first[1]} r={handle / 2} />}
+      </g>;
+    }
     default: return null;
   }
 }
@@ -479,7 +515,7 @@ function DraftEditor({ draft, number, ctl }: { draft: Draft; number: number | nu
           // Only a press that saved the words closes the box; anything else gives the focus back.
           if (el && el.isConnected && ctl.draft && !document.activeElement?.matches("input, textarea, select, [contenteditable='true']")) el.focus({ preventScroll: true });
         })}
-        style={{ width: `${Math.min(block.textW + 0.6 * draft.size, 22 * draft.size + 0.01)}px`, height: `${lines.length * block.line}px`, fontSize: `${draft.size}px`, lineHeight: `${block.line}px`, color: colour, fontFamily: MARK_FONT }}
+        style={{ width: `${Math.min(block.textW + 0.6 * draft.size, draft.wrap * draft.size + 0.01)}px`, height: `${lines.length * block.line}px`, fontSize: `${draft.size}px`, lineHeight: `${block.line}px`, color: colour, fontFamily: MARK_FONT }}
       />
     </foreignObject>
   </g>;
@@ -488,7 +524,7 @@ function DraftEditor({ draft, number, ctl }: { draft: Draft; number: number | nu
 /** The lines a draft's words break into as they are typed: a line the PM
  * has just begun stays, even while it is empty. */
 export function draftLines(draft: Draft): string[] {
-  return wrapLines(draft.text, draft.size, measureText, undefined, false);
+  return wrapLines(draft.text, draft.size, measureText, draft.wrap * draft.size, false);
 }
 
 /** Where a draft's block sits, kept on its page. */
