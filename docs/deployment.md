@@ -26,7 +26,23 @@ a symlink to the live one; files live in `/var/lib/sitewise/files`; logs via
 ## State of the live server
 
 Live since 8 Nov 2026 (first release `79a8d5f`, fresh empty database, no
-local data copied). Current release: `8504ea6`, deployed 6 Dec 2026 15:42,
+local data copied). Current release: `2eea9ea`, deployed 6 Dec 2026 17:19,
+with no migration (still 104) and no new setting: drafting with the model
+(`docs/decisions.md` `2026-12-06-drafting-with-the-model`: the Describe bar,
+drafted figures orange until checked, Send and Lodge count them), the
+hatched favicon, and the specs that follow the Describe bar. Roll back to
+`8504ea6` by symlink (an item drafted here keeps `details.drafted`, which
+that release ignores). Before it: `go vet`; the whole Go suite with `-p 1`
+on the merge, failing only `TestTransmittalPools` and
+`TestTransmittalFromAndGlobalCap` (the test database's daily send cap) once
+181 stale `mail_project` addresses in the test database were cleared (200
+fixtures under one name had exhausted `addMailAddress`, failing every
+project create in `internal/httpapi`); tsc, vitest (the three known Program
+engine failures), the build, and 56 Playwright tests over 17 specs, six of
+which needed the selector fixes in `2eea9ea`. After it `/healthz`, the
+start-up log, the favicon, and the sign-in and landing pages in a headless
+browser with no script error; nobody signed in and no draft was made on
+live. The release before it was `8504ea6`, deployed 6 Dec 2026 15:42,
 with no migration and no new setting: the workbench tabs and the new shell
 (`docs/plans/2026-12-06-workbench-tabs.md`, option A: a tab row under a
 shorter header, full-height left nav and documents panel with mirror
