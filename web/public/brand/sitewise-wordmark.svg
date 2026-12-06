@@ -5,7 +5,7 @@
        is cut by the level line and its lower half slips one step along it: the
        building above, the ground below in 45° section hatch. "sitewise" is
        Geist Medium outlined to a path (OFL). The favicon (sitewise-datum.svg)
-       keeps the plain half-tint, which reads better at 16px. -->
+       hatches the ground too, with fewer, heavier bars that hold at 16px. -->
   <clipPath id="ground"><path d="M14 34A24 24 0 0 0 62 34Z"/></clipPath>
   <path d="M8 31A24 24 0 0 1 56 31Z"/>
   <path d="M-9 30L23 62M0 30L32 62M9 30L41 62M18 30L50 62M27 30L59 62M36 30L68 62M45 30L77 62M54 30L86 62" fill="none" stroke="#000" stroke-width="3.4" clip-path="url(#ground)"/>

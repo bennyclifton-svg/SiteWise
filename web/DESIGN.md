@@ -72,8 +72,9 @@ hold the surfaces. They load after the surface stylesheets.
 - **Logo.** The datum lockup (`Wordmark.tsx` over the file above), Section version (owner pick
   8 Nov 2026): the structure above the level line is solid, the slipped ground
   below it is drawn in 45° section hatch. In the current text colour. The
-  favicon (`public/brand/sitewise-datum.svg`) keeps the plain half-tint,
-  which reads better at 16px.
+  favicon (`public/brand/sitewise-datum.svg`, and `public/favicon.png` drawn
+  from it) is hatched too (owner, 6 Dec 2026), with fewer, heavier bars so
+  they stay bars at 16px.
 - **Ground-line button** (owner pick 8 Nov 2026). Page-level actions only:
   Update (`UpdateButton`) and back out of a drilled-in view (`BackButton`),
   both `GroundButton.tsx`. A pen-drawn box whose corners cross, the label
