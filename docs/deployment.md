@@ -26,7 +26,24 @@ a symlink to the live one; files live in `/var/lib/sitewise/files`; logs via
 ## State of the live server
 
 Live since 8 Nov 2026 (first release `79a8d5f`, fresh empty database, no
-local data copied). Current release: `2eea9ea`, deployed 6 Dec 2026 17:19,
+local data copied). Current release: `485a90c`, deployed 6 Dec 2026 22:24,
+with migration 105 (`user_logins`): sign in with Google or Microsoft
+(`docs/plans/2026-12-06-sign-in-with-google-microsoft.md`). It is **off on
+live**: none of the four `SITEWISE_{GOOGLE,MICROSOFT}_CLIENT_{ID,SECRET}`
+settings is in `/etc/sitewise/sitewise.env`, so `/api/auth/providers` lists
+none and no button shows. Turn it on per "Sign in with Google or Microsoft"
+below, after Google's app is published. Dump before it:
+`/root/sitewise-before-485a90c.dump`; roll back to `2eea9ea` by symlink (it
+ignores the new table; a person who signed up with a provider has no
+password there). Before it: `go vet`, the whole Go suite with `-p 1`
+(failing only the known `TestTransmittalPools`,
+`TestTransmittalFromAndGlobalCap` and `TestMeridianAnswerKey`), the
+knowledge check, the build, vitest (the three known Program engine
+failures) and the accounts and landing Playwright specs. After it
+`/healthz`, the start-up log, the migration (the table, 2 projects, 62
+documents) and the sign-in and sign-up pages in a headless browser with no
+script error; nobody signed in. The release before it was `2eea9ea`,
+deployed 6 Dec 2026 17:19,
 with no migration (still 104) and no new setting: drafting with the model
 (`docs/decisions.md` `2026-12-06-drafting-with-the-model`: the Describe bar,
 drafted figures orange until checked, Send and Lodge count them), the
