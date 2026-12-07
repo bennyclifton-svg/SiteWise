@@ -1,9 +1,11 @@
 <!DOCTYPE html>
 <!--
-  DRAFT for review by an Australian lawyer before launch. Replace every
-  [BRACKETED] item, and confirm each service provider's data location in
-  section 6 against that provider's current terms. When this page changes,
-  update TermsVersion in internal/httpapi/billing.go.
+  DRAFT for review by an Australian lawyer before launch. Confirm each
+  service provider's data location in section 6 against that provider's
+  current terms (TypeSafe's is not yet confirmed), and section 9 once
+  off-site backups run. When this page changes, update TermsVersion in
+  internal/httpapi/billing.go. Google's brand check reads this page: keep the
+  "Sign in with Google or Microsoft" section and its Limited Use sentence.
 -->
 <html lang="en-AU">
 <head>
@@ -27,29 +29,45 @@
 <main class="sheet">
 <div class="band perspex">
 <h1>Privacy Policy</h1>
-<p class="updated">Version 2026-11-07 · Last updated 7 November 2026</p>
+<p class="updated">Version 2026-12-07 · Last updated 7 December 2026</p>
 </div>
 <div class="body">
 
 <div class="summary">
   <p><strong>In short.</strong> We collect what we need to run your account and read your project
-  documents. The application and its database are hosted in Sydney. We use a small number of
+  documents. The application and its database are hosted by BinaryLane, an Australian provider,
+  on a server in Singapore. We use a small number of
   service providers, some of them overseas, for payments, email and document reading. We do not
   sell personal information, show ads, or use tracking cookies. You can ask to see, correct or
   delete your information at any time.</p>
 </div>
 
 <h2>1. Who we are</h2>
-<p>SiteWise is operated by [LEGAL ENTITY NAME] (ABN [ABN]) of [BUSINESS ADDRESS] ("we", "us").
+<p>SiteWise is operated by Benjamin C Clifton, a sole trader (ABN 42 280 139 426) of NSW 2040,
+Australia ("we", "us").
 We handle personal information in line with the <em>Privacy Act 1988</em> (Cth) and the
 Australian Privacy Principles. Contact us about privacy at
-<a href="mailto:[PRIVACY EMAIL]">[PRIVACY EMAIL]</a>.</p>
+<a href="mailto:bennyclifton380@gmail.com">bennyclifton380@gmail.com</a>.</p>
 
 <h2>2. What we collect</h2>
 <h3>Account information</h3>
-<p>Your email address, a scrambled (hashed) form of your password, your role in your account,
-when you accepted our terms, and whether you have confirmed your email. We never store your
-password itself.</p>
+<p>Your email address, a scrambled (hashed) form of your password if you set one, your role in
+your account, when you accepted our terms, and whether you have confirmed your email. We never
+store your password itself.</p>
+<h3>Sign in with Google or Microsoft</h3>
+<p>If you choose to sign in with Google or Microsoft, that company confirms who you are and sends
+us three things: your name, your email address, and an identifier for your Google or Microsoft
+account. We ask for nothing more (the "openid", "email" and "profile" permissions only). We
+never see your Google or Microsoft password, and we do not access your email, contacts,
+calendar, files or anything else in your Google or Microsoft account.</p>
+<p>We use these details only to sign you in, to create your SiteWise account and to recognise
+you next time. We keep your email address and the account identifier with your account, and the
+date you last signed in this way. Your name is used only on the welcome screen when you first
+sign up and is not stored. We do not share these details with anyone, sell them, use them for
+advertising, or use them to train artificial intelligence models.</p>
+<p>SiteWise's use of information received from Google APIs adheres to the
+<a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services
+User Data Policy</a>, including the Limited Use requirements.</p>
 <h3>Billing information</h3>
 <p>If you buy a paid plan, Stripe collects your name or business name, billing address, ABN or
 other tax number if you give one, and payment details. We receive and keep your plan, billing
@@ -69,8 +87,9 @@ each account, to apply plan limits and to understand how the Service is used.</p
 
 <h2>3. How we collect it</h2>
 <p>Mostly directly from you when you sign up, upload documents or contact us. We also receive
-information from Stripe about your payments, and from an account owner who invites you to join
-their team (your email address).</p>
+information from Stripe about your payments, from an account owner who invites you to join
+their team (your email address), and from Google or Microsoft if you sign in with them (see
+section 2).</p>
 <p>If you upload a document that contains someone else's personal information, you are
 responsible for having the right to share it with us for this purpose (see the Terms of
 Service, section 5.3).</p>
@@ -93,8 +112,11 @@ intelligence models. We only send marketing emails if you have agreed to receive
 marketing email has an unsubscribe link, as the <em>Spam Act 2003</em> requires.</p>
 
 <h2>5. Cookies and browser storage</h2>
-<p>SiteWise sets one cookie: a session cookie that keeps you signed in. It is strictly necessary
-and lasts up to 14 days or until you sign out. Your browser also stores a few display
+<p>SiteWise sets a session cookie that keeps you signed in. It is strictly necessary and lasts
+up to 14 days or until you sign out. If you sign in with Google or Microsoft, two more
+strictly necessary cookies hold that one sign-in while it is under way: one for up to 10
+minutes while you are on Google's or Microsoft's page, and one for up to 15 minutes while you
+look over the welcome screen. Both are deleted as soon as the sign-in finishes. Your browser also stores a few display
 preferences on your device (light or dark theme, panel widths and similar). We do not use
 analytics, advertising or tracking cookies, and our pages load no third-party scripts.</p>
 <p>Stripe's payment pages, which you visit when you subscribe or manage billing, are run by
@@ -107,12 +129,12 @@ it:</p>
 <table>
   <thead><tr><th>Provider</th><th>What for</th><th>Where the data is held</th></tr></thead>
   <tbody>
-    <tr><td>[HOSTING PROVIDER, e.g. BinaryLane]</td><td>Servers that run SiteWise, its database and stored files</td><td>Sydney, Australia</td></tr>
-    <tr><td>[BACKUP STORAGE PROVIDER]</td><td>Encrypted backups. Data is encrypted before it leaves our server and the provider cannot read it</td><td>[BACKUP LOCATION]</td></tr>
+    <tr><td>BinaryLane</td><td>The server that runs SiteWise, its database and stored files</td><td>Singapore</td></tr>
     <tr><td>Stripe</td><td>Payments, subscriptions and tax invoices</td><td>Australia and the United States, and other countries where Stripe operates</td></tr>
-    <tr><td>[EMAIL PROVIDER, e.g. Resend]</td><td>Sending account emails</td><td>[EMAIL PROVIDER LOCATION, e.g. United States]</td></tr>
-    <tr><td>TypeSafe (System One)</td><td>Automated reading of document text to answer specific questions about a document</td><td>[TYPESAFE PROCESSING LOCATION]</td></tr>
-    <tr><td>[ANTHROPIC: A PROCESSOR OF TENDER PAGES, ONLY FOR ORGANISATIONS THAT SWITCH THE TENDER MODEL ON]</td><td>[PURPOSE WORDING TO BE WRITTEN WITH YOUR LAWYER]</td><td>[ANTHROPIC PROCESSING LOCATION AND RETENTION SETTING]</td></tr>
+    <tr><td>Mailgun</td><td>Sending account emails, and sending and receiving your projects' email</td><td>United States</td></tr>
+    <tr><td>TypeSafe (System One)</td><td>Automated reading of document text to answer specific questions about a document</td><td>Outside Australia, under TypeSafe's terms</td></tr>
+    <tr><td>Anthropic</td><td>Only for accounts whose owner switches the AI assistant on: answering questions in chat, drafting text you ask for, and listing the lines of a tender, from the records and documents of the project in use</td><td>United States</td></tr>
+    <tr><td>Google and Microsoft</td><td>Only if you choose to sign in with them: confirming who you are (section 2). We send them nothing about your projects</td><td>Under Google's and Microsoft's own privacy terms</td></tr>
   </tbody>
 </table>
 <p>If you talk to SiteWise with the microphone, your browser's own speech service turns what you
@@ -126,19 +148,18 @@ you.</p>
 
 <h2>7. Overseas disclosure</h2>
 <p>Some of the providers in section 6 hold or process information outside Australia, including
-in [COUNTRIES, e.g. the United States]. Before we disclose personal information overseas, we
-take reasonable steps to make sure the recipient handles it in a way that is consistent with the
-Australian Privacy Principles, including through contract terms. Backups are encrypted on our
-server before they are sent, so the backup provider holds only data it cannot read.</p>
+in Singapore and the United States. Before we disclose personal information overseas, we take
+reasonable steps to make sure the recipient handles it in a way that is consistent with the
+Australian Privacy Principles, including through contract terms.</p>
 
 <h2>8. How we protect it</h2>
 <ul>
   <li>All connections to SiteWise are encrypted (HTTPS).</li>
-  <li>Passwords are stored only as strong one-way hashes.</li>
+  <li>Passwords are stored only as strong one-way hashes. If you sign in only with Google or
+  Microsoft, we hold no password for you at all.</li>
   <li>Each account's data is kept separate, and every request is checked against the account it
   belongs to.</li>
   <li>The database accepts connections only from the server itself.</li>
-  <li>Backups are encrypted before they leave the server.</li>
   <li>Access to servers is limited to the people who run SiteWise and protected by key-based
   sign-in.</li>
 </ul>
@@ -151,16 +172,17 @@ Commissioner as the Notifiable Data Breaches scheme requires.</p>
   <li>Account information and project content: while your account is open. After an account is
   closed we keep it for 30 days so you can ask for a copy (Terms of Service, section 11), then
   delete it from the Service.</li>
-  <li>Database backups: kept for about five weeks, then deleted automatically.</li>
-  <li>File backups: kept for up to [FILE BACKUP RETENTION, e.g. 12 months], then deleted. They are
-  encrypted and used only to recover from a failure.</li>
-  <li>Server logs: kept for up to [LOG RETENTION, e.g. 90 days].</li>
+  <li>Backup copies of the database, made on our server before each update: kept only as long
+  as they are needed to recover from a failed update, then deleted.</li>
+  <li>Server logs: kept for a limited period, then deleted automatically.</li>
+  <li>A Google or Microsoft sign-in link: until you remove that person from your team or close
+  your account.</li>
   <li>Billing records: kept for seven years, as Australian tax law requires.</li>
 </ul>
 
 <h2>10. Your rights</h2>
 <p>You can ask us for access to the personal information we hold about you, ask us to correct
-it, or ask us to delete your account. Email <a href="mailto:[PRIVACY EMAIL]">[PRIVACY EMAIL]</a>.
+it, or ask us to delete your account. Email <a href="mailto:bennyclifton380@gmail.com">bennyclifton380@gmail.com</a>.
 We will reply within 30 days. We may need to confirm your identity first. If we cannot do what
 you ask, for example because the law requires us to keep billing records, we will explain why.</p>
 <p>If your information appears in documents uploaded by one of our customers, that customer
@@ -184,7 +206,7 @@ effect.</p>
     <a href="/legal/privacy.html" aria-current="page">Privacy Policy</a>
     <a href="/legal/refunds.html">Cancellations and refunds</a>
   </nav>
-  <p>[LEGAL ENTITY NAME] · ABN [ABN] · <a href="mailto:[PRIVACY EMAIL]">[PRIVACY EMAIL]</a></p>
+  <p>Benjamin C Clifton · ABN 42 280 139 426 · <a href="mailto:bennyclifton380@gmail.com">bennyclifton380@gmail.com</a></p>
 </footer>
 </body>
 </html>

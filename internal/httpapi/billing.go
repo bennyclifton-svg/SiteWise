@@ -19,7 +19,7 @@ import (
 
 // TermsVersion is the date of the Terms of Service and Privacy Policy a new
 // user accepts (web/public/legal). Change it when either document changes.
-const TermsVersion = "2026-11-07"
+const TermsVersion = "2026-12-07"
 
 const (
 	verifyLifetime   = 24 * time.Hour
