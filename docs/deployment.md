@@ -26,7 +26,13 @@ a symlink to the live one; files live in `/var/lib/sitewise/files`; logs via
 ## State of the live server
 
 Live since 8 Nov 2026 (first release `79a8d5f`, fresh empty database, no
-local data copied). Current release: `485a90c`, deployed 6 Dec 2026 22:24,
+local data copied). Current release: `82156a6`, deployed 7 Dec 2026 20:52,
+with no migration (still 105) and no new setting: the legal pages name the
+operator (Benjamin C Clifton, sole trader, ABN 42 280 139 426) and the
+privacy policy covers Google and Microsoft sign-in, for Google's brand
+check. Roll back to `485a90c` by symlink. After it `/healthz`, the start-up
+log and the four legal pages (no blank left, no script error). The release
+before it was `485a90c`, deployed 6 Dec 2026 22:24,
 with migration 105 (`user_logins`): sign in with Google or Microsoft
 (`docs/plans/2026-12-06-sign-in-with-google-microsoft.md`). It is **off on
 live**: none of the four `SITEWISE_{GOOGLE,MICROSOFT}_CLIENT_{ID,SECRET}`
