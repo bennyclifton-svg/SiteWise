@@ -34,11 +34,15 @@ check. Roll back to `485a90c` by symlink. After it `/healthz`, the start-up
 log and the four legal pages (no blank left, no script error). The release
 before it was `485a90c`, deployed 6 Dec 2026 22:24,
 with migration 105 (`user_logins`): sign in with Google or Microsoft
-(`docs/plans/2026-12-06-sign-in-with-google-microsoft.md`). It is **off on
-live**: none of the four `SITEWISE_{GOOGLE,MICROSOFT}_CLIENT_{ID,SECRET}`
-settings is in `/etc/sitewise/sitewise.env`, so `/api/auth/providers` lists
-none and no button shows. Turn it on per "Sign in with Google or Microsoft"
-below, after Google's app is published. Dump before it:
+(`docs/plans/2026-12-06-sign-in-with-google-microsoft.md`). **On since 7 Dec
+2026 21:13**: the owner asked for the four
+`SITEWISE_{GOOGLE,MICROSOFT}_CLIENT_{ID,SECRET}` settings to be copied from
+the dev `.env` to `/etc/sitewise/sitewise.env` (backup beside it,
+`sitewise.env.bak-20261207-signin`); both buttons show, and each provider's
+page opened for the app with the sitewise.au callback. Nobody signed in
+through them on live yet. Google's app is in production; its brand review
+(for the logo) is owed after sitewise.au was verified in Search Console on
+7 Dec. Microsoft's optional claims `email` and `xms_edov` are set. Dump before it:
 `/root/sitewise-before-485a90c.dump`; roll back to `2eea9ea` by symlink (it
 ignores the new table; a person who signed up with a provider has no
 password there). Before it: `go vet`, the whole Go suite with `-p 1`
