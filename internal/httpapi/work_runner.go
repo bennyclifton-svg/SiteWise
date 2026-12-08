@@ -703,8 +703,24 @@ func (r *workRunner) secondRead(ctx context.Context, d Deps, run store.WorkRun, 
 	}
 	var b strings.Builder
 	b.WriteString("The drafted values, each with its source as the drafting pass gave it and the source text SiteWise holds for it.\n\n")
+	// A response's register rows rest on the message it answers, which is
+	// no passage and has no tag: the reader is shown it once, whole. Without
+	// it every row was doubted as having no source (the played run, 12 of
+	// 12).
+	onMessage := ""
+	if id := run.Subject["message"]; id != "" {
+		if m, err := d.Store.MailMessageByID(ctx, run.OrgID, run.ProjectID, id); err == nil {
+			onMessage = "(the message above)"
+			fmt.Fprintf(&b, "The message this work answers, as its sender wrote it. A value whose source is the email or the message rests on it.\nFrom: %s <%s>\nReceived: %s\nSubject: %s\n<<<\n%s\n>>>\n\n",
+				m.SenderName, m.Sender, m.ReceivedAt.In(r.now().Location()).Format("2 January 2006"), m.Subject, clip(m.Body, 12000))
+		}
+	}
 	for i, v := range values {
-		fmt.Fprintf(&b, "%d. %s, %s: %s\n   Source: %s\n   Source text: %s\n\n", i+1, v.Label, v.Field, clip(v.Value, 2000), v.Source, sourceText(st, v.Source))
+		text := sourceText(st, v.Source)
+		if text == noSourceText && onMessage != "" && v.Item != "" {
+			text = onMessage
+		}
+		fmt.Fprintf(&b, "%d. %s, %s: %s\n   Source: %s\n   Source text: %s\n\n", i+1, v.Label, v.Field, clip(v.Value, 2000), v.Source, text)
 	}
 	conv := llm.Conversation{Name: "work-check", Model: model, System: secondReaderPrompt, Tools: []llm.Tool{verdictTool},
 		History: []json.RawMessage{llm.UserText(b.String())}, MaxTokens: 4000, Timeout: 3 * time.Minute, Think: true, Effort: llm.EffortMedium}
@@ -880,10 +896,14 @@ func sourceText(st *agent.State, source string) string {
 		if records := recordWord.FindAllString(source, 4); len(records) > 0 {
 			return "(SiteWise's own record, read by the drafting pass and not shown here: " + strings.Join(records, ", ") + ")"
 		}
-		return "(the source names no passage or figure read in this run)"
+		return noSourceText
 	}
 	return clip(strings.Join(parts, " | "), 8000)
 }
+
+// noSourceText is what the reader is told when a source points at nothing
+// the run read.
+const noSourceText = "(the source names no passage or figure read in this run)"
 
 var (
 	bracketTag = regexp.MustCompile(`\[([pf]\d+)\]`)

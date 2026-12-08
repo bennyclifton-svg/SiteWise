@@ -177,7 +177,7 @@ func printRFP(read store.RFPRead, r *reader) error {
 		}
 	}
 	if res.ScopeByStage {
-		r.line("  Lines: line:<stage>.<line> takes I, X or D (deleted); wording:<stage>.<line> rewords it (one line, at most 300 characters, no braces); custom:<stage> is the whole list of the stage's own lines, each {id, text, value I or X}, at most 40.")
+		r.line("  Lines: line:<stage>.<line> takes I, X or D (deleted); wording:<stage>.<line> rewords it (one line, at most 300 characters, no braces); custom:<stage> is the whole list of the stage's own lines, each {id, text, value I or X}, at most 40; a new line's id is u then 1 to 15 lower-case letters or digits (u1, ucivil).")
 	}
 	if len(res.Elements) > 0 {
 		r.line("Elements: element:<key> takes include, option, exclude or ask.")
@@ -217,7 +217,7 @@ func printRFP(read store.RFPRead, r *reader) error {
 		}
 		r.line("  position:%s | %s | %s (%s%s)%s%s%s", p.Key, p.Label, p.Value, p.Source, extra, mark("position:"+p.Key), mark("responsible:"+p.Key), wording)
 	}
-	r.line("Terms: term:<key> = D deletes one; wording:terms.<key> rewords it (one line, at most 600 characters, keeping only its own {field:x} slots); custom:terms is the whole list of the PM's own terms, each {id, text, value I}, at most 20.")
+	r.line("Terms: term:<key> = D deletes one; wording:terms.<key> rewords it (one line, at most 600 characters, keeping only its own {field:x} slots); custom:terms is the whole list of the PM's own terms, each {id, text, value I}, at most 20, ids as for a stage's own lines.")
 	own := []string{}
 	for _, t := range res.Terms {
 		if t.Custom {

@@ -187,7 +187,7 @@ func TestSourceTextReadsAPersonsSource(t *testing.T) {
 	if got := sourceText(st, "Profile: industrial warehouse, not a house"); !strings.Contains(got, "SiteWise's own record") || !strings.Contains(got, "Profile") {
 		t.Fatalf("a record: %q", got)
 	}
-	if got := sourceText(st, "the email's date"); got != "(the source names no passage or figure read in this run)" {
+	if got := sourceText(st, "the email's date"); got != noSourceText {
 		t.Fatalf("nothing: %q", got)
 	}
 }
