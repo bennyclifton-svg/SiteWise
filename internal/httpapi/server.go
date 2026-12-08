@@ -494,9 +494,18 @@ func (s *Server) Resume(ctx context.Context) (int, error) {
 	}
 	// Work runs a restart left behind are put back once their lease has
 	// passed (RunWork keeps sweeping); queued ones start now.
+	// With background work off, nothing will ever run what is queued or
+	// was running: each ends failed, so its screen stops saying it works
+	// and its subject is free to ask for again.
 	if s.work != nil {
 		s.work.sweep(ctx)
 		s.work.pump()
+	} else if ended, err := s.store.EndWorkRuns(ctx, time.Now(), workOffNote); err != nil {
+		return len(pending) + len(expansions) + len(unread) + len(reading), err
+	} else {
+		for _, run := range ended {
+			s.filer.broker.Wake(run.OrgID)
+		}
 	}
 	programs, err := s.store.PendingProposalPrograms(ctx)
 	if err != nil {

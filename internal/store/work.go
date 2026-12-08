@@ -78,6 +78,15 @@ func scanWorkRun(row pgx.Row) (WorkRun, error) {
 // status "refused" is recorded as already ended, with its note. A subject
 // with a live run gets that run back and ErrRunLive.
 func (s *Store) QueueWorkRun(ctx context.Context, org string, r WorkRun) (WorkRun, error) {
+	return queueWorkRun(ctx, s.pool, org, r)
+}
+
+// workQuerier is a pool or a transaction.
+type workQuerier interface {
+	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
+}
+
+func queueWorkRun(ctx context.Context, q workQuerier, org string, r WorkRun) (WorkRun, error) {
 	if r.Status == "" {
 		r.Status = "queued"
 	}
@@ -89,7 +98,7 @@ func (s *Store) QueueWorkRun(ctx context.Context, org string, r WorkRun) (WorkRu
 	if r.ActorID != "" {
 		actor = &r.ActorID
 	}
-	row := s.pool.QueryRow(ctx, `INSERT INTO work_runs(org_id,id,project_id,kind,subject,subject_key,trigger,actor_id,title,status,note,finished_at)
+	row := q.QueryRow(ctx, `INSERT INTO work_runs(org_id,id,project_id,kind,subject,subject_key,trigger,actor_id,title,status,note,finished_at)
 SELECT $1::uuid,$2::uuid,p.id,$4,$5::jsonb,$6,$7,$8::uuid,$9,$10,$11,CASE WHEN $10 IN ('queued','running') THEN NULL ELSE now() END
 FROM projects p WHERE p.org_id=$1::uuid AND p.id::text=$3
 ON CONFLICT (org_id,project_id,subject_key) WHERE status IN ('queued','running') DO NOTHING
@@ -99,7 +108,7 @@ RETURNING `+workRunColumns, org, newID(), r.ProjectID, r.Kind, subject, r.Subjec
 		return out, err
 	}
 	// No row: the project is not the org's, or the subject has a live run.
-	live, err := scanWorkRun(s.pool.QueryRow(ctx, `SELECT `+workRunColumns+` FROM work_runs
+	live, err := scanWorkRun(q.QueryRow(ctx, `SELECT `+workRunColumns+` FROM work_runs
 WHERE org_id=$1::uuid AND project_id::text=$2 AND subject_key=$3 AND status IN ('queued','running')`, org, r.ProjectID, r.SubjectKey))
 	if errors.Is(err, pgx.ErrNoRows) {
 		return WorkRun{}, ErrNotFound
@@ -110,13 +119,38 @@ WHERE org_id=$1::uuid AND project_id::text=$2 AND subject_key=$3 AND status IN (
 	return live, ErrRunLive
 }
 
-// TriggeredWorkRuns counts the runs a trigger started on a project since a
-// time, whatever became of them.
-func (s *Store) TriggeredWorkRuns(ctx context.Context, org, project string, since time.Time) (int, error) {
+// ErrTooManyTriggered: the project has started its most runs on its own in
+// the window.
+var ErrTooManyTriggered = errors.New("too many runs started on their own")
+
+// QueueTriggeredWorkRun queues a run a trigger started, unless the project
+// has already started most runs on its own since a time. The count and the
+// insert are one transaction under the project's work lock, so two
+// triggers at once cannot both pass the count.
+func (s *Store) QueueTriggeredWorkRun(ctx context.Context, org string, r WorkRun, since time.Time, most int) (WorkRun, error) {
+	tx, err := s.pool.Begin(ctx)
+	if err != nil {
+		return WorkRun{}, err
+	}
+	defer tx.Rollback(ctx)
+	// Its own key: a long project write never holds up a trigger, nor the
+	// reverse.
+	if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended('work_runs/' || $1 || '/' || $2, 0))`, org, r.ProjectID); err != nil {
+		return WorkRun{}, err
+	}
 	var n int
-	err := s.pool.QueryRow(ctx, `SELECT count(*) FROM work_runs WHERE org_id=$1::uuid AND project_id::text=$2 AND trigger<>'asked' AND created_at>=$3`,
-		org, project, since).Scan(&n)
-	return n, err
+	if err := tx.QueryRow(ctx, `SELECT count(*) FROM work_runs WHERE org_id=$1::uuid AND project_id::text=$2 AND trigger<>'asked' AND created_at>=$3`,
+		org, r.ProjectID, since).Scan(&n); err != nil {
+		return WorkRun{}, err
+	}
+	if n >= most {
+		return WorkRun{}, ErrTooManyTriggered
+	}
+	out, err := queueWorkRun(ctx, tx, org, r)
+	if err != nil {
+		return out, err
+	}
+	return out, tx.Commit(ctx)
 }
 
 // WorkRuns is a project's latest runs, newest first.
@@ -151,12 +185,17 @@ func (s *Store) GetWorkRun(ctx context.Context, org, project, id string) (WorkRu
 	return r, err
 }
 
-// ClaimWorkRun takes the oldest queued run of any org and marks it
-// running under a lease. ok is false when nothing is queued.
+// ClaimWorkRun takes the oldest queued run and marks it running under a
+// lease. A run of an org that already has one running waits while another
+// org has a run queued, so one org never holds both of the server's slots
+// ahead of another; with no other org waiting it is taken. ok is false
+// when nothing is queued.
 func (s *Store) ClaimWorkRun(ctx context.Context, now time.Time, lease time.Duration) (WorkRun, bool, error) {
 	r, err := scanWorkRun(s.pool.QueryRow(ctx, `UPDATE work_runs w SET status='running', attempts=w.attempts+1, lease_until=$1::timestamptz+$2::interval,
  started_at=COALESCE(w.started_at,$1)
-WHERE (w.org_id,w.id) = (SELECT org_id,id FROM work_runs WHERE status='queued' ORDER BY created_at, id LIMIT 1 FOR UPDATE SKIP LOCKED)
+WHERE (w.org_id,w.id) = (SELECT q.org_id,q.id FROM work_runs q WHERE q.status='queued'
+ ORDER BY EXISTS (SELECT 1 FROM work_runs b WHERE b.org_id=q.org_id AND b.status='running'), q.created_at, q.id
+ LIMIT 1 FOR UPDATE OF q SKIP LOCKED)
 RETURNING `+workRunColumns, now, lease.String()))
 	if errors.Is(err, pgx.ErrNoRows) {
 		return WorkRun{}, false, nil
@@ -201,28 +240,63 @@ WHERE org_id=$1::uuid AND project_id::text=$2 AND id::text=$3 AND status IN ('qu
 	return s.GetWorkRun(ctx, org, project, id)
 }
 
-// SweepWorkRuns puts back a run left running past its lease (a restart)
-// once; a run that has already been put back is failed with the note.
-// It returns the runs it failed, so their orgs' streams can be woken.
-func (s *Store) SweepWorkRuns(ctx context.Context, now time.Time, failNote string) (requeued int, failed []WorkRun, err error) {
+// SweepWorkRuns ends or puts back runs a restart left running past their
+// lease. A run whose turn already applied a change is not run again, since
+// a second pass would write it twice (a respond run's register rows): it
+// ends failed with stoppedNote, and what it wrote stays with its Undo. Any
+// other is put back once; a run already put back is failed with failNote.
+// It returns the runs it ended, so their orgs' streams can be woken.
+func (s *Store) SweepWorkRuns(ctx context.Context, now time.Time, failNote, stoppedNote string) (requeued int, failed []WorkRun, err error) {
+	ended := func(sql string, args ...any) error {
+		rows, err := s.pool.Query(ctx, sql, args...)
+		if err != nil {
+			return err
+		}
+		defer rows.Close()
+		for rows.Next() {
+			r, err := scanWorkRun(rows)
+			if err != nil {
+				return err
+			}
+			failed = append(failed, r)
+		}
+		return rows.Err()
+	}
+	if err := ended(`UPDATE work_runs w SET status='failed', note=$2, lease_until=NULL, finished_at=$1
+WHERE w.status='running' AND w.lease_until < $1 AND w.turn_id IS NOT NULL
+ AND EXISTS (SELECT 1 FROM project_changes c WHERE c.org_id=w.org_id AND c.turn_id=w.turn_id)
+RETURNING `+workRunColumns, now, stoppedNote); err != nil {
+		return 0, failed, err
+	}
 	tag, err := s.pool.Exec(ctx, `UPDATE work_runs SET status='queued', lease_until=NULL WHERE status='running' AND lease_until < $1 AND attempts < 2`, now)
 	if err != nil {
-		return 0, nil, err
+		return 0, failed, err
 	}
-	rows, err := s.pool.Query(ctx, `UPDATE work_runs SET status='failed', note=$2, lease_until=NULL, finished_at=$1
+	err = ended(`UPDATE work_runs SET status='failed', note=$2, lease_until=NULL, finished_at=$1
 WHERE status='running' AND lease_until < $1 RETURNING `+workRunColumns, now, failNote)
+	return int(tag.RowsAffected()), failed, err
+}
+
+// EndWorkRuns fails every run still queued or running, with the note: at a
+// start with background work off nothing will ever run them, and a run
+// left live shows "working" on its screen and holds its subject (409).
+// It returns the runs it ended.
+func (s *Store) EndWorkRuns(ctx context.Context, now time.Time, note string) ([]WorkRun, error) {
+	rows, err := s.pool.Query(ctx, `UPDATE work_runs SET status='failed', note=$2, lease_until=NULL, finished_at=$1
+WHERE status IN ('queued','running') RETURNING `+workRunColumns, now, note)
 	if err != nil {
-		return int(tag.RowsAffected()), nil, err
+		return nil, err
 	}
 	defer rows.Close()
+	var out []WorkRun
 	for rows.Next() {
 		r, err := scanWorkRun(rows)
 		if err != nil {
-			return int(tag.RowsAffected()), failed, err
+			return out, err
 		}
-		failed = append(failed, r)
+		out = append(out, r)
 	}
-	return int(tag.RowsAffected()), failed, rows.Err()
+	return out, rows.Err()
 }
 
 // Month is the first day of t's month, in UTC: the key spend is kept by.
@@ -374,6 +448,20 @@ func (s *Store) ReadWorkSubject(ctx context.Context, org, project, field, id str
 		return WorkSubject{}, ErrNotFound
 	}
 	return w, err
+}
+
+// DocumentProject is the project a document of the org belongs to; "" when
+// the document is gone.
+func (s *Store) DocumentProject(ctx context.Context, org, document string) (string, error) {
+	if !validUUID(org) || !validUUID(document) {
+		return "", nil
+	}
+	var project string
+	err := s.pool.QueryRow(ctx, `SELECT project_id::text FROM documents WHERE org_id=$1::uuid AND id=$2::uuid`, org, document).Scan(&project)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", nil
+	}
+	return project, err
 }
 
 // ProfileSettled finds the project a document belongs to and reports

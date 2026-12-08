@@ -76,6 +76,14 @@ var (
 // workSweptNote is a run's note when restarts stopped it twice.
 const workSweptNote = "SiteWise restarted twice while this was running, so it stopped. What it wrote stays, with Undo. Ask again to run it afresh."
 
+// workRestartNote is a run's note when a restart stopped it after it had
+// changed something: it is not run again, so nothing is written twice.
+const workRestartNote = "Stopped by a restart. What it had done is in its thread."
+
+// workOffNote is a run's note when the server started with background work
+// off, so nothing would ever run it.
+const workOffNote = "Background work is off on this server, so this did not run. Ask again once it is on."
+
 type workRunner struct {
 	cfg     Work
 	books   playbooks
@@ -160,9 +168,10 @@ func (r *workRunner) pump() {
 }
 
 // sweep puts back runs a restart left running past their lease, once, and
-// fails those already put back.
+// fails those already put back and those that had already changed
+// something.
 func (r *workRunner) sweep(ctx context.Context) {
-	requeued, failed, err := r.store.SweepWorkRuns(ctx, r.now(), workSweptNote)
+	requeued, failed, err := r.store.SweepWorkRuns(ctx, r.now(), workSweptNote, workRestartNote)
 	if err != nil {
 		r.log.Printf("work: sweep failed: %v", err)
 		return

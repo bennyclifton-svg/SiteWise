@@ -58,6 +58,10 @@ func workCapWords(cap float64) string {
 	return fmt.Sprintf("Background work has reached this month's limit for your organisation (US$%.0f, an estimate from the model's token counts). Runs start again next month.", cap)
 }
 
+// maxTriggeredAnHour is the most runs a project starts on its own in an
+// hour.
+const maxTriggeredAnHour = 3
+
 // maxReviewInstruction bounds a review run's instruction.
 const maxReviewInstruction = 2000
 
@@ -176,13 +180,6 @@ func QueueWorkRun(ctx context.Context, d Deps, org, project, actor, kind string,
 		if by == "" || by != actor {
 			return store.WorkRun{}, errWorkAutoOff
 		}
-		n, err := d.Store.TriggeredWorkRuns(ctx, org, project, time.Now().Add(-time.Hour))
-		if err != nil {
-			return store.WorkRun{}, err
-		}
-		if n >= 3 {
-			return store.WorkRun{}, errWorkTooMany
-		}
 	default:
 		return store.WorkRun{}, refuse("trigger", "A run is asked for, or started by mail or a Profile update.")
 	}
@@ -206,7 +203,16 @@ func QueueWorkRun(ctx context.Context, d Deps, org, project, actor, kind string,
 	} else if over {
 		run.Status, run.Note = "refused", workCapWords(d.Work.cfg.CapUSD)
 	}
-	out, err := d.Store.QueueWorkRun(ctx, org, run)
+	var out store.WorkRun
+	if trigger == "asked" {
+		out, err = d.Store.QueueWorkRun(ctx, org, run)
+	} else {
+		// At most three an hour: counted and queued under one lock.
+		out, err = d.Store.QueueTriggeredWorkRun(ctx, org, run, time.Now().Add(-time.Hour), maxTriggeredAnHour)
+		if errors.Is(err, store.ErrTooManyTriggered) {
+			err = errWorkTooMany
+		}
+	}
 	if err != nil {
 		return out, err
 	}

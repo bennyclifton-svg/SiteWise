@@ -437,14 +437,14 @@ func TestWorkRunRequeueAfterRestart(t *testing.T) {
 		return store.WorkRun{}
 	}
 	claim(now)
-	if _, _, err := a.store.SweepWorkRuns(ctx, now.Add(2*time.Minute), "swept"); err != nil {
+	if _, _, err := a.store.SweepWorkRuns(ctx, now.Add(2*time.Minute), "swept", "restarted"); err != nil {
 		t.Fatal(err)
 	}
 	if got, _ := a.store.GetWorkRun(ctx, m.orgID, project, queued.ID); got.Status != "queued" {
 		t.Fatalf("after the first restart: %s", got.Status)
 	}
 	claim(now.Add(3 * time.Minute))
-	_, failed, err := a.store.SweepWorkRuns(ctx, now.Add(10*time.Minute), "swept")
+	_, failed, err := a.store.SweepWorkRuns(ctx, now.Add(10*time.Minute), "swept", "restarted")
 	if err != nil {
 		t.Fatal(err)
 	}
