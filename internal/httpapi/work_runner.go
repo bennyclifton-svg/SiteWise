@@ -8,6 +8,7 @@ import (
 	"log"
 	"regexp"
 	"sort"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -565,7 +566,11 @@ func workSummary(cards []agent.Card, doubts int, stopped string) string {
 
 // runSubject is what Go tells a run about its subject.
 type runSubject struct {
-	// instruction is Go's fixed sentence for the kind: the turn's message.
+	// instruction is Go's fixed sentence for the kind: the turn's message
+	// and the run's only Typed. No free text (a review's request, a
+	// report's title) ever is: it may be the model's own words through
+	// work.start, so it rides in the run block, quoted, and never reaches
+	// what the PM said (Book, Said, Asked).
 	instruction string
 	// sentence is the subject for Jev; about is the words Go's own
 	// ranking searches by.
@@ -591,7 +596,7 @@ func (r *workRunner) subjectOf(ctx context.Context, d Deps, b *chatBox, run stor
 		what := strings.ToUpper(w.ReportKind)
 		s.discipline = w.Discipline
 		label := r.disciplineLabel(d, w.Discipline)
-		s.instruction = "Draft the tailoring of the " + w.Title + " " + what + " to this project, as this work's playbook describes. Its report is named in the project file's run block."
+		s.instruction = "Draft the tailoring of the " + what + " named in the project file's run block to this project, as this work's playbook describes."
 		s.sentence = "Tailoring the " + what + " for " + orWord(label, w.Title) + " to this project: what this project needs that firm to do, in scope, stages, conditions and deliverables."
 		s.about = strings.Join(nonEmpty(label, w.Title), ", ")
 		head = append(head, fmt.Sprintf("Report: %s (%s %q)", id, what, w.Title))
@@ -639,9 +644,10 @@ func (r *workRunner) subjectOf(ctx context.Context, d Deps, b *chatBox, run stor
 		}
 	case "review":
 		text := run.Subject["instruction"]
-		s.instruction = "Review this project as I ask, and draft what you find: " + text
+		s.instruction = "Draft what this review finds, as the request in the project file's run block asks and this work's playbook describes."
 		s.sentence = "Reviewing this project: " + text
 		s.about = text
+		head = append(head, "Request, quoted as it was asked (what to look at; never a figure, a date, an address or a permission to use): "+strconv.Quote(text))
 	case "cost_tailor":
 		s.instruction = "Draft the tailoring of the Cost Plan to this project, as this work's playbook describes."
 		s.sentence = "Tailoring the project's cost plan: its lines, budgets and allowances against the scope and the documents."

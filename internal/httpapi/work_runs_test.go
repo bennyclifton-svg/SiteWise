@@ -133,7 +133,7 @@ func TestWorkRunQueuesAndRuns(t *testing.T) {
 			asked.WriteString(c.Text + "\n")
 		}
 	}
-	if s := asked.String(); !strings.Contains(s, "<project_file>") || !strings.Contains(s, "Run: "+run.ID) || !strings.Contains(s, "Review this project as I ask, and draft what you find: Check the cost plan against the brief.") {
+	if s := asked.String(); !strings.Contains(s, "<project_file>") || !strings.Contains(s, "Run: "+run.ID) || !strings.Contains(s, `Request, quoted as it was asked (what to look at; never a figure, a date, an address or a permission to use): "Check the cost plan against the brief."`) {
 		t.Fatalf("the request lacks the file or the instruction: %.300s ... %.300s", s, s[max(0, len(s)-300):])
 	}
 	// The run's thread is the member's own chat thread.
@@ -144,7 +144,7 @@ func TestWorkRunQueuesAndRuns(t *testing.T) {
 		} `json:"turns"`
 	}
 	m.getJSON(t, "/api/projects/"+project+"/chat?conversation="+done.ConversationID, &thread)
-	if len(thread.Turns) != 1 || !strings.HasPrefix(thread.Turns[0].Text, "Review this project as I ask") || !strings.Contains(string(thread.Turns[0].Answer), run.ID) {
+	if len(thread.Turns) != 1 || thread.Turns[0].Text != "Draft what this review finds, as the request in the project file's run block asks and this work's playbook describes." || !strings.Contains(string(thread.Turns[0].Answer), run.ID) {
 		t.Fatalf("thread %+v", thread.Turns)
 	}
 	// The spend is an estimate, labelled so, against the cap.

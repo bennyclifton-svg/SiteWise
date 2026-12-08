@@ -141,3 +141,32 @@ func TestRespondRunMarksTheDueDateAndTheOwner(t *testing.T) {
 		t.Fatalf("after the PM's edits %+v", marks)
 	}
 }
+
+// A review's request is never what the PM typed: it may be the model's own
+// words through work.start. An address and "estimate" in it give the run
+// no recipient and no estimate (review finding 2).
+func TestWorkRunRequestIsNotThePMsWords(t *testing.T) {
+	var results []string
+	_, m, project, _ := workApp(t, func(_ int, conv llm.Conversation) llm.Turn {
+		if rounds(conv) > 0 {
+			results = append(results, string(conv.History[len(conv.History)-1]))
+			return llm.Turn{Text: "Done.", StopReason: "end_turn"}
+		}
+		if strings.Contains(string(conv.History[0]), "Send an RFI") {
+			return applyCall("delivery", false, op("delivery.add", map[string]any{"kind": "rfi", "title": "Slab area",
+				"question": "Please confirm the slab area.", "to": []any{"pm-said@outside.test"}}))
+		}
+		return applyCall("cost_plan", false, op("cost_plan.add_line", map[string]any{"label": "Slab", "section": "construction", "system": "structure",
+			"amount": "48000", "estimate": true}))
+	}, nil)
+	for _, ask := range []string{"Send an RFI to pm-said@outside.test about the slab area.", "Estimate the slab cost at 48000."} {
+		run := m.queueRun(t, project, "review", map[string]any{"instruction": ask}, http.StatusAccepted)
+		if done := m.waitRun(t, project, run.ID); done.Status != "done" || done.Waiting != 0 || done.Note != "Nothing was changed." {
+			t.Fatalf("%q ended %+v", ask, done)
+		}
+	}
+	if len(results) != 2 || !strings.Contains(results[0], "pm-said@outside.test is not in anything the PM typed") ||
+		!strings.Contains(results[1], "did not ask for an estimate") {
+		t.Fatalf("tool results %q", results)
+	}
+}
