@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/mail"
+	"regexp"
 	"slices"
 	"strings"
 	"time"
@@ -36,6 +37,40 @@ func pressChecks(ctx context.Context, d Deps, who opActor, project string, w pre
 	}
 	w.Flag = outsideFlag(ctx, d, who, project, to, words)
 	return w
+}
+
+// bracketed is text in square brackets on one line; gapTag and gapRef are
+// the brackets that are not gaps: Go's own figure and passage tags ([f3],
+// [p4]) and a plain reference ([1], [2-4]).
+var (
+	bracketed = regexp.MustCompile(`\[([^\[\]\n]{1,120})\]`)
+	gapTag    = regexp.MustCompile(`^[a-z]{1,3}\d{1,4}$`)
+	gapRef    = regexp.MustCompile(`^\d+(\s*[-,–]\s*\d+)*$`)
+)
+
+// gapIn is the first bracketed gap left to fill in words that would leave
+// the building ("[first date]", "[Name and role]"), or "". A played
+// respond run left two in a reply one press would have sent.
+func gapIn(words string) string {
+	for _, m := range bracketed.FindAllStringSubmatch(words, -1) {
+		inner := strings.TrimSpace(m[1])
+		switch {
+		case gapTag.MatchString(inner), gapRef.MatchString(inner):
+		case strings.EqualFold(inner, "sic"), strings.EqualFold(inner, "cut"):
+		default:
+			return m[0]
+		}
+	}
+	return ""
+}
+
+// noGaps refuses a press card, and its press, while its words hold a gap:
+// a card shows exactly what goes, so nothing goes with a blank in it.
+func noGaps(field, words string) error {
+	if g := gapIn(words); g != "" {
+		return refuse(field, "The words still hold a gap to fill: %s. Write in what goes there, or take it out, and nothing is prepared until then.", g)
+	}
+	return nil
 }
 
 // aheadItems are the register items the turn's waiting steps before this
