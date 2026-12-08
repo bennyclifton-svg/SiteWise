@@ -230,6 +230,12 @@ type SettingChange struct {
 	// change is the model's, recorded as drafted with where it came from. A
 	// screen's JSON can never carry it.
 	Source string `json:"-"`
+	// Adds is set by a write that adds to a setting the PM did not open, as
+	// "Add to RFP" on a consent condition appends one line to a stage's
+	// list: it vouches for its own line, not for the rest, so a drafted
+	// setting stays drafted (orange) with its source. A screen's edit of a
+	// setting, which is the PM reading it, leaves this false.
+	Adds bool `json:"-"`
 }
 
 // MaxSettingChanges bounds one batch: a stage table's worth of lines.

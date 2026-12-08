@@ -141,7 +141,7 @@ func (s *Store) AddConditionScopeLine(ctx context.Context, org, project, actor, 
 	if err != nil {
 		return out, err
 	}
-	if _, _, err := s.SetReportSettingsInGroup(ctx, org, report, actor, []SettingChange{{Key: key, Value: value}}, state.Version); err != nil {
+	if _, _, err := s.SetReportSettingsInGroup(ctx, org, report, actor, []SettingChange{{Key: key, Value: value, Adds: true}}, state.Version); err != nil {
 		return out, err
 	}
 	d.RFP = &delivery.ConditionRFP{ReportID: report, Stage: out.Stage, LineID: out.LineID}
