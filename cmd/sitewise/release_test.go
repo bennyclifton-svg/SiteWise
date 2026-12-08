@@ -12,6 +12,7 @@ import (
 	"sitewise/internal/intake"
 	"sitewise/internal/knowledge"
 	"sitewise/internal/profile"
+	"sitewise/internal/workpick"
 	"sitewise/internal/works"
 )
 
@@ -31,7 +32,7 @@ func TestReleaseRuntimeAssets(t *testing.T) {
 			t.Fatal(err)
 		}
 		for _, item := range []struct{ source, target string }{
-			{"data/intake", "share/intake"}, {"data/profile", "share/profile"}, {"data/chat", "share/chat"}, {"knowledge", "share/knowledge"},
+			{"data/intake", "share/intake"}, {"data/profile", "share/profile"}, {"data/chat", "share/chat"}, {"data/work", "share/work"}, {"knowledge", "share/knowledge"},
 		} {
 			declaration := fmt.Sprintf("cp -r %s \"$stage/%s\"", item.source, item.target)
 			if !strings.Contains(string(script), declaration) {
@@ -51,7 +52,7 @@ func TestReleaseRuntimeAssets(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, entry := range entries {
-		if entry.Name() != "intake" && entry.Name() != "profile" && entry.Name() != "chat" && entry.Name() != "knowledge" {
+		if entry.Name() != "intake" && entry.Name() != "profile" && entry.Name() != "chat" && entry.Name() != "work" && entry.Name() != "knowledge" {
 			t.Fatalf("unexpected release payload: share/%s", entry.Name())
 		}
 	}
@@ -64,11 +65,11 @@ func TestReleaseRuntimeAssetsRejectMissingAndWrongPolicy(t *testing.T) {
 	}
 	stage := t.TempDir()
 	for _, item := range []struct{ source, target string }{
-		{"data/intake", "share/intake"}, {"data/profile", "share/profile"}, {"knowledge", "share/knowledge"}, {"deploy", "deploy"},
+		{"data/intake", "share/intake"}, {"data/profile", "share/profile"}, {"data/work", "share/work"}, {"knowledge", "share/knowledge"}, {"deploy", "deploy"},
 	} {
 		releaseCopyTree(t, filepath.Join(repo, filepath.FromSlash(item.source)), filepath.Join(stage, filepath.FromSlash(item.target)))
 	}
-	for _, rel := range []string{"share/profile/thresholds.json", "share/profile/reading.json", "share/profile/proposals.json", "share/knowledge/reports/templates.yaml"} {
+	for _, rel := range []string{"share/profile/thresholds.json", "share/profile/reading.json", "share/profile/proposals.json", "share/knowledge/reports/templates.yaml", "share/work/thresholds.json"} {
 		t.Run(rel, func(t *testing.T) {
 			path := filepath.Join(stage, filepath.FromSlash(rel))
 			body, err := os.ReadFile(path)
@@ -129,6 +130,14 @@ func releaseAssetsMatch(repo, stage string) error {
 		{"-profile-thresholds", "data/profile/thresholds.json", "share/profile/thresholds.json", func(p string) (any, error) { return profile.LoadThresholds(p) }},
 		{"-profile-reading", "data/profile/reading.json", "share/profile/reading.json", func(p string) (any, error) { return profile.LoadReadPolicy(p) }},
 		{"-proposal-policy", "data/profile/proposals.json", "share/profile/proposals.json", func(p string) (any, error) { return works.LoadProposalPolicy(p) }},
+		// A missing directory only turns the work pick off, so the release
+		// must carry the file: an absent one would load as "off" silently.
+		{"-work-data", "data/work", "share/work", func(p string) (any, error) {
+			if _, e := os.Stat(filepath.Join(p, "thresholds.json")); e != nil {
+				return nil, e
+			}
+			return workpick.Load(p)
+		}},
 	}
 	for _, check := range checks {
 		if flags[check.flag] != "/opt/sitewise/"+check.deployed {
