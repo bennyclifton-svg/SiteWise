@@ -348,6 +348,8 @@ type RFIDetails struct {
 	Subject string   `json:"subject,omitempty"`
 	// Drafted: as on the correspondence kinds (Drafted).
 	Drafted Drafted `json:"drafted,omitempty"`
+	// Doubts: the second reader's doubts on drafted fields (Doubts).
+	Doubts Doubts `json:"doubts,omitempty"`
 }
 
 // MaxRecipients is the send route's limit (store.MailMaxRecipients): an
@@ -467,7 +469,7 @@ func validateDetails(c Content) error {
 		if err := d.checkAddressing(); err != nil {
 			return err
 		}
-		if err := d.Drafted.check(); err != nil {
+		if err := checkDrafts(d.Drafted, d.Doubts); err != nil {
 			return err
 		}
 		seen := map[string]bool{}

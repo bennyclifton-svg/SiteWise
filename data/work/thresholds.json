@@ -1,0 +1,8 @@
+{
+  "question_version": "workpick-1",
+  "cutoff": 0.5,
+  "asks_cutoff": 0.3,
+  "cap": 12,
+  "status": "provisional",
+  "note": "A work run's one Jev pick (internal/workpick). A document is read whole into the run's project file when its probability is at least cutoff, strongest first, at most cap documents; the rest stay listed by id for the model to read. A respond run whose message scores below asks_cutoff on the asks question is skipped with no model call. Written by the agent on 8 December 2026 before any measured run: round numbers, leaning low on asks because a message wrongly skipped leaves no draft. An engineering cut-off, not an owner-approved band: the pick is never shown and changes no record. The draft key is data/eval/workpick/cases.json."
+}

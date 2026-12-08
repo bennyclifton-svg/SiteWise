@@ -49,12 +49,14 @@ type ModelSettings struct {
 	EnabledAt   *time.Time
 	ChatModel   string
 	TenderModel string
+	// WorkModel is the pick for work runs (docs/plans/2026-12-08-work-runs.md).
+	WorkModel string
 }
 
 func (s *Store) ModelSettings(ctx context.Context, org string) (ModelSettings, error) {
 	var m ModelSettings
-	err := s.pool.QueryRow(ctx, `SELECT model_enabled_at, COALESCE(chat_model, ''), COALESCE(tender_model, '') FROM orgs WHERE id::text = $1`, org).
-		Scan(&m.EnabledAt, &m.ChatModel, &m.TenderModel)
+	err := s.pool.QueryRow(ctx, `SELECT model_enabled_at, COALESCE(chat_model, ''), COALESCE(tender_model, ''), COALESCE(work_model, '') FROM orgs WHERE id::text = $1`, org).
+		Scan(&m.EnabledAt, &m.ChatModel, &m.TenderModel, &m.WorkModel)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return ModelSettings{}, ErrNotFound
 	}

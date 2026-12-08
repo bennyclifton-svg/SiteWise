@@ -821,6 +821,18 @@ func (e *draftEdit) lay(f map[string]any, current json.RawMessage) {
 	} else {
 		details["drafted"] = next
 	}
+	// A second reader's doubt goes with its mark: an edited, confirmed or
+	// redrafted field loses it (work runs, section 6).
+	if doubts, ok := details["doubts"].(map[string]any); ok {
+		for k := range doubts {
+			if _, kept := next[k]; !kept || e.marks[k] != "" {
+				delete(doubts, k)
+			}
+		}
+		if len(doubts) == 0 {
+			delete(details, "doubts")
+		}
+	}
 	f["details"] = details
 }
 

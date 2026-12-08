@@ -1,0 +1,84 @@
+{
+  "status": "draft",
+  "question_version": "workpick-1",
+  "note": "Written by the agent on 8 December 2026 from how a construction manager would scope each run; not owner-reviewed and not measured against Jev. Each case is one run: subject is Go's sentence for it, documents are filing's labels in the order Go sends them (d1, d2, ...), needs are the documents a careful manager would read for it, may are a fair extra read not counted against the pick, and asks is the answer to the message question where there is a message. Groups: rfp (tailoring an RFP or RFT), respond (a message), review (the PM's own instruction), cost, program.",
+  "cases": [
+    {"id": "rfp-01", "group": "rfp", "subject": "Tailor the structural engineer's RFP to this project.",
+     "documents": [
+       {"title": "Geotechnical investigation report", "kind": "report", "discipline": "geotechnical"},
+       {"title": "Architectural DA set", "kind": "drawing", "discipline": "architect", "revision": "C"},
+       {"title": "Arborist report", "kind": "report", "discipline": "arborist"},
+       {"title": "Notice of determination", "kind": "statutory_instrument", "discipline": "council"},
+       {"title": "Hydraulic concept plan", "kind": "drawing", "discipline": "hydraulic"},
+       {"title": "Survey plan", "kind": "drawing", "discipline": "surveyor"}
+     ],
+     "needs": ["d1", "d2", "d4"], "may": ["d6", "d3"]},
+    {"id": "rfp-02", "group": "rfp", "subject": "Tailor the architect's RFP to this project.",
+     "documents": [
+       {"title": "Client brief", "kind": "brief", "discipline": "client"},
+       {"title": "Site survey", "kind": "drawing", "discipline": "surveyor"},
+       {"title": "Planning proposal pre-lodgement minutes", "kind": "correspondence", "discipline": "council"},
+       {"title": "Electrical load assessment", "kind": "report", "discipline": "electrical"},
+       {"title": "Heritage impact statement", "kind": "report", "discipline": "heritage"}
+     ],
+     "needs": ["d1", "d3", "d5"], "may": ["d2"]},
+    {"id": "rfp-03", "group": "rfp", "subject": "Tailor the main works RFT to this project.",
+     "documents": [
+       {"title": "Construction certificate drawings", "kind": "drawing", "discipline": "architect", "revision": "D"},
+       {"title": "Structural drawings", "kind": "drawing", "discipline": "structural", "revision": "B"},
+       {"title": "Specification", "kind": "specification", "discipline": "architect"},
+       {"title": "Notice of determination", "kind": "statutory_instrument", "discipline": "council"},
+       {"title": "Fee proposal Northline", "kind": "commercial", "discipline": "structural"},
+       {"title": "Hazardous materials survey", "kind": "report", "discipline": "environmental"}
+     ],
+     "needs": ["d1", "d2", "d3", "d4", "d6"], "may": []},
+    {"id": "respond-01", "group": "respond", "subject": "Prepare a response to this message for the project manager.",
+     "message": {"from": "planning@council.example", "subject": "DA 2026/114 request for information", "body": "Please provide the following: 1. an amended landscape plan showing the retained trees; 2. a stormwater concept plan; 3. confirmation of the waste collection point. Please respond within 14 days."},
+     "documents": [
+       {"title": "Landscape plan", "kind": "drawing", "discipline": "landscape"},
+       {"title": "Stormwater concept plan", "kind": "drawing", "discipline": "hydraulic"},
+       {"title": "Waste management plan", "kind": "report", "discipline": "waste"},
+       {"title": "Structural drawings", "kind": "drawing", "discipline": "structural"}
+     ],
+     "needs": ["d1", "d2", "d3"], "may": [], "asks": true},
+    {"id": "respond-02", "group": "respond", "subject": "Prepare a response to this message for the project manager.",
+     "message": {"from": "noreply@portal.example", "subject": "Your document has been received", "body": "This is an automatic confirmation that your submission was received. No reply is needed."},
+     "documents": [{"title": "Architectural DA set", "kind": "drawing", "discipline": "architect"}],
+     "needs": [], "may": ["d1"], "asks": false},
+    {"id": "respond-03", "group": "respond", "subject": "Prepare a response to this message for the project manager.",
+     "message": {"from": "pm@builder.example", "subject": "EOT claim 3", "body": "Attached is our claim for an extension of time of 6 working days for the wet weather in the week of 10 November. We ask the superintendent to assess it."},
+     "documents": [
+       {"title": "Contract", "kind": "contract", "discipline": "legal"},
+       {"title": "Construction program", "kind": "program", "discipline": "builder"},
+       {"title": "Site diary November", "kind": "record", "discipline": "builder"}
+     ],
+     "needs": ["d1", "d2", "d3"], "may": [], "asks": true},
+    {"id": "respond-04", "group": "respond", "subject": "Prepare a response to this message for the project manager.",
+     "message": {"from": "jo@arch.example", "subject": "Thanks", "body": "Thanks for the meeting today, all noted."},
+     "documents": [{"title": "Meeting minutes 3", "kind": "minutes", "discipline": "project_management"}],
+     "needs": [], "may": ["d1"], "asks": false},
+    {"id": "review-01", "group": "review", "subject": "Review the cost plan against the documents.",
+     "documents": [
+       {"title": "Quantity surveyor's estimate", "kind": "report", "discipline": "quantity_surveyor"},
+       {"title": "Architectural DA set", "kind": "drawing", "discipline": "architect"},
+       {"title": "Arborist report", "kind": "report", "discipline": "arborist"},
+       {"title": "Geotechnical investigation report", "kind": "report", "discipline": "geotechnical"}
+     ],
+     "needs": ["d1", "d2", "d4"], "may": ["d3"]},
+    {"id": "program-01", "group": "program", "subject": "Tailor the program to this project.",
+     "documents": [
+       {"title": "Notice of determination", "kind": "statutory_instrument", "discipline": "council"},
+       {"title": "Construction program", "kind": "program", "discipline": "builder"},
+       {"title": "Electrical fee proposal", "kind": "commercial", "discipline": "electrical"}
+     ],
+     "needs": ["d1", "d2"], "may": []},
+    {"id": "cost-01", "group": "cost", "subject": "Tailor the cost plan to this project.",
+     "documents": [
+       {"title": "Quantity surveyor's estimate", "kind": "report", "discipline": "quantity_surveyor"},
+       {"title": "Accommodation schedule", "kind": "schedule", "discipline": "architect"},
+       {"title": "Bushfire assessment", "kind": "report", "discipline": "bushfire"},
+       {"title": "Meeting minutes 1", "kind": "minutes", "discipline": "project_management"}
+     ],
+     "needs": ["d1", "d2", "d3"], "may": ["d4"]}
+  ]
+}

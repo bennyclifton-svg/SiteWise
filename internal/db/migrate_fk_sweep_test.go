@@ -252,6 +252,8 @@ func TestNextWaveCompositeForeignKeys(t *testing.T) {
 		f["party_signins"] = row{"id": id(5800 + n), "link_org_id": org, "link_id": id(5700 + n), "token_hash": "\\x" + strings.Repeat(fmt.Sprintf("%02d", 20+n), 32), "expires_at": "2027-12-01T00:00:00Z"}
 		// A Google or Microsoft sign-in linked to the user (105).
 		f["user_logins"] = row{"provider": "google", "subject": fmt.Sprintf("fk-subject-%d", n), "org_id": org, "user_id": u, "email": fmt.Sprintf("login%d@example.test", n)}
+		// A work run (106); not inserted, so the control is the first.
+		f["work_runs"] = row{"org_id": org, "id": id(6000 + n), "project_id": p, "kind": "review", "subject_key": "review", "actor_id": u, "conversation_id": id(4700 + n)}
 		f["progress_claim_lines"] = row{"org_id": org, "id": id(5200 + n), "project_id": p, "invoice_id": invoice, "ordinal": 0, "kind": "contract", "cost_item_id": costID, "mapped_by": "rule", "band": "green"}
 		for _, table := range []string{"users", "sites", "projects", "files", "documents", "passages", "project_parts", "work_items", "packages", "package_stages", "package_scope_items", "project_delivery_items", "reports", "report_versions", "profile_planning_values", "proposals", "cost_plan_versions", "cost_items", "cost_item_revisions", "specification_types", "specification_applications", "specification_imports", "invoices", "invoice_allocations", "invoice_decisions", "firms", "package_invitations", "submissions", "awards", "variations", "variation_documents", "contract_breakdown_lines", "progress_claim_lines", "report_rows", "report_images", "tender_adjustments", "project_changes", "chat_conversations", "chat_turns", "mail_messages", "party_links"} {
 			if err := insert(tx, table, f[table]); err != nil {
