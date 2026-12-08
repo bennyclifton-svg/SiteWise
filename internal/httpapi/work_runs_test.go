@@ -303,8 +303,10 @@ func TestWorkRunDraftsAppliesAndOthersWait(t *testing.T) {
 		return llm.Turn{Text: "Drafted the RFI's wording and prepared a cost line.", StopReason: "end_turn"}
 	}, nil)
 	m.ops(t, project, "delivery", http.StatusOK,
-		op("delivery.add", map[string]any{"kind": "rfi", "title": "Footing depth", "question": "Confirm the footing depth to the rear wall.", "raised_by": "Greyhaven Builders", "raised_on": "2026-11-02", "owner_text": "Axis Engineering"}))
+		op("delivery.add", map[string]any{"kind": "rfi", "title": "Footing depth", "raised_by": "Greyhaven Builders", "raised_on": "2026-11-02", "owner_text": "Axis Engineering"}))
 
+	// The question is empty, so the run's draft lands at once; over one the
+	// PM typed it would wait (TestWorkRunNeverDraftsOverWhatThePMTyped).
 	run := m.queueRun(t, project, "review", map[string]any{"instruction": "Tidy RFI-001 and add what it costs."}, http.StatusAccepted)
 	done := m.waitRun(t, project, run.ID)
 	if done.Status != "done" || done.Waiting != 1 || !strings.Contains(done.Note, "1 drafted change to check") || !strings.Contains(done.Note, "1 change waiting for your click") || !strings.Contains(done.Note, "doubted 1") {
@@ -349,7 +351,7 @@ func TestWorkRunDraftsAppliesAndOthersWait(t *testing.T) {
 		t.Fatal("no change card in the run's thread")
 	}
 	m.undo(t, project, change, http.StatusOK)
-	if d := itemDetails(t, m, project, "Footing depth"); d["question"] != "Confirm the footing depth to the rear wall." || d["doubts"] != nil || draftedOf(d) != nil {
+	if d := itemDetails(t, m, project, "Footing depth"); (d["question"] != nil && d["question"] != "") || d["doubts"] != nil || draftedOf(d) != nil {
 		t.Fatalf("after undo %+v", d)
 	}
 }

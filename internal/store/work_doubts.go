@@ -55,6 +55,19 @@ ORDER BY i.id, d.key`, org, project, turn)
 	return out, rows.Err()
 }
 
+// AddedInTurn reports whether a turn's own changes, not undone, added the
+// register item: a run may draft over what it wrote itself in that turn.
+func (s *Store) AddedInTurn(ctx context.Context, org, project, turn, item string) (bool, error) {
+	if turn == "" || item == "" {
+		return false, nil
+	}
+	var added bool
+	err := s.pool.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM project_changes c JOIN project_change_rows r ON r.org_id=c.org_id AND r.change_id=c.id
+ WHERE c.org_id::text=$1 AND c.project_id::text=$2 AND c.turn_id::text=$3 AND c.undone_at IS NULL
+  AND r.tbl='project_delivery_items' AND r.old IS NULL AND r.new->>'id'=$4)`, org, project, turn, item).Scan(&added)
+	return added, err
+}
+
 // RFPDraftedInRun lists the RFP settings a run drafted that still carry its
 // mark: basis {"drafted": {"source", "run"}} on the report's draft, each
 // with the change that last wrote it, so a doubt is laid under that change
