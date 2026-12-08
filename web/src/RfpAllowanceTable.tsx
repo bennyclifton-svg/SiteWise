@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useContext, useEffect, useRef, useState, type KeyboardEvent } from "react";
 import type { ReportBlock, RfpControls } from "./reportApi";
 import { blockedKeys, type Write } from "./RfpEditor";
+import { DraftedMark, RfpDraftedContext } from "./RfpDrafted";
 import "./rfp-tables.css";
 
 type Allowance = { key: string; label: string; detail?: string; value: string; owner: string; source: string };
@@ -23,16 +24,18 @@ export function RfpAllowanceTable({ block, controls, busy, onWrite }: { block: R
   const blocked = blockedKeys(controls);
   const byKey = new Map(controls.groups.flatMap(g => g.controls).map(c => [c.key, c]));
   const half = Math.ceil(all.length / 2);
+  const { marks } = useContext(RfpDraftedContext);
   const pair = (a: Allowance | undefined) => {
     if (!a) return <><td className="rfp-al-item" /><td className="rfp-al-qty" /></>;
     const key = `allowance:${a.key}`;
     const control = byKey.get(key);
     const value = control ? String(control.value ?? "") : a.value;
     return <>
-      <td className="rfp-al-item" data-control={key} data-blocked={blocked.has(key) || undefined}>
+      <td className="rfp-al-item" data-control={key} data-blocked={blocked.has(key) || undefined} data-drafted={marks[key] ? "true" : undefined}>
         <span className="rfp-al-label">{a.label}</span>{a.detail && <span className="rfp-al-detail">{a.detail}</span>}
+        <DraftedMark keys={[key]} />
       </td>
-      <td className="rfp-al-qty" data-blocked={blocked.has(key) || undefined}>{control
+      <td className="rfp-al-qty" data-blocked={blocked.has(key) || undefined} data-drafted={marks[key] ? "true" : undefined}>{control
         ? <Stepper label={a.label} value={value} placeholder={a.owner === "consultant" ? "R2" : ""} busy={busy} onCommit={v => void onWrite(key, v === "" ? null : v)} />
         : value || (a.owner === "consultant" ? "Proposed in R2" : "___")}</td>
     </>;

@@ -19,6 +19,10 @@ type Controls struct {
 	Decisions []Check   `json:"decisions"`
 	Checks    []Check   `json:"checks"`
 	Groups    []Group   `json:"groups"`
+	// Drafted are the settings the model wrote that the PM has not yet kept
+	// or edited, by settings key: shown orange with their source. The store
+	// fills it from the settings' basis; BuildControls leaves it empty.
+	Drafted map[string]DraftMark `json:"drafted,omitempty"`
 }
 
 type Scale struct {

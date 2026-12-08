@@ -140,3 +140,19 @@ textarea[data-drafted] { box-shadow: inset 2px 0 0 var(--origin-check) !importan
 .new-menu-list [role="group"] + [role="group"] { margin-top: 4px; padding-top: 4px; border-top: 1px solid var(--sw-border-subtle); }
 .new-menu-head { margin: 0; padding: 6px 14px 3px; color: var(--sw-text-tertiary); font-size: var(--fs-xs, 12px); font-weight: 650; letter-spacing: .04em; text-transform: uppercase; }
 .new-menu-name { color: var(--sw-text-primary); }
+
+/* An RFP or RFT SiteWise tailored (docs/plans/2026-12-08-work-runs.md,
+   section 7): the same orange rule and words as a drafted field, the source
+   and the keep tick beneath, until the PM keeps or edits each change. */
+.rfp-draft td[data-drafted], .rfp-draft th[data-drafted], .rfp-draft .rfp-row[data-drafted] { box-shadow: inset 2px 0 0 var(--origin-check); }
+.rfp-draft [data-drafted] :is(.rfp-line-text, .rfp-al-label, .rfp-stage-preview, .rfp-term-line, .inline-text, .rfp-al-value, input, select),
+.rfp-draft td.rfp-line-text[data-drafted], .rfp-draft th[data-drafted] > span:first-child { color: var(--origin-check); }
+.rfp-terms-table [data-origin="check"], .rfp-terms-table [data-origin="check"] input { color: var(--origin-check); font-weight: 600; }
+.rfp-drafted-note { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; margin-top: 2px; font-weight: 400; }
+.rfp-drafted-from { min-width: 0; max-width: 28rem; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.rfp-drafted-from:hover, .rfp-drafted-from:focus-visible { text-decoration: underline; text-underline-offset: 2px; }
+.rfp-drafted-note[data-open] .rfp-drafted-from { max-width: none; white-space: normal; overflow-wrap: anywhere; }
+.rfp-drafted-doubt { flex-basis: 100%; color: var(--sw-text-secondary); }
+.rfp-tailor-strip { margin: 0 0 10px; border: 1px solid var(--sw-border-subtle); }
+.rfp-tailor-strip[aria-busy="true"] svg { animation: describe-write 1.1s ease-in-out infinite; transform-origin: 30% 80%; }
+@media (prefers-reduced-motion: reduce) { .rfp-tailor-strip[aria-busy="true"] svg { animation: none; } }

@@ -15,6 +15,7 @@ import (
 // feature.
 var notPlaces = map[string]string{
 	"comments": "comments on documents (5 December 2026): read when a document is named or open; a place for it needs a new chatpick version and a re-fitted cut-off",
+	"rfp":      "an RFP's settings (8 December 2026): read when the PM or a work run tailors one; a place for it needs a new chatpick version and a re-fitted cut-off",
 }
 
 // Every read area is a place Jev can pick, or is held out by name with a

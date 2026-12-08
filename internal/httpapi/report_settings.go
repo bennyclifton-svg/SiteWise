@@ -92,10 +92,82 @@ func postReportSettings(w http.ResponseWriter, r *http.Request, deps Deps) {
 	answerReportSetting(w, r, deps, session.OrgID, draft, group, body.View, err)
 }
 
+// postKeepDrafted is the PM keeping what the model tailored: the named
+// settings, or every orange one with all. Each keeps its value and stops
+// being orange. It calls neither Jev nor the model.
+func postKeepDrafted(w http.ResponseWriter, r *http.Request, deps Deps) {
+	writeDrafted(w, r, deps, true)
+}
+
+// postClearDrafted takes the model's changes off, so those settings go back
+// to SiteWise's standard ("Undo all" on the strip). A setting the PM set is
+// never removed this way.
+func postClearDrafted(w http.ResponseWriter, r *http.Request, deps Deps) {
+	writeDrafted(w, r, deps, false)
+}
+
+func writeDrafted(w http.ResponseWriter, r *http.Request, deps Deps, keep bool) {
+	session, ok := reportSession(w, r, deps, true)
+	if !ok {
+		return
+	}
+	var body struct {
+		Keys []string `json:"keys"`
+		All  bool     `json:"all"`
+		// Version is the draft version the PM saw; 0 (chat's) is the
+		// current draft, safe because only drafted settings are touched.
+		Version int64  `json:"version"`
+		View    string `json:"view"`
+	}
+	if err := readProposalJSON(w, r, deps.MaxBodyBytes, &body); err != nil {
+		http.Error(w, "invalid body", http.StatusBadRequest)
+		return
+	}
+	if body.All == (len(body.Keys) > 0) || len(body.Keys) > store.MaxSettingChanges || body.Version < 0 {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid_setting", "message": "name the settings, or send all"})
+		return
+	}
+	for _, k := range body.Keys {
+		if !settingKeyPattern.MatchString(k) {
+			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid_setting", "message": "unknown setting"})
+			return
+		}
+	}
+	keys := body.Keys
+	if body.All {
+		keys = nil
+	}
+	var out store.RFPWrite
+	var err error
+	if keep {
+		out, err = deps.Store.KeepDraftedRFPSettings(r.Context(), session.OrgID, r.PathValue("r"), session.UserID, keys, body.Version)
+	} else {
+		out, err = deps.Store.ClearDraftedRFPSettings(r.Context(), session.OrgID, r.PathValue("r"), session.UserID, keys, body.Version)
+	}
+	answerReportSetting(w, r, deps, session.OrgID, out.Draft, out.Group, body.View, err)
+}
+
 // answerReportSetting returns the report a setting write changed: the
 // combined engagement's when the editor shows it, else this one's.
 func answerReportSetting(w http.ResponseWriter, r *http.Request, deps Deps, org string, draft store.ReportDraft, group, show string, err error) {
 	if err != nil {
+		var notDrafted store.RFPNotDraftedError
+		var taken store.RFPSettingTakenError
+		var over store.RFPPageLimitError
+		switch {
+		case errors.As(err, &notDrafted):
+			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "not_drafted", "message": "Only SiteWise's tailored changes are kept or taken off here; " + notDrafted.Key + " is the PM's or SiteWise's standard."})
+			return
+		case errors.Is(err, store.ErrNothingDrafted):
+			writeJSON(w, http.StatusConflict, map[string]string{"error": "nothing_drafted", "message": "Nothing on this RFP is still to check."})
+			return
+		case errors.As(err, &taken):
+			writeJSON(w, http.StatusConflict, map[string]string{"error": "set_by_pm", "message": taken.Key + " was set by the PM; it is theirs to change."})
+			return
+		case errors.As(err, &over):
+			writeJSON(w, http.StatusUnprocessableEntity, map[string]string{"error": "report_overflow", "message": capitalise(over.Error()) + "."})
+			return
+		}
 		if errors.Is(err, store.ErrInvalidSetting) {
 			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid_setting", "message": "that value is not allowed for this setting"})
 			return

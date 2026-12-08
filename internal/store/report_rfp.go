@@ -10,6 +10,7 @@ import (
 	"sitewise/internal/knowledge"
 	"sitewise/internal/procurement"
 	"sitewise/internal/reports"
+	"sitewise/internal/reports/render"
 	"sitewise/internal/rfp"
 )
 
@@ -225,6 +226,10 @@ var ErrMovedToTender = errors.New("set this on the tender")
 type SettingChange struct {
 	Key   string          `json:"key"`
 	Value json.RawMessage `json:"value"`
+	// Source is set only by chat's RFP operation (DraftRFPSettings): the
+	// change is the model's, recorded as drafted with where it came from. A
+	// screen's JSON can never carry it.
+	Source string `json:"-"`
 }
 
 // MaxSettingChanges bounds one batch: a stage table's worth of lines.
@@ -234,91 +239,196 @@ const MaxSettingChanges = 200
 // rebuilds the draft once, so deleting many scope lines is one round trip.
 // Any refused change refuses the whole batch.
 func (s *Store) SetReportSettingsInGroup(ctx context.Context, org, id, actor string, changes []SettingChange, version int64) (d ReportDraft, group string, err error) {
-	if version < 1 || len(changes) == 0 || len(changes) > MaxSettingChanges {
+	if version < 1 {
 		return d, "", ErrInvalidReport
+	}
+	for _, c := range changes {
+		if c.Source != "" {
+			// Only DraftRFPSettings records the model's changes.
+			return d, "", ErrInvalidReport
+		}
+	}
+	out, err := s.writeReportSettings(ctx, org, id, actor, version, settingWrite{changes: changes})
+	return out.Draft, out.Group, err
+}
+
+// SettingError names the setting a refused batch stopped at, so chat can
+// say which. It is still ErrInvalidSetting to errors.Is.
+type SettingError struct {
+	Key string
+	Err error
+}
+
+func (e SettingError) Error() string { return e.Key + ": " + e.Err.Error() }
+func (e SettingError) Unwrap() error { return e.Err }
+
+func settingError(key string, err error) error {
+	if errors.Is(err, ErrInvalidSetting) {
+		return SettingError{Key: key, Err: err}
+	}
+	return err
+}
+
+// settingWrite is one batch of RFP setting writes. pick, when set, chooses
+// the changes from the stored settings under the lock (clear and keep).
+type settingWrite struct {
+	changes []SettingChange
+	pick    func(rfp.Settings) ([]SettingChange, error)
+	// keep confirms the picked drafted settings in place: same value, the
+	// PM as the one who vouches for it.
+	keep bool
+	// pageLimit refuses a batch that takes the RFP past its page limit and
+	// returns the page count after it.
+	pageLimit bool
+}
+
+// validChanges refuses an empty, oversized or repeated batch.
+func validChanges(changes []SettingChange) error {
+	if len(changes) == 0 || len(changes) > MaxSettingChanges {
+		return ErrInvalidReport
 	}
 	seen := map[string]bool{}
 	for _, c := range changes {
 		if c.Key == "" || len(c.Key) > 120 || seen[c.Key] {
-			return d, "", ErrInvalidReport
+			return ErrInvalidReport
 		}
 		seen[c.Key] = true
 	}
+	return nil
+}
+
+// writeReportSettings is every RFP setting write: the screen's, chat's
+// drafted one, and keeping or clearing drafted settings. A version below 1
+// writes to the current draft, whatever its version: only chat's and the
+// drafted-mark writes use it, and each is refused on a setting the PM set.
+func (s *Store) writeReportSettings(ctx context.Context, org, id, actor string, version int64, w settingWrite) (out RFPWrite, err error) {
+	if w.pick == nil {
+		if err := validChanges(w.changes); err != nil {
+			return out, err
+		}
+	}
+	d, group, fit, err := s.writeReportSettingsTx(ctx, org, id, actor, version, &w)
+	out = RFPWrite{Draft: d, Group: group, Fit: fit}
+	for _, c := range w.changes {
+		out.Keys = append(out.Keys, c.Key)
+	}
+	return out, err
+}
+
+func (s *Store) writeReportSettingsTx(ctx context.Context, org, id, actor string, version int64, w *settingWrite) (d ReportDraft, group string, fit *render.PageFit, err error) {
 	tx, err := s.pool.Begin(ctx)
 	if err != nil {
-		return d, "", err
+		return d, "", nil, err
 	}
 	defer tx.Rollback(ctx)
 	r, err := readReport(ctx, tx, org, id)
 	if err != nil {
-		return d, "", err
+		return d, "", nil, err
 	}
+	if err := lockProject(ctx, tx, org, r.ProjectID); err != nil {
+		return d, "", nil, err
+	}
+	if err := packageActor(ctx, tx, org, actor); err != nil {
+		return d, "", nil, err
+	}
+	// Re-read under the lock: a refresh may have moved the current draft.
+	r, err = readReport(ctx, tx, org, id)
+	if err != nil {
+		return d, "", nil, err
+	}
+	if r.CurrentDraftVersionID == "" {
+		return d, "", nil, ErrInvalidReport
+	}
+	// The sections are rebuilt below; only the frozen state is read.
+	d, err = readDraftState(ctx, tx, org, r.CurrentDraftVersionID)
+	if err != nil {
+		return d, "", nil, err
+	}
+	if d.Status != "draft" || !isRFPTemplate(d.TemplateID) {
+		return d, "", nil, ErrInvalidReport
+	}
+	if version > 0 && d.Version != version {
+		return d, "", nil, ErrVersionConflict
+	}
+	settings, err := readReportSettings(ctx, tx, org, d.ID)
+	if err != nil {
+		return d, "", nil, err
+	}
+	if w.pick != nil {
+		if w.changes, err = w.pick(settings); err != nil {
+			return d, "", nil, err
+		}
+		if err := validChanges(w.changes); err != nil {
+			return d, "", nil, err
+		}
+	}
+	changes := w.changes
 	// Only a package's RFP or RFT has a tender to hold these; any other
 	// report (an RFI's transmittal) keeps its own.
 	onTender := r.PackageID != "" && (r.Kind == "rfp" || r.Kind == "rft")
 	for _, c := range changes {
 		if onTender && rfp.MovedToTender(c.Key) {
-			return d, "", ErrMovedToTender
+			return d, "", nil, ErrMovedToTender
 		}
 	}
-	if err := lockProject(ctx, tx, org, r.ProjectID); err != nil {
-		return d, "", err
+	var before *render.PageFit
+	if w.pageLimit {
+		if before, err = s.draftFit(ctx, tx, org, r, d.ID); err != nil {
+			return d, "", nil, err
+		}
 	}
-	if err := packageActor(ctx, tx, org, actor); err != nil {
-		return d, "", err
-	}
-	// Re-read under the lock: a refresh may have moved the current draft.
-	r, err = readReport(ctx, tx, org, id)
-	if err != nil {
-		return d, "", err
-	}
-	if r.CurrentDraftVersionID == "" {
-		return d, "", ErrInvalidReport
-	}
-	// The sections are rebuilt below; only the frozen state is read.
-	d, err = readDraftState(ctx, tx, org, r.CurrentDraftVersionID)
-	if err != nil {
-		return d, "", err
-	}
-	if d.Status != "draft" || !isRFPTemplate(d.TemplateID) {
-		return d, "", ErrInvalidReport
-	}
-	if d.Version != version {
-		return d, "", ErrVersionConflict
-	}
-	settings, err := readReportSettings(ctx, tx, org, d.ID)
-	if err != nil {
-		return d, "", err
-	}
+	run := DraftRunOf(ctx)
 	if _, ok := groupDraft(d.SourceRevisions); ok {
 		for _, c := range changes {
-			if err = s.writeGroupSetting(ctx, tx, org, r, d, actor, c.Key, c.Value, settings); err != nil {
-				return d, "", err
+			if w.keep {
+				err = keepDraftedSetting(ctx, tx, org, d.ID, actor, c.Key, settings)
+			} else {
+				err = s.writeGroupSetting(ctx, tx, org, r, d, actor, c, run, settings)
+			}
+			if err != nil {
+				return d, "", nil, settingError(c.Key, err)
 			}
 		}
 		if d, err = s.recomposeGroupTx(ctx, tx, org, r); err != nil {
-			return d, "", err
+			return d, "", nil, err
 		}
-		return d, r.ID, s.finishReportWrite(ctx, tx, org, r, d.ID, "ready")
-	}
-	disc, sk, drivers, current, err := s.storedRFP(d.SourceRevisions, settings)
-	if err != nil {
-		return d, "", err
-	}
-	for _, c := range changes {
-		if err = s.writeRFPSetting(ctx, tx, org, r.ProjectID, actor, d.ID, disc, sk, drivers, current, c.Key, c.Value, settings); err != nil {
-			return d, "", err
+		group = r.ID
+	} else {
+		disc, sk, drivers, current, err := s.storedRFP(d.SourceRevisions, settings)
+		if err != nil {
+			return d, "", nil, err
+		}
+		for _, c := range changes {
+			if w.keep {
+				err = keepDraftedSetting(ctx, tx, org, d.ID, actor, c.Key, settings)
+			} else {
+				err = s.writeRFPSetting(ctx, tx, org, r.ProjectID, actor, d.ID, disc, sk, drivers, current, c, run, settings)
+			}
+			if err != nil {
+				return d, "", nil, settingError(c.Key, err)
+			}
+		}
+		if d, err = s.rebuildRFPDraftTx(ctx, tx, org, d, rfp.Resolve(disc, sk, drivers, settings)); err != nil {
+			return d, "", nil, err
+		}
+		// A member's choice changes its combined engagement's document too, in
+		// this transaction.
+		if group, err = s.recomposeGroupOf(ctx, tx, org, r); err != nil {
+			return d, "", nil, err
 		}
 	}
-	if d, err = s.rebuildRFPDraftTx(ctx, tx, org, d, rfp.Resolve(disc, sk, drivers, settings)); err != nil {
-		return d, "", err
+	if w.pageLimit {
+		if fit, err = s.draftFit(ctx, tx, org, r, d.ID); err != nil {
+			return d, "", nil, err
+		}
+		// Past the limit is refused, unless the draft was already past it
+		// and this change makes it no longer. Text is never shrunk and scope
+		// never dropped to fit (owner decision O1).
+		if !fit.Fits && (before.Fits || fit.Pages > before.Pages) {
+			return d, "", fit, RFPPageLimitError{Pages: fit.Pages, Limit: fit.Limit}
+		}
 	}
-	// A member's choice changes its combined engagement's document too, in
-	// this transaction.
-	if group, err = s.recomposeGroupOf(ctx, tx, org, r); err != nil {
-		return d, "", err
-	}
-	return d, group, s.finishReportWrite(ctx, tx, org, r, d.ID, "ready")
+	return d, group, fit, s.finishReportWrite(ctx, tx, org, r, d.ID, "ready")
 }
 
 // rebuildRFPDraftTx writes a discipline draft's sections from its resolved
@@ -565,6 +675,7 @@ func (s *Store) rfpControls(ctx context.Context, tx pgx.Tx, org string, d Report
 		return nil, err
 	}
 	c := rfp.BuildControls(resolved, disc, sk, settings)
+	c.Drafted = settings.DraftMarks()
 	return &c, nil
 }
 
@@ -590,13 +701,20 @@ func (s *Store) rfpIssueChecks(ctx context.Context, tx pgx.Tx, org string, r Rep
 
 // writeRFPSetting validates and stores one setting of a discipline's draft,
 // updating settings to match. The caller rebuilds the draft.
-func (s *Store) writeRFPSetting(ctx context.Context, tx pgx.Tx, org, project, actor, draftID string, disc knowledge.RFPDiscipline, sk knowledge.RFPSkeleton, drivers rfp.DriverSet, current rfp.Resolved, key string, value json.RawMessage, settings rfp.Settings) (err error) {
+func (s *Store) writeRFPSetting(ctx context.Context, tx pgx.Tx, org, project, actor, draftID string, disc knowledge.RFPDiscipline, sk knowledge.RFPSkeleton, drivers rfp.DriverSet, current rfp.Resolved, c SettingChange, run string, settings rfp.Settings) (err error) {
+	key, value := c.Key, c.Value
+	basis, err := settingBasisFor(c, run, actor, settings)
+	if err != nil {
+		return err
+	}
 	// Older Hydraulic drafts had one water/sanitary choice. Once either
 	// service is edited, keep the other at the position the user saw.
 	if disc.ID == "hydraulic-services" && key == "position:domestic" {
 		if _, set := settings["position:sanitary"]; !set {
 			if p := current.Position("sanitary"); p.Value != "" {
 				raw, _ := json.Marshal(p.Value)
+				// It keeps the position the PM saw, so it is the PM's even when
+				// the model's change to domestic made it.
 				_, err = tx.Exec(ctx, `INSERT INTO report_settings(org_id,report_version_id,key,value,basis,user_id) VALUES($1::uuid,$2::uuid,'position:sanitary',$3::jsonb,'{}'::jsonb,$4::uuid)`, org, draftID, raw, actor)
 				if err != nil {
 					return err
@@ -622,7 +740,6 @@ func (s *Store) writeRFPSetting(ctx context.Context, tx pgx.Tx, org, project, ac
 		if err := rfp.ValidateSetting(disc, sk, drivers, key, value); err != nil {
 			return err
 		}
-		basis := json.RawMessage(`{}`)
 		_, err = tx.Exec(ctx, `INSERT INTO report_settings(org_id,report_version_id,key,value,basis,user_id) VALUES($1::uuid,$2::uuid,$3,$4::jsonb,$5::jsonb,$6::uuid) ON CONFLICT(org_id,report_version_id,key) DO UPDATE SET value=EXCLUDED.value,basis=EXCLUDED.basis,user_id=EXCLUDED.user_id,version=report_settings.version+1,updated_at=now()`, org, draftID, key, []byte(value), []byte(basis), actor)
 		if err != nil {
 			return err

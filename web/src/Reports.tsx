@@ -1,4 +1,4 @@
-import { IconDownload, IconPrint, IconResponseForm } from "./icons";
+import { IconDownload, IconDraft, IconPrint, IconResponseForm } from "./icons";
 import { BackButton, MoreMenu, UpdateButton } from "./PageActions";
 import { PanelHead } from "./PanelHead";
 import { RfpTransmittal, type TransmittalSelection } from "./RfpTransmittal";
@@ -23,6 +23,9 @@ import { RfpScopeTable, scopeTable } from "./RfpScopeTable";
 import { RfpAllowanceTable, allowanceTable } from "./RfpAllowanceTable";
 import { AGREEMENT_BLOCK, RfpTermsTable } from "./RfpTerms";
 import { ReportTable, type RowChange } from "./ReportTable";
+import { RfpDraftedContext, TailorStrip, type DraftedState } from "./RfpDrafted";
+import { runsApi, tailoringRun, type WorkRun } from "./runsApi";
+import { useChatState } from "./chatBrief";
 
 function localDate() { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; }
 const referenceNames = { E: "Evidence", U: "User input", C: "Calculation", A: "Assumption" };
@@ -105,7 +108,7 @@ export function Reports({ reportId, tick, onBack, onSignedOut, transmittal, back
   const fail = useCallback((e: unknown) => {
     setErrorCode("");
     if (e instanceof ApiError && e.status === 401) { onSignedOut(); return; }
-    if (e instanceof ApiError) { try { const code = JSON.parse(e.message).error; const messages: Record<string,string> = { report_overflow: `This report exceeds ${["", "one", "two", "three", "four"][pageLimit.current] ?? pageLimit.current} readable pages. Shorten the draft or reduce its scope before issuing; no PDF was issued.`, unreviewed_clauses: "SiteWise's wording for this discipline is still a draft until the owner marks it reviewed. To tender now, use your own document on the tender page.", moved_to_tender: "Set this on the tender.", rfp_open_checks: "Resolve the items marked in red first; no PDF was issued.", invalid_setting: "That value is not allowed for this setting.", report_stale: "Sources changed. Refresh the draft or record why you are issuing the saved state." }; if (messages[code]) { setError(messages[code]); setErrorCode(code); return; } } catch { /* Ordinary API error. */ } }
+    if (e instanceof ApiError) { try { const answer = JSON.parse(e.message); const code = answer.error; if (code === "rfp_drafted" && answer.message) { setError(answer.message); setErrorCode(code); return; } const messages: Record<string,string> = { report_overflow: `This report exceeds ${["", "one", "two", "three", "four"][pageLimit.current] ?? pageLimit.current} readable pages. Shorten the draft or reduce its scope before issuing; no PDF was issued.`, unreviewed_clauses: "SiteWise's wording for this discipline is still a draft until the owner marks it reviewed. To tender now, use your own document on the tender page.", moved_to_tender: "Set this on the tender.", rfp_open_checks: "Resolve the items marked in red first; no PDF was issued.", invalid_setting: "That value is not allowed for this setting.", report_stale: "Sources changed. Refresh the draft or record why you are issuing the saved state." }; if (messages[code]) { setError(messages[code]); setErrorCode(code); return; } } catch { /* Ordinary API error. */ } }
     setError(e instanceof ApiError && e.status === 409 ? "The saved draft or its source changed. Your wording is still here. Review the latest draft before saving again." : e instanceof ApiError && e.status === 404 ? "This report is no longer available." : "Could not load or save this report. Try again.");
   }, [onSignedOut]);
   useEffect(() => {
@@ -180,6 +183,50 @@ export function Reports({ reportId, tick, onBack, onSignedOut, transmittal, back
     catch (e) { fail(e); } finally { setBusyKey(""); }
   }
   const ownWrite: Write = Object.assign(writeSetting, { many: writeSettings });
+  // SiteWise's tailoring: keep or take off what it wrote (null keys: all of
+  // it). show names a combined engagement when a member's are kept.
+  async function drafted(keep: boolean, keys: string[] | null, target = reportId, version = view?.draft?.version ?? 0, show?: string) {
+    if (!view?.draft) return;
+    setBusyKey("drafted"); setError("");
+    try { setView(await (keep ? reportApi.keepDrafted : reportApi.clearDrafted)(target, keys, version, show)); }
+    catch (e) { fail(e); } finally { setBusyKey(""); }
+  }
+  const draftedState = (marks: RfpControls["drafted"], target = reportId, version?: number, show?: string): DraftedState =>
+    ({ marks: marks ?? {}, busy: busy || !!busyKey || !!editor, keep: keys => void drafted(true, keys, target, version, show) });
+  // A Tailor run on this RFP: queued from the three dots, shown as
+  // "Tailoring…" until the run list says it finished. The list is read again
+  // on the org's wake (tick) and, while a run is live, every 10 seconds,
+  // since the run's own events are not yet among the screen's.
+  const project = view?.report.project_id ?? "";
+  const tailorable = !!view?.rfp && !!view.draft && !view.rfp_group;
+  const [runs, setRuns] = useState<WorkRun[]>([]);
+  const [runsRead, setRunsRead] = useState(0);
+  const live = tailoringRun(runs, reportId);
+  useEffect(() => {
+    if (!project || !tailorable) return;
+    let stopped = false;
+    runsApi.list(project).then(r => { if (!stopped) setRuns(r); }).catch(() => { /* The list is a hint; the RFP itself still shows. */ });
+    return () => { stopped = true; };
+  }, [project, tailorable, tick, runsRead]);
+  const wasLive = useRef(false);
+  useEffect(() => {
+    // A run that just finished wrote settings: read the RFP again.
+    if (wasLive.current && !live) setReload(n => n + 1);
+    wasLive.current = !!live;
+    if (!live) return;
+    const t = window.setTimeout(() => setRunsRead(n => n + 1), 10000);
+    return () => window.clearTimeout(t);
+  }, [live, runs]);
+  const model = useChatState();
+  async function tailor() {
+    if (!project) return;
+    setError("");
+    try { const out = await runsApi.tailor(project, reportId); setRuns(r => [out.run, ...r.filter(x => x.id !== out.run.id)]); }
+    catch (e) {
+      if (e instanceof ApiError && e.status === 401) { onSignedOut(); return; }
+      setError("Could not start tailoring. Try again.");
+    }
+  }
   // The project report's tables, row by row: each write answers with the
   // draft, which replaces the one on screen.
   async function writeRow(change: RowChange) {
@@ -332,6 +379,12 @@ export function Reports({ reportId, tick, onBack, onSignedOut, transmittal, back
               { label: "Download Word", icon: <IconDownload />, href: reportApi.exportURL(view.report.id, "docx"), download: true }] : []),
             ...(view.rfp && draft ? [{ label: "Download Excel response form", icon: <IconResponseForm />, href: submissionApi.responseFormURL(view.report.id), download: true }] : []),
             { label: "Print", icon: <IconPrint />, onSelect: () => window.print() },
+            // Tailor queues a work run; the model reads the project there,
+            // never in this screen's request. Off, the item says how to switch it on.
+            ...(tailorable ? model === "off" ? [
+              { label: "Tailor to this project", icon: <IconDraft />, disabled: true, note: "Needs the model, which is off" },
+              { label: "Switch the model on in Account", icon: <span />, onSelect: () => window.dispatchEvent(new CustomEvent("sitewise:navigate", { detail: "/account" })) },
+            ] : [{ label: live ? "Tailoring…" : "Tailor to this project", icon: <IconDraft />, disabled: !!live || busy || !!editor, onSelect: () => void tailor() }] : []),
           ]} />}
         >
           {view && !view.rfp && <><span className="report-muted">Draft — not for issue · {draft ? `Version ${draft.version} · ${draft.reporting_date}` : "Not yet assembled"}</span>{view.page_fit && <PageFitNote fit={view.page_fit} />}</>}
@@ -350,6 +403,8 @@ export function Reports({ reportId, tick, onBack, onSignedOut, transmittal, back
             <button type="button" className="cell-link" onClick={() => dialogOf("send")?.open({ issue: item.id, subject: `${view.report.title} issue ${item.number}` })}>Send issue {item.number}…</button></li>)}</ul><p>Issued PDFs retain their saved sources and wording.</p></section>}
         {!!view.changes_since_issue?.length && <details className="report-notice"><summary>Changes since last issue ({view.changes_since_issue.length})</summary><ul>{view.changes_since_issue.map(change => <li key={change.target_id}><strong>{change.kind}</strong>: {change.after || change.before}</li>)}</ul></details>}
         {draft && <div>
+          <RfpDraftedContext.Provider value={draftedState(view.rfp?.drafted)}>
+          {view.rfp && <TailorStrip tailor={view.rfp_tailor} running={!!live} busy={busy || !!busyKey || !!editor} onKeepAll={() => void drafted(true, null)} onUndoAll={() => void drafted(false, null)} />}
           <div className="rfp-draft">
           {!view.rfp && <div className="report-actions"><button type="button" className="btn" disabled={busy || !!editor} onClick={() => { setIssuing(!issuing); setIssueVersion(draft.version); if (!issuing) { setAcceptStale(false); setStaleReason(""); setDiscloseBudget(false); } }}>{issuing ? "Cancel issue" : "Issue report"}</button></div>}
           {!view.rfp && issuing && issueForm(issueVersion)}
@@ -364,7 +419,7 @@ export function Reports({ reportId, tick, onBack, onSignedOut, transmittal, back
               <ProjectPage blocks={section.blocks ?? []} controls={view.rfp} busyKey={busyKey} onWrite={writeSetting} onOpenTender={tenderOpener} />
             </section>
             : group && section.id.startsWith("part:") && group.members.some(m => m.section === section.id)
-            ? <MemberPart key={section.id} section={section} member={group.members.find(m => m.section === section.id)!} onWrite={writeMember(group.members.find(m => m.section === section.id)!)} blockView={blockView} />
+            ? <RfpDraftedContext.Provider key={section.id} value={((m: RfpGroupMember) => draftedState(m.controls?.drafted, m.report_id, m.draft_version, reportId))(group.members.find(m => m.section === section.id)!)}><MemberPart section={section} member={group.members.find(m => m.section === section.id)!} onWrite={writeMember(group.members.find(m => m.section === section.id)!)} blockView={blockView} /></RfpDraftedContext.Provider>
             : view.rfp && section.id === "transmittal"
             ? <section className="report-section" key={section.id}>
               <div className="report-section-head section-band"><h3 id={`rs-${section.id}`}>{screenTitle(section.title)}</h3></div>
@@ -379,9 +434,10 @@ export function Reports({ reportId, tick, onBack, onSignedOut, transmittal, back
           {view.rfp && <RfpIssue controls={view.rfp} busyKey={busyKey} onWrite={writeSetting} onJump={jump} missed={missed} onOpenTender={tenderOpener}>
             {draft.sections.find(s => s.id === "issue_dates")?.blocks.filter(b => b.edited || b.source_missing).map(b => blockView(b))}
             <RfpReleaseDates controls={view.rfp} busyKey={busy || !!busyKey || !!editor ? "busy" : ""} onWrite={writeSetting} />
-            {issueForm(draft.version, view.rfp.decisions.length > 0)}
+            {issueForm(draft.version, view.rfp.decisions.length > 0 || (view.rfp_tailor?.drafted ?? 0) > 0)}
           </RfpIssue>}
           </div>
+          </RfpDraftedContext.Provider>
         </div>}
       </>}
     </div>

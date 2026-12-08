@@ -447,7 +447,12 @@ func hasMember(st groupState, report string) bool {
 // writeGroupSetting stores one of the engagement's shared settings on the
 // group's draft; the caller recomposes it. A discipline's own choice belongs to its
 // member's report and is refused here.
-func (s *Store) writeGroupSetting(ctx context.Context, tx pgx.Tx, org string, r Report, d ReportDraft, actor, key string, value json.RawMessage, settings rfp.Settings) error {
+func (s *Store) writeGroupSetting(ctx context.Context, tx pgx.Tx, org string, r Report, d ReportDraft, actor string, c SettingChange, run string, settings rfp.Settings) error {
+	key, value := c.Key, c.Value
+	basis, err := settingBasisFor(c, run, actor, settings)
+	if err != nil {
+		return err
+	}
 	sk, ok := s.workCatalog().RFPSkeleton()
 	if !ok {
 		return ErrInvalidReport
@@ -480,10 +485,10 @@ func (s *Store) writeGroupSetting(ctx context.Context, tx pgx.Tx, org string, r 
 		if err := validGroupSetting(lead, parts, key, value); err != nil {
 			return err
 		}
-		if _, err := tx.Exec(ctx, `INSERT INTO report_settings(org_id,report_version_id,key,value,basis,user_id) VALUES($1::uuid,$2::uuid,$3,$4::jsonb,'{}'::jsonb,$5::uuid) ON CONFLICT(org_id,report_version_id,key) DO UPDATE SET value=EXCLUDED.value,basis=EXCLUDED.basis,user_id=EXCLUDED.user_id,version=report_settings.version+1,updated_at=now()`, org, d.ID, key, []byte(value), actor); err != nil {
+		if _, err := tx.Exec(ctx, `INSERT INTO report_settings(org_id,report_version_id,key,value,basis,user_id) VALUES($1::uuid,$2::uuid,$3,$4::jsonb,$5::jsonb,$6::uuid) ON CONFLICT(org_id,report_version_id,key) DO UPDATE SET value=EXCLUDED.value,basis=EXCLUDED.basis,user_id=EXCLUDED.user_id,version=report_settings.version+1,updated_at=now()`, org, d.ID, key, []byte(value), []byte(basis), actor); err != nil {
 			return err
 		}
-		settings[key] = rfp.Setting{Value: value}
+		settings[key] = rfp.Setting{Value: value, Basis: basis}
 	}
 	return nil
 }
@@ -538,11 +543,13 @@ func (s *Store) groupControls(ctx context.Context, tx pgx.Tx, org string, r Repo
 	}
 	e := engagementOf(title, parts)
 	c := rfp.GroupControls(rfp.BuildControls(lead.Resolved, lead.Disc, lead.Sk, shared), e)
+	c.Drafted = shared.DraftMarks()
 	view := &RFPGroupView{Title: title, Members: []RFPGroupMember{}, Left: []string{}}
 	for _, p := range parts {
 		m := RFPGroupMember{PackageID: p.PackageID, Title: p.Title, Section: rfp.PartSectionID(p.PackageID)}
 		if p.templated() {
 			mc := rfp.BuildControls(p.Resolved, p.Disc, p.Sk, p.Settings)
+			mc.Drafted = p.Settings.DraftMarks()
 			m.ReportID, m.DraftVersion, m.Controls = p.Report.ID, p.Draft.Version, &mc
 		}
 		view.Members = append(view.Members, m)

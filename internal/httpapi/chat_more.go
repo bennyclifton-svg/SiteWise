@@ -337,8 +337,10 @@ func getChatRead(w http.ResponseWriter, r *http.Request, d Deps) {
 		err = readTenderSheet(r.Context(), d, who, project, r.URL.Query().Get("part"), rd)
 	case "comments":
 		err = readComments(r.Context(), d, who, project, r.URL.Query().Get("part"), rd)
+	case "rfp":
+		err = readRFPArea(r.Context(), d, who, project, r.URL.Query().Get("part"), rd)
 	default:
-		http.Error(w, "area is cost_plan, profile, accommodation, program, procurement, attention, delivery, report, shares, mail, variations, tender, comments or outline", http.StatusUnprocessableEntity)
+		http.Error(w, "area is cost_plan, profile, accommodation, program, procurement, attention, delivery, report, shares, mail, variations, tender, comments, rfp or outline", http.StatusUnprocessableEntity)
 		return
 	}
 	// A read refused in words (a part missing or unknown) is the caller's
