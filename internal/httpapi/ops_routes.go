@@ -18,6 +18,7 @@ var noOperation = map[string]string{
 	"POST /projects/{id}/chat":      "the chat route itself",
 	"POST /chat":                    "the Projects page's chat strip; Go answers it (the brief, open a project, a hand-off to the project's chat) and changes nothing",
 	"POST /projects/{id}/chat/warm": "warms the model's cache; changes nothing",
+	"PUT /org/work-notes":           "the organisation's standing notes for work runs are the owner's own words, typed on the Account page; chat never writes what instructs it",
 	"PATCH /projects/{id}/chat/conversations/{conversation}":  "naming one of your own chats in the left nav; chat does not rename itself",
 	"DELETE /projects/{id}/chat/conversations/{conversation}": "deleting one of your own chats from the left nav; chat never deletes a chat",
 	"POST /projects/{id}/chat/prepared/{prepared}/apply":      "the PM's click on a prepared chat change; it applies operations",

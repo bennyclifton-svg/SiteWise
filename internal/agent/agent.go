@@ -12,6 +12,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -214,6 +215,56 @@ type Request struct {
 	// PM's words already say which area a question is about. Their results
 	// go in the first turn, so the answer takes one model call, not two.
 	Prefetch []Prefetch
+	// Limits bound the turn. The zero value is chat's quick turn exactly.
+	Limits Limits
+	// File is a work run's project file: Go's text, sent as the first block
+	// of the first message behind its own cache breakpoint. FileReads are
+	// the reads it was written from; each is merged into the turn's state
+	// exactly as a tool result is, so its figures and passages may be used
+	// and quoted, and outside text in it makes the turn Outside from its
+	// first round. Chat leaves both empty.
+	File      string
+	FileReads []Output
+}
+
+// Limits are one turn's bounds. A zero field is chat's quick value.
+type Limits struct {
+	MaxRounds int
+	Timeout   time.Duration
+	MaxTokens int64
+	Effort    string // llm.EffortLow, EffortMedium or EffortHigh
+}
+
+// Deep is a work run's profile: forty rounds, fifteen minutes, long replies
+// and high effort, with thinking on (plan 2026-12-08, section 1).
+var Deep = Limits{MaxRounds: 40, Timeout: 15 * time.Minute, MaxTokens: 16000, Effort: llm.EffortHigh}
+
+// resolved fills each zero field with chat's quick value.
+func (l Limits) resolved() Limits {
+	if l.MaxRounds <= 0 {
+		l.MaxRounds = MaxRounds
+	}
+	if l.Timeout <= 0 {
+		l.Timeout = TurnTimeout
+	}
+	if l.MaxTokens <= 0 {
+		l.MaxTokens = maxTokens
+	}
+	if l.Effort == "" {
+		l.Effort = llm.EffortLow
+	}
+	return l
+}
+
+// stoppedAfter says the turn hit its round limit, in words for a small
+// number ("eight") as chat has always said it.
+func stoppedAfter(rounds int) string {
+	words := []string{"zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"}
+	n := strconv.Itoa(rounds)
+	if rounds >= 0 && rounds < len(words) {
+		n = words[rounds]
+	}
+	return "I stopped after " + n + " steps."
 }
 
 // Prefetch is one read done ahead of the model.
@@ -321,7 +372,8 @@ func Run(ctx context.Context, m Model, box Toolbox, req Request, emit func(Event
 	if emit == nil {
 		emit = func(Event) {}
 	}
-	ctx, cancel := context.WithTimeout(ctx, TurnTimeout)
+	limits := req.Limits.resolved()
+	ctx, cancel := context.WithTimeout(ctx, limits.Timeout)
 	defer cancel()
 	st := &State{Today: req.Today, Passages: map[string]Passage{}, Facts: map[string]Fact{}}
 	typed := ""
@@ -343,19 +395,34 @@ func Run(ctx context.Context, m Model, box Toolbox, req Request, emit func(Event
 		history = append(history, msg)
 		res.Messages = append(res.Messages, msg)
 	}
-	add(llm.UserText(userMessage(req.Outline, dictated(req.Spoken)+onScreen(req.Screen)+prefetch(ctx, box, st, req.Prefetch), typed)))
+	for _, out := range req.FileReads {
+		merge(st, out)
+	}
+	turnText := userMessage(req.Outline, dictated(req.Spoken)+onScreen(req.Screen)+prefetch(ctx, box, st, req.Prefetch), typed)
+	if req.File != "" {
+		add(llm.UserTexts(req.File, turnText))
+	} else {
+		add(llm.UserText(turnText))
+	}
 	tools := box.Tools()
+	// The log line names a run apart from chat; the request is otherwise
+	// the same loop.
+	name := "chat"
+	if req.File != "" {
+		name = "work"
+	}
 	refusals := 0
 	var said strings.Builder
 	for {
-		if res.Rounds == MaxRounds {
-			res.Stopped = "I stopped after eight steps."
+		if res.Rounds == limits.MaxRounds {
+			res.Stopped = stoppedAfter(limits.MaxRounds)
 			break
 		}
 		res.Rounds++
 		said.Reset()
-		turn, err := m.Converse(ctx, llm.Conversation{Name: "chat", Model: req.Model, System: req.System, Tools: tools,
-			History: history, MaxTokens: maxTokens, Timeout: TurnTimeout, Think: req.Think}, func(s string) {
+		turn, err := m.Converse(ctx, llm.Conversation{Name: name, Model: req.Model, System: req.System, Tools: tools,
+			History: history, MaxTokens: limits.MaxTokens, Timeout: limits.Timeout, Think: req.Think,
+			Effort: limits.Effort, CacheFirst: req.File != ""}, func(s string) {
 			said.WriteString(s)
 			emit(Event{Type: "text", Text: s})
 		})

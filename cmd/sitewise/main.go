@@ -39,6 +39,7 @@ import (
 	feeproposals "sitewise/internal/proposals"
 	"sitewise/internal/store"
 	"sitewise/internal/tender"
+	"sitewise/internal/workpick"
 	"sitewise/internal/works"
 	"sitewise/web"
 )
@@ -100,6 +101,7 @@ func runServe(args []string, getenv func(string) string, stderr, stdout io.Write
 	registerData := fs.String("register-data", "data/register", "register reply-match thresholds directory")
 	mailData := fs.String("mail-data", "data/mail", "email notice-pick thresholds directory")
 	chatData := fs.String("chat-data", "data/chat", "chat read-ahead pick (chatpick) thresholds directory")
+	workData := fs.String("work-data", "data/work", "work run pick (workpick) thresholds directory")
 	provisional := fs.Bool("profile-provisional", false, "apply provisional profile thresholds the owner has not approved yet")
 	backlog := fs.Bool("background-backlog", true, "resume profile reading queued before this start; text extraction always resumes")
 	if err := fs.Parse(args); err != nil {
@@ -195,6 +197,11 @@ func runServe(args []string, getenv func(string) string, stderr, stdout io.Write
 		fmt.Fprintln(stderr, err.Error())
 		return 1
 	}
+	workPickTh, err := workpick.Load(*workData)
+	if err != nil {
+		fmt.Fprintln(stderr, err.Error())
+		return 1
+	}
 	invoiceTh, err := invoices.LoadThresholds(*invoiceData)
 	if err != nil {
 		fmt.Fprintln(stderr, "invoice thresholds: "+err.Error())
@@ -243,6 +250,7 @@ func runServe(args []string, getenv func(string) string, stderr, stdout io.Write
 	var tenderLLM llm.Asker
 	var tenderRender tender.Renderer
 	var chat *httpapi.Chat
+	var work *httpapi.Work
 	var models *llm.Catalogue
 	if model := llm.New(llm.Options{APIKey: cfg.TenderKey, OpenRouterKey: cfg.OpenRouterKey, Logger: slog.New(slog.NewJSONHandler(stderr, nil))}); model.On() {
 		tenderLLM = model
@@ -304,12 +312,20 @@ func runServe(args []string, getenv func(string) string, stderr, stdout io.Write
 				}
 				logger.Printf("chat pick: on (%s), cut-off %.2f, at most %d places, organisations %s", chatpick.Version, chatPickTh.Cutoff, chatPickTh.Cap, orgs)
 			}
+			// Background work runs: the same key on a client of their own,
+			// so a long run never holds chat's slots or trips its breaker
+			// (docs/plans/2026-12-08-work-runs.md).
+			workModel := llm.New(llm.Options{APIKey: cfg.TenderKey, OpenRouterKey: cfg.OpenRouterKey, Logger: slog.New(slog.NewJSONHandler(stderr, nil))})
+			work = &httpapi.Work{Model: workModel, On: workModel.On, Name: cfg.WorkModel, CapUSD: cfg.WorkCapUSD,
+				Jev: client, Thresholds: workPickTh, Playbooks: filepath.Join(*knowledgeDir, "playbooks")}
+			logger.Printf("work runs: on, model %s, cap US$%.2f a month per organisation (an estimate)", cfg.WorkModel, cfg.WorkCapUSD)
 		}
 	}
 	srv, err := httpapi.New(httpapi.Options{
 		TenderLLM:            tenderLLM,
 		Models:               models,
 		Chat:                 chat,
+		Work:                 work,
 		Mail:                 httpapi.NewMailIn(cfg.MailInDomain, cfg.MailgunSigningKey),
 		NoticeThresholds:     noticeTh,
 		MailSender:           mailSender(cfg),
@@ -395,6 +411,7 @@ func runServe(args []string, getenv func(string) string, stderr, stdout io.Write
 	go srv.RunTenderRetries(ctx, 15*time.Second)
 	go srv.RunProgramImportRechecks(ctx, 15*time.Second)
 	go srv.RunProposalProgramRechecks(ctx, 15*time.Second)
+	go srv.RunWork(ctx, 30*time.Second)
 	if n, err := srv.Resume(ctx); err != nil {
 		logger.Printf("resume failed: %v", err)
 	} else if n > 0 {

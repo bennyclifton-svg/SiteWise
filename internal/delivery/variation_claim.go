@@ -22,6 +22,8 @@ type InstructionDetails struct {
 	// with where it came from; each is to check until the PM edits or
 	// confirms it.
 	Drafted Drafted `json:"drafted,omitempty"`
+	// Doubts: the second reader's doubts on drafted fields (Doubts).
+	Doubts Doubts `json:"doubts,omitempty"`
 }
 
 // Instruction reads an instruction's details; anything else reads as none.
@@ -37,7 +39,7 @@ func (d InstructionDetails) check() error {
 	if err := checkDirection(d.Direction); err != nil {
 		return err
 	}
-	if err := d.Drafted.check(); err != nil {
+	if err := checkDrafts(d.Drafted, d.Doubts); err != nil {
 		return err
 	}
 	if !bounded(d.Ref, 100) || !bounded(d.RaisedBy, 200) || !bounded(d.Body, 8000) || (d.MessageID != "" && !uuidLike(d.MessageID)) {
@@ -93,6 +95,8 @@ type VariationClaimDetails struct {
 	// with where it came from; each is to check until the PM edits or
 	// confirms it.
 	Drafted Drafted `json:"drafted,omitempty"`
+	// Doubts: the second reader's doubts on drafted fields (Doubts).
+	Doubts Doubts `json:"doubts,omitempty"`
 }
 
 // VariationClaim reads a variation claim's details; anything else reads as none.
@@ -111,7 +115,7 @@ func (d VariationClaimDetails) check(status string) error {
 	if err := checkDirection(d.Direction); err != nil {
 		return err
 	}
-	if err := d.Drafted.check(); err != nil {
+	if err := checkDrafts(d.Drafted, d.Doubts); err != nil {
 		return err
 	}
 	if !bounded(d.Ref, 100) || !bounded(d.RaisedBy, 200) || !bounded(d.Description, 8000) ||

@@ -133,6 +133,8 @@ type DelayNoticeDetails struct {
 	// with where it came from; each is to check until the PM edits or
 	// confirms it.
 	Drafted Drafted `json:"drafted,omitempty"`
+	// Doubts: the second reader's doubts on drafted fields (Doubts).
+	Doubts Doubts `json:"doubts,omitempty"`
 }
 
 // EOTClaimDetails is an extension of time claim. Its due date is
@@ -161,6 +163,8 @@ type EOTClaimDetails struct {
 	// with where it came from; each is to check until the PM edits or
 	// confirms it.
 	Drafted Drafted `json:"drafted,omitempty"`
+	// Doubts: the second reader's doubts on drafted fields (Doubts).
+	Doubts Doubts `json:"doubts,omitempty"`
 }
 
 // LetterDetails is a letter owed a response.
@@ -181,6 +185,8 @@ type LetterDetails struct {
 	// with where it came from; each is to check until the PM edits or
 	// confirms it.
 	Drafted Drafted `json:"drafted,omitempty"`
+	// Doubts: the second reader's doubts on drafted fields (Doubts).
+	Doubts Doubts `json:"doubts,omitempty"`
 }
 
 // SentMessage is the message a register item went out on, for any kind
@@ -260,7 +266,7 @@ func (d DelayNoticeDetails) check() error {
 	if err := checkDirection(d.Direction); err != nil {
 		return err
 	}
-	if err := d.Drafted.check(); err != nil {
+	if err := checkDrafts(d.Drafted, d.Doubts); err != nil {
 		return err
 	}
 	if !bounded(d.Ref, 100) || !bounded(d.RaisedBy, 200) || !bounded(d.Cause, 8000) || (d.MessageID != "" && !uuidLike(d.MessageID)) {
@@ -273,7 +279,7 @@ func (d LetterDetails) check() error {
 	if err := checkDirection(d.Direction); err != nil {
 		return err
 	}
-	if err := d.Drafted.check(); err != nil {
+	if err := checkDrafts(d.Drafted, d.Doubts); err != nil {
 		return err
 	}
 	if !bounded(d.Ref, 100) || !bounded(d.RaisedBy, 200) || !bounded(d.Body, 8000) || !bounded(d.Answer, 8000) || (d.MessageID != "" && !uuidLike(d.MessageID)) {
@@ -289,7 +295,7 @@ func (d EOTClaimDetails) check(status string) error {
 	if err := checkDirection(d.Direction); err != nil {
 		return err
 	}
-	if err := d.Drafted.check(); err != nil {
+	if err := checkDrafts(d.Drafted, d.Doubts); err != nil {
 		return err
 	}
 	if !bounded(d.Ref, 100) || !bounded(d.RaisedBy, 200) || !bounded(d.Cause, 8000) ||

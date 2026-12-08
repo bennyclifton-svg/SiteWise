@@ -46,6 +46,31 @@ func (d Drafted) check() error {
 	return nil
 }
 
+// Doubts are the second reader's doubts on a work run's drafted fields
+// (docs/plans/2026-12-08-work-runs.md, section 6), field to reason. Go
+// writes them beside the marks; the screen shows them on the mark. An
+// edit may carry them back as they are, and a field that loses its mark
+// loses its doubt.
+type Doubts map[string]string
+
+// MaxDoubt bounds one doubt's words.
+const MaxDoubt = 200
+
+func checkDrafts(d Drafted, doubts Doubts) error {
+	if err := d.check(); err != nil {
+		return err
+	}
+	if len(doubts) > len(DraftFields) {
+		return fmt.Errorf("too many doubts")
+	}
+	for k, v := range doubts {
+		if !isDraftField(k) || strings.TrimSpace(v) == "" || len([]rune(v)) > MaxDoubt {
+			return fmt.Errorf("a doubt is on a drafted field, in at most %d characters", MaxDoubt)
+		}
+	}
+	return nil
+}
+
 // Redraft is the drafted marks after an edit: every field the edit set
 // loses its mark, then the edit's own marks (chat's draft) are laid on, and
 // confirm takes marks off ("all", or the fields named). A nil result means

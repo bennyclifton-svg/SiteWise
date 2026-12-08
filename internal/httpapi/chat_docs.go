@@ -633,6 +633,9 @@ const (
 func (b *chatBox) passages(ctx context.Context, st *agent.State, input json.RawMessage) agent.Output {
 	var in struct {
 		Words, Document, Pages string
+		// Whole reads one document whole, up to maxWholeRead characters
+		// (work runs, section 4).
+		Whole bool
 	}
 	_ = json.Unmarshal(input, &in)
 	docs, err := b.projectDocs(ctx)
@@ -658,6 +661,9 @@ func (b *chatBox) passages(ctx context.Context, st *agent.State, input json.RawM
 	if strings.TrimSpace(in.Words) == "" {
 		if one == nil {
 			return toolError("Give words to search for, or a document id and pages to read.")
+		}
+		if in.Whole && in.Pages == "" {
+			return b.readWhole(ctx, *one, maxWholeRead)
 		}
 		return b.readDocument(ctx, *one, in.Pages)
 	}
@@ -834,9 +840,15 @@ func orQuery(alts []string) string {
 }
 
 func (b *chatBox) writePassage(text *strings.Builder, out *agent.Output, d docInfo, p store.ChatPassage) {
+	b.writePassageCut(text, out, d, p, true)
+}
+
+// writePassageCut writes one passage, cut to maxPassageChars unless a
+// whole read asks for all of it.
+func (b *chatBox) writePassageCut(text *strings.Builder, out *agent.Output, d docInfo, p store.ChatPassage, cut bool) {
 	tag := b.nextTag("p")()
 	body := p.Body
-	if len(body) > maxPassageChars {
+	if cut && len(body) > maxPassageChars {
 		cut := maxPassageChars
 		for cut > 0 && body[cut]&0xC0 == 0x80 {
 			cut--
@@ -883,9 +895,22 @@ func coverageLine(docs []docInfo, one *docInfo, alts []string) string {
 	return line + " Emails are not searched: this project has no inbox yet."
 }
 
+// readWhole reads one document from its first page, every passage whole,
+// up to limit characters, and says how much of it that was.
+func (b *chatBox) readWhole(ctx context.Context, d docInfo, limit int) agent.Output {
+	if d.NoText {
+		return agent.Output{Text: d.name() + " has no searchable text (it is a scan), so it cannot be read here.", Outside: d.name()}
+	}
+	return b.readPages(ctx, d, "", limit, false)
+}
+
 // readDocument reads one document by page range, up to a cap, and says how
 // much of it that was.
 func (b *chatBox) readDocument(ctx context.Context, d docInfo, pages string) agent.Output {
+	return b.readPages(ctx, d, pages, maxReadChars, true)
+}
+
+func (b *chatBox) readPages(ctx context.Context, d docInfo, pages string, limit int, cut bool) agent.Output {
 	from, to := 0, 0
 	if pages != "" {
 		a, z, ok := strings.Cut(strings.ReplaceAll(pages, " ", ""), "-")
@@ -907,14 +932,14 @@ func (b *chatBox) readDocument(ctx context.Context, d docInfo, pages string) age
 	var text strings.Builder
 	last, shown := 0, 0
 	for _, p := range found {
-		if text.Len() > maxReadChars {
+		if text.Len() > limit || (!cut && text.Len()+len(p.Body) > limit) {
 			break
 		}
 		shown++
 		if p.Page > last {
 			last = p.Page
 		}
-		b.writePassage(&text, &out, d, p)
+		b.writePassageCut(&text, &out, d, p, cut)
 	}
 	total := max(d.Pages, last)
 	switch {

@@ -1523,6 +1523,81 @@ CORRESPONDENCE_RESULTS = {
 }
 
 
+# Playbooks for background work runs (docs/plans/2026-12-08-work-runs.md,
+# section 5). The Go loader (internal/httpapi/work_playbook.go) refuses the
+# same things at start; this check fails the build first.
+PLAYBOOK_KINDS = ("rfp_tailor", "respond", "cost_tailor", "program_tailor", "review")
+MAX_PLAYBOOK = 20000
+
+
+def read_playbook(path: Path, report: Report) -> dict | None:
+    rel = path.relative_to(ROOT).as_posix()
+    raw = path.read_text(encoding="utf-8").replace("\r\n", "\n")
+    if not raw.startswith("---\n"):
+        report.error(rel, "no front matter")
+        return None
+    head, sep, body = raw[4:].partition("\n---\n")
+    if not sep:
+        report.error(rel, "front matter not closed")
+        return None
+    try:
+        front = yaml.safe_load(head) or {}
+    except yaml.YAMLError as e:
+        report.error(rel, f"front matter: {e}")
+        return None
+    if not isinstance(front, dict):
+        report.error(rel, "front matter is not a mapping")
+        return None
+    if front.get("status") not in ("draft", "reviewed"):
+        report.error(rel, "status is draft or reviewed")
+    text = body.strip()
+    if not text or len(text.encode("utf-8")) > MAX_PLAYBOOK:
+        report.error(rel, f"words of 1 to {MAX_PLAYBOOK} bytes")
+    for src in front.get("sources") or []:
+        if not isinstance(src, str) or not (ROOT / src).exists():
+            report.error(rel, f"source not found: {src}")
+    return front
+
+
+def check_playbooks(report: Report, root: Path | None = None) -> None:
+    root = root or KNOWLEDGE / "playbooks"
+    if not root.is_dir():
+        report.error("knowledge/playbooks", "missing")
+        return
+    for path in sorted(root.glob("*.md")):
+        if path.stem not in PLAYBOOK_KINDS:
+            report.error(path.relative_to(ROOT).as_posix(), "not a kind of work run")
+    for kind in PLAYBOOK_KINDS:
+        path = root / f"{kind}.md"
+        if not path.is_file():
+            report.error(f"knowledge/playbooks/{kind}.md", "missing")
+            continue
+        front = read_playbook(path, report)
+        if front is not None and front.get("kind") != kind:
+            report.error(path.relative_to(ROOT).as_posix(), f"kind is {front.get('kind')!r}, not {kind}")
+    known = set()
+    for path in sorted((KNOWLEDGE / "rfp").glob("*.yaml")):
+        doc = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+        if isinstance(doc, dict):
+            known.update(doc.get("discipline_ids") or [])
+    seen: dict[str, str] = {}
+    for path in sorted((root / "rfp").glob("*.md")):
+        rel = path.relative_to(ROOT).as_posix()
+        front = read_playbook(path, report)
+        if front is None:
+            continue
+        ids = front.get("discipline_ids") or []
+        if front.get("kind") != "rfp_discipline" or not ids:
+            report.error(rel, "kind rfp_discipline with discipline_ids")
+            continue
+        for d in ids:
+            if d not in known:
+                report.error(rel, f"discipline {d} has no RFP or RFT in knowledge/rfp")
+            if d in seen:
+                report.error(rel, f"discipline {d} also has notes in {seen[d]}")
+            seen[d] = rel
+
+
 def check_correspondence(report: Report, path: Path | None = None) -> None:
     """knowledge/correspondence/types.yaml (SCHEMA.md "Correspondence types").
     The Go loader (internal/knowledge/correspondence.go) enforces the same
@@ -2245,6 +2320,7 @@ def main() -> int:
     check_trades(report, known)
     check_contracts(report)
     check_correspondence(report)
+    check_playbooks(report)
     check_cost_structure(report, args.seed_dir, cache)
     check_program(report, args.seed_dir, cache, refs)
     check_replacements(deprecated, known, report)

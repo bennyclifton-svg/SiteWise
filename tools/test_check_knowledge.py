@@ -579,3 +579,54 @@ acts:
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class PlaybookTests(unittest.TestCase):
+    """knowledge/playbooks: the same rules the Go loader holds at start."""
+
+    def run_check(self, edit):
+        import shutil
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            books = root / 'knowledge' / 'playbooks'
+            shutil.copytree(checker.KNOWLEDGE / 'playbooks', books)
+            for src in ['docs/rfp-golden', 'docs/plans', 'knowledge/rfp', 'knowledge/costs', 'knowledge/chat']:
+                (root / src).mkdir(parents=True, exist_ok=True)
+            for f in (checker.ROOT / 'docs' / 'rfp-golden').rglob('*.md'):
+                dest = root / f.relative_to(checker.ROOT)
+                dest.parent.mkdir(parents=True, exist_ok=True)
+                dest.touch()
+            for rel in ['docs/plans/2026-12-08-work-runs.md', 'knowledge/costs/elements.yaml',
+                        'knowledge/chat/areas/cost_plan.md', 'knowledge/chat/areas/program.md',
+                        'knowledge/rfp/architecture.yaml', 'knowledge/rfp/structural.yaml',
+                        'knowledge/rfp/main-works.yaml', 'knowledge/rfp/consultant-general.yaml']:
+                (root / rel).parent.mkdir(parents=True, exist_ok=True)
+                (root / rel).touch()
+            edit(books)
+            report = checker.Report()
+            with patch.object(checker, 'ROOT', root):
+                checker.check_playbooks(report, books)
+            return report.errors
+
+    def test_the_repository_playbooks_pass(self):
+        self.assertEqual(self.run_check(lambda books: None), [])
+
+    def test_a_missing_kind_or_a_wrong_kind_fails(self):
+        errors = self.run_check(lambda books: (books / 'review.md').unlink())
+        self.assertTrue(any('review.md: missing' in e for e in errors), errors)
+
+        def wrong(books):
+            p = books / 'respond.md'
+            p.write_text(p.read_text(encoding='utf-8').replace('kind: respond', 'kind: review'), encoding='utf-8')
+        errors = self.run_check(wrong)
+        self.assertTrue(any("kind is 'review'" in e for e in errors), errors)
+
+    def test_status_and_discipline_notes_are_checked(self):
+        def reviewed_wrong(books):
+            p = books / 'cost_tailor.md'
+            p.write_text(p.read_text(encoding='utf-8').replace('status: draft', 'status: final'), encoding='utf-8')
+            (books / 'rfp' / 'ghost.md').write_text('---\nstatus: draft\nkind: rfp_discipline\ndiscipline_ids: [consultant.ghost, consultant.architect]\n---\nWords.\n', encoding='utf-8')
+        errors = self.run_check(reviewed_wrong)
+        self.assertTrue(any('cost_tailor.md: status is draft or reviewed' in e for e in errors), errors)
+        self.assertTrue(any('consultant.ghost has no RFP' in e for e in errors), errors)
+        self.assertTrue(any('consultant.architect also has notes' in e for e in errors), errors)

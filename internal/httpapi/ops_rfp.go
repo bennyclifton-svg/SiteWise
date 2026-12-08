@@ -106,7 +106,8 @@ func runRFPSet(ctx context.Context, d Deps, who opActor, project string, raw jso
 		}
 		changes = append(changes, store.SettingChange{Key: key, Value: settingValue(key, c.Value), Source: strings.TrimSpace(c.Source)})
 	}
-	w, err := d.Store.DraftRFPSettings(ctx, who.OrgID, r.ID, who.UserID, changes)
+	// A work run names itself on each drafted mark (work_actor.go).
+	w, err := d.Store.DraftRFPSettings(store.WithDraftRun(ctx, workRunOf(ctx)), who.OrgID, r.ID, who.UserID, changes)
 	if err != nil {
 		return "", rfpSetRefusal(err)
 	}

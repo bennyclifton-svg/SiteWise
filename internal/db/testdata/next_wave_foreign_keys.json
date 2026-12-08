@@ -210,5 +210,9 @@
   "work_items_org_id_project_id_site_id_fkey": "FOREIGN KEY (org_id, project_id, site_id) REFERENCES projects(org_id, id, site_id) ON DELETE CASCADE",
   "work_items_org_id_retired_by_fkey": "FOREIGN KEY (org_id, retired_by) REFERENCES users(org_id, id) DEFERRABLE INITIALLY DEFERRED",
   "work_items_org_id_site_id_part_id_fkey": "FOREIGN KEY (org_id, site_id, part_id) REFERENCES project_parts(org_id, site_id, id)",
-  "work_items_org_id_verified_by_fkey": "FOREIGN KEY (org_id, verified_by) REFERENCES users(org_id, id) DEFERRABLE INITIALLY DEFERRED"
+  "work_items_org_id_verified_by_fkey": "FOREIGN KEY (org_id, verified_by) REFERENCES users(org_id, id) DEFERRABLE INITIALLY DEFERRED",
+  "projects_auto_work_by": "FOREIGN KEY (org_id, auto_work_by) REFERENCES users(org_id, id) ON DELETE SET NULL (auto_work_by)",
+  "work_runs_org_id_actor_id_fkey": "FOREIGN KEY (org_id, actor_id) REFERENCES users(org_id, id) ON DELETE SET NULL (actor_id)",
+  "work_runs_org_id_conversation_id_fkey": "FOREIGN KEY (org_id, conversation_id) REFERENCES chat_conversations(org_id, id) ON DELETE SET NULL (conversation_id)",
+  "work_runs_org_id_project_id_fkey": "FOREIGN KEY (org_id, project_id) REFERENCES projects(org_id, id) ON DELETE CASCADE"
 }

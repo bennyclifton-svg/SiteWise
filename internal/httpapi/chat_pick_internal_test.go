@@ -141,7 +141,10 @@ func TestOnlyThePickReachesJevFromChat(t *testing.T) {
 	}
 	for _, e := range entries {
 		name := e.Name()
-		if !strings.HasPrefix(name, "chat") || !strings.HasSuffix(name, ".go") || strings.HasSuffix(name, "_test.go") || name == "chat_pick.go" {
+		// A work run's one Jev call is its pick in work_pick.go (plan
+		// 2026-12-08-work-runs, section 3); no other work file reaches Jev.
+		chat, work := strings.HasPrefix(name, "chat"), strings.HasPrefix(name, "work_")
+		if (!chat && !work) || !strings.HasSuffix(name, ".go") || strings.HasSuffix(name, "_test.go") || name == "chat_pick.go" || name == "work_pick.go" {
 			continue
 		}
 		raw, err := os.ReadFile(name)

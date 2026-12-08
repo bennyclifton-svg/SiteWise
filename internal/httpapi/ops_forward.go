@@ -31,6 +31,7 @@ type forward struct {
 	Figures             map[string]string
 	Estimates           []string // operation.Estimates
 	Drafts              []string // operation.Drafts
+	RunDraft            bool     // operation.RunDraft
 	// Hold, when set, says why one call of an Undo operation waits for the
 	// PM's click (operation.Hold); "" applies it at once.
 	Hold func(ctx context.Context, d Deps, who opActor, project string, fields json.RawMessage) (string, error)
@@ -90,7 +91,8 @@ func callRoute(ctx context.Context, d Deps, project, route string, s sent) (int,
 	method, pattern, _ := strings.Cut(route, " ")
 	handler := apiRoutes()[route]
 	origin, _ := ctx.Value(opRequestKey{}).(*http.Request)
-	if handler == nil || origin == nil {
+	_, run := workActorOf(ctx)
+	if handler == nil || (origin == nil && !run) {
 		return 0, nil, refuse("", "This cannot be done from here.")
 	}
 	path := pattern
@@ -124,13 +126,17 @@ func callRoute(ctx context.Context, d Deps, project, route string, s sent) (int,
 	// The mux sets the matched pattern; writeSpecification chooses its write
 	// by it, so a forwarded call must carry it too.
 	req.Pattern = route
-	for _, h := range []string{"Cookie", "Origin"} {
-		if v := origin.Header.Get(h); v != "" {
-			req.Header.Set(h, v)
+	// A work run has no request: it acts through its actor in ctx
+	// (work_actor.go), and carries no cookie.
+	if origin != nil && !run {
+		for _, h := range []string{"Cookie", "Origin"} {
+			if v := origin.Header.Get(h); v != "" {
+				req.Header.Set(h, v)
+			}
 		}
+		req.Host = origin.Host
 	}
 	req.Header.Set("Content-Type", "application/json")
-	req.Host = origin.Host
 	rec := &routeRecorder{header: http.Header{}}
 	handler(rec, req, d)
 	if rec.status == 0 {
@@ -162,7 +168,7 @@ func routeRefusal(status int, body []byte) error {
 }
 
 func (fw forward) operation() operation {
-	op := operation{Name: fw.Name, About: fw.About, Fields: fw.Fields, Figures: fw.Figures, Estimates: fw.Estimates, Drafts: fw.Drafts, Click: fw.Click, NoUndo: !fw.Undo,
+	op := operation{Name: fw.Name, About: fw.About, Fields: fw.Fields, Figures: fw.Figures, Estimates: fw.Estimates, Drafts: fw.Drafts, RunDraft: fw.RunDraft, Click: fw.Click, NoUndo: !fw.Undo,
 		Routes: append([]string{fw.Route}, fw.Also...)}
 	if !fw.Undo && !fw.Click && fw.Press == "" {
 		op.Hold = func(context.Context, Deps, opActor, string, json.RawMessage) (string, error) {
