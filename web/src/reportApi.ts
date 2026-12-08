@@ -11,7 +11,10 @@ export interface ReportDraft { id: string; version: number; number: number; stat
 /** A combined engagement's members, each with its own RFP's controls (internal/store/report_rfp_group.go). */
 export interface RfpGroupMember { package_id: string; title: string; section: string; report_id?: string; draft_version?: number; controls?: RfpControls }
 export interface RfpGroupView { title: string; members: RfpGroupMember[]; left: string[] }
-export interface ReportView { rfp?: RfpControls; rfp_group?: RfpGroupView; rfp_suggestion?: RfpSuggestion; report: SavedReport; draft: ReportDraft | null; stale: string[]; issues: { id: string; number: number; reporting_date: string; snapshot_sha256: string }[]; changes_since_issue: { target_id: string; kind: string; before?: string; after?: string }[]; page_fit?: PageFit }
+export interface ReportView { rfp?: RfpControls; /** An RFP or RFT draft: whether SiteWise tailored it and how many of its changes wait to be checked. */ rfp_tailor?: RfpTailor; rfp_group?: RfpGroupView; rfp_suggestion?: RfpSuggestion; report: SavedReport; draft: ReportDraft | null; stale: string[]; issues: { id: string; number: number; reporting_date: string; snapshot_sha256: string }[]; changes_since_issue: { target_id: string; kind: string; before?: string; after?: string }[]; page_fit?: PageFit }
+export interface RfpTailor { tailored: boolean; drafted: number }
+/** A setting SiteWise wrote when it tailored the RFP, orange until the PM keeps or edits it (internal/rfp/drafted.go). */
+export interface RfpDraftMark { source: string; run?: string; doubt?: string }
 export interface PageFit { pages: number; limit: number; target: number; fits: boolean; error?: string }
 export interface ReportPackage { id: string; title: string; kind: string; retired_at?: string; discipline_id?: string; version: number }
 // Consultant RFP editor controls (internal/rfp/controls.go).
@@ -28,6 +31,8 @@ export interface RfpControls {
   scale: { value: string; source: string; why: string; set: boolean };
   boundary: { start: string; end: string; source: string; confirmed: boolean; set: boolean; stages: RfpChoice[] };
   decisions: RfpCheck[]; checks: RfpCheck[]; groups: RfpGroup[];
+  /** Settings SiteWise tailored and the PM has not yet kept or edited, by settings key. */
+  drafted?: Record<string, RfpDraftMark>;
 }
 export interface RfpSuggestion { discipline: string; title: string; discipline_id: string }
 export interface RfpDiscipline { id: string; title: string; status: string; discipline_ids: string[]; title_aliases: string[] }
@@ -62,6 +67,10 @@ export const reportApi = {
   exportURL: (id: string, format: "pdf" | "docx") => `/api/reports/${id}/export?format=${format}`,
   settings: (id: string, changes: { key: string; value: unknown | null }[], version: number, view?: string) => request<ReportView>("POST", `/reports/${id}/settings`, { changes, version, view }),
   clearSetting: (id: string, key: string, version: number, view?: string) => request<ReportView>("DELETE", `/reports/${id}/settings/${encodeURIComponent(key)}`, { version, view }),
+  /** Keeps SiteWise's tailored changes as they are: the named keys, or all of them (keys omitted). */
+  keepDrafted: (id: string, keys: string[] | null, version: number, view?: string) => request<ReportView>("POST", `/reports/${id}/settings/keep`, keys ? { keys, version, view } : { all: true, version, view }),
+  /** Takes SiteWise's tailored changes off; a setting the PM set is never removed this way. */
+  clearDrafted: (id: string, keys: string[] | null, version: number, view?: string) => request<ReportView>("POST", `/reports/${id}/settings/clear`, keys ? { keys, version, view } : { all: true, version, view }),
   /** Saves a project fact to Profile and returns the refreshed view; null clears the user's word. */
   fact: (id: string, fact: string, value: string | null, version: number) => request<ReportView>("PUT", `/reports/${id}/facts/${encodeURIComponent(fact)}`, { value, version }),
   disciplines: () => request<{ items: RfpDiscipline[] }>("GET", "/rfp/disciplines"),

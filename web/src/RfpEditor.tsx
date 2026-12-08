@@ -6,7 +6,8 @@ import { RfpTransmittal } from "./RfpTransmittal";
 // Project facts save to Profile, the one home every RFP reads (owner
 // decision); the rest belong to this RFP. Each control writes on change
 // and shows where its value came from.
-import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { useContext, useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { DraftedMark, RfpDraftedContext } from "./RfpDrafted";
 import type { ReportBlock, RfpCheck, RfpChoice, RfpControl, RfpControls } from "./reportApi";
 
 /** A request to show a control: its key, a row to fall back to, the blocking check it answers, and a press counter. */
@@ -266,7 +267,8 @@ function Boundary({ controls, busy, onWrite }: { controls: RfpControls; busy: bo
   const order = (key: string) => b.stages.findIndex(s => s.value === key);
   const changed = start !== b.start || end !== b.end;
   const valid = order(start) <= order(end);
-  return <div className="rfp-row rfp-boundary" data-control="boundary:range">
+  const drafted = !!useContext(RfpDraftedContext).marks["boundary:range"];
+  return <div className="rfp-row rfp-boundary" data-control="boundary:range" data-drafted={drafted || undefined}>
     <span className="rfp-label">This appointment buys</span>
     <div className="rfp-value">
       <label className="sr-only" htmlFor="rfp-boundary-start">First stage</label>
@@ -279,19 +281,22 @@ function Boundary({ controls, busy, onWrite }: { controls: RfpControls; busy: bo
       {b.set && !changed && <button type="button" className="cell-link" disabled={busy} onClick={() => void onWrite("boundary:range", null)}>Reset</button>}
       {!valid && <span className="rfp-why rfp-invalid">The first stage must come before the last.</span>}
       <span className="rfp-why">Stages after the last one that apply are priced as options.</span>
+      <DraftedMark keys={["boundary:range"]} />
     </div>
   </div>;
 }
 
 export function Scale({ controls, busy, onWrite }: { controls: RfpControls; busy: boolean; onWrite: Write }) {
   const s = controls.scale;
-  return <div className="rfp-row" data-control="scale">
+  const drafted = !!useContext(RfpDraftedContext).marks.scale;
+  return <div className="rfp-row" data-control="scale" data-drafted={drafted || undefined}>
     <span className="rfp-label" id="rfp-scale-label">Service level</span>
     <div className="rfp-value">
       <Segment name="scale" labelledBy="rfp-scale-label" value={s.value} disabled={busy} options={[{ value: "simple", label: "Simple" }, { value: "complex", label: "Complex" }]} onChange={v => void onWrite("scale", v)} />
       <Source source={s.set ? "user" : s.source} />
       {s.set && <button type="button" className="cell-link" disabled={busy} onClick={() => void onWrite("scale", null)}>Reset</button>}
       <span className="rfp-why">{s.why}. Sets renders, model detail and similar service levels; technical scope follows the project's facts.</span>
+      <DraftedMark keys={["scale"]} />
     </div>
   </div>;
 }
@@ -304,7 +309,8 @@ function Rows({ controls, busyKey, onWrite }: { controls: RfpControl[]; busyKey:
 export function ControlRow({ control: c, busy, blocked, onWrite, showSource = true }: { control: RfpControl; busy: boolean; blocked?: boolean; onWrite: Write; showSource?: boolean }) {
   const id = `rfp-${c.key.replace(/[^a-z0-9]+/gi, "-")}`;
   const labelID = `${id}-label`;
-  return <div className="rfp-row" data-control={c.key} data-kind={c.kind} data-blocked={blocked || undefined} aria-busy={busy || undefined}>
+  const drafted = !!useContext(RfpDraftedContext).marks[c.key];
+  return <div className="rfp-row" data-control={c.key} data-kind={c.kind} data-blocked={blocked || undefined} data-drafted={drafted || undefined} aria-busy={busy || undefined}>
     {c.kind === "tristate" || c.kind === "position" || c.kind === "parts"
       ? <span className="rfp-label" id={labelID}>{c.label}</span>
       : <label className="rfp-label" htmlFor={id}>{c.label}</label>}
@@ -317,6 +323,7 @@ export function ControlRow({ control: c, busy, blocked, onWrite, showSource = tr
       {c.why && c.kind === "position" && c.value !== "X" && <span className="rfp-why">{c.why}</span>}
       {c.kind === "count" && c.owner === "consultant" && <span className="rfp-why">The consultant proposes this one in R2.</span>}
       {c.help && <span className="rfp-why">{c.help}</span>}
+      <DraftedMark keys={[c.key]} />
     </div>
   </div>;
 }

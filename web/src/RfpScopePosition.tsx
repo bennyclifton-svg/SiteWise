@@ -1,4 +1,6 @@
+import { useContext } from "react";
 import type { ReportBlock } from "./reportApi";
+import { DraftedMark, RfpDraftedContext, draftedOf } from "./RfpDrafted";
 
 interface ScopeItem {
   key: string;
@@ -28,6 +30,8 @@ function isScopeItem(value: unknown): value is ScopeItem {
 
 export function RfpScopePosition({ block }: { block: ReportBlock }) {
   const items = block.basis?.positions;
+  const { marks } = useContext(RfpDraftedContext);
+  const keysOf = (item: ScopeItem) => [`position:${item.key}`, `wording:position.${item.key}`, `responsible:${item.key}`];
   // Saved wording wins. Never reconstruct an edited or unsupported block from
   // today's controls, which could disagree with the report the user saved.
   if (block.edited || block.source_missing || block.basis?.method !== "rfp_discipline"
@@ -53,7 +57,7 @@ export function RfpScopePosition({ block }: { block: ReportBlock }) {
           <colgroup><col className="rfp-scope-item" /><col className="rfp-scope-state" /><col /></colgroup>
           <thead><tr><th scope="col">Scope item</th><th scope="col">Position</th><th scope="col">Conditions / responsibility</th></tr></thead>
           <tbody>{rows.map(item => <tr key={item.key}>
-            <th scope="row">{item.label}</th>
+            <th scope="row" data-drafted={draftedOf(marks, keysOf(item)).mark ? "true" : undefined}>{item.label}<DraftedMark keys={keysOf(item)} /></th>
             <td>{group.position}</td>
             <td>{item.assumption && <p>{item.assumption}</p>}{item.value === "ask" && !item.assumption && item.why && <p>{item.why}</p>}{item.value === "X" && <p>{item.party || "Party not named"}</p>}{!item.assumption && item.value !== "X" && !(item.value === "ask" && item.why) && <span aria-label="No additional condition">—</span>}</td>
           </tr>)}</tbody>

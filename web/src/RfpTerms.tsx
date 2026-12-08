@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useRef, useState, type DragEvent, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
+import { Fragment, useContext, useEffect, useRef, useState, type DragEvent, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
 import { FILED_DOCUMENT_TYPE } from "./documentDrag";
 import { IconBin, IconRename, IconSelectAll, IconUndo, IconUpdate } from "./icons";
 import { InlineText } from "./InlineText";
@@ -7,6 +7,7 @@ import { blockedKeys, type SettingChange, type Write } from "./RfpEditor";
 import { Stepper } from "./RfpAllowanceTable";
 import type { TransmittalSelection } from "./RfpTransmittal";
 import { RowMenu, type MenuItem, type RowMenuAt } from "./table/RowMenu";
+import { DraftedMark, RfpDraftedContext, draftedOf } from "./RfpDrafted";
 import { clickRow, emptySelection, prune, type Selection } from "./table/selection";
 import { termParts, withSlots, type TermPart } from "./termWording";
 import "./rfp-tables.css";
@@ -48,6 +49,7 @@ export function RfpTermsTable({ controls, block, selection: repo, busy, onWrite 
   const rows = (block?.basis?.rows ?? []) as Term[];
   const fields = new Map((controls.groups.find(g => g.id === "terms")?.controls ?? []).map(c => [c.key, c]));
   const blocked = blockedKeys(controls);
+  const { marks } = useContext(RfpDraftedContext);
   const saved = (block?.basis?.agreement_ids ?? []) as string[];
   const order = rows.map(rowID);
   const orderKey = order.join("|");
@@ -182,13 +184,15 @@ export function RfpTermsTable({ controls, block, selection: repo, busy, onWrite 
         const slots = slotsOf(t);
         const agreement = slots.includes(AGREEMENT);
         const editing = edit?.id === id;
+        // SiteWise's tailoring of this term: its words, its deletion or a field in it.
+        const tailored = [...(t.custom ? [CUSTOM] : [`term:${t.key}`, `wording:terms.${t.key}`]), ...slots.map(s => fields.get(s)?.key)];
         return <tr key={id} className={`rfp-term rfp-line${agreement ? " rfp-terms-agreement" : ""}`} data-term={t.key} data-control={agreement ? AGREEMENT : undefined} data-held={t.held || undefined}
           data-edited={t.edited || undefined} data-blocked={slots.some(s => blocked.has(s)) || undefined} data-drop={(agreement && over) || undefined}
           data-selected={selected.has(id) || undefined} aria-selected={selected.has(id)} tabIndex={-1}
           title={t.held ? "Prints once its blank is filled" : undefined}
           onClick={rowClick(id)} onContextMenu={rowMenu(id)} {...(agreement ? dropAgreement : {})}>
           <td className="rfp-terms-no">{t.held ? "" : ++number}</td>
-          <td className="rfp-term-text rfp-line-text"><div className="rfp-term-line">
+          <td className="rfp-term-text rfp-line-text" data-drafted={draftedOf(marks, tailored).mark ? "true" : undefined}><div className="rfp-term-line">
             {t.label && <span className="rfp-term-owners">{t.label}: </span>}
             <InlineText compact text={shown} label={`Term: ${shown}`} editing={editing} value={editing ? edit.text : shown} maxLength={600}
               display={parts ? parts.map((p: TermPart, i) => "slot" in p ? field(p.slot, p.value, i) : <Fragment key={i}>{p.text}</Fragment>) : undefined}
@@ -196,7 +200,7 @@ export function RfpTermsTable({ controls, block, selection: repo, busy, onWrite 
               onStart={() => { setSelection(clickRow(emptySelection, id, order)); setEdit({ id, text: shown }); }}
               onChange={text => setEdit({ id, text })} onSave={() => save(t, edit?.text ?? "")} onCancel={() => setEdit(null)}
               actions={agreement ? agreementActions : undefined} />
-          </div></td>
+          </div><DraftedMark keys={tailored} /></td>
         </tr>;
       })}
       {loose.map(c => <tr key={c.key} className="rfp-terms-loose" data-control={c.key} data-blocked="true" {...(c.key === AGREEMENT ? dropAgreement : {})}>
@@ -234,11 +238,13 @@ const origin = (source: string) => ({ user: "user", document: "doc" } as Record<
  * prints its value as text.
  */
 function TermField({ slot, value, control: c, busy, onWrite }: { slot: string; value: string; control?: RfpControl; busy: boolean; onWrite: Write }): ReactNode {
+  const drafted = !!useContext(RfpDraftedContext).marks[c?.key ?? ""];
   const current = c?.value === null || c?.value === undefined ? "" : String(c.value);
   if (slot === AGREEMENT) return <span className="rfp-term-doc" data-origin={current ? origin(c?.source ?? "") : undefined}>{current || "___"}</span>;
   if (!c || c.locked) return <span className="rfp-term-value">{value}</span>;
   const save = (v: string) => void onWrite(c.key, v === "" ? null : v);
-  const tone = current ? origin(c.source) : undefined;
+  // A field SiteWise tailored is orange (to check) until the PM keeps or edits it.
+  const tone = drafted ? "check" : current ? origin(c.source) : undefined;
   if (c.kind === "number") return <span className="rfp-term-number" data-control={c.key} data-origin={tone}><Stepper label={c.label} name={c.label} value={current} placeholder="___" busy={busy} onCommit={save} /></span>;
   return <TextField control={c.key} label={c.label} type={c.kind === "date" ? "date" : "text"} value={current} tone={tone} busy={busy} onCommit={save} />;
 }

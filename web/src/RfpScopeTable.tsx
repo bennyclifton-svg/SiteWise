@@ -1,10 +1,11 @@
-import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
+import { Fragment, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import type { ReportBlock, RfpControls } from "./reportApi";
 import { ControlRow, type RfpFocus, type SettingChange, type Write } from "./RfpEditor";
 import { InlineText } from "./InlineText";
 import { IconBin, IconRename, IconUndo } from "./icons";
 import { clickRow, emptySelection, prune, type Selection } from "./table/selection";
 import { RowMenu, type MenuItem, type RowMenuAt } from "./table/RowMenu";
+import { DraftedMark, RfpDraftedContext, draftedOf, draftedUnder } from "./RfpDrafted";
 
 type Service = { key: string; control?: string; label: string; edited?: boolean; value: string; group?: string; stage?: string; detail?: string; assumption?: string; party?: string; source: string; inactive?: boolean; notes?: {label:string;text:string}[] };
 type Stage = { key: string; name: string; summary?: string; state: string; source?: string; by?: string; text: string; assumption?: string; design_responsibility?: string; fee_basis?: string };
@@ -21,6 +22,7 @@ export function scopeTable(block: ReportBlock): boolean {
 export function RfpScopeTable({ block, controls, busy, onWrite, reveal }: Props) {
   const [pending, setPending] = useState<{ key: string; value: string } | null>(null);
   useEffect(() => { if (!busy) setPending(null); }, [busy]);
+  const { marks } = useContext(RfpDraftedContext);
   if (block.basis?.layout === "stage_scope") return <StageScope block={block} controls={controls} busy={busy} onWrite={onWrite} reveal={reveal} />;
   if (["hydraulic_stages", "scope_stages"].includes(String(block.basis?.layout))) return <StageFees block={block} controls={controls} busy={busy} onWrite={onWrite} />;
   const services = block.basis?.positions as Service[];
@@ -35,7 +37,8 @@ export function RfpScopeTable({ block, controls, busy, onWrite, reveal }: Props)
       <tbody>{services.map((s, i) => <Fragment key={controlKey(s)}> 
         {s.group && s.group !== services[i - 1]?.group && <tr className="hydraulic-group"><th colSpan={2} scope="colgroup">{s.group}</th></tr>}
         <tr data-control={controlKey(s)}>
-          <th scope="row"><span>{s.label}</span>{s.detail && <p className="hydraulic-detail">{s.detail}</p>}
+          <th scope="row" data-drafted={draftedOf(marks, [controlKey(s), `wording:position.${s.key}`]).mark ? "true" : undefined}><span>{s.label}</span>{s.detail && <p className="hydraulic-detail">{s.detail}</p>}
+            <DraftedMark keys={[controlKey(s), `wording:position.${s.key}`]} />
             {s.notes?.map((n,i) => <p className="hydraulic-detail" key={i}>{n.label && `${n.label}: `}{n.text}</p>)}
             {s.inactive && <p className="hydraulic-detail">Not required by the current brief. Select a position to add it to this RFP.</p>}
             {s.assumption && <p className="hydraulic-detail">Pricing basis: {s.assumption}</p>}
@@ -116,6 +119,15 @@ function StageScope({ block, controls, busy, onWrite, reveal }: Props) {
   const shown = stages.filter(s => showAll || applies(s));
   const hidden = stages.length - stages.filter(applies).length;
   const held = (key: string) => services.filter(s => (s.stage ?? "") === key && !s.inactive);
+  // SiteWise's tailoring: a line is orange while its tick or its words are
+  // still the model's; a closed stage counts what it hides.
+  const { marks } = useContext(RfpDraftedContext);
+  const lineKeys = (s: ScopeStage, l: Line) => l.custom ? [`custom:${s.key}`] : [`line:${s.key}.${l.key}`, `wording:${s.key}.${l.key}`];
+  const stageDrafted = (s: ScopeStage) => [
+    ...draftedUnder(marks, [`stage:${s.key}`, `line:${s.key}.`, `wording:${s.key}.`, `custom:${s.key}`]),
+    ...held(s.key).flatMap(p => draftedOf(marks, [p.control ?? `position:${p.key}`, `wording:position.${p.key}`]).keys),
+    ...(s.by_element ? elements.flatMap(e => draftedOf(marks, [`element:${e.key}`]).keys) : []),
+  ];
   // A jump to a control on a closed stage opens that stage first: a scope
   // fact sits under the service or stage it changes (its target).
   useEffect(() => {
@@ -287,7 +299,8 @@ function StageScope({ block, controls, busy, onWrite, reveal }: Props) {
       data-selected={(id && selected.has(id)) || undefined} aria-selected={id ? selected.has(id) : undefined} tabIndex={id ? -1 : undefined}
       onClick={id ? rowClick(id) : undefined} onContextMenu={id ? rowMenu(id) : undefined}>
     {start}
-    <td className="rfp-line-text">{id ? textCell(id, s.label, busy || stageOut, raw => saveService(s, raw)) : s.label}{s.detail && <p className="hydraulic-detail">{s.detail}</p>}
+    <td className="rfp-line-text" data-drafted={draftedOf(marks, [s.control ?? `position:${s.key}`, `wording:position.${s.key}`]).mark ? "true" : undefined}>{id ? textCell(id, s.label, busy || stageOut, raw => saveService(s, raw)) : s.label}{s.detail && <p className="hydraulic-detail">{s.detail}</p>}
+      <DraftedMark keys={[s.control ?? `position:${s.key}`, `wording:position.${s.key}`]} />
       {s.notes?.map((n, i) => <p className="hydraulic-detail" key={i}>{n.label && `${n.label}: `}{n.text}</p>)}
       <ScopeChecks controls={controls} controlKey={s.control ?? `position:${s.key}`} label={s.label} busy={busy} onWrite={onWrite} />
       <ScopeInputs controls={controls} target={s.control ?? `position:${s.key}`} busy={busy} onWrite={onWrite} /></td>
@@ -319,8 +332,9 @@ function StageScope({ block, controls, busy, onWrite, reveal }: Props) {
           return <tbody key={s.key} id={`rfp-stage-${s.key}`} data-stage-state={s.state}>
             <tr className="rfp-stage-row" data-control={`stage:${s.key}`}>
               {stageCell(s.key, s.name, count, false)}
-              <td className="rfp-stage-summary" onClick={e => { if (!(e.target as HTMLElement).closest("button,input,select,textarea,a,label")) toggle(s.key); }}>
+              <td className="rfp-stage-summary" data-drafted={stageDrafted(s).length ? "true" : undefined} onClick={e => { if (!(e.target as HTMLElement).closest("button,input,select,textarea,a,label")) toggle(s.key); }}>
                 <span className="rfp-stage-preview" title={preview}>{preview}</span>
+                <DraftedMark keys={stageDrafted(s)} count={stageDrafted(s).length} />
                 <ScopeChecks controls={controls} controlKey={`stage:${s.key}`} label={s.name} busy={busy} onWrite={onWrite} /></td>
               <InOut label={s.name} value={out ? "X" : "I"} disabled={busy || !!control?.locked} onChoose={v => choose(`stage:${s.key}`, v, () => onWrite(`stage:${s.key}`, v === "I" ? "include" : "exclude"))} />
               {feeCell(out ? "—" : "$")}
@@ -332,6 +346,7 @@ function StageScope({ block, controls, busy, onWrite, reveal }: Props) {
         const note = [s.design_responsibility, s.assumption].filter(Boolean).join(" ");
         const extra = <>
           {note && <p className="hydraulic-detail">{note}</p>}
+          <DraftedMark keys={[`stage:${s.key}`]} />
           <ScopeChecks controls={controls} controlKey={`stage:${s.key}`} label={s.name} busy={busy} onWrite={onWrite} />
           <ScopeInputs controls={controls} target={`stage:${s.key}`} busy={busy} onWrite={onWrite} />
         </>;
@@ -349,7 +364,7 @@ function StageScope({ block, controls, busy, onWrite, reveal }: Props) {
           return <tr key={l.key} className="rfp-stage-line rfp-line" data-line={l.key} data-edited={l.edited || undefined} data-selected={selected.has(id) || undefined}
             aria-selected={selected.has(id)} tabIndex={-1} onClick={rowClick(id)} onContextMenu={rowMenu(id)}>
             {start}
-            <td className="rfp-line-text">{textCell(id, shownText, busy || out, raw => saveWording(s, l, raw))}</td>
+            <td className="rfp-line-text" data-drafted={draftedOf(marks, lineKeys(s, l)).mark ? "true" : undefined}>{textCell(id, shownText, busy || out, raw => saveWording(s, l, raw))}<DraftedMark keys={lineKeys(s, l)} /></td>
             <InOut label={shownText} value={out ? "X" : tick(`${s.key}.${l.key}`, l.value === "X" ? "X" : "I")} disabled={busy || out}
               onChoose={v => choose(`${s.key}.${l.key}`, v, () => l.custom ? saveOwn(s, own(s).map(o => o.id === l.key ? { ...o, value: v } : o)) : onWrite(`line:${s.key}.${l.key}`, v))} />
             {end}
@@ -360,7 +375,7 @@ function StageScope({ block, controls, busy, onWrite, reveal }: Props) {
           ...stageElements.map(e => {
             const [start, end] = lead();
             return <tr key={`element-${e.key}`} className="rfp-stage-line" data-control={`element:${e.key}`}>
-              {start}<td className="rfp-line-text">{e.code} {e.name}</td>
+              {start}<td className="rfp-line-text" data-drafted={draftedOf(marks, [`element:${e.key}`]).mark ? "true" : undefined}>{e.code} {e.name}<DraftedMark keys={[`element:${e.key}`]} /></td>
               <InOut label={`${e.code} ${e.name}`} value={out ? "X" : tick(`element:${e.key}`, e.state === "exclude" ? "X" : "I")} disabled={busy || out}
                 onChoose={v => choose(`element:${e.key}`, v, () => onWrite(`element:${e.key}`, v === "I" ? "include" : "exclude"))} />
               {end}
