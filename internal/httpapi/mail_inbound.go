@@ -493,6 +493,9 @@ func receiveMail(ctx context.Context, deps Deps, post *mailPost, now time.Time) 
 		outcome = "filed"
 	}
 	mailEvent(deps, org, project, rec.ID)
+	if rec.Status == "filed" {
+		mailWorkAhead(deps, org, project, rec.ID)
+	}
 	return outcome, org, project, len(in.Parts), nil
 }
 

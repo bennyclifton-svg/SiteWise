@@ -399,6 +399,7 @@ func runServe(args []string, getenv func(string) string, stderr, stdout io.Write
 	ocrRunner.Wake = srv.WakeEvents
 	ocrRunner.AfterFile = srv.ProposalFiled
 	worker.OCR = ocrRunner.RunOCR
+	worker.AfterEvidence = srv.ProfileRead
 	visual := &intake.VisualReader{Store: st, Blobs: blobs, Ask: client, Render: ocr.Visual}
 	worker.Visual = visual.Run
 	if !*backlog {

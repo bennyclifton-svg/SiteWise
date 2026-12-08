@@ -278,6 +278,7 @@ func acceptMail(w http.ResponseWriter, r *http.Request, deps Deps) {
 		return
 	}
 	mailEvent(deps, session.OrgID, project, m.ID)
+	mailWorkAhead(deps, session.OrgID, project, m.ID)
 	m, err := deps.Store.MailMessageByID(r.Context(), session.OrgID, project, m.ID)
 	if err != nil {
 		readFailed(w, deps, "mail", err)

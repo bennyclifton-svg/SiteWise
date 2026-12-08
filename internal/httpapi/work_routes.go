@@ -213,9 +213,7 @@ func QueueWorkRun(ctx context.Context, d Deps, org, project, actor, kind string,
 	if out.Status == "queued" {
 		d.Work.pump()
 	}
-	if d.Broker != nil {
-		d.Broker.Wake(org)
-	}
+	tellWork(d.Store, d.Broker, d.Log, org, project, out.ID, out.Status)
 	return out, nil
 }
 
@@ -258,7 +256,9 @@ func writeWorkQueued(w http.ResponseWriter, d Deps, run store.WorkRun, err error
 	}
 }
 
-// getWorkRuns is GET /projects/{id}/runs: the latest 30, newest first.
+// getWorkRuns is GET /projects/{id}/runs: the latest 30, newest first, and
+// whether work ahead is switched on for the project (the chat menu's
+// switch reads it here, so there is no second read).
 func getWorkRuns(w http.ResponseWriter, r *http.Request, d Deps) {
 	s, ok := deliverySession(w, r, d, false)
 	if !ok {
@@ -269,7 +269,15 @@ func getWorkRuns(w http.ResponseWriter, r *http.Request, d Deps) {
 		readFailed(w, d, "work runs", err)
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"runs": runs})
+	by, err := d.Store.AutoWorkBy(r.Context(), s.OrgID, r.PathValue("id"))
+	if err != nil {
+		readFailed(w, d, "work runs", err)
+		return
+	}
+	for i := range runs {
+		runs[i].Mine = runs[i].ActorID == s.UserID
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"runs": runs, "auto_work": by != ""})
 }
 
 // postWorkStop is POST /projects/{id}/runs/{run}/stop. A queued run ends
@@ -303,9 +311,7 @@ func stopWorkRun(ctx context.Context, d Deps, who opActor, project, id string) (
 	if d.Work != nil {
 		d.Work.cancel(run.ID)
 	}
-	if d.Broker != nil {
-		d.Broker.Wake(who.OrgID)
-	}
+	tellWork(d.Store, d.Broker, d.Log, who.OrgID, project, run.ID, run.Status)
 	return run, nil
 }
 

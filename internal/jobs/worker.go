@@ -85,8 +85,12 @@ type Worker struct {
 	ProgramThresholds programread.Thresholds
 	// RegisterThresholds band the register's reply picks. Zero shows none.
 	RegisterThresholds RegisterThresholds
-	profileOnce        sync.Once
-	profileConfigured  *store.Store
+	// AfterEvidence, when set, is told once a document's evidence pass is
+	// done and committed: the last step of a Profile update. It only
+	// queues (httpapi.Server.ProfileRead); the worker waits for nothing.
+	AfterEvidence     func(orgID, documentID string)
+	profileOnce       sync.Once
+	profileConfigured *store.Store
 }
 
 // Once leases and runs one full-text, label or evidence job.
@@ -136,11 +140,17 @@ func (w *Worker) Once(ctx context.Context, orgID string) error {
 		})
 		return err
 	}
-	return w.Store.CompleteJob(ctx, job.OrgID, job.ID, job.Token, store.EventWrite{
+	if err := w.Store.CompleteJob(ctx, job.OrgID, job.ID, job.Token, store.EventWrite{
 		Kind:       "job",
 		DocumentID: job.DocumentID,
 		Payload:    jobPayload(job.Kind, store.JobStatusDone),
-	})
+	}); err != nil {
+		return err
+	}
+	if job.Kind == store.JobKindEvidence && w.AfterEvidence != nil {
+		w.AfterEvidence(job.OrgID, job.DocumentID)
+	}
+	return nil
 }
 
 // deferUntil is a stage's answer that it may not run yet: the job goes

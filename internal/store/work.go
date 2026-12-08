@@ -39,6 +39,9 @@ type WorkRun struct {
 	// Waiting is how many of the run's changes wait for the PM's click;
 	// only WorkRuns fills it.
 	Waiting int `json:"waiting"`
+	// Mine is true on a run that acts as the member reading it: its thread
+	// is theirs to open. The route fills it.
+	Mine bool `json:"mine"`
 }
 
 // WorkUsage is a run's token counts as the provider reported them.
@@ -371,4 +374,53 @@ func (s *Store) ReadWorkSubject(ctx context.Context, org, project, field, id str
 		return WorkSubject{}, ErrNotFound
 	}
 	return w, err
+}
+
+// ProfileSettled finds the project a document belongs to and reports
+// whether its Profile update has finished: no label or evidence job of the
+// project's documents is still queued or leased. A document that is gone
+// answers "" and false.
+func (s *Store) ProfileSettled(ctx context.Context, org, document string) (project string, settled bool, err error) {
+	if !validUUID(org) || !validUUID(document) {
+		return "", false, nil
+	}
+	err = s.pool.QueryRow(ctx, `SELECT d.project_id::text, NOT EXISTS (SELECT 1 FROM jobs j
+  WHERE j.org_id=d.org_id AND j.document_id = ANY(ARRAY(SELECT id FROM documents WHERE org_id=d.org_id AND project_id=d.project_id))
+  AND j.kind IN ('label','evidence') AND j.status IN ('queued','leased'))
+ FROM documents d WHERE d.org_id=$1::uuid AND d.id=$2::uuid`, org, document).Scan(&project, &settled)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", false, nil
+	}
+	return project, settled, err
+}
+
+// ReportsToTailor lists the project's RFP and RFT drafts a finished Profile
+// update may tailor (docs/plans/2026-12-08-work-runs.md, section 8): never
+// issued, not on a package whose tender is released, and with no tailoring
+// run queued, running or finished since the project's newest document
+// came in. A run that failed, was stopped or was refused does not count,
+// so the next update tries again.
+func (s *Store) ReportsToTailor(ctx context.Context, org, project string) ([]string, error) {
+	rows, err := s.pool.Query(ctx, `SELECT r.id::text FROM reports r
+ JOIN report_versions v ON v.org_id=r.org_id AND v.id=r.current_draft_version_id
+ WHERE r.org_id=$1::uuid AND r.project_id::text=$2 AND r.kind IN ('rfp','rft') AND v.status='draft'
+  AND NOT EXISTS (SELECT 1 FROM report_versions i WHERE i.org_id=r.org_id AND i.report_id=r.id AND i.status='issued')
+  AND NOT EXISTS (SELECT 1 FROM package_tenders t WHERE t.org_id=r.org_id AND t.package_id=r.package_id AND t.released_at IS NOT NULL)
+  AND NOT EXISTS (SELECT 1 FROM work_runs w WHERE w.org_id=r.org_id AND w.project_id=r.project_id AND w.kind='rfp_tailor'
+   AND w.subject->>'report'=r.id::text AND w.status IN ('queued','running','done','skipped')
+   AND w.created_at >= COALESCE((SELECT max(d.created_at) FROM documents d WHERE d.org_id=r.org_id AND d.project_id=r.project_id), '-infinity'::timestamptz))
+ ORDER BY r.created_at, r.id`, org, project)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []string
+	for rows.Next() {
+		var id string
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		out = append(out, id)
+	}
+	return out, rows.Err()
 }

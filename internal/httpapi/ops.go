@@ -43,7 +43,15 @@ type operation struct {
 	// even after reading a document (docs/plans/2026-12-08-work-runs.md,
 	// section 6). Outside a run it means nothing.
 	RunDraft bool
-	Routes   []string // the write routes this stands for
+	// RunDraftWhen says the same of one call: delivery.add is recorded at
+	// once in a run only for an item received and tied to the message or
+	// document it came on (receivedTied). Nil means never.
+	RunDraftWhen func(fields map[string]any) bool
+	// DraftsRead: a figure this operation marks drafted must still be one
+	// the PM gave or a read returned. A new row holds what the sender
+	// wrote, never a figure worked out.
+	DraftsRead bool
+	Routes     []string // the write routes this stands for
 	// Click: the PM vouches for something by doing this, so chat prepares
 	// it and the PM clicks.
 	Click bool

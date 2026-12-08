@@ -39,6 +39,9 @@ type Line struct {
 	Text string `json:"text"`
 	View *View  `json:"view,omitempty"`
 	Go   string `json:"go,omitempty"`
+	// Thread is a chat thread the line opens: a work run's, where its
+	// cards wait.
+	Thread string `json:"thread,omitempty"`
 }
 
 // Mark is one span of the answer's text and what Go knows about it.

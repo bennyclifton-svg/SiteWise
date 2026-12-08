@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"sitewise/internal/agent"
+	"sitewise/internal/delivery"
 	"sitewise/internal/events"
 	"sitewise/internal/llm"
 	"sitewise/internal/store"
@@ -253,6 +254,7 @@ func (r *workRunner) execute(run store.WorkRun) {
 			}
 		}
 	}()
+	tellWork(r.store, r.broker, r.log, run.OrgID, run.ProjectID, run.ID, "running")
 	end := r.work(ctx, d, run)
 	if errors.Is(context.Cause(ctx), errWorkShutdown) {
 		return
@@ -262,7 +264,7 @@ func (r *workRunner) execute(run store.WorkRun) {
 	if err := r.store.FinishWorkRun(save, run.OrgID, run.ID, end.status, end.note, end.rounds, end.usage, end.micros, r.now()); err != nil {
 		r.log.Printf("work: recording run %s failed: %v", run.ID, err)
 	}
-	r.broker.Wake(run.OrgID)
+	tellWork(r.store, r.broker, r.log, run.OrgID, run.ProjectID, run.ID, end.status)
 	r.log.Printf("work run kind=%s status=%s rounds=%d in_tokens=%d out_tokens=%d cache_read=%d cache_write=%d cost_micros=%d total_ms=%d",
 		run.Kind, end.status, end.rounds, end.usage.In, end.usage.Out, end.usage.CacheRead, end.usage.CacheWrite, end.micros, time.Since(run.CreatedAt).Milliseconds())
 	if r.observe != nil && end.status == "done" && (run.Kind == "rfp_tailor" || run.Kind == "respond") {
@@ -551,6 +553,11 @@ func (r *workRunner) subjectOf(ctx context.Context, d Deps, b *chatBox, run stor
 		if w.Discipline != "" {
 			head = append(head, "Discipline: "+w.Discipline)
 		}
+		// The RFP as chat's rfp read prints it: every settings key, its value,
+		// whose it is and the page count. Without it the run could not name a
+		// key until it spent a round reading.
+		raw, _ := json.Marshal(map[string]string{"area": "rfp", "part": id})
+		s.reads = append(s.reads, namedRead{"rfp", b.read(ctx, raw)})
 	case "respond":
 		for _, field := range []string{"message", "document", "item"} {
 			id := run.Subject[field]
@@ -674,6 +681,10 @@ func (r *workRunner) secondRead(ctx context.Context, d Deps, run store.WorkRun, 
 	if len(values) == 0 {
 		return 0, nil
 	}
+	// Go's own check comes first and stands whatever the reader says, or
+	// fails to say.
+	byItem := map[string]*itemDoubts{}
+	n := r.dayDoubts(ctx, d, run, items, byItem)
 	if len(values) > maxSecondRead {
 		values = values[:maxSecondRead]
 	}
@@ -684,10 +695,7 @@ func (r *workRunner) secondRead(ctx context.Context, d Deps, run store.WorkRun, 
 	}
 	conv := llm.Conversation{Name: "work-check", Model: model, System: secondReaderPrompt, Tools: []llm.Tool{verdictTool},
 		History: []json.RawMessage{llm.UserText(b.String())}, MaxTokens: 4000, Timeout: 3 * time.Minute, Think: true, Effort: llm.EffortMedium}
-	reply, err := m.Converse(ctx, conv, nil)
-	if err != nil {
-		return 0, err
-	}
+	reply, readErr := m.Converse(ctx, conv, nil)
 	type verdict struct {
 		N       int    `json:"n"`
 		Verdict string `json:"verdict"`
@@ -702,12 +710,10 @@ func (r *workRunner) secondRead(ctx context.Context, d Deps, run store.WorkRun, 
 			verdicts = append(verdicts, in.Items...)
 		}
 	}
-	type itemDoubts struct {
-		change string
-		fields map[string]string
-	}
-	byItem := map[string]*itemDoubts{}
-	n := 0
+	// An RFP's doubts are laid per report and per change that wrote the
+	// settings, so each change's Undo still works (MarkRFPDoubts).
+	type rfpChange struct{ report, change string }
+	byRFP := map[rfpChange]map[string]string{}
 	save := context.WithoutCancel(ctx)
 	for _, v := range verdicts {
 		if v.N < 1 || v.N > len(values) || v.Verdict != "doubt" {
@@ -717,19 +723,33 @@ func (r *workRunner) secondRead(ctx context.Context, d Deps, run store.WorkRun, 
 		if reason == "" {
 			reason = "The source does not clearly support this."
 		}
-		reason = "Second reader: " + reason
 		val := values[v.N-1]
 		n++
-		if val.Item != "" {
+		if val.Item == "" {
+			// The RFP's mark says "Second reader:" itself.
+			k := rfpChange{val.Report, val.ChangeID}
+			if byRFP[k] == nil {
+				byRFP[k] = map[string]string{}
+			}
+			byRFP[k][val.Key] = reason
+			continue
+		}
+		reason = "Second reader: " + reason
+		{
 			it := byItem[val.Item]
 			if it == nil {
 				it = &itemDoubts{change: val.ChangeID, fields: map[string]string{}}
 				byItem[val.Item] = it
 			}
+			if it.fields[val.Field] != "" {
+				n-- // Go's check already doubts this field, and says why exactly
+				continue
+			}
 			it.fields[val.Field] = reason
-			continue
 		}
-		if err := d.Store.SetRFPDoubt(save, run.OrgID, val.Version, val.Key, reason); err != nil && !errors.Is(err, store.ErrNotFound) {
+	}
+	for k, doubts := range byRFP {
+		if _, err := d.Store.MarkRFPDoubts(save, run.OrgID, k.report, k.change, doubts); err != nil {
 			r.log.Printf("work: storing a doubt failed: %v", err)
 		}
 	}
@@ -744,7 +764,61 @@ func (r *workRunner) secondRead(ctx context.Context, d Deps, run store.WorkRun, 
 			r.log.Printf("work: storing a doubt failed: %v", err)
 		}
 	}
-	return n, nil
+	return n, readErr
+}
+
+// itemDoubts are the doubts to lay on one register item, under the change
+// that last wrote it.
+type itemDoubts struct {
+	change string
+	fields map[string]string
+}
+
+// dayDoubts is Go's check of a drafted EOT claim: the days it states
+// against its own two dates (delivery.DaysDoubt). The doubt goes on the
+// first of days, end and start that is drafted, since a doubt sits on a
+// drafted mark. It returns how many it laid.
+func (r *workRunner) dayDoubts(ctx context.Context, d Deps, run store.WorkRun, drafted []store.DraftedValue, into map[string]*itemDoubts) int {
+	marked := map[string]map[string]string{} // item to its drafted date and day fields, with the change
+	for _, v := range drafted {
+		if v.Field == "days_claimed" || v.Field == "delay_to" || v.Field == "delay_from" {
+			if marked[v.Item] == nil {
+				marked[v.Item] = map[string]string{}
+			}
+			marked[v.Item][v.Field] = v.ChangeID
+		}
+	}
+	if len(marked) == 0 {
+		return 0
+	}
+	items, err := d.Store.ReadDelivery(ctx, run.OrgID, run.ProjectID)
+	if err != nil {
+		r.log.Printf("work: reading the register for run %s: %v", run.ID, err)
+		return 0
+	}
+	n := 0
+	for _, it := range items {
+		fields := marked[it.ID]
+		if fields == nil || it.Kind != delivery.KindEOTClaim {
+			continue
+		}
+		c := delivery.EOT(it.Content)
+		if c.DelayFrom == nil || c.DelayTo == nil || c.DaysClaimed == nil {
+			continue
+		}
+		doubt := delivery.DaysDoubt(*c.DelayFrom, *c.DelayTo, *c.DaysClaimed)
+		if doubt == "" {
+			continue
+		}
+		for _, field := range []string{"days_claimed", "delay_to", "delay_from"} {
+			if change, ok := fields[field]; ok {
+				into[it.ID] = &itemDoubts{change: change, fields: map[string]string{field: doubt}}
+				n++
+				break
+			}
+		}
+	}
+	return n
 }
 
 // sourceText is the text a drafted value's source cites: each passage or

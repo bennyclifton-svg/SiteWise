@@ -331,6 +331,8 @@ func liftRFIFields(f map[string]any, current json.RawMessage) error {
 // sendRegisterAdd is delivery.add's body: the package named by id or
 // title, the RFI's fields in details.
 func sendRegisterAdd(ctx context.Context, d Deps, who opActor, project string, f map[string]any) (sent, error) {
+	// Judged on the call as it was sent, before its fields are renamed.
+	tied := receivedTied(f)
 	if err := ownRow(who, f); err != nil {
 		return sent{}, err
 	}
@@ -350,6 +352,10 @@ func sendRegisterAdd(ctx context.Context, d Deps, who opActor, project string, f
 		return sent{}, err
 	}
 	kind := fieldText(f, "kind")
+	marks, err := addDraft(ctx, d, who, project, kind, f, tied)
+	if err != nil {
+		return sent{}, err
+	}
 	if kind == "rfi" {
 		// Played, chat named the firm an RFI goes to as firm as well as to.
 		// For an RFI that is who it goes to: it fills to when to is empty
@@ -396,10 +402,129 @@ func sendRegisterAdd(ctx context.Context, d Deps, who opActor, project string, f
 	} else if _, ok := f["raised_on"]; ok {
 		return sent{}, refuse("raised_on", "Only an RFI has a raised date.")
 	}
+	if len(marks) > 0 {
+		details, _ := f["details"].(map[string]any)
+		if details == nil {
+			details = map[string]any{}
+		}
+		details["drafted"] = marks
+		f["details"] = details
+	}
 	if err := registerBodyFits(f); err != nil {
 		return sent{}, err
 	}
 	return sent{Body: f}, nil
+}
+
+// receivedFields are the fields, beside a draft's own, that an item
+// received takes when a run registers it at once: what it is, what it came
+// on, who sent it and the sender's own date. Who it goes to, a package and
+// a status are not among them.
+var receivedFields = []string{"kind", "direction", "message", "document", "owner", "target_date", "system", "raised_by", "notice", "drafted"}
+
+// receivedTied reports a delivery.add for an item another party sent,
+// tied to the message or document it came on: the one new row a work run
+// records at once, every word of it orange with its source
+// (docs/plans/2026-12-08-work-runs.md, section 8). An item the project
+// raises, or one tied to nothing, waits for the PM's click as before.
+func receivedTied(f map[string]any) bool {
+	kind := fieldText(f, "kind")
+	if kind != "rfi" && !claimKind(kind) {
+		return false
+	}
+	if fieldText(f, "message") == "" && fieldText(f, "document") == "" {
+		return false
+	}
+	switch strings.ToLower(strings.TrimSpace(fieldText(f, "direction"))) {
+	case "", "in", "received", "receive":
+	default:
+		return false
+	}
+	// An RFI with no sender is one the PM is raising.
+	if kind == "rfi" && strings.TrimSpace(fieldText(f, "raised_by")) == "" {
+		return false
+	}
+	for k := range f {
+		if !slices.Contains(receivedFields, k) && !slices.Contains(delivery.DraftFields, k) {
+			return false
+		}
+	}
+	return true
+}
+
+// addDraft reads what a new row came on and its drafted marks, before the
+// fields are lifted into details. The message and the document are checked
+// against the project, so a row is never tied to something that is not
+// there. In a work run, the draft fields of an item received and tied
+// (receivedTied, judged by the caller) that the call left unnamed are
+// marked from what it came on: nothing a run registers at once is unmarked.
+func addDraft(ctx context.Context, d Deps, who opActor, project, kind string, f map[string]any, tied bool) (delivery.Drafted, error) {
+	raw, marked := f["drafted"]
+	delete(f, "drafted")
+	drafts := kind == "rfi" || claimKind(kind)
+	from := ""
+	if ref := fieldText(f, "message"); ref != "" && drafts {
+		m, err := messageRef(ctx, d, who, project, ref)
+		if err != nil {
+			return nil, err
+		}
+		from = "the message " + strconv.Quote(clipWords(m.Subject, 80)) + " from " + clipWords(orWord(m.SenderName, m.Sender), 80)
+		if kind == "rfi" {
+			// An RFI's fields are lifted by name; its message rides in details.
+			delete(f, "message")
+			details, _ := f["details"].(map[string]any)
+			if details == nil {
+				details = map[string]any{}
+			}
+			details["message_id"] = m.ID
+			f["details"] = details
+		} else {
+			f["message"] = m.ID
+		}
+	}
+	if ref := fieldText(f, "document"); ref != "" {
+		v, name, err := projectDocument(ctx, d, who, project, ref)
+		if err != nil {
+			return nil, err
+		}
+		if from == "" {
+			from = "the document " + strconv.Quote(clipWords(name, 120))
+		}
+		f["source_refs"] = []map[string]string{{"document_id": v.ID}}
+		delete(f, "document")
+	}
+	if marked && raw != nil && !drafts {
+		return nil, refuse("drafted", "Only an RFI or a correspondence item is drafted.")
+	}
+	if !drafts {
+		return nil, nil
+	}
+	marks := delivery.Drafted{}
+	if m, ok := raw.(map[string]any); ok {
+		if c, in := store.ChangeOf(ctx); in && c.Via != "chat" {
+			return nil, refuse("drafted", "Only a draft chat writes is marked drafted.")
+		}
+		for k, v := range m {
+			source, _ := v.(string)
+			if _, set := f[k]; !set || !slices.Contains(delivery.DraftFields, k) {
+				return nil, refuse("drafted", "drafted names %s, which this row does not fill.", k)
+			}
+			if strings.TrimSpace(source) == "" || len(source) > delivery.MaxSource {
+				return nil, refuse("drafted", "Say where %s came from in a few words: what you read and where.", k)
+			}
+			marks[k] = source
+		}
+	} else if marked && raw != nil {
+		return nil, refuse("drafted", "drafted names each field you filled, with where it came from: {\"question\": \"council's email of 3 December, paragraph 2\"}.")
+	}
+	if tied && workRunOf(ctx) != "" && from != "" {
+		for _, k := range delivery.DraftFields {
+			if _, set := f[k]; set && marks[k] == "" {
+				marks[k] = "From " + from
+			}
+		}
+	}
+	return marks, nil
 }
 
 // registerBodyFits refuses, by name, a field the register's route has no

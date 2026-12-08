@@ -285,8 +285,8 @@ func draftOnly(ops []operation, calls []opCall, st *agent.State) bool {
 
 // draftSafe reports a batch that applies at once after outside text: it
 // only fills an item's draft (draftOnly), or, in a work run, each call
-// either does that or is an operation that always records what it writes
-// as drafted, with its source and the run (operation.RunDraft). Each is
+// either does that or is one that always records what it writes as
+// drafted, with its source (operation.RunDraft, RunDraftWhen). Each is
 // orange until the PM edits or confirms it, and undone in one step
 // (docs/plans/2026-12-08-work-runs.md, section 6). Everything else waits.
 func (b *chatBox) draftSafe(ops []operation, calls []opCall, st *agent.State) bool {
@@ -294,11 +294,18 @@ func (b *chatBox) draftSafe(ops []operation, calls []opCall, st *agent.State) bo
 		return draftOnly(ops, calls, st)
 	}
 	for i, op := range ops {
-		if !op.RunDraft && !draftOnly(ops[i:i+1], calls[i:i+1], st) {
+		if !op.RunDraft && !runDraftCall(op, calls[i]) && !draftOnly(ops[i:i+1], calls[i:i+1], st) {
 			return false
 		}
 	}
 	return len(ops) > 0
+}
+
+// runDraftCall reports a call its operation records as drafted in a run
+// (operation.RunDraftWhen).
+func runDraftCall(op operation, call opCall) bool {
+	var m map[string]any
+	return op.RunDraftWhen != nil && json.Unmarshal(call.Fields, &m) == nil && op.RunDraftWhen(m)
 }
 
 // figureCheck refuses an operation that carries an amount, a date or a
@@ -391,8 +398,11 @@ func figureCheck(op operation, fields json.RawMessage, st *agent.State) *opError
 		if estimate && slices.Contains(op.Estimates, name) {
 			continue // the PM asked for it; the operation records it as an estimate
 		}
-		if drafted[name] && slices.Contains(op.Drafts, name) {
+		if drafted[name] && slices.Contains(op.Drafts, name) && !op.DraftsRead {
 			continue // the PM asked for a draft; the item shows it as to check, with its source
+		}
+		if !given && op.DraftsRead && slices.Contains(op.Drafts, name) {
+			return &opError{Field: name, Message: fmt.Sprintf("%q is not in the PM's message or in anything read this turn. A new row takes only a figure that was given or read, exactly as written. Leave it out.", value)}
 		}
 		if !given && draftAsked(st.Asked) && slices.Contains(op.Drafts, name) {
 			return &opError{Field: name, Message: fmt.Sprintf("%q is not in the PM's message or in anything read this turn. In a draft, name it in drafted with where it came from, and SiteWise shows it as to check.", value)}
@@ -565,6 +575,9 @@ func (b *chatBox) preparePress(ctx context.Context, st *agent.State, in opBatch,
 	if st.Outside {
 		why = "This used text from " + st.Why + "; check every word before you press."
 	}
+	if words.Flag != "" {
+		why = strings.TrimSpace(why + " " + words.Flag)
+	}
 	raw, _ := json.Marshal(in.Calls)
 	id, err := b.d.Store.AddChatPrepared(ctx, b.who.OrgID, store.ChatPrepared{TurnID: b.turn, Area: in.Area, Ops: raw, Summary: words.String(), Why: why})
 	if err != nil {
@@ -574,13 +587,27 @@ func (b *chatBox) preparePress(ctx context.Context, st *agent.State, in opBatch,
 	b.waiting = append(b.waiting, in.Calls)
 	// The line for what it relies on is shown, never stored in the card's
 	// text: at the press the step is done and the card says the same without it.
-	lines := words.Lines
+	lines := append(append([]string{}, words.Lines...), words.Notes...)
 	if uses := before.usesLine(); uses != "" {
-		lines = append(append([]string{}, lines...), uses)
+		lines = append(lines, uses)
+	}
+	// A plan shows each step as one line, so Go's count and its warning
+	// ride on the step too.
+	step := strings.Join(append(append([]string{strings.TrimSuffix(words.Step, ".") + "."}, words.Notes...), words.Flag), " ")
+	if len(words.Notes) == 0 && words.Flag == "" {
+		step = words.Step
 	}
 	card := agent.Card{Kind: "prepared", Area: in.Area, Lines: lines, Prepared: id, Why: why, Refs: cardRefs(in.Calls),
-		Act: op.Press, Head: pressHead(op.Press, false), Words: words.Words, Final: op.NoUndo, Step: words.Step}
-	return agent.Output{Text: "Prepared, not done: the card shows exactly what will go and waits for the PM's press (the button, or \"send it\"). " + strings.Join(words.Lines, " "), Cards: []agent.Card{card}, Final: final}
+		Act: op.Press, Head: pressHead(op.Press, false), Words: words.Words, Final: op.NoUndo, Step: strings.TrimSpace(step)}
+	return agent.Output{Text: "Prepared, not done: the card shows exactly what will go and waits for the PM's press (the button, or \"send it\"). " + strings.Join(lines, " ") + flagText(words.Flag), Cards: []agent.Card{card}, Final: final}
+}
+
+// flagText tells chat of the card's warning, so its answer says it too.
+func flagText(flag string) string {
+	if flag == "" {
+		return ""
+	}
+	return " The card warns the PM: " + flag
 }
 
 // describeOps says in plain words what a prepared batch would do, from the

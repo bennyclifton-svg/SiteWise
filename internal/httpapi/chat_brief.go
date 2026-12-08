@@ -78,8 +78,9 @@ type brief struct {
 	Lines []briefLine
 	// Needs counts what is the PM's: rows overdue with them, their
 	// reminders due, rows due with them this week, and claims waiting for a
-	// payment schedule.
-	Needs, OverdueMine, Reminders int
+	// payment schedule, and what a work run prepared for their click.
+	// Prepared is that last count alone.
+	Needs, OverdueMine, Reminders, Prepared int
 	// rank orders projects worst first on the Projects page.
 	rank [5]int
 }
@@ -138,8 +139,9 @@ func projectBrief(ctx context.Context, d Deps, who opActor, project string, part
 		items           []delivery.Item
 		mail            []store.MailMessage
 		in              reports.AttentionInput
+		runs            []store.WorkRun
 		itemErr, inErr  error
-		mailErr         error
+		mailErr, runErr error
 		attentionParts  = attentionLedger
 		withAttention   = part == briefFull
 		withTendersMail = part != briefCount
@@ -150,10 +152,14 @@ func projectBrief(ctx context.Context, d Deps, who opActor, project string, part
 	case briefHome:
 		attentionParts = attentionLedger | attentionPackages
 	}
-	wg.Add(2)
+	wg.Add(3)
 	go func() {
 		defer wg.Done()
 		items, itemErr = d.Store.ReadDelivery(ctx, who.OrgID, project)
+	}()
+	go func() {
+		defer wg.Done()
+		runs, runErr = d.Store.WorkRuns(ctx, who.OrgID, project, 30)
 	}()
 	go func() {
 		defer wg.Done()
@@ -172,7 +178,7 @@ func projectBrief(ctx context.Context, d Deps, who opActor, project string, part
 	}
 	// A record that could not be read leaves its lines silent, as chat's
 	// attention read does; the register's lines still stand.
-	for _, err := range []error{inErr, mailErr} {
+	for _, err := range []error{inErr, mailErr, runErr} {
 		if err != nil {
 			d.Log.Printf("chat brief: a read failed: %v", err)
 		}
@@ -184,7 +190,7 @@ func projectBrief(ctx context.Context, d Deps, who opActor, project string, part
 		}
 	}
 	return composeBrief(briefInput{Today: today, User: who.UserID, Items: items, Attention: in, Mail: mail, Since: since,
-		SinceTurn: sinceTurn, Tenders: withTendersMail, WithAttention: withAttention}), nil
+		SinceTurn: sinceTurn, Tenders: withTendersMail, WithAttention: withAttention, Runs: runs}), nil
 }
 
 // briefInput is everything the brief is written from, already read.
@@ -200,6 +206,9 @@ type briefInput struct {
 	// Tenders says the tenders and mail were read; WithAttention that the
 	// attention list's records were.
 	Tenders, WithAttention bool
+	// Runs are the project's latest work runs, with how many of each one's
+	// changes still wait for a click.
+	Runs []store.WorkRun
 }
 
 // composeBrief writes the brief. It is pure: every figure is in its input.
@@ -245,6 +254,10 @@ func composeBrief(in briefInput) brief {
 	if len(overdueMine) > 0 {
 		add(overdueMineLine(overdueMine))
 	}
+	prepared, preparedCount := preparedLine(in.Runs, in.User)
+	if preparedCount > 0 {
+		add(prepared)
+	}
 	if len(reminders) > 0 {
 		add(remindersLine(reminders, in.Today))
 	}
@@ -286,14 +299,46 @@ func composeBrief(in briefInput) brief {
 			add(l)
 		}
 	}
-	b.OverdueMine, b.Reminders = len(overdueMine), len(reminders)
-	b.Needs = len(overdueMine) + len(reminders) + len(dueWeek) + len(waiting)
+	b.OverdueMine, b.Reminders, b.Prepared = len(overdueMine), len(reminders), preparedCount
+	b.Needs = len(overdueMine) + len(reminders) + len(dueWeek) + len(waiting) + preparedCount
 	worst := 0
 	if len(overdueMine) > 0 {
 		worst = lateOf(overdueMine[0])
 	}
 	b.rank = [5]int{len(overdueMine) + len(reminders), schedulesOverdue, worst, len(dueWeek) + len(waiting), len(overdueOthers)*100 + len(b.Lines)}
 	return b
+}
+
+// preparedLine says what the PM's own work runs left for their click:
+// "SiteWise prepared 3 things for you: Respond: Stormwater query." It
+// opens the newest such run's thread, where the cards are. Another
+// member's run is theirs: its cards act as them and sit in their thread.
+func preparedLine(runs []store.WorkRun, user string) (briefLine, int) {
+	n, thread := 0, ""
+	var titles []string
+	for _, r := range runs { // newest first
+		if r.ActorID != user || r.Waiting == 0 || r.Live() || r.ConversationID == "" {
+			continue
+		}
+		n += r.Waiting
+		if thread == "" {
+			thread = r.ConversationID
+		}
+		if len(titles) < 2 {
+			titles = append(titles, strings.TrimSuffix(r.Title, "."))
+		} else if len(titles) == 2 {
+			titles = append(titles, "and more")
+		}
+	}
+	if n == 0 {
+		return briefLine{}, 0
+	}
+	things := "1 thing"
+	if n > 1 {
+		things = fmt.Sprintf("%d things", n)
+	}
+	text := "SiteWise prepared " + things + " for you: " + strings.Join(titles, "; ") + "."
+	return briefLine{Line: agent.Line{Text: text, Thread: thread}, short: things + " prepared for you", say: "SiteWise prepared " + things + " for you."}, n
 }
 
 // coveredRules are the attention rules a line above already says.
@@ -686,11 +731,12 @@ func briefSince(earlier []store.ChatTurn, now time.Time) (time.Time, bool) {
 }
 
 // briefNeeds is the strip's placeholder count: what is the PM's on the
-// project, shown only when something is overdue with them. It reads the
-// register and the ledger only.
+// project, shown only when something is overdue with them or a work run
+// left something for their click. It reads the register, the ledger and
+// the runs only.
 func briefNeeds(ctx context.Context, d Deps, who opActor, project string) int {
 	b, err := projectBrief(ctx, d, who, project, briefCount, time.Time{}, false)
-	if err != nil || b.OverdueMine+b.Reminders == 0 {
+	if err != nil || b.OverdueMine+b.Reminders+b.Prepared == 0 {
 		return 0
 	}
 	return b.Needs

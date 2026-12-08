@@ -340,6 +340,9 @@ type RFIDetails struct {
 	// SentMessageID is the message the RFI went out on. Go's: set when the PM's Send queues it, never typed.
 	// A reply in that message's thread answers the RFI by rule.
 	SentMessageID string `json:"sent_message_id,omitempty"`
+	// MessageID is the filed message a received RFI came on, when it was
+	// registered from one (a work run's respond, or chat).
+	MessageID string `json:"message_id,omitempty"`
 	// To, Cc and Subject are what the sheet's Send sends (register panel,
 	// 20 November 2026): saved so they survive a reload. Each address is
 	// checked as the send route checks it.
@@ -460,7 +463,7 @@ func validateDetails(c Content) error {
 		if err := decode(&d); err != nil {
 			return err
 		}
-		if !bounded(d.Question, 8000) || !bounded(d.Answer, 8000) || !bounded(d.Ref, 100) || !bounded(d.RaisedBy, 200) || len(d.AnswerDocuments) > 20 {
+		if !bounded(d.Question, 8000) || !bounded(d.Answer, 8000) || !bounded(d.Ref, 100) || !bounded(d.RaisedBy, 200) || len(d.AnswerDocuments) > 20 || (d.MessageID != "" && !uuidLike(d.MessageID)) {
 			return fmt.Errorf("invalid RFI details")
 		}
 		if d.RaisedOn != nil && !date(*d.RaisedOn) {

@@ -44,6 +44,12 @@ type pressWords struct {
 	// (String) and never shown, so a comment added, removed or changed
 	// after the card was made refuses the press.
 	Seal string
+	// Notes are Go's counts on the card (drafted values still to check) and
+	// Flag its warning about words going outside (ops_press_checks.go).
+	// Both are shown and neither is stored: they are about the records as
+	// they stood when the card was made, and refuse nothing.
+	Notes []string
+	Flag  string
 }
 
 // String is the card as stored with the prepared change. The press compares
@@ -91,7 +97,8 @@ var pressForwards = []forward{
 			if err != nil {
 				return pressWords{}, err
 			}
-			return r.card(d.Parties), nil
+			w := r.card(d.Parties)
+			return pressChecks(ctx, d, who, project, w, r.recipients(), r.body+"\n"+fieldText(f, "reasons"), r.item), nil
 		},
 		Done: func(f map[string]any) string { return fieldText(f, "_done") }},
 	{Name: "delivery.lodge", Press: "Lodge",
@@ -121,7 +128,11 @@ var pressForwards = []forward{
 			if len(a.To)+len(a.Cc) == 0 {
 				step = "Lodge " + itemWords(it) + " with " + a.Responder
 			}
-			return pressWords{Lines: lines, Step: step}, nil
+			to := append(append([]string{}, a.To...), a.Cc...)
+			if a.Responder != "" {
+				to = append(to, a.Responder)
+			}
+			return pressChecks(ctx, d, who, project, pressWords{Lines: lines, Step: step}, to, itemText(it), it), nil
 		},
 		Done: func(f map[string]any) string { return fieldText(f, "_done") }},
 	{Name: "mail.send", Press: "Send",
@@ -144,7 +155,16 @@ var pressForwards = []forward{
 			if err != nil {
 				return pressWords{}, err
 			}
-			return m.card(), nil
+			// What it stands on: the RFI it sends, or the items registered
+			// from the message it answers.
+			var on []delivery.Item
+			if m.rfi != "" {
+				if it, err := registerItem(ctx, d, who, project, m.rfi); err == nil {
+					on = append(on, it)
+				}
+			}
+			on = append(on, itemsOnMessage(ctx, d, who, project, m.replyTo)...)
+			return pressChecks(ctx, d, who, project, m.card(), append(append([]string{}, m.to...), m.cc...), m.subject+"\n"+m.note, on...), nil
 		},
 		Done: func(f map[string]any) string { return fieldText(f, "_done") }},
 	{Name: "procurement.release", Press: "Release",
@@ -410,6 +430,20 @@ func readResponse(ctx context.Context, d Deps, who opActor, project string, f ma
 		return r, err
 	}
 	return r, nil
+}
+
+// recipients are who a response is for: those named, or whoever raised
+// the item when nobody is.
+func (r response) recipients() []string {
+	out := append(append([]string{}, r.to...), r.cc...)
+	if len(out) == 0 {
+		for _, a := range r.item.Addressees {
+			if a.Role == "raiser" {
+				out = append(out, a.Email)
+			}
+		}
+	}
+	return out
 }
 
 // card is the response as the PM confirms it.
