@@ -56,9 +56,15 @@ func TestPlaybookLoaderRefuses(t *testing.T) {
 	}
 	cases := map[string]func(dir string){
 		"missing kind": func(dir string) { good(dir); os.Remove(filepath.Join(dir, "review.md")) },
-		"wrong kind":   func(dir string) { good(dir); write(dir, "respond.md", "---\nstatus: draft\nkind: review\n---\nWords.\n") },
-		"bad status":   func(dir string) { good(dir); write(dir, "respond.md", "---\nstatus: final\nkind: respond\n---\nWords.\n") },
-		"no words":     func(dir string) { good(dir); write(dir, "respond.md", "---\nstatus: draft\nkind: respond\n---\n  \n") },
+		"wrong kind": func(dir string) {
+			good(dir)
+			write(dir, "respond.md", "---\nstatus: draft\nkind: review\n---\nWords.\n")
+		},
+		"bad status": func(dir string) {
+			good(dir)
+			write(dir, "respond.md", "---\nstatus: final\nkind: respond\n---\nWords.\n")
+		},
+		"no words": func(dir string) { good(dir); write(dir, "respond.md", "---\nstatus: draft\nkind: respond\n---\n  \n") },
 		"too long": func(dir string) {
 			good(dir)
 			write(dir, "respond.md", "---\nstatus: draft\nkind: respond\n---\n"+strings.Repeat("x", maxPlaybook+1))
