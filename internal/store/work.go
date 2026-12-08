@@ -36,6 +36,9 @@ type WorkRun struct {
 	CreatedAt      time.Time         `json:"created_at"`
 	StartedAt      *time.Time        `json:"-"`
 	FinishedAt     *time.Time        `json:"finished_at"`
+	// Waiting is how many of the run's changes wait for the PM's click;
+	// only WorkRuns fills it.
+	Waiting int `json:"waiting"`
 }
 
 // WorkUsage is a run's token counts as the provider reported them.
@@ -115,7 +118,9 @@ func (s *Store) TriggeredWorkRuns(ctx context.Context, org, project string, sinc
 
 // WorkRuns is a project's latest runs, newest first.
 func (s *Store) WorkRuns(ctx context.Context, org, project string, limit int) ([]WorkRun, error) {
-	rows, err := s.pool.Query(ctx, `SELECT `+workRunColumns+` FROM work_runs WHERE org_id=$1::uuid AND project_id::text=$2
+	rows, err := s.pool.Query(ctx, `SELECT `+workRunColumns+`,
+ (SELECT count(*) FROM chat_prepared p WHERE p.org_id=w.org_id AND p.turn_id=w.turn_id AND p.state='waiting')::int
+FROM work_runs w WHERE org_id=$1::uuid AND project_id::text=$2
 ORDER BY created_at DESC, id LIMIT $3`, org, project, limit)
 	if err != nil {
 		return nil, err
@@ -123,10 +128,12 @@ ORDER BY created_at DESC, id LIMIT $3`, org, project, limit)
 	defer rows.Close()
 	out := []WorkRun{}
 	for rows.Next() {
-		r, err := scanWorkRun(rows)
+		var waiting int
+		r, err := scanWorkRun(waitingRow{rows, &waiting})
 		if err != nil {
 			return nil, err
 		}
+		r.Waiting = waiting
 		out = append(out, r)
 	}
 	return out, rows.Err()
@@ -297,4 +304,71 @@ func (s *Store) SetWorkModel(ctx context.Context, org, model string) error {
 		return ErrNotFound
 	}
 	return err
+}
+
+// waitingRow scans a work run with one more column, the waiting count.
+type waitingRow struct {
+	pgx.Row
+	waiting *int
+}
+
+func (w waitingRow) Scan(dest ...any) error { return w.Row.Scan(append(dest, w.waiting)...) }
+
+// ScopeSystems are the building systems of the project's included work,
+// each once, in id order.
+func (s *Store) ScopeSystems(ctx context.Context, org, project string) ([]string, error) {
+	rows, err := s.pool.Query(ctx, `SELECT DISTINCT system_id FROM work_items WHERE org_id::text=$1 AND project_id::text=$2
+ AND inclusion='included' AND retired_at IS NULL AND NOT is_group AND system_id IS NOT NULL ORDER BY system_id`, org, project)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []string
+	for rows.Next() {
+		var id string
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		out = append(out, id)
+	}
+	return out, rows.Err()
+}
+
+// WorkSubject is what a run's subject names, read from the project's own
+// records: a title for the run's chat thread and, for an RFP, the
+// package's discipline.
+type WorkSubject struct {
+	Title, Discipline, ReportKind string
+	// From, Subject and Body are a message's, for a respond run, and
+	// Status is filed or held.
+	From, Subject, Body, Status string
+}
+
+// ReadWorkSubject finds what a subject names in the org's project: field
+// is report, message, document or item. ErrNotFound for anything else.
+func (s *Store) ReadWorkSubject(ctx context.Context, org, project, field, id string) (WorkSubject, error) {
+	if !validUUID(id) {
+		return WorkSubject{}, ErrNotFound
+	}
+	var w WorkSubject
+	var err error
+	switch field {
+	case "report":
+		err = s.pool.QueryRow(ctx, `SELECT r.title, COALESCE(p.discipline_id,''), r.kind FROM reports r
+ LEFT JOIN packages p ON p.org_id=r.org_id AND p.id=r.package_id
+ WHERE r.org_id::text=$1 AND r.project_id::text=$2 AND r.id::text=$3`, org, project, id).Scan(&w.Title, &w.Discipline, &w.ReportKind)
+	case "message":
+		err = s.pool.QueryRow(ctx, `SELECT subject, sender, subject, body, status
+ FROM mail_messages WHERE org_id::text=$1 AND project_id::text=$2 AND id::text=$3`, org, project, id).Scan(&w.Title, &w.From, &w.Subject, &w.Body, &w.Status)
+	case "document":
+		err = s.pool.QueryRow(ctx, `SELECT filename FROM documents WHERE org_id::text=$1 AND project_id::text=$2 AND id::text=$3`, org, project, id).Scan(&w.Title)
+	case "item":
+		err = s.pool.QueryRow(ctx, `SELECT title FROM project_delivery_items WHERE org_id::text=$1 AND project_id::text=$2 AND id::text=$3`, org, project, id).Scan(&w.Title)
+	default:
+		return WorkSubject{}, ErrNotFound
+	}
+	if errors.Is(err, pgx.ErrNoRows) {
+		return WorkSubject{}, ErrNotFound
+	}
+	return w, err
 }

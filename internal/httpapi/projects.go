@@ -88,6 +88,9 @@ type Deps struct {
 	// Chat is the chat strip's model and prompt; nil is off for every org.
 	// Only chat.go and chat_tools.go use it.
 	Chat *Chat
+	// Work runs background model work on a project (work_runner.go); nil
+	// is off and POST /runs answers that it is not set up.
+	Work *workRunner
 	// Mail switches email intake on; nil is off (mail.go).
 	Mail *MailIn
 	// Outbox sends queued mail (transmittals.go); nil is no sender
@@ -137,6 +140,10 @@ func Handler(deps Deps) http.Handler {
 		if m, ok := deps.ResetMail.(auth.AccountMailer); ok {
 			deps.AccountMail = m
 		}
+	}
+	if deps.Work != nil {
+		// The runner's operations go through these same Deps.
+		deps.Work.bind(deps)
 	}
 	mux := http.NewServeMux()
 	routes := apiRoutes()
@@ -399,6 +406,10 @@ func apiRoutes() map[string]func(http.ResponseWriter, *http.Request, Deps) {
 	}
 	// The tender period: the sheet, the closing, Release and decline.
 	for pattern, h := range tenderRoutes {
+		routes[pattern] = h
+	}
+	// Work runs: queue, list, stop, the standing notes and the switch.
+	for pattern, h := range workRoutes() {
 		routes[pattern] = h
 	}
 	return routes
@@ -701,6 +712,12 @@ func getProject(w http.ResponseWriter, r *http.Request, deps Deps) {
 }
 
 func memberSession(w http.ResponseWriter, r *http.Request, deps Deps) (store.Session, bool) {
+	// A work run's forwarded operation acts as its actor, who must still be
+	// a working member (work_actor.go). Only the runner can put the actor
+	// in a request's context.
+	if a, ok := workActorOf(r.Context()); ok {
+		return memberCheck(w, r, deps, store.Session{OrgID: a.org, UserID: a.user})
+	}
 	cookie, err := r.Cookie(auth.SessionCookie)
 	if err != nil || cookie.Value == "" {
 		http.Error(w, "unauthenticated", http.StatusUnauthorized)
@@ -711,6 +728,11 @@ func memberSession(w http.ResponseWriter, r *http.Request, deps Deps) (store.Ses
 		http.Error(w, "unauthenticated", http.StatusUnauthorized)
 		return store.Session{}, false
 	}
+	return memberCheck(w, r, deps, session)
+}
+
+// memberCheck refuses a session whose user is no longer a working member.
+func memberCheck(w http.ResponseWriter, r *http.Request, deps Deps, session store.Session) (store.Session, bool) {
 	member, err := deps.Store.Member(r.Context(), session.OrgID, session.UserID)
 	if err != nil {
 		http.Error(w, "membership failed", http.StatusInternalServerError)
@@ -724,6 +746,11 @@ func memberSession(w http.ResponseWriter, r *http.Request, deps Deps) (store.Ses
 }
 
 func originOK(r *http.Request, publicOrigin string) bool {
+	// A work run's call never left the process, so it has no origin to
+	// forge; its actor is checked as a member all the same.
+	if _, run := workActorOf(r.Context()); run {
+		return true
+	}
 	return r.Header.Get("Origin") == publicOrigin
 }
 

@@ -36,7 +36,14 @@ type operation struct {
 	// words and its own figures. The call names each in "drafted" with
 	// where it came from, and the item shows it as to check.
 	Drafts []string
-	Routes []string // the write routes this stands for
+	// RunDraft: in a work run this operation always records what it writes
+	// as drafted, with its source and the run, shown orange until the PM
+	// edits or confirms it, and it never overwrites a value the PM typed or
+	// confirmed (an RFP setting). So a run applies it at once, with Undo,
+	// even after reading a document (docs/plans/2026-12-08-work-runs.md,
+	// section 6). Outside a run it means nothing.
+	RunDraft bool
+	Routes   []string // the write routes this stands for
 	// Click: the PM vouches for something by doing this, so chat prepares
 	// it and the PM clicks.
 	Click bool
@@ -121,7 +128,7 @@ func refuse(field, format string, args ...any) error {
 
 const maxOpsPerBatch = 50
 
-var opAreas = []string{"cost_plan", "profile", "program", "procurement", "invoices", "delivery", "specifications", "reports", "documents", "shares", "variations", "claims", "mail"}
+var opAreas = []string{"cost_plan", "profile", "program", "procurement", "invoices", "delivery", "specifications", "reports", "documents", "shares", "variations", "claims", "mail", "work"}
 
 // operations is the registry. The order is the order the agent reads.
 func operations() []operation {
@@ -140,7 +147,8 @@ func operations() []operation {
 	all = append(all, reportOperations()...)
 	all = append(all, reportRowOperations()...)
 	all = append(all, claimsOperations()...)
-	return append(all, consentOperations()...)
+	all = append(all, consentOperations()...)
+	return append(all, workOperations()...)
 }
 
 func operationNamed(name string) (operation, bool) {

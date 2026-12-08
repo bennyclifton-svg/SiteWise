@@ -119,6 +119,9 @@ type Options struct {
 	TenderSkipJevPrices bool
 	// TenderTimeout bounds one pass; zero is 150 seconds.
 	TenderTimeout time.Duration
+	// Work switches work runs on (work_runner.go); nil is off. It needs
+	// Chat: a run is a chat turn in the background.
+	Work *Work
 	// Mail switches email intake on (NewMailIn); nil is off.
 	Mail *MailIn
 	// MailSender sends mail out and MailFrom is the address it leaves from
@@ -157,6 +160,8 @@ type Server struct {
 	closeOnce sync.Once
 	// outbox sends queued mail; nil when no sender is configured.
 	outbox *Outbox
+	// work runs background model work; nil when off.
+	work *workRunner
 }
 
 // New composes the upload, filing and event path. Nothing here starts a
@@ -364,6 +369,12 @@ func New(opts Options) (*Server, error) {
 			}
 		}()
 	}
+	var work *workRunner
+	if opts.Work != nil && opts.Chat != nil {
+		if work, err = newWorkRunner(*opts.Work, opts.Store, broker, opts.Log, speed.Observe); err != nil {
+			return nil, err
+		}
+	}
 	var review *programReviewer
 	if opts.Knowledge != nil {
 		review = newProgramReviewer(opts.Store, opts.Knowledge, broker, opts.Log, opts.ProgramReviewDelay)
@@ -401,6 +412,7 @@ func New(opts Options) (*Server, error) {
 		SignIn:            opts.SignIn,
 		Admins:            opts.Admins,
 		Chat:              opts.Chat,
+		Work:              work,
 		Mail:              opts.Mail,
 		Outbox:            outbox,
 	})
@@ -415,7 +427,7 @@ func New(opts Options) (*Server, error) {
 		app = localAppSession(app, opts.Store, opts.SecureCookie, opts.Log)
 	}
 	mux.Handle("/", app)
-	return &Server{handler: secureHeaders(mux), store: opts.Store, filer: f, invoices: reader, proposals: preader, imports: importer, proposalPrograms: stages, tenders: tenders, review: review, closing: closing, outbox: outbox}, nil
+	return &Server{handler: secureHeaders(mux), store: opts.Store, filer: f, invoices: reader, proposals: preader, imports: importer, proposalPrograms: stages, tenders: tenders, review: review, closing: closing, outbox: outbox, work: work}, nil
 }
 
 // CloseStreams ends open event streams. Clients reconnect from their cursor.
@@ -477,6 +489,12 @@ func (s *Server) Resume(ctx context.Context) (int, error) {
 	if s.outbox != nil {
 		s.outbox.Sweep(ctx, time.Time{})
 	}
+	// Work runs a restart left behind are put back once their lease has
+	// passed (RunWork keeps sweeping); queued ones start now.
+	if s.work != nil {
+		s.work.sweep(ctx)
+		s.work.pump()
+	}
 	programs, err := s.store.PendingProposalPrograms(ctx)
 	if err != nil {
 		return len(pending) + len(expansions) + len(unread) + len(reading), err
@@ -514,6 +532,12 @@ func (s *Server) Wait(ctx context.Context) error {
 		}
 		if s.outbox != nil {
 			s.outbox.wg.Wait()
+		}
+		if s.work != nil {
+			// A run cut off here stays running, so the next start puts it
+			// back (work_runner.go).
+			s.work.shutdown()
+			s.work.wg.Wait()
 		}
 		s.review.Stop()
 		close(done)

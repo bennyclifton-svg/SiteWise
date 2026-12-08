@@ -321,8 +321,9 @@ func putAccountModel(w http.ResponseWriter, r *http.Request, deps Deps) {
 		Enabled     *bool   `json:"enabled"`
 		ChatModel   *string `json:"chat_model"`
 		TenderModel *string `json:"tender_model"`
+		WorkModel   *string `json:"work_model"`
 	}
-	if readProposalJSON(w, r, deps.MaxBodyBytes, &in) != nil || (in.Enabled == nil && in.ChatModel == nil && in.TenderModel == nil) {
+	if readProposalJSON(w, r, deps.MaxBodyBytes, &in) != nil || (in.Enabled == nil && in.ChatModel == nil && in.TenderModel == nil && in.WorkModel == nil) {
 		http.Error(w, "invalid body", http.StatusBadRequest)
 		return
 	}
@@ -339,6 +340,16 @@ func putAccountModel(w http.ResponseWriter, r *http.Request, deps Deps) {
 	if words, status := checkPick(r.Context(), deps, in.TenderModel, true); status != 0 {
 		http.Error(w, words, status)
 		return
+	}
+	if words, status := checkPick(r.Context(), deps, in.WorkModel, false); status != 0 {
+		http.Error(w, words, status)
+		return
+	}
+	if in.WorkModel != nil {
+		if err := deps.Store.SetWorkModel(r.Context(), session.OrgID, *in.WorkModel); err != nil {
+			readFailed(w, deps, "account model", err)
+			return
+		}
 	}
 	if in.ChatModel != nil || in.TenderModel != nil {
 		if err := deps.Store.SetModelPicks(r.Context(), session.OrgID, in.ChatModel, in.TenderModel); err != nil {
@@ -372,15 +383,39 @@ type modelJSON struct {
 	TenderModel   string `json:"tender_model"`
 	DefaultChat   string `json:"default_chat_model,omitempty"`
 	DefaultTender string `json:"default_tender_model,omitempty"`
+	// The work model (work runs): the owner's pick, "" for the server's
+	// default, which DefaultWork names; and this month's spend on
+	// background model work against the cap, both in US dollars. The spend
+	// is an estimate from the model's token counts and SiteWise's price
+	// table, and WorkSpendNote says so wherever it is shown.
+	WorkModel     string  `json:"work_model"`
+	DefaultWork   string  `json:"default_work_model,omitempty"`
+	WorkSpendUSD  float64 `json:"work_spend_usd"`
+	WorkCapUSD    float64 `json:"work_cap_usd"`
+	WorkSpendNote string  `json:"work_spend_note,omitempty"`
 }
+
+// workSpendNote labels the spend wherever it is shown.
+const workSpendNote = "An estimate from the model's token counts, not the provider's bill."
 
 func modelView(ctx context.Context, deps Deps, orgID string) (modelJSON, error) {
 	s, err := deps.Store.ModelSettings(ctx, orgID)
 	view := modelJSON{Available: deps.TenderReader != nil, Enabled: s.EnabledAt != nil, EnabledAt: s.EnabledAt}
-	if deps.Models == nil || err != nil {
+	if err != nil {
 		return view, err
 	}
-	view.Choice, view.ChatModel, view.TenderModel = true, s.ChatModel, s.TenderModel
+	if deps.Work != nil {
+		spent, err := deps.Store.MonthSpend(ctx, orgID, time.Now())
+		if err != nil {
+			return view, err
+		}
+		view.WorkSpendUSD, view.WorkCapUSD, view.WorkSpendNote = float64(spent)/1e6, deps.Work.cfg.CapUSD, workSpendNote
+		view.DefaultWork = deps.Work.cfg.Name
+	}
+	if deps.Models == nil {
+		return view, nil
+	}
+	view.Choice, view.ChatModel, view.TenderModel, view.WorkModel = true, s.ChatModel, s.TenderModel, s.WorkModel
 	if deps.Chat != nil {
 		view.DefaultChat = deps.Chat.Name
 	}
