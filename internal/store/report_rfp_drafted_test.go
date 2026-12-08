@@ -5,8 +5,10 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"sitewise/internal/files"
 	"sitewise/internal/store"
@@ -257,4 +259,65 @@ func TestTailoredRFPIssueGates(t *testing.T) {
 	if err := issue(); err != nil {
 		t.Fatalf("a tailored, checked RFP issues on a draft file: %v", err)
 	}
+}
+
+// The model's write (two page counts around it), the PM's keep and chat's
+// RFP read stay inside report_setting and report_read (100/250 ms).
+func TestDraftedRFPSpeed(t *testing.T) {
+	ctx := context.Background()
+	s, b, part := workStore(t)
+	r, _ := rfpProject(t, s, b, part)
+	percentiles := func(name string, n int, run func(i int)) {
+		t.Helper()
+		times := make([]time.Duration, n)
+		for i := range times {
+			start := time.Now()
+			run(i)
+			times[i] = time.Since(start)
+		}
+		slices.Sort(times)
+		p50, p90 := times[n/2], times[n*9/10]
+		t.Logf("%s: p50 %v, p90 %v over %d", name, p50.Round(time.Millisecond), p90.Round(time.Millisecond), n)
+		if p50 > 100*time.Millisecond || p90 > 250*time.Millisecond {
+			t.Fatalf("%s over budget: p50 %v, p90 %v", name, p50, p90)
+		}
+	}
+	percentiles("drafted write", 20, func(i int) {
+		if _, err := s.DraftRFPSettings(ctx, orgA, r.ID, userA, draftChange("allowance:ca_inspections", fmt.Sprintf(`"%d"`, 3+i%5), "Brief p.4")); err != nil {
+			t.Fatal(err)
+		}
+	})
+	// Each round drafts the words of a line not yet touched, then keeps it.
+	read, err := s.ReadRFP(ctx, orgA, r.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var lines []string
+	for _, st := range read.Resolved.Stages {
+		for _, l := range st.Lines {
+			if !l.Custom {
+				lines = append(lines, "wording:"+st.Key+"."+l.Key)
+			}
+		}
+	}
+	if len(lines) < 10 {
+		t.Fatalf("only %d lines", len(lines))
+	}
+	// The model words ten lines; the PM then keeps them one tick at a time.
+	lines = lines[:10]
+	percentiles("drafted wording write", len(lines), func(i int) {
+		if _, err := s.DraftRFPSettings(ctx, orgA, r.ID, userA, draftChange(lines[i], `"Checked against the brief, round `+fmt.Sprint(i)+`"`, "Brief p.4")); err != nil {
+			t.Fatal(err)
+		}
+	})
+	percentiles("keep one", len(lines), func(i int) {
+		if _, err := s.KeepDraftedRFPSettings(ctx, orgA, r.ID, userA, []string{lines[i]}, 0); err != nil {
+			t.Fatal(err)
+		}
+	})
+	percentiles("RFP read", 20, func(int) {
+		if _, err := s.ReadRFP(ctx, orgA, r.ID); err != nil {
+			t.Fatal(err)
+		}
+	})
 }
