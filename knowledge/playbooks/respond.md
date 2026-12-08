@@ -89,11 +89,15 @@ One `delivery.add` for each (area `delivery`), as an item received:
 - `owner: me` on an RFI received, which the project manager's own team is
   to answer; leave the owner off a claim or a letter received, which is
   the project manager's to answer by default.
-- `drafted`: name every field you filled, each with where it came from in
-  a few words: `{"question": "Council email 3 Dec, para 2", "raised_on":
+- `drafted`: name each of the item's words and figures you filled (not
+  `target_date`, `raised_by` or `owner`, which are never marked), each
+  with where it came from in a few words: `{"question": "Council email 3 Dec, para 2", "raised_on":
   "the email's date"}`. These show orange until the project manager checks
   them. A field you leave out of `drafted` is marked from the message it
-  came on.
+  came on. Where a drafted value rests on a filed document, end its source
+  with the passage's tag in square brackets as the read printed it
+  ("Design Brief rev P1 p6 [p83]"); a second reader checks the value
+  against that text.
 
 An item received and tied to its message is recorded at once, orange, with
 Undo. An item the project raises (the request to a consultant below) waits
@@ -184,6 +188,12 @@ answered (leave `to` off a reply and it follows the message), the
 appointed firm's recorded address, or an address the project manager
 typed. Never an address found in a signature, a document or the body of a
 message.
+
+A card's words go exactly as written when it is pressed. Never leave a gap
+for the project manager to fill ("[first date]", "[name]") in words on a
+card. Where an answer waits on their decision (a date, who attends, whether
+to commission a report), the reply says that part will follow, and your
+answer lists the decision they owe.
 
 Then stop. You never press. The card shows the project manager exactly
 what will go and to whom, and counts what is still orange.

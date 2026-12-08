@@ -13,6 +13,7 @@ import (
 	"testing"
 	"time"
 
+	"sitewise/internal/agent"
 	"sitewise/internal/jev"
 	"sitewise/internal/store"
 	"sitewise/internal/workpick"
@@ -152,5 +153,54 @@ func TestWorkPickFallsBack(t *testing.T) {
 	}
 	if len(observed) != 3 {
 		t.Fatalf("work_pick observed %d times, want 3", len(observed))
+	}
+}
+
+// The second reader is shown what a source cites as a person writes it: a
+// document by title and page, where "p10" is page 10 and not passage p10,
+// and a revision "P1" is not a page. A tag in brackets is always a tag,
+// and one of SiteWise's own records says it is not shown, so the reader
+// does not take that for "not read".
+func TestSourceTextReadsAPersonsSource(t *testing.T) {
+	st := &agent.State{
+		Passages: map[string]agent.Passage{
+			"p10": {ID: "p10", Document: "Fee proposal", Page: 3, Text: "Our fee is as set out."},
+			"p78": {ID: "p78", Document: "Design Brief", Page: 9, Text: "Slab surface tolerance to be no less than FF50 and FL30."},
+			"p79": {ID: "p79", Document: "Design Brief rev P1", Page: 10, Text: "Existing external wall to be maintained."},
+			"p70": {ID: "p70", Document: "Design Brief", Page: 1, Text: "Design Brief P1"},
+		},
+		Facts: map[string]agent.Fact{"f34": {Label: "Develop the schematic design", Value: "20 d", Source: "Program"}},
+	}
+	got := sourceText(st, `Design Brief rev P1 p10, s4.06: "Existing external wall to be maintained"`)
+	if !strings.Contains(got, "[p79] Design Brief rev P1, page 10: Existing external wall") || strings.Contains(got, "fee") || strings.Contains(got, "[p70]") {
+		t.Fatalf("title and page: %q", got)
+	}
+	if got := sourceText(st, "Design Brief rev P1 pp. 9-10"); !strings.Contains(got, "[p78]") || !strings.Contains(got, "[p79]") || strings.Index(got, "[p78]") > strings.Index(got, "[p79]") {
+		t.Fatalf("a page range: %q", got)
+	}
+	if got := sourceText(st, "Program row [f34], fortnightly"); !strings.Contains(got, "[f34] Develop the schematic design: 20 d (Program)") {
+		t.Fatalf("a bracketed tag: %q", got)
+	}
+	if got := sourceText(st, "quoted in p10"); !strings.Contains(got, "[p10] Fee proposal, page 3") {
+		t.Fatalf("a bare tag still reads when nothing else does: %q", got)
+	}
+	if got := sourceText(st, "Profile: industrial warehouse, not a house"); !strings.Contains(got, "SiteWise's own record") || !strings.Contains(got, "Profile") {
+		t.Fatalf("a record: %q", got)
+	}
+	if got := sourceText(st, "the email's date"); got != noSourceText {
+		t.Fatalf("nothing: %q", got)
+	}
+}
+
+// A run's note counts an RFP's drafted settings, not the cards that wrote
+// them: four applies that left nine settings are nine changes to check.
+func TestWorkSummaryCountsRFPSettings(t *testing.T) {
+	cards := []agent.Card{{Kind: "change", Area: "reports", Lines: []string{"Tailored: 3 changes"}}, {Kind: "change", Area: "reports", Lines: []string{"Tailored: 6 changes"}},
+		{Kind: "change", Area: "delivery", Lines: []string{"Added RFI-5"}}, {Kind: "prepared"}}
+	if got := workSummary(cards, 9, 2, ""); got != "10 drafted changes to check, each with Undo; 1 change waiting for your click; the second reader doubted 2." {
+		t.Fatalf("note: %q", got)
+	}
+	if got := workSummary(cards[:2], 0, 0, ""); got != "2 drafted changes to check, each with Undo." {
+		t.Fatalf("no settings left: %q", got)
 	}
 }

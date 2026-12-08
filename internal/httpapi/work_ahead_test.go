@@ -263,9 +263,10 @@ func TestWorkAheadTailorsDraftsAfterAProfileUpdate(t *testing.T) {
 // orange and tied to the message, leaves the answers as press cards in one
 // plan, and presses nothing.
 func TestRespondRunRegistersRequestsAndPressesNothing(t *testing.T) {
-	var message string
+	var message, checked string
 	f, model := workMail(t, func(_ int, conv llm.Conversation) llm.Turn {
 		if secondReader(conv) {
+			checked = historyText(conv)
 			in, _ := json.Marshal(map[string]any{"items": []any{}})
 			return llm.Turn{Calls: []llm.ToolCall{{ID: "v1", Name: "verdicts", Input: in}}, StopReason: "tool_use"}
 		}
@@ -288,6 +289,12 @@ func TestRespondRunRegistersRequestsAndPressesNothing(t *testing.T) {
 	done := f.m.waitRun(t, f.project, run.ID)
 	if done.Status != "done" || done.Waiting != 2 || !strings.Contains(done.Note, "2 drafted changes to check") || !strings.Contains(done.Note, "2 changes waiting for your click") {
 		t.Fatalf("ended %+v (%d model calls)", done, model.calls())
+	}
+	// The second reader is shown the message the rows rest on, once, and
+	// each row points at it: a row is not doubted for having no passage.
+	if !strings.Contains(checked, "The message this work answers") || !strings.Contains(checked, "2. Please confirm the slab thickness at grid C.") || !strings.Contains(checked, "Source text: (the message above)") ||
+		strings.Contains(checked, "names no passage") {
+		t.Fatalf("the second reader was not shown the message: %.1500s", checked)
 	}
 	// Both registered at once: orange, each field with a source, tied to
 	// the message they came on.

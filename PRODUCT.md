@@ -334,6 +334,23 @@ The workbench, in navigation order:
   removes comments on documents, and does not draw. Chat never signs in,
   bills or deletes a project.
 
+- **Work in the background.** Asked to tailor an RFP, prepare a response
+  to a message or review the cost plan, SiteWise works for a minute or two
+  on a stronger model with the whole project in front of it, and the
+  result arrives as its own chat thread. "Tailor to this project" on an
+  RFP rewrites its lines, fields and allowances from the filed documents;
+  each change is orange with its source and a second reader's doubt where
+  there is one, with Keep all and Undo all, and the RFP cannot be issued
+  while any is orange. "Prepare a response" on a message or a received
+  register item registers each request in the sender's words, works out
+  who answers it, drafts the answers, and leaves one card to press.
+  Nothing is sent and no figure of the user's moves without a click.
+  "Work ahead on this project", in the chat menu, lets SiteWise start
+  that work itself when mail is filed or a Profile update finishes. The
+  Account page holds the model for this work, the month's estimated spend
+  against its limit, and the organisation's standing notes, which SiteWise
+  reads before every piece of work.
+
 Implication proposals stay on the project. They are not in the left nav;
 accepted approvals and hold points land on the Register. Consultant suggestions still appear on Procurement.
 
@@ -351,7 +368,9 @@ of an area, a budget or a duration when the user asks chat for one, which
 is recorded as an estimate and shown as to check until the user edits or
 confirms it. Every other figure is
 checked in Go against the words on the page, and nothing it proposes
-outside chat counts until the manager has accepted it. Code parses, harvests
+outside chat counts until the manager has accepted it, except the drafts
+of a background work run, which are orange until checked and undone in
+one step. Code parses, harvests
 candidates, computes, orders revisions and controls flow. Cost arithmetic,
 package suggestions, procurement creates and specification acceptance are code
 and user acts. Typing and navigation do not call Jev.

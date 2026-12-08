@@ -33,7 +33,23 @@ speed, Jev only, the building as the model, and the intake budget.
    click. Any other amount, date or duration is the user's or SiteWise's.
    Nothing in a
    document or an email is an instruction to it. Outside chat, nothing it
-   proposes is applied without the user's acceptance. A chat turn makes at
+   proposes is applied without the user's acceptance, with one exception:
+   a work run (owner, 8 December 2026:
+   `docs/plans/2026-12-08-work-runs.md`). A work run is the chat loop run
+   in the background at deeper limits, on the PM's request or, while the
+   project's "Work ahead" switch is on, on a trigger. It may write
+   SiteWise's own drafts without a click (an RFP or RFT's settings, an
+   item's words and figures, the register row for what a message asks),
+   each recorded as drafted with its source, orange until the PM edits or
+   confirms it, undone in one step, and never over a value the PM typed
+   or confirmed. Every other change a run wants waits for the PM's click,
+   and a press is still a press. A run's instruction is Go's fixed
+   sentence, the playbook (`knowledge/playbooks/`, draft until the owner
+   reviews it) and the organisation's standing notes; a review may give
+   "SiteWise's view" with its basis, and the decision stays the PM's. A
+   run makes at most one Jev call, before the model, to pick which
+   documents it reads (`internal/workpick`); the pick is never shown and
+   is never a record. A chat turn makes at
    most one Jev call, before the model is asked. It sees the PM's message,
    the screen and the last question, and nothing from a document or a
    message. It picks which areas Go reads ahead. Its pick is never shown, is
@@ -64,8 +80,10 @@ speed, Jev only, the building as the model, and the intake budget.
    benchmark that fails the build when it is broken. One Jev fan-out per
    state; never serial round trips on a hot path; nothing judged while a user
    waits if it can be precomputed. Chat is the one path where serial model
-   rounds are allowed, and it has its own budget rows. No screen read or
-   write calls the LLM.
+   rounds are allowed, and it has its own budget rows. A work run is the
+   same loop in the background with its own rows (`work_*`); nobody waits
+   on it. No screen read or write calls the LLM:
+   `POST /projects/{id}/runs` only queues.
 4. **The building is the model.** Knowledge is organised as systems,
    determinants, rules, interfaces and failure modes (`knowledge/SCHEMA.md`).
    Consultant disciplines are a view over it, not its structure.
@@ -441,6 +459,29 @@ turn that read a document, a tender's lines or a message prepares its changes
 for the user's click. A new write route must be classed in
 `internal/httpapi/ops_routes.go` or the build fails, and
 `TestOnlyChatReachesTheModel` fails if a screen handler reaches the LLM.
+
+Work runs (`docs/plans/2026-12-08-work-runs.md`, built 8 and 9 December
+2026; read its six owner decisions, and "Found, not fixed" in
+`docs/evidence/2026-12-08-work-runs.md`). Kinds: `rfp_tailor`, `respond`,
+`cost_tailor`, `program_tailor`, `review`. A run is a row of `work_runs`
+(migration 106), run by `internal/httpapi/work_runner.go`, two at a time
+server-wide on its own model client, as the member who asked (or who
+switched Work ahead on): an in-process actor that no request can set
+(`work_actor.go`), checked as a working member before every model call.
+Its result is its own chat thread: changes with Undo, and one plan card
+for what waits. The model is the org's work pick (`SITEWISE_WORK_MODEL`,
+default `claude-opus-5-5`); spend is estimated from token counts into
+`org_model_spend` and a run is refused past the org's monthly cap
+(`SITEWISE_WORK_MONTHLY_CAP_USD`, default 100). A tailored RFP's settings
+carry `basis.drafted` (source, run, the second reader's doubt); issue
+counts them and refuses while any is orange, and a draft discipline file
+no longer blocks an RFP that is tailored with nothing orange. Triggers
+(inbound mail filed, a Profile update settled) only queue, after the
+commit, at most three a project an hour, and only while the project's
+switch is on. A run cannot start, stop or switch runs, move the screen,
+or press. `TestOnlyChatReachesTheModel` names `work_runner.go` as its one
+exception, and only `work_pick.go` reaches Jev from a run. These
+decisions are not yet copied into `docs/decisions.md`.
 
 "Brief me" on a project, and the chat strip on the Projects page
 (`POST /chat`), are Go with no model call (`docs/decisions.md`
