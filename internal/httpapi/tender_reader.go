@@ -345,6 +345,14 @@ func putAccountModel(w http.ResponseWriter, r *http.Request, deps Deps) {
 		http.Error(w, words, status)
 		return
 	}
+	// Background work is held to a month's cap counted from each model's
+	// price, so a work model whose price SiteWise cannot tell is refused.
+	if in.WorkModel != nil && *in.WorkModel != "" {
+		if _, ok := workRates(deps.Models, *in.WorkModel); !ok {
+			http.Error(w, workModelUnpriced, http.StatusBadRequest)
+			return
+		}
+	}
 	if in.WorkModel != nil {
 		if err := deps.Store.SetWorkModel(r.Context(), session.OrgID, *in.WorkModel); err != nil {
 			readFailed(w, deps, "account model", err)
@@ -436,6 +444,9 @@ type modelList interface {
 // (docs/decisions.md, 2026-12-04-openrouter-model-picks). There is a pick
 // to make only while the server sends its model calls through OpenRouter;
 // otherwise both are the server's own.
+
+// workModelUnpriced refuses a work model whose price is not known.
+const workModelUnpriced = "SiteWise does not know what that model costs, so it could not keep background work under the month's limit. Pick another model."
 
 const modelListUnread = "The list of models could not be read. Try again in a minute."
 

@@ -304,6 +304,9 @@ type spendModel struct {
 	r          *workRunner
 	inner      agent.Model
 	org, actor string
+	// models is OpenRouter's list, for the price of a model SiteWise's own
+	// table does not hold (workRates).
+	models modelList
 
 	mu     sync.Mutex
 	usage  store.WorkUsage
@@ -317,7 +320,8 @@ func (m *spendModel) Converse(ctx context.Context, conv llm.Conversation, onText
 	turn, err := m.inner.Converse(ctx, conv, onText)
 	u := llm.Usage{In: turn.InTokens, Out: turn.OutTokens, CacheRead: turn.CacheRead, CacheWrite: turn.CacheWrite}
 	if u != (llm.Usage{}) {
-		cost := llm.CostMicros(conv.Model, u)
+		rates, _ := workRates(m.models, conv.Model)
+		cost := llm.CostAt(rates, u)
 		su := store.WorkUsage{In: u.In, Out: u.Out, CacheRead: u.CacheRead, CacheWrite: u.CacheWrite}
 		m.mu.Lock()
 		m.usage.In, m.usage.Out = m.usage.In+su.In, m.usage.Out+su.Out
@@ -349,7 +353,39 @@ func (r *workRunner) modelFor(ctx context.Context, d Deps, org string) string {
 	if err != nil {
 		return r.cfg.Name
 	}
-	return pickedModel(d.Models, s.WorkModel, r.cfg.Name)
+	return workModelOf(d.Models, s.WorkModel, r.cfg.Name)
+}
+
+// workModelOf is the owner's pick when OpenRouter still lists it and its
+// price is known, so the month's cap can count it; otherwise the server's
+// default. The list is read from memory: before it is read, an unlisted
+// pick's price is not known, and the default runs.
+func workModelOf(models modelList, pick, fallback string) string {
+	model := pickedModel(models, pick, fallback)
+	if model == fallback {
+		return model
+	}
+	if _, ok := workRates(models, model); !ok {
+		return fallback
+	}
+	return model
+}
+
+// workRates are the rates a work run on model is costed at against the
+// month's cap: SiteWise's own price list, else the prices OpenRouter's list
+// states for it. ok is false when neither knows it; the rates are then
+// Opus's, the list's stand-in.
+func workRates(models modelList, model string) (llm.Rates, bool) {
+	if r, ok := llm.RatesOf(model); ok {
+		return r, true
+	}
+	if models != nil {
+		if m, ok := models.Find(model); ok {
+			return m.Rates(), true
+		}
+	}
+	r, _ := llm.RatesOf(model)
+	return r, false
 }
 
 // work does one run. Every way out returns how it ended.
@@ -429,7 +465,7 @@ func (r *workRunner) work(ctx context.Context, d Deps, run store.WorkRun) workEn
 		limits = *r.cfg.Limits
 	}
 	today := r.now()
-	spend := &spendModel{r: r, inner: r.cfg.Model, org: run.OrgID, actor: run.ActorID}
+	spend := &spendModel{r: r, inner: r.cfg.Model, org: run.OrgID, actor: run.ActorID, models: d.Models}
 	req := agent.Request{Model: model, System: chatSystem(d.Chat.Prompt) + playbook, Today: today, Think: true, Limits: limits,
 		Outline: chatOutline(ctx, d, who, run.ProjectID, name, today.Format("Monday 2 January 2006")),
 		Typed:   []string{subj.instruction}, File: file.Text, FileReads: file.Reads}

@@ -24,6 +24,10 @@ type Model struct {
 	// Prices are OpenRouter's, in US dollars per million tokens.
 	InPerM  float64 `json:"in_per_m"`
 	OutPerM float64 `json:"out_per_m"`
+	// CacheReadPerM and CacheWritePerM are OpenRouter's cached-input
+	// prices, nil when it states none (Rates counts those at InPerM).
+	CacheReadPerM  *float64 `json:"-"`
+	CacheWritePerM *float64 `json:"-"`
 	// Images: the model reads page images, which tender reading sends.
 	Images bool `json:"images"`
 	// MustReason: the model refuses a request that turns reasoning off.
@@ -158,6 +162,8 @@ func parseModels(body []byte) ([]Model, error) {
 			Pricing struct {
 				Prompt     string `json:"prompt"`
 				Completion string `json:"completion"`
+				CacheRead  string `json:"input_cache_read"`
+				CacheWrite string `json:"input_cache_write"`
 			} `json:"pricing"`
 			Supported []string `json:"supported_parameters"`
 			Endpoints []string `json:"endpoints"`
@@ -193,8 +199,9 @@ func parseModels(body []byte) ([]Model, error) {
 		models = append(models, Model{
 			ID: w.ID, Name: name, Maker: maker, Context: w.ContextLength,
 			InPerM: perMillion(in), OutPerM: perMillion(out),
-			Images:     slices.Contains(w.Architecture.Input, "image"),
-			MustReason: w.Reasoning != nil && w.Reasoning.Mandatory,
+			Images:        slices.Contains(w.Architecture.Input, "image"),
+			MustReason:    w.Reasoning != nil && w.Reasoning.Mandatory,
+			CacheReadPerM: statedPrice(w.Pricing.CacheRead), CacheWritePerM: statedPrice(w.Pricing.CacheWrite),
 		})
 	}
 	if len(models) == 0 {
@@ -202,6 +209,17 @@ func parseModels(body []byte) ([]Model, error) {
 	}
 	sort.Slice(models, func(i, j int) bool { return strings.ToLower(models[i].Name) < strings.ToLower(models[j].Name) })
 	return models, nil
+}
+
+// statedPrice is a stated price per token in dollars per million, or nil
+// when none is stated.
+func statedPrice(perToken string) *float64 {
+	v, err := strconv.ParseFloat(strings.TrimSpace(perToken), 64)
+	if err != nil || v < 0 {
+		return nil
+	}
+	m := perMillion(v)
+	return &m
 }
 
 // perMillion turns a price per token into dollars per million, to the cent
