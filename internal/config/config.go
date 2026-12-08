@@ -2,6 +2,7 @@ package config
 
 import (
 	"fmt"
+	"math"
 	"regexp"
 	"strconv"
 	"strings"
@@ -41,6 +42,12 @@ type Config struct {
 	// ChatThinking lets the chat model use hidden thinking at low effort.
 	// Off by default: measured on 15 November it was a little slower.
 	ChatThinking bool
+	// WorkModel is the model id for background work runs
+	// (docs/plans/2026-12-08-work-runs.md): a deeper model than chat's, on
+	// its own client. WorkCapUSD is each organisation's monthly spend on
+	// work runs, an estimate from the price table, in US dollars.
+	WorkModel  string
+	WorkCapUSD float64
 	// TenderSkipJevPrices stops asking Jev the prices the tender pass reads.
 	// Off until the owner has used the new tables on a live package.
 	TenderSkipJevPrices bool
@@ -87,6 +94,17 @@ const DefaultTenderModel = "claude-haiku-5-5"
 
 // DefaultOpenRouterModel is the same model as OpenRouter names it.
 const DefaultOpenRouterModel = "anthropic/claude-haiku-5.5"
+
+// DefaultWorkModel does background work runs unless SITEWISE_WORK_MODEL
+// names another; DefaultOpenRouterWorkModel is its OpenRouter id.
+const (
+	DefaultWorkModel           = "claude-opus-5-5"
+	DefaultOpenRouterWorkModel = "anthropic/claude-opus-5.5"
+)
+
+// DefaultWorkCapUSD is each organisation's monthly work-run spend unless
+// SITEWISE_WORK_MONTHLY_CAP_USD says otherwise.
+const DefaultWorkCapUSD = 100
 
 var tenderModelID = regexp.MustCompile(`^claude-[a-z]+-[0-9]+(-[0-9]+)?$`)
 
@@ -222,6 +240,25 @@ func Load(getenv func(string) string) (Config, error) {
 	cfg.ChatThinking = strings.TrimSpace(getenv("SITEWISE_CHAT_THINKING")) == "1"
 	if !validID.MatchString(cfg.ChatModel) {
 		return Config{}, fmt.Errorf("SITEWISE_CHAT_MODEL %q is not a model id", cfg.ChatModel)
+	}
+	workDefault := DefaultWorkModel
+	if cfg.OpenRouterKey != "" {
+		workDefault = DefaultOpenRouterWorkModel
+	}
+	cfg.WorkModel = strings.TrimSpace(getenv("SITEWISE_WORK_MODEL"))
+	if cfg.WorkModel == "" {
+		cfg.WorkModel = workDefault
+	}
+	if !validID.MatchString(cfg.WorkModel) {
+		return Config{}, fmt.Errorf("SITEWISE_WORK_MODEL %q is not a model id", cfg.WorkModel)
+	}
+	cfg.WorkCapUSD = DefaultWorkCapUSD
+	if v := strings.TrimSpace(getenv("SITEWISE_WORK_MONTHLY_CAP_USD")); v != "" {
+		n, err := strconv.ParseFloat(v, 64)
+		if err != nil || n < 0 || n > 100000 || math.IsNaN(n) {
+			return Config{}, fmt.Errorf("SITEWISE_WORK_MONTHLY_CAP_USD must be a number of US dollars from 0 to 100000")
+		}
+		cfg.WorkCapUSD = n
 	}
 	switch v := strings.TrimSpace(getenv("SITEWISE_TENDER_SKIP_JEV_PRICES")); v {
 	case "", "0", "false":

@@ -227,3 +227,30 @@ func TestMailInSettings(t *testing.T) {
 		t.Fatalf("bad domain: %v", err)
 	}
 }
+
+func TestWorkSettings(t *testing.T) {
+	cfg, err := Load(getenvFrom(fullEnv()))
+	if err != nil || cfg.WorkModel != "claude-opus-5-5" || cfg.WorkCapUSD != 100 {
+		t.Fatalf("defaults: %q %v err %v", cfg.WorkModel, cfg.WorkCapUSD, err)
+	}
+	vals := fullEnv()
+	vals["SITEWISE_OPENROUTER_KEY"] = "sk-or-test"
+	if cfg, err = Load(getenvFrom(vals)); err != nil || cfg.WorkModel != "anthropic/claude-opus-5.5" {
+		t.Fatalf("through OpenRouter: %q err %v", cfg.WorkModel, err)
+	}
+	vals["SITEWISE_WORK_MONTHLY_CAP_USD"] = "25.5"
+	if cfg, err = Load(getenvFrom(vals)); err != nil || cfg.WorkCapUSD != 25.5 {
+		t.Fatalf("cap: %v err %v", cfg.WorkCapUSD, err)
+	}
+	for _, bad := range []string{"-1", "lots", "NaN", "1e9"} {
+		vals["SITEWISE_WORK_MONTHLY_CAP_USD"] = bad
+		if _, err = Load(getenvFrom(vals)); err == nil {
+			t.Fatalf("cap %q must be refused", bad)
+		}
+	}
+	vals["SITEWISE_WORK_MONTHLY_CAP_USD"] = ""
+	vals["SITEWISE_WORK_MODEL"] = "claude-opus-5-5"
+	if _, err = Load(getenvFrom(vals)); err == nil || strings.Contains(err.Error(), "sk-or-test") {
+		t.Fatalf("a bare id through OpenRouter must be refused without the key: %v", err)
+	}
+}

@@ -371,8 +371,11 @@ func New(opts Options) (*Server, error) {
 	}
 	var work *workRunner
 	if opts.Work != nil && opts.Chat != nil {
+		// A playbook that does not load leaves work runs off, as a chat
+		// prompt that does not load leaves chat off; every screen still works.
 		if work, err = newWorkRunner(*opts.Work, opts.Store, broker, opts.Log, speed.Observe); err != nil {
-			return nil, err
+			opts.Log.Printf("work runs: off: %v", err)
+			work = nil
 		}
 	}
 	var review *programReviewer
