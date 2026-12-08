@@ -26,7 +26,33 @@ a symlink to the live one; files live in `/var/lib/sitewise/files`; logs via
 ## State of the live server
 
 Live since 8 Nov 2026 (first release `79a8d5f`, fresh empty database, no
-local data copied). Current release: `82156a6`, deployed 7 Dec 2026 20:52,
+local data copied). Current release: `e05685d`, deployed 9 Dec 2026 01:50,
+with migrations 106 (`work_runs`, `org_model_spend`, the work model pick,
+standing notes, the project's Work ahead switch) and 107 (the change log
+captures `report_settings`): work runs
+(`docs/plans/2026-12-08-work-runs.md`, evidence in
+`docs/evidence/2026-12-08-work-runs.md`). The start-up log says
+`work runs: on, model claude-opus-5-5, cap US$100.00 a month per
+organisation`; neither `SITEWISE_WORK_MODEL` nor
+`SITEWISE_WORK_MONTHLY_CAP_USD` is set, so both are the defaults. The
+start line gained `-work-data /opt/sitewise/share/work`, in
+`sitewise.service` and in the `provisional.conf` override (its copy before
+is `/root/provisional.conf.bak-20261209`). No project has Work ahead on, so
+nothing runs until a member asks. Dump before it:
+`/root/sitewise-before-e05685d.dump`; roll back to `82156a6` by symlink
+(the old release ignores the new tables; a change this release made to an
+RFP's settings cannot be undone there). Before it: `go vet`, the whole Go
+suite with `-p 1` (failing only the known `TestTransmittalPools`,
+`TestTransmittalFromAndGlobalCap` and `TestTaxInvoiceLinkRuleCases`), the
+knowledge check, tsc, vitest (the three known Program engine failures), the
+build, an independent review whose findings were fixed, and seven runs
+played against the real model on a private copy (six through OpenRouter,
+one straight to Anthropic). No Playwright spec was run. After it
+`/healthz`, the start-up log (no error), the new tables, the row counts (3
+projects, 80 documents) and the public pages; nobody signed in and no run
+was started on live. Deploy only while no run is queued or running: a run a
+restart cuts off after it wrote is ended, not run again. The release before
+it was `82156a6`, deployed 7 Dec 2026 20:52,
 with no migration (still 105) and no new setting: the legal pages name the
 operator (Benjamin C Clifton, sole trader, ABN 42 280 139 426) and the
 privacy policy covers Google and Microsoft sign-in, for Google's brand
