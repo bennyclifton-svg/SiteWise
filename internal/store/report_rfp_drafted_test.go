@@ -83,7 +83,7 @@ func TestDraftedRFPSettings(t *testing.T) {
 	}
 
 	// The second reader's doubt sits beside the mark and changes no value.
-	if n, err := s.MarkRFPDoubts(ctx, orgA, r.ID, map[string]string{key: "The report says 2.4 m on p.5", "allowance:client_presentations": "not drafted"}); err != nil || n != 1 {
+	if n, err := s.MarkRFPDoubts(ctx, orgA, r.ID, "", map[string]string{key: "The report says 2.4 m on p.5", "allowance:client_presentations": "not drafted"}); err != nil || n != 1 {
 		t.Fatalf("one doubt laid: %d %v", n, err)
 	}
 	view, _ = s.ReadReport(ctx, orgA, r.ID, "test-build")

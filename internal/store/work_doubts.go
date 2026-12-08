@@ -56,10 +56,15 @@ ORDER BY i.id, d.key`, org, project, turn)
 }
 
 // RFPDraftedInRun lists the RFP settings a run drafted that still carry its
-// mark: basis {"drafted": {"source", "run"}} on the report's draft. A
-// report whose settings carry no such key lists nothing.
+// mark: basis {"drafted": {"source", "run"}} on the report's draft, each
+// with the change that last wrote it, so a doubt is laid under that change
+// (MarkRFPDoubts). A report whose settings carry no such key lists nothing.
 func (s *Store) RFPDraftedInRun(ctx context.Context, org, project, run string) ([]DraftedValue, error) {
-	rows, err := s.pool.Query(ctx, `SELECT r.id::text, r.title, v.id::text, st.key, COALESCE(st.basis->'drafted'->>'source',''), st.value::text
+	rows, err := s.pool.Query(ctx, `SELECT r.id::text, r.title, v.id::text, st.key, COALESCE(st.basis->'drafted'->>'source',''), st.value::text,
+ COALESCE((SELECT c.id::text FROM project_change_rows cr JOIN project_changes c ON c.org_id=cr.org_id AND c.id=cr.change_id
+  WHERE cr.org_id=st.org_id AND cr.tbl='report_settings' AND c.undone_at IS NULL
+   AND cr.new->>'report_version_id'=v.id::text AND cr.new->>'key'=st.key
+  ORDER BY c.n DESC, cr.n DESC LIMIT 1),'')
 FROM reports r JOIN report_versions v ON v.org_id=r.org_id AND v.id=r.current_draft_version_id
  JOIN report_settings st ON st.org_id=v.org_id AND st.report_version_id=v.id
 WHERE r.org_id::text=$1 AND r.project_id::text=$2 AND jsonb_typeof(st.basis->'drafted')='object' AND st.basis->'drafted'->>'run'=$3
@@ -72,7 +77,7 @@ ORDER BY r.id, st.key`, org, project, run)
 	for rows.Next() {
 		var v DraftedValue
 		var raw string
-		if err := rows.Scan(&v.Report, &v.Label, &v.Version, &v.Key, &v.Source, &raw); err != nil {
+		if err := rows.Scan(&v.Report, &v.Label, &v.Version, &v.Key, &v.Source, &raw, &v.ChangeID); err != nil {
 			return nil, err
 		}
 		v.Field, v.Value = v.Key, settingText(raw)
@@ -127,23 +132,6 @@ WHERE i.org_id::text=$1 AND i.project_id::text=$2 AND i.id=k.id
 		return err
 	}
 	return tx.Commit(ctx)
-}
-
-// SetRFPDoubt stores a doubt in an RFP setting's drafted basis
-// (basis.drafted.doubt). A setting with no drafted key is left alone, so
-// this is safe before any RFP setting is ever drafted. The setting's
-// version is not moved: a doubt is not an edit.
-func (s *Store) SetRFPDoubt(ctx context.Context, org, version, key, doubt string) error {
-	doubt = clipRunes(strings.TrimSpace(doubt), MaxDoubt)
-	if doubt == "" {
-		return nil
-	}
-	tag, err := s.pool.Exec(ctx, `UPDATE report_settings SET basis = jsonb_set(basis, '{drafted,doubt}', to_jsonb($4::text))
-WHERE org_id::text=$1 AND report_version_id::text=$2 AND key=$3 AND jsonb_typeof(basis->'drafted')='object'`, org, version, key, doubt)
-	if err == nil && tag.RowsAffected() == 0 {
-		return ErrNotFound
-	}
-	return err
 }
 
 // changeContext marks a context's writes as part of an existing change,

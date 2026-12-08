@@ -177,10 +177,16 @@ func (s *Store) KeepDraftedRFPSettings(ctx context.Context, org, id, actor strin
 
 // MarkRFPDoubts lays the second reader's doubt beside drafted settings of a
 // report's current draft (plan section 6). It changes no value. A key that
-// is not drafted is skipped. Call it with the run's change context, so the
-// run's Undo still finds each row as the run left it.
-func (s *Store) MarkRFPDoubts(ctx context.Context, org, id string, doubts map[string]string) (int, error) {
-	tx, err := s.pool.Begin(ctx)
+// is not drafted is skipped. The write is captured under change, the change
+// that last wrote those settings, so that change's Undo still finds each
+// row as it was left and puts the standard RFP back. A doubt is clipped to
+// the mark's length.
+func (s *Store) MarkRFPDoubts(ctx context.Context, org, id, change string, doubts map[string]string) (int, error) {
+	marked, err := s.changeContext(ctx, org, change)
+	if err != nil {
+		return 0, err
+	}
+	tx, err := s.pool.Begin(marked)
 	if err != nil {
 		return 0, err
 	}
@@ -204,7 +210,7 @@ func (s *Store) MarkRFPDoubts(ctx context.Context, org, id string, doubts map[st
 	}
 	n := 0
 	for key, doubt := range doubts {
-		doubt = strings.TrimSpace(doubt)
+		doubt = clipRunes(strings.Join(strings.Fields(doubt), " "), rfp.MaxDraftSource)
 		if !rfp.ValidSource(doubt) {
 			return 0, ErrInvalidSetting
 		}

@@ -30,10 +30,13 @@ must be one they can check in a few seconds from its source.
    the accommodation schedule, the Cost Plan, the Program outline,
    Procurement (who is already appointed or tendering) and the documents
    included whole.
-2. The RFP itself: read area `rfp` with the report named in the run block.
-   It lists every stage, line, allowance, term, field and position under its
-   settings key, whether each is SiteWise's standard, drafted or set by the
-   project manager, and the page count against the limit.
+2. The RFP itself, which is the first read in the project file (area
+   `rfp`, for the report id the run block names). It lists every stage,
+   line, allowance, term, field and position under its settings key, the
+   value each holds now, whether it is SiteWise's standard, your earlier
+   change or set by the project manager, and the page count against the
+   limit. Read it again (`read`, area `rfp`, part the report id) after you
+   change it, to see what stands and the page count.
 3. Anything the project file lists as not included that bears on the
    discipline: read it whole with `passages` (`whole: true`), or search it.
 
@@ -82,10 +85,21 @@ Work through the RFP top to bottom, as the tenderer will read it.
 
 ## What the result must hold
 
-- Every change goes through `reports.rfp_set`, one call with all of them if
-  you can, each with its settings key, its value and its source: the Profile
-  field, the Program row, the Procurement package, or a passage id with the
+- Every change goes through `reports.rfp_set` in area `reports`:
+  `{report, changes: [{key, value, source}]}`, one call with all of them if
+  you can. `report` is the report id from the run block. Each `key` is
+  exactly as the `rfp` read prints it, each `value` in the form that read
+  shows for that key, and each `source` a few words (at most 200
+  characters) saying what you read and where: the Profile field, the
+  Program row, the Procurement package, or the document and page with the
   words it rests on. A change with no source is not made.
+- A number in a value (an allowance's count, a depth quoted in a line) must
+  be one you read in the project file or a tool result this turn. A count
+  you work out (meetings over a stage's weeks) goes through `calc` first, so
+  the figure is SiteWise's arithmetic and not yours.
+- To take one of your own changes off, use `reports.rfp_clear` with its
+  key. Keeping a change (`reports.rfp_keep`) is the project manager's click,
+  never yours.
 - Nothing the project manager set or confirmed is changed. The operation
   refuses those keys; do not try another way round.
 - A short answer at the end, in plain words: how many changes, the three or

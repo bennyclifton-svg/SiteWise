@@ -1,6 +1,7 @@
 package httpapi
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -104,7 +105,15 @@ func runRFPSet(ctx context.Context, d Deps, who opActor, project string, raw jso
 		if !rfp.ValidSource(strings.TrimSpace(c.Source)) {
 			return "", refuse("changes", "Change %d (%s): say where it came from in a few words (at most %d characters): what you read and where.", i+1, key, rfp.MaxDraftSource)
 		}
-		changes = append(changes, store.SettingChange{Key: key, Value: settingValue(key, c.Value), Source: strings.TrimSpace(c.Source)})
+		value := settingValue(key, c.Value)
+		if key != "custom:terms" && storedLen(value) > maxSettingStored {
+			what := "This value"
+			if strings.HasPrefix(key, "custom:") {
+				what = "A stage's own lines"
+			}
+			return "", refuse("changes", "Change %d (%s): %s can hold about %d characters in all, and this is longer. Send fewer or shorter lines.", i+1, key, what, maxSettingStored)
+		}
+		changes = append(changes, store.SettingChange{Key: key, Value: value, Source: strings.TrimSpace(c.Source)})
 	}
 	// A work run names itself on each drafted mark (work_actor.go).
 	w, err := d.Store.DraftRFPSettings(store.WithDraftRun(ctx, workRunOf(ctx)), who.OrgID, r.ID, who.UserID, changes)
@@ -121,6 +130,51 @@ func runRFPSet(ctx context.Context, d Deps, who opActor, project string, raw jso
 		what = fmt.Sprintf("%d changes", n)
 	}
 	return fmt.Sprintf("Tailored %s: %s, orange until the PM keeps or edits each.%s", r.Title, what, pages), nil
+}
+
+// maxSettingStored is the database's own cap on one setting's value as it
+// stores it (report_settings, migrations 049 and 051: 2,000 bytes for every
+// key but the long lists). The RFP's rules allow a stage's own lines up to
+// 20,000, so a long list passed them and failed at the insert as "could not
+// be made". Refused here, the model is told why in plain words.
+const maxSettingStored = 2000
+
+// storedLen is a JSON value's length as PostgreSQL prints jsonb: a space
+// after each colon and comma, and no escaping of <, > or &.
+func storedLen(raw json.RawMessage) int {
+	var v any
+	if json.Unmarshal(raw, &v) != nil {
+		return len(raw)
+	}
+	var n func(v any) int
+	n = func(v any) int {
+		switch x := v.(type) {
+		case map[string]any:
+			total := 2
+			for k, item := range x {
+				total += n(k) + 2 + n(item) + 2
+			}
+			if len(x) > 0 {
+				total -= 2
+			}
+			return total
+		case []any:
+			total := 2
+			for _, item := range x {
+				total += n(item) + 2
+			}
+			if len(x) > 0 {
+				total -= 2
+			}
+			return total
+		}
+		var b bytes.Buffer
+		enc := json.NewEncoder(&b)
+		enc.SetEscapeHTML(false)
+		_ = enc.Encode(v)
+		return b.Len() - 1
+	}
+	return n(v)
 }
 
 // settingValue takes the model's number as the RFP stores it: an
