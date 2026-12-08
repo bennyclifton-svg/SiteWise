@@ -227,6 +227,13 @@ func TestChatReadsCalcAndFind(t *testing.T) {
 			t.Errorf("calc %d: %s", i, ta.results[i])
 		}
 	}
+	// A count is printed whole: 24 rooms over 3 levels is 8, never "8.000".
+	ta.run(t, "24 rooms on 3 levels, and 10 over 4: how many a level?",
+		tool("calc", map[string]any{"op": "ratio", "values": []string{"24", "3"}}),
+		tool("calc", map[string]any{"op": "ratio", "values": []string{"10", "4"}}))
+	if !strings.Contains(ta.results[0], "24 over 3 = 8 [f") || !strings.Contains(ta.results[1], "10 over 4 = 2.5 [f") {
+		t.Errorf("ratio: %q", ta.results)
+	}
 	// "Remind me in five days": calendar days from today, SiteWise's clock;
 	// any other date must have been given.
 	today := time.Now()
