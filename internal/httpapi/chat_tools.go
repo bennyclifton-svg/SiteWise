@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"sitewise/internal/agent"
+	"sitewise/internal/delivery"
 	"sitewise/internal/figures"
 	"sitewise/internal/llm"
 	"sitewise/internal/store"
@@ -285,20 +286,78 @@ func draftOnly(ops []operation, calls []opCall, st *agent.State) bool {
 
 // draftSafe reports a batch that applies at once after outside text: it
 // only fills an item's draft (draftOnly), or, in a work run, each call
-// either does that or is one that always records what it writes as
-// drafted, with its source (operation.RunDraft, RunDraftWhen). Each is
-// orange until the PM edits or confirms it, and undone in one step
-// (docs/plans/2026-12-08-work-runs.md, section 6). Everything else waits.
-func (b *chatBox) draftSafe(ops []operation, calls []opCall, st *agent.State) bool {
+// either does that over nothing the PM wrote (overNothing) or is one that
+// always records what it writes as drafted, with its source
+// (operation.RunDraft, RunDraftWhen). Each is orange until the PM edits or
+// confirms it, and undone in one step (docs/plans/2026-12-08-work-runs.md,
+// section 6). Everything else waits.
+func (b *chatBox) draftSafe(ctx context.Context, ops []operation, calls []opCall, st *agent.State) bool {
 	if b.run == nil {
 		return draftOnly(ops, calls, st)
 	}
 	for i, op := range ops {
-		if !op.RunDraft && !runDraftCall(op, calls[i]) && !draftOnly(ops[i:i+1], calls[i:i+1], st) {
+		switch {
+		case op.RunDraft || runDraftCall(op, calls[i]):
+		case draftOnly(ops[i:i+1], calls[i:i+1], st) && b.overNothing(ctx, calls[i]):
+		default:
 			return false
 		}
 	}
 	return len(ops) > 0
+}
+
+// overNothing reports a run's draft that writes over no value the PM typed
+// or confirmed (the plan's decision 2): each field it sets on an existing
+// item is empty there, or still drafted (not yet confirmed), or the item is
+// one this run's own turn added. Every run's turn asks for a draft, so
+// draftOnly alone would let a run write over the PM's own words at once.
+func (b *chatBox) overNothing(ctx context.Context, call opCall) bool {
+	var m map[string]any
+	if json.Unmarshal(call.Fields, &m) != nil {
+		return false
+	}
+	ref := strings.TrimSpace(fieldText(m, "item"))
+	if ref == "" {
+		return true // a new row: there is nothing under it
+	}
+	it, err := registerItem(ctx, b.d, b.who, b.project, ref)
+	if err != nil {
+		return false
+	}
+	details := map[string]any{}
+	if len(it.Details) > 0 && json.Unmarshal(it.Details, &details) != nil {
+		return false
+	}
+	marks, _ := details["drafted"].(map[string]any)
+	for k := range m {
+		if k == "item" || k == "version" || k == "drafted" {
+			continue
+		}
+		if _, drafted := marks[k]; drafted || itemFieldEmpty(it, details, k) {
+			continue
+		}
+		added, err := b.d.Store.AddedInTurn(ctx, b.who.OrgID, b.project, b.turn, it.ID)
+		return err == nil && added
+	}
+	return true
+}
+
+// itemFieldEmpty reports a draft field the item holds no value in.
+func itemFieldEmpty(it delivery.Item, details map[string]any, k string) bool {
+	switch k {
+	case "title":
+		return strings.TrimSpace(it.Title) == ""
+	case "claimed":
+		if v, ok := details["claimed_cents"]; ok && v != nil {
+			return false
+		}
+	}
+	v, ok := details[k]
+	if !ok || v == nil {
+		return true
+	}
+	s, isText := v.(string)
+	return isText && strings.TrimSpace(s) == ""
 }
 
 // runDraftCall reports a call its operation records as drafted in a run
@@ -489,8 +548,12 @@ func (b *chatBox) apply(ctx context.Context, st *agent.State, input json.RawMess
 	}
 	why := ""
 	switch {
-	case st.Outside && !b.draftSafe(ops, in.Calls, st):
-		why = "This used text from " + st.Why + ", so it waits for your click."
+	case (st.Outside || b.run != nil) && !b.draftSafe(ctx, ops, in.Calls, st):
+		// A run's change waits whatever it read: the PM did not see it made.
+		why = "SiteWise prepared this in the background, so it waits for your click."
+		if st.Outside {
+			why = "This used text from " + st.Why + ", so it waits for your click."
+		}
 	case len(b.waiting) > 0:
 		// The PM said it after a step that waits: it must not run first.
 		why = "It comes after a step that waits for your press, so it waits with it."

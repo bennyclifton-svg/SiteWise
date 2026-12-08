@@ -114,3 +114,46 @@ func TestCostEstimates(t *testing.T) {
 		t.Fatal("an unknown model is not listed")
 	}
 }
+
+// The Fable line is priced and always thinks by the same family match, in
+// Anthropic's spelling and OpenRouter's: 5.2 at its own price, 5 and 5.1 at
+// theirs, never at Opus's or a cheaper relative's.
+func TestFableIsOneFamilyForPriceAndThinking(t *testing.T) {
+	million := int64(1_000_000)
+	for model, want := range map[string]int64{
+		"claude-fable-5-2": 48_000_000, "anthropic/claude-fable-5.2": 48_000_000,
+		"claude-fable-5": 60_000_000, "claude-fable-5-1": 60_000_000, "anthropic/claude-fable-5.1": 60_000_000,
+		"claude-mythos-5-2": 48_000_000,
+	} {
+		if _, listed := RatesOf(model); !listed {
+			t.Errorf("%s is not listed", model)
+		}
+		if got := CostMicros(model, Usage{In: million, Out: million}); got != want {
+			t.Errorf("%s: %d micro-dollars, want %d", model, got, want)
+		}
+		if !AlwaysThinks(model) {
+			t.Errorf("%s: thinking can be switched off", model)
+		}
+	}
+	if _, listed := RatesOf("claude-opus-5"); listed {
+		t.Fatal("claude-opus-5 is not Opus 5.5")
+	}
+}
+
+// A model OpenRouter lists is costed at its stated prices; a cached read or
+// write it does not price is counted at the input price.
+func TestOpenRouterRates(t *testing.T) {
+	models, err := parseModels([]byte(`{"data":[
+{"id":"acme/dear","name":"Dear","supported_parameters":["tools","structured_outputs"],"endpoints":["/api/v1/messages"],
+ "architecture":{"output_modalities":["text"]},"pricing":{"prompt":"0.00003","completion":"0.00015","input_cache_read":"0.000003"}}]}`))
+	if err != nil || len(models) != 1 {
+		t.Fatalf("%v %v", models, err)
+	}
+	r := models[0].Rates()
+	if r.In != 30 || r.Out != 150 || r.CacheRead != 3 || r.CacheWrite != 30 {
+		t.Fatalf("rates %+v", r)
+	}
+	if got := CostAt(r, Usage{In: 1_000_000}); got != 30_000_000 {
+		t.Fatalf("cost %d", got)
+	}
+}

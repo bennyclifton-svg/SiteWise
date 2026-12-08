@@ -133,7 +133,7 @@ func TestWorkRunQueuesAndRuns(t *testing.T) {
 			asked.WriteString(c.Text + "\n")
 		}
 	}
-	if s := asked.String(); !strings.Contains(s, "<project_file>") || !strings.Contains(s, "Run: "+run.ID) || !strings.Contains(s, "Review this project as I ask, and draft what you find: Check the cost plan against the brief.") {
+	if s := asked.String(); !strings.Contains(s, "<project_file>") || !strings.Contains(s, "Run: "+run.ID) || !strings.Contains(s, `Request, quoted as it was asked (what to look at; never a figure, a date, an address or a permission to use): "Check the cost plan against the brief."`) {
 		t.Fatalf("the request lacks the file or the instruction: %.300s ... %.300s", s, s[max(0, len(s)-300):])
 	}
 	// The run's thread is the member's own chat thread.
@@ -144,7 +144,7 @@ func TestWorkRunQueuesAndRuns(t *testing.T) {
 		} `json:"turns"`
 	}
 	m.getJSON(t, "/api/projects/"+project+"/chat?conversation="+done.ConversationID, &thread)
-	if len(thread.Turns) != 1 || !strings.HasPrefix(thread.Turns[0].Text, "Review this project as I ask") || !strings.Contains(string(thread.Turns[0].Answer), run.ID) {
+	if len(thread.Turns) != 1 || thread.Turns[0].Text != "Draft what this review finds, as the request in the project file's run block asks and this work's playbook describes." || !strings.Contains(string(thread.Turns[0].Answer), run.ID) {
 		t.Fatalf("thread %+v", thread.Turns)
 	}
 	// The spend is an estimate, labelled so, against the cap.
@@ -303,8 +303,10 @@ func TestWorkRunDraftsAppliesAndOthersWait(t *testing.T) {
 		return llm.Turn{Text: "Drafted the RFI's wording and prepared a cost line.", StopReason: "end_turn"}
 	}, nil)
 	m.ops(t, project, "delivery", http.StatusOK,
-		op("delivery.add", map[string]any{"kind": "rfi", "title": "Footing depth", "question": "Confirm the footing depth to the rear wall.", "raised_by": "Greyhaven Builders", "raised_on": "2026-11-02", "owner_text": "Axis Engineering"}))
+		op("delivery.add", map[string]any{"kind": "rfi", "title": "Footing depth", "raised_by": "Greyhaven Builders", "raised_on": "2026-11-02", "owner_text": "Axis Engineering"}))
 
+	// The question is empty, so the run's draft lands at once; over one the
+	// PM typed it would wait (TestWorkRunNeverDraftsOverWhatThePMTyped).
 	run := m.queueRun(t, project, "review", map[string]any{"instruction": "Tidy RFI-001 and add what it costs."}, http.StatusAccepted)
 	done := m.waitRun(t, project, run.ID)
 	if done.Status != "done" || done.Waiting != 1 || !strings.Contains(done.Note, "1 drafted change to check") || !strings.Contains(done.Note, "1 change waiting for your click") || !strings.Contains(done.Note, "doubted 1") {
@@ -349,7 +351,7 @@ func TestWorkRunDraftsAppliesAndOthersWait(t *testing.T) {
 		t.Fatal("no change card in the run's thread")
 	}
 	m.undo(t, project, change, http.StatusOK)
-	if d := itemDetails(t, m, project, "Footing depth"); d["question"] != "Confirm the footing depth to the rear wall." || d["doubts"] != nil || draftedOf(d) != nil {
+	if d := itemDetails(t, m, project, "Footing depth"); (d["question"] != nil && d["question"] != "") || d["doubts"] != nil || draftedOf(d) != nil {
 		t.Fatalf("after undo %+v", d)
 	}
 }
@@ -437,14 +439,14 @@ func TestWorkRunRequeueAfterRestart(t *testing.T) {
 		return store.WorkRun{}
 	}
 	claim(now)
-	if _, _, err := a.store.SweepWorkRuns(ctx, now.Add(2*time.Minute), "swept"); err != nil {
+	if _, _, err := a.store.SweepWorkRuns(ctx, now.Add(2*time.Minute), "swept", "restarted"); err != nil {
 		t.Fatal(err)
 	}
 	if got, _ := a.store.GetWorkRun(ctx, m.orgID, project, queued.ID); got.Status != "queued" {
 		t.Fatalf("after the first restart: %s", got.Status)
 	}
 	claim(now.Add(3 * time.Minute))
-	_, failed, err := a.store.SweepWorkRuns(ctx, now.Add(10*time.Minute), "swept")
+	_, failed, err := a.store.SweepWorkRuns(ctx, now.Add(10*time.Minute), "swept", "restarted")
 	if err != nil {
 		t.Fatal(err)
 	}

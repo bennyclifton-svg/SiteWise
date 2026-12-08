@@ -97,6 +97,9 @@ var pressForwards = []forward{
 			if err != nil {
 				return pressWords{}, err
 			}
+			if err := noGaps("body", r.body+"\n"+fieldText(f, "reasons")); err != nil {
+				return pressWords{}, err
+			}
 			w := r.card(d.Parties)
 			return pressChecks(ctx, d, who, project, w, r.recipients(), r.body+"\n"+fieldText(f, "reasons"), r.item), nil
 		},
@@ -116,6 +119,11 @@ var pressForwards = []forward{
 		PressCard: func(ctx context.Context, d Deps, who opActor, project string, f map[string]any) (pressWords, error) {
 			it, a, err := readLodging(ctx, d, who, project, f)
 			if err != nil {
+				return pressWords{}, err
+			}
+			// The item's own words are what is frozen and read: fill them
+			// with delivery.edit first.
+			if err := noGaps("item", itemText(it)); err != nil {
 				return pressWords{}, err
 			}
 			lines := []string{itemWords(it) + " (" + it.Status + ")"}
@@ -157,9 +165,16 @@ var pressForwards = []forward{
 			}
 			// What it stands on: the RFI it sends, or the items registered
 			// from the message it answers.
+			if err := noGaps("note", m.subject+"\n"+m.note); err != nil {
+				return pressWords{}, err
+			}
 			var on []delivery.Item
 			if m.rfi != "" {
 				if it, err := registerItem(ctx, d, who, project, m.rfi); err == nil {
+					// An RFI goes with its own words.
+					if err := noGaps("rfi", itemText(it)); err != nil {
+						return pressWords{}, err
+					}
 					on = append(on, it)
 				}
 			}

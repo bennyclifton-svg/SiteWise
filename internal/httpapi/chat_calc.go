@@ -128,7 +128,15 @@ func (b *chatBox) calc(ctx context.Context, st *agent.State, input json.RawMessa
 		}
 		q := new(big.Rat).Quo(nums[0], nums[1])
 		if in.Op == "ratio" {
-			return result(q.FloatString(3), q.FloatString(3), list(" over "))
+			// A ratio is often of counts (24 rooms over 3 levels): printed
+			// whole when it is whole, never "8.000", and to three places
+			// with no trailing zeros otherwise; its values as they were given.
+			r, _ := figures.Plain(q.FloatString(3))
+			given := make([]string, len(in.Values))
+			for i, v := range in.Values {
+				given[i] = strings.TrimSpace(v)
+			}
+			return result(r, r, strings.Join(given, " over "))
 		}
 		pct := new(big.Rat).Mul(q, hundred).FloatString(1)
 		return result(pct+"%", pct+"%", list(" as a share of "))

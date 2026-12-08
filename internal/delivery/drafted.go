@@ -15,9 +15,18 @@ type Drafted map[string]string
 
 // DraftFields are the fields a draft may fill: an item's words and its own
 // figures. A result, who it is with, its status and its due date never are:
-// those are another party's decision, the PM's, or Go's.
+// those are another party's decision, the PM's, or Go's. The one exception
+// is RunMarkFields.
 var DraftFields = []string{"title", "subject", "question", "cause", "body", "description", "ref",
 	"raised_on", "received_on", "delay_from", "delay_to", "days_claimed", "claimed"}
+
+// RunMarkFields are marked only by a work run registering an item received
+// at once (docs/plans/2026-12-08-work-runs.md, section 8): the due date the
+// sender's own document asks for, and the row made the PM's own. Neither is
+// ever a draft's to fill; in a run each is recorded with its source, so
+// nothing the run writes at once is unmarked, and is orange until the PM
+// edits or confirms it.
+var RunMarkFields = []string{"target_date", "owner"}
 
 // MaxSource bounds one source's words.
 const MaxSource = 300
@@ -28,11 +37,16 @@ func isDraftField(k string) bool {
 			return true
 		}
 	}
+	for _, f := range RunMarkFields {
+		if f == k {
+			return true
+		}
+	}
 	return false
 }
 
 func (d Drafted) check() error {
-	if len(d) > len(DraftFields) {
+	if len(d) > len(DraftFields)+len(RunMarkFields) {
 		return fmt.Errorf("too many drafted fields")
 	}
 	for k, v := range d {
@@ -60,7 +74,7 @@ func checkDrafts(d Drafted, doubts Doubts) error {
 	if err := d.check(); err != nil {
 		return err
 	}
-	if len(doubts) > len(DraftFields) {
+	if len(doubts) > len(DraftFields)+len(RunMarkFields) {
 		return fmt.Errorf("too many doubts")
 	}
 	for k, v := range doubts {

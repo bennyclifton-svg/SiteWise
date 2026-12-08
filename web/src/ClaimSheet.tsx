@@ -136,11 +136,11 @@ export function ClaimDetail({ row, data, projectId, onOpenMessage, onOpenDocumen
         <input className="input register-money-input" inputMode="decimal" key={k("claimed")} defaultValue={centsText(d.claimed_cents)} maxLength={20} placeholder="Dollars, ex GST" disabled={data.busy} aria-label="Amount claimed"
           onBlur={e => { const v = e.target.value.trim(); if (v !== centsText(d.claimed_cents)) void save({ claimed: v || null }); }} />{note("claimed")}</span></label>}
       {(kind === "eot_claim" || kind === "variation_claim") && daysClaimed}
-      {kind === "variation_claim" && <label className="pf-row"><span className="pf-label">Due</span><span className="pf-value">
+      {kind === "variation_claim" && <label className="pf-row" data-drafted={marked("target_date")}><span className="pf-label">Due</span><span className="pf-value">
         <input type="date" className="input register-date" key={k("due")} defaultValue={row.target_date ?? ""} disabled={data.busy} aria-label="Response due"
-          onBlur={e => { if (e.target.value !== (row.target_date ?? "")) void save({ target_date: e.target.value || null }); }} /></span></label>}
-      {kind !== "variation_claim" && row.target_date && <div className="pf-row"><span className="pf-label">Due</span>
-        <span className="pf-value" data-band={row.late_days ? "late" : undefined}>{row.target_date}{row.late_days ? ` · ${row.late_days} ${row.late_days === 1 ? "day" : "days"} late` : ""}</span></div>}
+          onBlur={e => { if (e.target.value !== (row.target_date ?? "")) void save({ target_date: e.target.value || null }); }} />{note("target_date")}</span></label>}
+      {kind !== "variation_claim" && row.target_date && <div className="pf-row" data-drafted={marked("target_date")}><span className="pf-label">Due</span>
+        <span className="pf-value" data-band={row.late_days ? "late" : undefined}>{row.target_date}{row.late_days ? ` · ${row.late_days} ${row.late_days === 1 ? "day" : "days"} late` : ""}{note("target_date")}</span></div>}
       {kind === "eot_claim" && <label className="pf-row"><span className="pf-label">Notice of delay</span><span className="pf-value">
         <select className="input" value={d.notice_id ?? ""} disabled={data.busy} aria-label="Notice of delay"
           onChange={e => void save({ details: { notice_id: e.target.value } }, e.target.value ? "Linked the notice." : "Unlinked the notice.")}>
@@ -163,7 +163,7 @@ export function ClaimDetail({ row, data, projectId, onOpenMessage, onOpenDocumen
           onConfirm={() => void confirm(true).then(ok => { setChecking(false); if (ok) openSend(); })} onCancel={() => setChecking(false)} />}
         {out && <button type="button" className="btn btn-small" disabled={data.busy || !dialogOf("send")} title="Opens Send filled in; you press Send" onClick={send}>{sent ? "Send again…" : "Send…"}</button>}
         {!out && d.message_id && <button type="button" className="btn btn-small" onClick={() => onOpenMessage(d.message_id!)}>Open the message</button>}
-        <p className="compose-note" role="status">{dueLine ? `${dueLine}. ` : ""}{row.target_date && row.due_basis === "typed" ? "You typed this date." : period}.</p>
+        <p className="compose-note" role="status">{dueLine ? `${dueLine}. ` : ""}{drafted.target_date ? "SiteWise drafted this date from the sender's own; check it" : row.target_date && row.due_basis === "typed" ? "You typed this date." : period}.</p>
       </>}>
       <DraftedStrip drafted={drafted} busy={data.busy} onConfirmAll={() => void confirm(true)} />
       {out ? <CardLine label="To"><input className="field-plain" key={k("owner")} defaultValue={row.owner_text} maxLength={200} placeholder="Who it goes to: a firm or a person" disabled={data.busy} aria-label="To"

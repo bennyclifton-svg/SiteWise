@@ -8,7 +8,6 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
-	"strings"
 	"sync"
 	"time"
 
@@ -151,21 +150,18 @@ func (c *Client) mustThink(model string) bool {
 	return ok && m.MustReason
 }
 
-// alwaysThinking are the model ids, under Anthropic's spelling and
-// OpenRouter's, that answer a request with thinking "disabled" with an
-// error at every effort: Claude Opus 5.5, and the Fable and Mythos 5 line
-// (Anthropic's model notes, 8 December 2026). Sonnet 5.5 is not here: it
-// takes "between_tools" (thinkingOff).
-var alwaysThinking = []string{
-	"claude-opus-5-5", "anthropic/claude-opus-5.5",
-	"claude-fable-5", "anthropic/claude-fable-5",
-	"claude-mythos-5", "anthropic/claude-mythos-5",
-}
+// alwaysThinking are the model families that answer a request with
+// thinking "disabled" with an error at every effort: Claude Opus 5.5, and
+// the Fable and Mythos 5 line (Anthropic's model notes, 8 December 2026).
+// Each is matched in either spelling by family, as the price list is, so
+// "claude-fable-5-2" and OpenRouter's "anthropic/claude-fable-5.2" are both
+// Fable. Sonnet 5.5 is not here: it takes "between_tools" (thinkingOff).
+var alwaysThinking = []string{"claude-opus-5-5", "claude-fable-5", "claude-mythos-5"}
 
 // AlwaysThinks reports whether model cannot have thinking switched off.
 func AlwaysThinks(model string) bool {
-	for _, p := range alwaysThinking {
-		if model == p || strings.HasPrefix(model, p+"-") || strings.HasPrefix(model, p+".") || strings.HasPrefix(model, p+":") {
+	for _, base := range alwaysThinking {
+		if family(model, base) {
 			return true
 		}
 	}

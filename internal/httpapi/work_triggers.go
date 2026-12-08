@@ -80,12 +80,17 @@ func (s *Server) ProfileRead(org, document string) {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), triggerWait)
 	defer cancel()
-	project, settled, err := d.Store.ProfileSettled(ctx, org, document)
-	if err != nil || !settled {
+	// The switch first: a project with work ahead off pays for no scan of
+	// its jobs on each evidence pass.
+	project, err := d.Store.DocumentProject(ctx, org, document)
+	if err != nil || project == "" {
 		return
 	}
 	by := workAheadActor(ctx, *d, org, project)
 	if by == "" {
+		return
+	}
+	if _, settled, err := d.Store.ProfileSettled(ctx, org, document); err != nil || !settled {
 		return
 	}
 	reports, err := d.Store.ReportsToTailor(ctx, org, project)

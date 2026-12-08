@@ -88,9 +88,14 @@ func DraftRunOf(ctx context.Context) string {
 // drafted with its source, and refused on a setting the PM set. The PM's
 // own write over a setting the model wrote confirms it (an edit is a
 // confirmation), keeping where it came from; any other is the PM's alone.
+// A write that only adds to a setting (SettingChange.Adds) confirms
+// nothing: a drafted setting keeps its drafted basis.
 func settingBasisFor(c SettingChange, run, actor string, settings rfp.Settings) (json.RawMessage, error) {
 	prev, had := settings[c.Key]
 	if c.Source == "" {
+		if _, drafted := prev.Drafted(); had && drafted && c.Adds {
+			return prev.Basis, nil
+		}
 		if had {
 			return rfp.ConfirmedBasis(prev, actor), nil
 		}

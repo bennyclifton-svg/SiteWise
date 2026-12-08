@@ -419,7 +419,9 @@ func sendRegisterAdd(ctx context.Context, d Deps, who opActor, project string, f
 // receivedFields are the fields, beside a draft's own, that an item
 // received takes when a run registers it at once: what it is, what it came
 // on, who sent it and the sender's own date. Who it goes to, a package and
-// a status are not among them.
+// a status are not among them. The sender's due date (target_date) and the
+// PM's own row (owner) are marked drafted with their source, as the draft
+// fields are (delivery.RunMarkFields, addDraft).
 var receivedFields = []string{"kind", "direction", "message", "document", "owner", "target_date", "system", "raised_by", "notice", "drafted"}
 
 // receivedTied reports a delivery.add for an item another party sent,
@@ -522,6 +524,15 @@ func addDraft(ctx context.Context, d Deps, who opActor, project, kind string, f 
 			if _, set := f[k]; set && marks[k] == "" {
 				marks[k] = "From " + from
 			}
+		}
+		// In a run, the sender's own date is drafted too, with its source,
+		// and so is the row made the PM's own (ownRow has run): orange until
+		// the PM edits or confirms them.
+		if v, set := f["target_date"]; set && v != nil && fieldText(f, "target_date") != "" {
+			marks["target_date"] = "From " + from
+		}
+		if fieldText(f, "owner_user_id") != "" {
+			marks["owner"] = "SiteWise's reading of " + from
 		}
 	}
 	return marks, nil
@@ -872,6 +883,17 @@ func draftOf(ctx context.Context, kind string, f map[string]any) (*draftEdit, er
 			e.set = append(e.set, k)
 		}
 	}
+	// A run's marks on the due date and the owner go when the PM sets
+	// either; no draft ever lays them (delivery.RunMarkFields).
+	if _, ok := f["target_date"]; ok {
+		e.set = append(e.set, "target_date")
+	}
+	for _, k := range []string{"owner", "owner_text", "owner_user_id"} {
+		if _, ok := f[k]; ok {
+			e.set = append(e.set, "owner")
+			break
+		}
+	}
 	if marked && rawMarks != nil {
 		if c, ok := store.ChangeOf(ctx); !ok || c.Via != "chat" {
 			return nil, refuse("drafted", "Only a draft chat writes is marked drafted.")
@@ -883,7 +905,7 @@ func draftOf(ctx context.Context, kind string, f map[string]any) (*draftEdit, er
 		e.marks = delivery.Drafted{}
 		for k, v := range m {
 			source, _ := v.(string)
-			if !slices.Contains(e.set, k) {
+			if !slices.Contains(e.set, k) || !slices.Contains(delivery.DraftFields, k) {
 				return nil, refuse("drafted", "drafted names %s, which this edit does not fill.", k)
 			}
 			if strings.TrimSpace(source) == "" || len(source) > delivery.MaxSource {

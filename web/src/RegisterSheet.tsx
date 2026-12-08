@@ -297,12 +297,12 @@ function RfiSheet({ row, crumbs, data, projectId, documents, transmittal, onOpen
     {/* An RFI someone else raised, which has not gone out from here, is one to answer. */}
     {!!d.raised_by && !d.sent_message_id && row.status !== "withdrawn" && row.status !== "closed" && <PrepareResponse projectId={projectId} subject={{ item: row.id }} />}
     <SheetBody side={<Particulars>
-      <Particular label="With">{row.with || "—"}</Particular>
+      <Particular label="With">{row.with || "—"}{note("owner")}</Particular>
       <Particular label="Raised" field>
         <input type="date" className="input register-date" key={`${row.id}-${row.version}-raised`} defaultValue={d.raised_on ?? ""} disabled={data.busy} aria-label="Raised"
           onBlur={e => { if (e.target.value !== (d.raised_on ?? "")) void save({ raised_on: e.target.value || null }); }} /></Particular>
       <Particular label="Response time">{data.view?.response_days ?? 5} working days{raisedTypical}</Particular>
-      <Particular label="Due" band={row.late_days ? "late" : undefined}>{row.target_date ?? "—"}{row.late_days ? ` · ${plural(row.late_days, "day")} late` : ""}</Particular>
+      <Particular label="Due" band={row.late_days ? "late" : undefined}>{row.target_date ?? "—"}{row.late_days ? ` · ${plural(row.late_days, "day")} late` : ""}{note("target_date")}</Particular>
       {/* The sender's own number matters only on an RFI someone else raised. */}
       {theirRef && <Particular label="Their ref" field>
         <input className="input" key={`${row.id}-${row.version}-ref`} defaultValue={d.ref ?? ""} maxLength={100} disabled={data.busy} aria-label="Their ref"
