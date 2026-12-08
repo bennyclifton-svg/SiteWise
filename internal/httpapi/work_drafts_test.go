@@ -9,17 +9,6 @@ import (
 	"sitewise/internal/llm"
 )
 
-// runRounds counts the tool results a run's conversation holds so far.
-func runRounds(conv llm.Conversation) int {
-	n := 0
-	for _, raw := range conv.History {
-		if strings.Contains(string(raw), `"tool_result"`) {
-			n++
-		}
-	}
-	return n
-}
-
 // runWhys lists the Why of each card waiting in a run's thread.
 func runWhys(t *testing.T, m *member, project, conversation string) []string {
 	t.Helper()
@@ -57,7 +46,7 @@ func TestWorkRunNeverDraftsOverWhatThePMTyped(t *testing.T) {
 			in, _ := json.Marshal(map[string]any{"items": []any{map[string]any{"n": 1, "verdict": "ok"}}})
 			return llm.Turn{Calls: []llm.ToolCall{{ID: "v1", Name: "verdicts", Input: in}}, StopReason: "tool_use"}
 		}
-		switch runRounds(conv) {
+		switch rounds(conv) {
 		case 0: // empty on the item: lands
 			return applyCall("delivery", false, op("delivery.edit", map[string]any{"item": "RFI-001",
 				"subject": "Footing depth at the rear wall", "drafted": map[string]any{"subject": "RFI-001's title"}}))
@@ -94,7 +83,7 @@ func TestWorkRunNeverDraftsOverWhatThePMTyped(t *testing.T) {
 // nothing from outside: the PM did not see it made (review finding 5).
 func TestWorkRunChangesWaitWithNothingOutside(t *testing.T) {
 	_, m, project, _ := workApp(t, func(_ int, conv llm.Conversation) llm.Turn {
-		if runRounds(conv) == 0 {
+		if rounds(conv) == 0 {
 			return applyCall("cost_plan", false, op("cost_plan.add_line", map[string]any{"label": "Deeper footings", "section": "construction", "system": "structure"}))
 		}
 		return llm.Turn{Text: "Prepared a cost line.", StopReason: "end_turn"}
@@ -110,5 +99,45 @@ func TestWorkRunChangesWaitWithNothingOutside(t *testing.T) {
 	whys := runWhys(t, m, project, done.ConversationID)
 	if len(whys) != 1 || whys[0] != "SiteWise prepared this in the background, so it waits for your click." {
 		t.Fatalf("waiting cards %q", whys)
+	}
+}
+
+// A run registering an item received at once marks the sender's own due
+// date and the row made the PM's own, each with its source, as it marks
+// the item's words: nothing it writes at once is unmarked. The PM's own
+// edit of either takes its mark off (review finding 4).
+func TestRespondRunMarksTheDueDateAndTheOwner(t *testing.T) {
+	var message string
+	f, _ := workMail(t, func(_ int, conv llm.Conversation) llm.Turn {
+		if secondReader(conv) {
+			in, _ := json.Marshal(map[string]any{"items": []any{}})
+			return llm.Turn{Calls: []llm.ToolCall{{ID: "v1", Name: "verdicts", Input: in}}, StopReason: "tool_use"}
+		}
+		if rounds(conv) == 0 {
+			return applyCall("delivery", false, op("delivery.add", map[string]any{"kind": "rfi", "message": message, "title": "Footing depth at the rear wall",
+				"raised_by": "consultant@outside.test", "owner": "me", "target_date": "2026-12-18",
+				"question": "Please confirm the footing depth at the rear wall.", "drafted": map[string]any{"question": "the email"}}))
+		}
+		return llm.Turn{Text: "Registered the request.", StopReason: "end_turn"}
+	})
+	message = f.accepted(t, "Footing depth", "Please confirm the footing depth at the rear wall by 18 December 2026.")
+	run := f.m.queueRun(t, f.project, "respond", map[string]any{"message": message}, http.StatusAccepted)
+	done := f.m.waitRun(t, f.project, run.ID)
+	if done.Status != "done" || done.Waiting != 0 {
+		t.Fatalf("ended %+v", done)
+	}
+	marks := draftedOf(itemDetails(t, f.m, f.project, "Footing depth at the rear wall"))
+	due, _ := marks["target_date"].(string)
+	owner, _ := marks["owner"].(string)
+	if !strings.HasPrefix(due, "From the message") || !strings.Contains(owner, "the message") {
+		t.Fatalf("marks %+v", marks)
+	}
+	// The PM's own due date, and the PM's confirmation of the owner, take
+	// the marks off.
+	f.m.ops(t, f.project, "delivery", http.StatusOK, op("delivery.edit", map[string]any{"item": "RFI-001", "target_date": "2026-12-20"}))
+	f.m.ops(t, f.project, "delivery", http.StatusOK, op("delivery.edit", map[string]any{"item": "RFI-001", "confirm_drafted": []any{"owner"}}))
+	marks = draftedOf(itemDetails(t, f.m, f.project, "Footing depth at the rear wall"))
+	if marks["target_date"] != nil || marks["owner"] != nil || marks["question"] == nil {
+		t.Fatalf("after the PM's edits %+v", marks)
 	}
 }

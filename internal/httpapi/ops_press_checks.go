@@ -26,11 +26,43 @@ import (
 // pressChecks lays both on a card. to are the addresses it goes to, words
 // what it says, items the register items it stands on.
 func pressChecks(ctx context.Context, d Deps, who opActor, project string, w pressWords, to []string, words string, items ...delivery.Item) pressWords {
+	// In a plan, an item an earlier step stands on is counted on that step:
+	// each step counts its own (review finding 9).
+	if earlier := aheadItems(ctx, d, who, project); len(earlier) > 0 {
+		items = slices.DeleteFunc(slices.Clone(items), func(it delivery.Item) bool { return earlier[it.ID] })
+	}
 	if note := draftedNote(items); note != "" {
 		w.Notes = append(w.Notes, note)
 	}
 	w.Flag = outsideFlag(ctx, d, who, project, to, words)
 	return w
+}
+
+// aheadItems are the register items the turn's waiting steps before this
+// one stand on, by the item or rfi they name. Outside preparing a step
+// there are none, so a press counts everything it stands on.
+func aheadItems(ctx context.Context, d Deps, who opActor, project string) map[string]bool {
+	a, _ := ctx.Value(aheadKey{}).(*ahead)
+	if a == nil {
+		return nil
+	}
+	out := map[string]bool{}
+	for _, step := range a.steps {
+		for _, call := range step {
+			var f map[string]any
+			if json.Unmarshal(call.Fields, &f) != nil {
+				continue
+			}
+			for _, key := range []string{"item", "rfi"} {
+				if ref := strings.TrimSpace(fieldText(f, key)); ref != "" {
+					if it, err := registerItem(ctx, d, who, project, ref); err == nil {
+						out[it.ID] = true
+					}
+				}
+			}
+		}
+	}
+	return out
 }
 
 // draftedNote counts the drafted marks still on the items: "2 drafted

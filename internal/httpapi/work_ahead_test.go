@@ -301,14 +301,14 @@ func TestRespondRunRegistersRequestsAndPressesNothing(t *testing.T) {
 	}
 	// One plan of two presses; the first counts what is still orange.
 	thread := f.m.runThread(t, f.project, done.ConversationID)
-	if len(thread.Steps) != 2 || !strings.HasPrefix(thread.Steps[0], "Respond on RFI-001") || !strings.Contains(thread.Steps[0], "2 drafted values still to check on RFI-001.") ||
-		!strings.Contains(thread.Steps[1], "4 drafted values still to check on RFI-001, RFI-002.") || !strings.HasPrefix(thread.Steps[1], "Send ") {
+	if len(thread.Steps) != 2 || !strings.HasPrefix(thread.Steps[0], "Respond on RFI-001") || !strings.Contains(thread.Steps[0], "3 drafted values still to check on RFI-001.") ||
+		!strings.Contains(thread.Steps[1], "3 drafted values still to check on RFI-002.") || strings.Contains(thread.Steps[1], "RFI-001") || !strings.HasPrefix(thread.Steps[1], "Send ") {
 		t.Fatalf("plan %q", thread.Steps)
 	}
 	counted := false
 	for _, c := range thread.Cards {
 		if c.Act == "Respond" {
-			counted = strings.Contains(strings.Join(c.Lines, "\n"), "2 drafted values still to check on RFI-001.")
+			counted = strings.Contains(strings.Join(c.Lines, "\n"), "3 drafted values still to check on RFI-001.")
 		}
 		if c.Act == "Send" && !strings.Contains(strings.Join(c.Lines, "\n"), "consultant@outside.test") {
 			t.Fatalf("the reply does not go to the message's sender: %q", c.Lines)

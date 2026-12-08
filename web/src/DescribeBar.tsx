@@ -89,6 +89,8 @@ export function DraftedNote({ source, onConfirm }: { source?: string; onConfirm?
 const DRAFT_WORDS: Record<string, string> = {
   title: "Subject", subject: "Subject", question: "Question", cause: "Cause", body: "Words", description: "Description", ref: "Their ref",
   raised_on: "Raised", received_on: "Date", delay_from: "Delay from", delay_to: "Delay to", days_claimed: "Days claimed", claimed: "Amount claimed",
+  // A work run marks these on an item received (delivery.RunMarkFields).
+  target_date: "Due", owner: "With",
 };
 
 /** "Delay from, Delay to and Days claimed". */

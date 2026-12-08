@@ -28,7 +28,8 @@ type DraftedValue struct {
 const MaxDoubt = 200
 
 // DraftedInTurn lists the drafted marks still standing on the register
-// items a turn's changes wrote, with the change that last wrote each.
+// items a turn's changes wrote, with the change that last wrote each. The
+// owner mark is left out: it holds no value a source could support.
 func (s *Store) DraftedInTurn(ctx context.Context, org, project, turn string) ([]DraftedValue, error) {
 	rows, err := s.pool.Query(ctx, `WITH touched AS (
  SELECT DISTINCT ON (COALESCE(r.new,r.old)->>'id') COALESCE(r.new,r.old)->>'id' AS item_id, c.id::text AS change_id
@@ -39,6 +40,7 @@ SELECT i.id::text, CASE WHEN i.number IS NULL THEN i.kind ELSE upper(i.kind)||'-
  d.key, d.value, COALESCE(i.details->>d.key, to_jsonb(i)->>d.key, ''), t.change_id
 FROM touched t JOIN project_delivery_items i ON i.org_id::text=$1 AND i.project_id::text=$2 AND i.id::text=t.item_id
  CROSS JOIN LATERAL jsonb_each_text(CASE WHEN jsonb_typeof(i.details->'drafted')='object' THEN i.details->'drafted' ELSE '{}'::jsonb END) d
+WHERE d.key <> 'owner'
 ORDER BY i.id, d.key`, org, project, turn)
 	if err != nil {
 		return nil, err
