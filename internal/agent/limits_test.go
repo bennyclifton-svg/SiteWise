@@ -63,3 +63,23 @@ func TestDeepLimitsAndTheProjectFile(t *testing.T) {
 		t.Fatal(got)
 	}
 }
+
+// A work run is not ended by two refused applies, as a chat turn is: it
+// goes on to its own limit of refusals.
+func TestADeepRunTakesMoreThanTwoRefusals(t *testing.T) {
+	refuse := llm.Turn{Calls: []llm.ToolCall{call("a", "apply", `{"refuse":true}`)}}
+	m := &scripted{turns: []llm.Turn{refuse, refuse, refuse, {Calls: []llm.ToolCall{call("b", "apply", `{}`)}}, {Text: "Two changes made."}}}
+	res := Run(context.Background(), m, &box{}, Request{Model: "m", Typed: []string{"Draft the RFP."}, Today: time.Now(), Limits: Deep}, nil)
+	if res.Rounds != 5 || res.Answer.Text != "Two changes made." || len(res.Cards) != 1 {
+		t.Fatalf("rounds %d answer %q cards %d", res.Rounds, res.Answer.Text, len(res.Cards))
+	}
+	var turns []llm.Turn
+	for i := 0; i < Deep.Refusals+1; i++ {
+		turns = append(turns, refuse)
+	}
+	m = &scripted{turns: turns}
+	res = Run(context.Background(), m, &box{}, Request{Model: "m", Typed: []string{"Draft the RFP."}, Today: time.Now(), Limits: Deep}, nil)
+	if res.Rounds != Deep.Refusals || !strings.HasPrefix(res.Answer.Text, "I couldn't make that change.") {
+		t.Fatalf("rounds %d answer %q", res.Rounds, res.Answer.Text)
+	}
+}

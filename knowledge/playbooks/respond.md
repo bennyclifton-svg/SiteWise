@@ -93,7 +93,10 @@ One `delivery.add` for each (area `delivery`), as an item received:
   a few words: `{"question": "Council email 3 Dec, para 2", "raised_on":
   "the email's date"}`. These show orange until the project manager checks
   them. A field you leave out of `drafted` is marked from the message it
-  came on.
+  came on. Where a drafted value rests on a filed document, end its source
+  with the passage's tag in square brackets as the read printed it
+  ("Design Brief rev P1 p6 [p83]"); a second reader checks the value
+  against that text.
 
 An item received and tied to its message is recorded at once, orange, with
 Undo. An item the project raises (the request to a consultant below) waits

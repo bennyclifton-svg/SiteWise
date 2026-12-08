@@ -82,6 +82,18 @@ Work through the RFP top to bottom, as the tenderer will read it.
 - **Length.** The RFP has a page limit. A tailored RFP is shorter than the
   standard, not longer. If the set of changes would take it past the limit,
   drop the least useful change, not a whole stage.
+- **Working at the page limit.** The RFP read gives the page count before
+  you start, and a standard RFP is often already at its limit. A change set
+  that takes it past the limit is refused whole, so do not send everything
+  in one call. First send what comes off: each line, service or stage the
+  project's facts rule out (no rail boundary, no basement, no trees, not a
+  house), each with its source. The answer gives the new page count. Then
+  send what you add in small sets, the most useful first, so a refusal
+  loses one small set and not the work. Keep each value short: a field
+  names the fact and its place ("Design Brief rev P1, s3.07") and quotes
+  only the few figures a tenderer prices from. If a set is refused for
+  length, send fewer or shorter changes; after two refusals stop adding and
+  tell the project manager what did not fit.
 
 ## What the result must hold
 
@@ -92,7 +104,12 @@ Work through the RFP top to bottom, as the tenderer will read it.
   shows for that key, and each `source` a few words (at most 200
   characters) saying what you read and where: the Profile field, the
   Program row, the Procurement package, or the document and page with the
-  words it rests on. A change with no source is not made.
+  words it rests on. Where it rests on a document, write the page as the
+  project file prints it and end with the passage's tag in square brackets
+  ("Design Brief rev P1 p9, s4.02 [p78]"); where it rests on a Program row
+  or another figure, its tag ("[f34]"). A second reader checks each change
+  against exactly the text those tags and pages point to, and doubts a
+  change whose source it cannot find. A change with no source is not made.
 - A number in a value (an allowance's count, a depth quoted in a line) must
   be one you read in the project file or a tool result this turn. A count
   you work out (meetings over a stage's weeks) goes through `calc` first, so

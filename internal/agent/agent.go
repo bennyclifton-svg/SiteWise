@@ -106,7 +106,8 @@ type Output struct {
 	// no further model call is needed (speed rule 1).
 	Final bool
 	// Refused: an apply was refused. One refusal is fed back; a second ends
-	// the turn with the refusal in plain words.
+	// the turn with the refusal in plain words (a work run takes more:
+	// Limits.Refusals).
 	Refused bool
 }
 
@@ -233,11 +234,17 @@ type Limits struct {
 	Timeout   time.Duration
 	MaxTokens int64
 	Effort    string // llm.EffortLow, EffortMedium or EffortHigh
+	// Refusals is how many refused applies end the turn; zero means chat's
+	// two.
+	Refusals int
 }
 
 // Deep is a work run's profile: forty rounds, fifteen minutes, long replies
-// and high effort, with thinking on (plan 2026-12-08, section 1).
-var Deep = Limits{MaxRounds: 40, Timeout: 15 * time.Minute, MaxTokens: 16000, Effort: llm.EffortHigh}
+// and high effort, with thinking on (plan 2026-12-08, section 1). A run
+// makes many applies, so two refusals do not end it as they end a chat
+// turn: the first played run lost every change to an RFP's page limit that
+// way (docs/evidence/2026-12-08-work-runs.md).
+var Deep = Limits{MaxRounds: 40, Timeout: 15 * time.Minute, MaxTokens: 16000, Effort: llm.EffortHigh, Refusals: 6}
 
 // resolved fills each zero field with chat's quick value.
 func (l Limits) resolved() Limits {
@@ -252,6 +259,9 @@ func (l Limits) resolved() Limits {
 	}
 	if l.Effort == "" {
 		l.Effort = llm.EffortLow
+	}
+	if l.Refusals <= 0 {
+		l.Refusals = 2
 	}
 	return l
 }
@@ -480,7 +490,7 @@ func Run(ctx context.Context, m Model, box Toolbox, req Request, emit func(Event
 			res.Answer.Text = ""
 			break
 		}
-		if refusals >= 2 {
+		if refusals >= limits.Refusals {
 			res.Answer.Text = "I couldn't make that change. " + lastRefusal
 			if len(res.Cards) > 0 {
 				// An earlier step of the turn was made or waits: say so, and
