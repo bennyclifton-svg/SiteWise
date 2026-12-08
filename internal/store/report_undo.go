@@ -16,6 +16,16 @@ import (
 func (s *Store) touchReportsAfterUndo(ctx context.Context, tx pgx.Tx, org, project string, log []changeRow) error {
 	versions := map[string]bool{}
 	reportsTouched := map[string]bool{}
+	// An RFP's settings put back rebuild its draft, which lays its edits
+	// again too, so those drafts are not re-laid below.
+	rfpVersions := rowField(log, map[string]string{"report_settings": "report_version_id"})
+	if err := s.touchRFPSettingsAfterUndo(ctx, tx, org, project, rfpVersions); err != nil {
+		return err
+	}
+	rebuilt := map[string]bool{}
+	for _, v := range rfpVersions {
+		rebuilt[v] = true
+	}
 	for _, r := range log {
 		if r.Table == "report_rows" {
 			image := r.New
@@ -40,7 +50,7 @@ func (s *Store) touchReportsAfterUndo(ctx context.Context, tx pgx.Tx, org, proje
 		var row struct {
 			Version string `json:"report_version_id"`
 		}
-		if err := json.Unmarshal(image, &row); err == nil && row.Version != "" {
+		if err := json.Unmarshal(image, &row); err == nil && row.Version != "" && !rebuilt[row.Version] {
 			versions[row.Version] = true
 		}
 	}
@@ -98,7 +108,7 @@ func (s *Store) touchReportsAfterUndo(ctx context.Context, tx pgx.Tx, org, proje
 			return err
 		}
 	}
-	if len(versions) == 0 && len(reportsTouched) == 0 {
+	if len(versions) == 0 && len(reportsTouched) == 0 && len(rfpVersions) == 0 {
 		return nil
 	}
 	return bumpRevisionLocked(ctx, tx, org, project, "reports")

@@ -44,6 +44,8 @@ var captured = map[string]capturedTable{
 	"submissions":            {Key: []string{"org_id", "id"}, Ignore: []string{"version", "updated_at"}, Area: "procurement"},
 	"report_edits":           {Key: []string{"org_id", "report_version_id", "target_id"}, Ignore: []string{"version", "updated_at"}, Area: "reports"},
 	"report_rows":            {Key: []string{"org_id", "id"}, Ignore: []string{"version", "updated_at"}, Area: "reports"},
+	// An RFP's settings as chat or a work run writes them (107).
+	"report_settings": {Key: []string{"org_id", "report_version_id", "key"}, Ignore: []string{"version", "updated_at"}, Area: "reports"},
 	"project_delivery_items": {Key: []string{"org_id", "id"}, Ignore: []string{"version"}, Area: "delivery"},
 	"delivery_readings":      {Key: []string{"org_id", "id"}, Area: "delivery"},
 	"delivery_settings":      {Key: []string{"org_id", "project_id"}, Area: "delivery"},

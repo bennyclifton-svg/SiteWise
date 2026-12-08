@@ -186,6 +186,9 @@ func (s *Store) ReadReport(ctx context.Context, org, id, appBuild string) (Repor
 		if err != nil && !errors.Is(err, ErrInvalidReport) {
 			return view, err
 		}
+		if view.RFPTailor, err = s.tailorFor(ctx, tx, org, r, d); err != nil {
+			return view, err
+		}
 	}
 	template, err := s.reportTemplateFor(r.Kind, pkg)
 	if err != nil {

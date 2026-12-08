@@ -119,6 +119,15 @@ func (s *Store) IssueReport(ctx context.Context, org, id, actor, appBuild string
 	} else if len(open) > 0 {
 		return out, ErrRFPOpenChecks
 	}
+	// A change the model made is checked by the PM before it goes: nothing
+	// orange is issued (work runs plan 7).
+	tailored, drafted, err := s.rfpTailoring(ctx, tx, org, r, d)
+	if err != nil {
+		return out, err
+	}
+	if drafted > 0 {
+		return out, RFPDraftedError{Count: drafted}
+	}
 	for _, section := range d.Sections {
 		for _, b := range section.Blocks {
 			if b.Conflict || b.SourceMissing {
@@ -126,7 +135,10 @@ func (s *Store) IssueReport(ctx context.Context, org, id, actor, appBuild string
 			}
 			// Draft standard wording can be reviewed in-app, but cannot become an
 			// issued standard obligation merely because its text was edited.
-			if unreviewedReportClause(b) {
+			// A draft discipline file is the exception once the RFP was
+			// tailored to the project and the PM checked every change (owner
+			// decision 3, 8 December 2026).
+			if unreviewedClause(b, tailored) {
 				return out, ErrReportUnreviewed
 			}
 		}
@@ -213,7 +225,11 @@ func (s *Store) ReadIssuedReport(ctx context.Context, org, reportID, versionID s
 
 // Scope clauses use scope:<id> anchors, so an anchor prefix alone cannot prove
 // that every catalogue obligation was reviewed before issue.
-func unreviewedReportClause(b reports.Block) bool {
+func unreviewedReportClause(b reports.Block) bool { return unreviewedClause(b, false) }
+
+// unreviewedClause is unreviewedReportClause for an RFP the model tailored
+// and the PM checked: its draft discipline rules no longer hold issue.
+func unreviewedClause(b reports.Block, tailored bool) bool {
 	var target struct {
 		Reviewed *bool  `json:"target_clauses_reviewed"`
 		Method   string `json:"method"`
@@ -224,7 +240,7 @@ func unreviewedReportClause(b reports.Block) bool {
 	}
 	// Consultant RFP rules are knowledge data: until the owner marks the
 	// discipline reviewed, its wording cannot be issued as a requirement.
-	if target.Method == "rfp_discipline" && target.Status != "reviewed" {
+	if target.Method == "rfp_discipline" && target.Status != "reviewed" && !tailored {
 		return true
 	}
 	if !b.Provisional {

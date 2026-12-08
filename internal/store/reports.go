@@ -62,6 +62,9 @@ type ReportView struct {
 	// RFPGroup is a combined engagement's members, each with its own
 	// controls; RFP then holds the engagement's shared controls.
 	RFPGroup *RFPGroupView        `json:"rfp_group,omitempty"`
+	// RFPTailor is whether the model tailored the RFP and how many of its
+	// changes are still orange (docs/plans/2026-12-08-work-runs.md 7).
+	RFPTailor *RFPTailor `json:"rfp_tailor,omitempty"`
 	Issues   []ReportIssueSummary `json:"issues"`
 	Changes  []reports.Change     `json:"changes_since_issue"`
 	Report   Report               `json:"report"`
