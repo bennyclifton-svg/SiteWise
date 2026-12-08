@@ -20,6 +20,7 @@ import { editOps, type RegisterData } from "./registerData";
 import { rfiHistory, rowHistory, type HistoryLine } from "./registerHistory";
 import { cond, GATE_WORDS, KIND, RECEIVED, STATUSES } from "./registerKinds";
 import { FirmAddresses, split } from "./SendDialog";
+import { PrepareResponse } from "./PrepareResponse";
 import { DescribeBar, DraftedNote, DraftedSendCheck, DraftedStrip } from "./DescribeBar";
 import "./register.css";
 
@@ -293,6 +294,8 @@ function RfiSheet({ row, crumbs, data, projectId, documents, transmittal, onOpen
     <Head row={row} data={data} crumbs={crumbs} projectId={projectId} />
     {warning && <p className="send-error" role="note">{warning}</p>}
     <Notice data={data} />
+    {/* An RFI someone else raised, which has not gone out from here, is one to answer. */}
+    {!!d.raised_by && !d.sent_message_id && row.status !== "withdrawn" && row.status !== "closed" && <PrepareResponse projectId={projectId} subject={{ item: row.id }} />}
     <SheetBody side={<Particulars>
       <Particular label="With">{row.with || "—"}</Particular>
       <Particular label="Raised" field>
@@ -411,6 +414,7 @@ function OtherSheet({ row, crumbs, data, projectId, documents, onOpenDocument, o
   return <>
     <Head row={row} data={data} crumbs={crumbs} extra={extra} projectId={projectId} />
     <Notice data={data} />
+    {RECEIVED.has(row.kind) && notice.direction !== "out" && row.status !== "withdrawn" && row.status !== "closed" && <PrepareResponse projectId={projectId} subject={{ item: row.id }} />}
     {RECEIVED.has(row.kind) ? <ClaimDetail row={row} data={data} projectId={projectId} onOpenMessage={onOpenMessage} onOpenDocument={onOpenDocument} fill={fill} history={history} />
       : query ? <QueryDetail row={row} data={data} history={history} />
       : row.kind === "condition"

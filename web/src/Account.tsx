@@ -2,6 +2,7 @@
 // Stripe's own pages; this page only links to them (design 2026-11-07-billing).
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { refusalWords, runsApi } from "./runsApi";
 import { api, ApiError, type Account as AccountData, type ModelOption, type ModelSwitch, type Plan, type Team } from "./api";
 import { LegalLinks } from "./LegalLinks";
 import { TraceBand } from "./TracePage";
@@ -111,7 +112,7 @@ function ModelSection({ initial }: { initial: ModelSwitch }) {
     if (picking && !options) loadList();
   }, [picking, options, loadList]);
 
-  async function change(patch: { enabled?: boolean; chat_model?: string; tender_model?: string }) {
+  async function change(patch: { enabled?: boolean; chat_model?: string; tender_model?: string; work_model?: string }) {
     const before = model;
     setBusy(true);
     setError("");
@@ -160,6 +161,11 @@ function ModelSection({ initial }: { initial: ModelSwitch }) {
             options={options?.filter(o => o.images) ?? null} disabled={busy} onPick={id => void change({ tender_model: id })}
             note="Only models that read page images are listed. Tender reading was measured on Claude Haiku; with another model the prices are still yours to check, and how well it reads them has not been measured."
           />
+          {model.work_cap_usd !== undefined && model.work_cap_usd > 0 && <ModelPick
+            id="work-model" label="Background work" value={model.work_model ?? ""} fallback={model.default_work_model ?? ""}
+            options={options} disabled={busy} onPick={id => void change({ work_model: id })}
+            note="The model that tailors RFPs and prepares responses when you ask, or when work ahead is on for a project."
+          />}
           {listError && (
             <p className="error-text" role="alert">
               {listError} <button className="link-button" onClick={loadList}>Retry</button>
@@ -167,8 +173,54 @@ function ModelSection({ initial }: { initial: ModelSwitch }) {
           )}
         </div>
       )}
+      {model.enabled && <WorkSection model={model} fixed={!model.choice} />}
       {error && <p className="error-text" role="alert">{error}</p>}
     </section>
+  );
+}
+
+const dollars = (n: number) => `US$${n.toLocaleString("en-AU", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+// Background work (docs/plans/2026-12-08-work-runs.md, section 8): the
+// model it uses when the server leaves no pick, this month's spend against
+// the cap, and the owner's standing notes, which every run reads after its
+// playbook. Shown only where the server runs background work.
+function WorkSection({ model, fixed }: { model: ModelSwitch; fixed: boolean }) {
+  const [notes, setNotes] = useState<string | null>(null);
+  const [saved, setSaved] = useState("");
+  const [state, setState] = useState<"" | "saving" | "saved">("");
+  const [error, setError] = useState("");
+  const on = model.work_cap_usd !== undefined && model.work_cap_usd > 0;
+  useEffect(() => {
+    if (!on) return;
+    runsApi.notes().then(n => { setNotes(n); setSaved(n); }, (e: unknown) => setError(message(e)));
+  }, [on]);
+  if (!on) return null;
+  async function save() {
+    if (notes === null) return;
+    setState("saving"); setError("");
+    try { const n = await runsApi.setNotes(notes); setNotes(n); setSaved(n); setState("saved"); }
+    catch (e) { setState(""); setError(refusalWords(e) || message(e)); }
+  }
+  return (
+    <div className="account-work">
+      <h3 id="work-heading">Background work</h3>
+      {fixed && model.default_work_model && <p className="muted small">Model: <span className="mono">{model.default_work_model}</span>, set by this server.</p>}
+      <p className="account-work-spend">
+        Work this month: <span className="mono">{dollars(model.work_spend_usd ?? 0)}</span> of <span className="mono">{dollars(model.work_cap_usd ?? 0)}</span> (an estimate from token counts)
+      </p>
+      <p className="muted small">When the estimate reaches the limit, background work stops until next month. Chat and tender reading are not counted. Background work sends the model what chat does: your project's records and its filed documents and messages.</p>
+      <label htmlFor="work-notes">Standing notes</label>
+      <textarea id="work-notes" className="input account-work-notes" rows={5} maxLength={4000} value={notes ?? ""} disabled={notes === null || state === "saving"}
+        placeholder="How your organisation works: who signs letters, how you name things, what you always ask a consultant for."
+        onChange={e => { setNotes(e.target.value); setState(""); }} />
+      <p className="muted small">SiteWise reads these before every piece of work it does for you. <span className="mono">{(notes ?? "").length.toLocaleString("en-AU")}</span> of 4,000 characters.</p>
+      <p>
+        <button type="button" className="btn btn-small" disabled={notes === null || notes === saved || state === "saving"} onClick={() => void save()}>{state === "saving" ? "Saving…" : "Save notes"}</button>
+        {state === "saved" && notes === saved && <span className="muted small" role="status"> Saved.</span>}
+      </p>
+      {error && <p className="error-text" role="alert">{error}</p>}
+    </div>
   );
 }
 

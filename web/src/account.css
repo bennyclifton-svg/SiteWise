@@ -302,3 +302,10 @@
   gap: 8px;
   font-weight: 600;
 }
+
+/* Background work: the month's spend and the owner's standing notes. */
+.account-work { display: grid; gap: 6px; margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--sw-border-default); }
+.account-work h3 { margin: 0; font-size: var(--fs-md); }
+.account-work p { margin: 0; }
+.account-work label { margin-top: 8px; font-weight: 600; font-size: var(--fs-sm, 13px); }
+.account-work-notes { width: 100%; max-width: 44rem; resize: vertical; font: inherit; }

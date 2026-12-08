@@ -7,6 +7,8 @@ import { mayReopen, readBack, type TurnHeard } from "./voice";
 import { listenForAsks, needsPlaceholder, setChatOn, takeHandOff, type Ask } from "./chatBrief";
 import { useVoice, type HeardHow } from "./useVoice";
 import { VoiceNote, MicButton, HeardWords, RepliesSwitch, useVoiceReplies, voiceFirstUse } from "./ChatVoice";
+import { MoreMenu } from "./PageActions";
+import { runLive, runsApi, useRuns, type WorkRun } from "./runsApi";
 import "./chat.css";
 
 // The chat strip: one input at the foot of the middle panel. A typed
@@ -17,7 +19,7 @@ import "./chat.css";
 
 interface Mark { start: number; end: number; kind: "fact" | "quote" | "source" | "seen" | "check" | "verdict"; note?: string; document_id?: string; page?: number }
 /** A line of an answer Go wrote (the brief): a click moves the screen. */
-interface AnswerLine { text: string; view?: View; go?: string }
+interface AnswerLine { text: string; view?: View; go?: string; thread?: string }
 interface Answer { text: string; marks?: Mark[]; question?: boolean; coverage?: string; unchecked?: number; lines?: AnswerLine[]; say?: string }
 interface Card {
   kind: "change" | "prepared"; area: string; lines: string[] | null; change_id?: string; undo?: string; prepared_id?: string; why?: string; refs?: string[]; program_version?: number;
@@ -446,6 +448,41 @@ export default function Chat({ projectId, pick = null, onConversation, view, ope
     }, () => { if (live()) setUnavailable("Chat can't be reached right now."); });
   };
 
+  // Work runs (plan 2026-12-08, section 8): the project's switch for work
+  // ahead sits in this strip's own menu, and a run of the PM's that ends
+  // while they are here raises one line with a link to its thread.
+  const { runs, autoWork, loaded: runsLoaded } = useRuns(projectId);
+  const [switching, setSwitching] = useState(false);
+  const [finished, setFinished] = useState<WorkRun | null>(null);
+  const seenLive = useRef(new Set<string>());
+  useEffect(() => {
+    for (const r of runs) {
+      if (runLive(r)) seenLive.current.add(r.id);
+      else if (seenLive.current.delete(r.id) && r.mine) {
+        setFinished(r);
+        // What it left waiting counts in the placeholder; the nav lists its thread.
+        request<{ needs?: number }>("GET", `${base}/chat`).then(v => setNeeds(v.needs ?? 0), () => undefined);
+        onConversation?.(conversation.current);
+      }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [runs]);
+  const toggleWorkAhead = () => {
+    if (switching) return;
+    setSwitching(true);
+    runsApi.setAutoWork(projectId, !autoWork)
+      .catch(() => setMovedLine("Work ahead could not be switched. Try again."))
+      .finally(() => setSwitching(false));
+  };
+  // A run's thread, opened from a button or a line: here, expanded.
+  const openThread = useRef<(id: string) => void>(() => undefined);
+  openThread.current = id => { if (busy || !id) return; setFinished(null); setOpen(true); load(id, () => true); };
+  useEffect(() => {
+    const open = (e: Event) => openThread.current((e as CustomEvent<string>).detail);
+    window.addEventListener("sitewise:chat-thread", open);
+    return () => window.removeEventListener("sitewise:chat-thread", open);
+  }, []);
+
   // A screen's ask (askChat): Ask SiteWise… writes its words in, selected;
   // Draft sends them as typed. While a turn runs, or with chat off, the
   // words wait in the input. done ends the caller's "Drafting…".
@@ -656,6 +693,8 @@ export default function Chat({ projectId, pick = null, onConversation, view, ope
   // follow makes a brief line's move: its view, or the area it names. A
   // move changes no record.
   function follow(key: string, l: AnswerLine) {
+    // A line about what a run prepared opens that run's thread, and stays open.
+    if (l.thread) { openThread.current(l.thread); return; }
     if (l.view) {
       void moveScreen(l.view, onShow, onShowDocuments, onShowRegister, onShowMessages).then(note => { if (note) patch(key, t => ({ ...t, error: note })); });
     } else if (l.go === "documents") onShowDocuments();
@@ -755,7 +794,7 @@ export default function Chat({ projectId, pick = null, onConversation, view, ope
               {t.streamed && !t.answer && <p className="chat-answer">{inline(t.streamed, "s")}</p>}
               {t.answer?.lines?.length ? (
                 <ul className="chat-brief">
-                  {t.answer.lines.map((l, i) => <li key={i}>{l.view || l.go ? <button type="button" className="chat-quote" onClick={() => follow(t.key, l)}>{l.text}</button> : l.text}</li>)}
+                  {t.answer.lines.map((l, i) => <li key={i}>{l.view || l.go || l.thread ? <button type="button" className="chat-quote" onClick={() => follow(t.key, l)}>{l.text}</button> : l.text}</li>)}
                 </ul>
               ) : t.answer?.text && <Marked answer={t.answer} onOpenDocument={onOpenDocument} />}
               {t.answer?.coverage && <p className="chat-coverage">{t.answer.coverage}</p>}
@@ -767,13 +806,19 @@ export default function Chat({ projectId, pick = null, onConversation, view, ope
         </div>
       )}
       {!open && movedLine && <p className="chat-said" role="status">{movedLine}</p>}
+      {finished && <p className="chat-said chat-finished" role="status">
+        {finished.status === "done"
+          ? <>SiteWise finished “{finished.title}”{finished.waiting ? `: ${finished.waiting} ${finished.waiting === 1 ? "card waits" : "cards wait"} for you` : ""}. </>
+          : <>SiteWise did not finish “{finished.title}”{finished.note ? `: ${finished.note}` : "."} </>}
+        {finished.conversation_id && <button type="button" className="chat-quote" onClick={() => openThread.current(finished.conversation_id!)}>Open it</button>}
+      </p>}
       {(firstUse || voice.note) && <VoiceNote note={voice.note} />}
       <form className="chat-strip" onSubmit={send} data-hearing={voice.listening ? "" : undefined} data-sound={voice.sound ? "" : undefined}>
         <label className="sr-only" htmlFor="chat-input">Tell SiteWise what to change, or ask about this project</label>
         <div className="chat-field">
           <input id="chat-input" ref={input} value={text} disabled={!!unavailable} autoComplete="off" maxLength={4000}
             className={voice.listening && voice.words.length ? "field-plain chat-input-hearing" : "field-plain"}
-            onChange={e => { setMovedLine(""); voice.hush(); if (voice.listening) voice.stop("keep"); if (!e.target.value) dictated.current = false; setText(e.target.value); }}
+            onChange={e => { setMovedLine(""); setFinished(null); voice.hush(); if (voice.listening) voice.stop("keep"); if (!e.target.value) dictated.current = false; setText(e.target.value); }}
             onFocus={warm} onKeyDown={onKey} onKeyUp={onKeyUp}
             placeholder={unavailable || (voice.listening ? "Listening…" : needsPlaceholder(needs) || "Tell SiteWise what to change, or ask about this project")} />
           {voice.listening && <HeardWords words={voice.words} />}
@@ -786,6 +831,10 @@ export default function Chat({ projectId, pick = null, onConversation, view, ope
           <MicButton listening={!!voice.listening} disabled={busy && !voice.listening}
             onClick={() => { if (voice.listening) voice.stop("keep"); else listen(); }} />
         )}
+        {!unavailable && <MoreMenu label="Chat options" items={[{
+          label: "Work ahead on this project", icon: null, checked: autoWork, disabled: !runsLoaded || switching, onSelect: toggleWorkAhead,
+          note: "When mail arrives or the Profile is updated, SiteWise prepares the response or tailors the RFPs for you to check. Nothing is sent. Your organisation's monthly limit applies.",
+        }]} />}
         <button type="button" className="chat-expand" aria-expanded={open} aria-label={open ? "Collapse chat" : "Expand chat"} title={open ? "Collapse chat" : "Expand chat"} onClick={() => setOpen(o => !o)}>
           <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d={open ? "M3 6l5 5 5-5" : "M3 10l5-5 5 5"} fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg>
         </button>

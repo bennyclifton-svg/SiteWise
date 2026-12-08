@@ -785,3 +785,30 @@
 @media print {
   .chat { display: none !important; }
 }
+
+/* The strip's own menu (work ahead): it opens upward, over the chat, and its
+   one switch carries a sentence under its name. */
+.chat-strip .more-menu-list {
+  top: auto;
+  bottom: 100%;
+  width: min(24rem, calc(100vw - 2rem));
+  margin: 0 0 4px;
+}
+
+.chat-strip .more-menu-list button {
+  flex-wrap: wrap;
+  white-space: normal;
+}
+
+.chat-strip .more-menu-note {
+  order: 3;
+  flex-basis: 100%;
+  margin-left: 0;
+  padding: 2px 0 0 30px;
+  line-height: 1.35;
+}
+
+/* A finished run's line may wrap: it carries a link. */
+.chat-finished {
+  white-space: normal;
+}

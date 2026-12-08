@@ -24,7 +24,7 @@ import { RfpAllowanceTable, allowanceTable } from "./RfpAllowanceTable";
 import { AGREEMENT_BLOCK, RfpTermsTable } from "./RfpTerms";
 import { ReportTable, type RowChange } from "./ReportTable";
 import { RfpDraftedContext, TailorStrip, type DraftedState } from "./RfpDrafted";
-import { runsApi, tailoringRun, type WorkRun } from "./runsApi";
+import { refusalWords, runsApi, tailoringRun, type WorkRun } from "./runsApi";
 import { useChatState } from "./chatBrief";
 
 function localDate() { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; }
@@ -195,8 +195,8 @@ export function Reports({ reportId, tick, onBack, onSignedOut, transmittal, back
     ({ marks: marks ?? {}, busy: busy || !!busyKey || !!editor, keep: keys => void drafted(true, keys, target, version, show) });
   // A Tailor run on this RFP: queued from the three dots, shown as
   // "Tailoring…" until the run list says it finished. The list is read again
-  // on the org's wake (tick) and, while a run is live, every 10 seconds,
-  // since the run's own events are not yet among the screen's.
+  // when the org's stream says a run moved (tick) and, while a run is live,
+  // every 10 seconds in case a wake was missed.
   const project = view?.report.project_id ?? "";
   const tailorable = !!view?.rfp && !!view.draft && !view.rfp_group;
   const [runs, setRuns] = useState<WorkRun[]>([]);
@@ -221,10 +221,17 @@ export function Reports({ reportId, tick, onBack, onSignedOut, transmittal, back
   async function tailor() {
     if (!project) return;
     setError("");
-    try { const out = await runsApi.tailor(project, reportId); setRuns(r => [out.run, ...r.filter(x => x.id !== out.run.id)]); }
+    try {
+      const out = await runsApi.tailor(project, reportId);
+      setRuns(r => [out.run, ...r.filter(x => x.id !== out.run.id)]);
+      // Refused at the ask (the month's limit): SiteWise's own words.
+      if (!out.started && out.note) setError(out.note);
+    }
     catch (e) {
       if (e instanceof ApiError && e.status === 401) { onSignedOut(); return; }
-      setError("Could not start tailoring. Try again.");
+      // The model switched off since the page loaded, or work runs not set
+      // up on this server: the server says which.
+      setError(refusalWords(e) || "Could not start tailoring. Try again.");
     }
   }
   // The project report's tables, row by row: each write answers with the

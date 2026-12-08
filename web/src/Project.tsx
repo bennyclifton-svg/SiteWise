@@ -1,3 +1,4 @@
+import { runsChanged } from "./runsApi";
 import { emptySelection, selectAll as selectDocumentRows, type Selection } from "./table/selection";
 import { Activity, Pending } from "./Activity";
 import { readLocationChoice, writeLocationChoice } from "./workbenchLocation";
@@ -432,6 +433,12 @@ export function Project({ projectId, catalog, projects, navigate, onSignedOut, o
           lastId.current = ev.id;
           if (ev.kind === "mail") {
             if (ev.payload?.project_id === projectId) setMailTick(n => n + 1);
+            return;
+          }
+          if (ev.kind === "work") {
+            // A work run was queued, moved or ended: the buttons and the chat
+            // strip read the runs again, and the RFP reads what it wrote.
+            if (ev.payload?.project_id === projectId) { runsChanged(projectId); setReportTick(n => n + 1); setChatTick(n => n + 1); }
             return;
           }
           if (ev.kind === "marks") {

@@ -148,7 +148,7 @@ export const api = {
   verifyEmail: (token: string) => request<void>("POST", "/email/verify", { token }),
   resendVerify: () => request<void>("POST", "/email/verify/resend"),
   account: () => request<Account>("GET", "/account"),
-  setModel: (change: { enabled?: boolean; chat_model?: string; tender_model?: string }) => request<ModelSwitch>("PUT", "/account/model", change),
+  setModel: (change: { enabled?: boolean; chat_model?: string; tender_model?: string; work_model?: string }) => request<ModelSwitch>("PUT", "/account/model", change),
   accountModels: () => request<{ models: ModelOption[] }>("GET", "/account/models"),
   checkout: (plan: "starter" | "team", interval: "month" | "year") =>
     request<{ url: string }>("POST", "/billing/checkout", { plan, interval }),
@@ -208,6 +208,12 @@ export interface ModelSwitch {
   tender_model: string;
   default_chat_model?: string;
   default_tender_model?: string;
+  /** Background work (work runs): the owner's pick ("" is the server's default), and this month's estimated spend against the cap, in US dollars. */
+  work_model?: string;
+  default_work_model?: string;
+  work_spend_usd?: number;
+  work_cap_usd?: number;
+  work_spend_note?: string;
 }
 
 /** One model on OpenRouter's list that can call tools and answer to a schema. */
@@ -300,7 +306,7 @@ export function upload(
   return { done, abort: () => xhr.abort() };
 }
 
-export const EVENT_KINDS = ["visual", "filing", "correction", "not_filed", "filing_failed", "sheets", "profile", "job", "ocr", "deleted", "report", "works", "packages", "delivery", "costs", "specification", "invoices", "procurement", "program.changed", "program.review", "program.readings", "mail", "marks"] as const;
+export const EVENT_KINDS = ["visual", "filing", "correction", "not_filed", "filing_failed", "sheets", "profile", "job", "ocr", "deleted", "report", "works", "packages", "delivery", "costs", "specification", "invoices", "procurement", "program.changed", "program.review", "program.readings", "mail", "marks", "work"] as const;
 export type EventKind = (typeof EVENT_KINDS)[number];
 
 export interface StreamEvent {

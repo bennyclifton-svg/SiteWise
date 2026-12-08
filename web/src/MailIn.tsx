@@ -3,6 +3,7 @@ import { ApiError, request } from "./api";
 import { dialogOf, showingLine, useChatTable } from "./chatView";
 import { ConfirmDialog } from "./ConfirmDialog";
 import type { DocumentOrigin } from "./DocumentWorkspace";
+import { PrepareResponse } from "./PrepareResponse";
 import { IconAttach, IconChevronLeft, IconChevronRight, IconConfirmed, IconCopy, IconDownload, IconForward, IconReply, IconRetry, IconSearch } from "./icons";
 import { HELD_WORDS, NOTICE_WORDS, readMail, readMessage, transmittalNumber, type MailList, type MailMessage, type MailPart } from "./mailApi";
 import { filesOf, forwardFields, fullDate, groupThreads, inFilter, initial, listDate, matches, people, replyFields, senderLabel, threadOf, threadSubject, type MailFilter, type Thread } from "./mailThreads";
@@ -384,6 +385,7 @@ function ThreadView({ projectId, thread, focus, acts, notice, position, onStep, 
       <button type="button" className="btn mail-answer-button" onClick={() => reply(latest)}><IconReply /> Reply</button>
       <button type="button" className="btn mail-answer-button" onClick={() => void forward(latest)}><IconForward /> Forward</button>
     </p>}
+    {latest.direction === "in" && latest.status === "filed" && <PrepareResponse projectId={projectId} subject={{ message: latest.id }} />}
     <div ref={slot} className="mail-compose-slot" />
   </section>;
 }
