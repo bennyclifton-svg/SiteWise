@@ -61,17 +61,17 @@ type ReportView struct {
 	RFPSuggestion *RFPSuggestion `json:"rfp_suggestion,omitempty"`
 	// RFPGroup is a combined engagement's members, each with its own
 	// controls; RFP then holds the engagement's shared controls.
-	RFPGroup *RFPGroupView        `json:"rfp_group,omitempty"`
+	RFPGroup *RFPGroupView `json:"rfp_group,omitempty"`
 	// RFPTailor is whether the model tailored the RFP and how many of its
 	// changes are still orange (docs/plans/2026-12-08-work-runs.md 7).
-	RFPTailor *RFPTailor `json:"rfp_tailor,omitempty"`
-	Issues   []ReportIssueSummary `json:"issues"`
-	Changes  []reports.Change     `json:"changes_since_issue"`
-	Report   Report               `json:"report"`
-	Draft    *ReportDraft         `json:"draft"`
-	Edits    []reports.Edit       `json:"edits"`
-	Stale    []string             `json:"stale"`
-	PageFit  *render.PageFit      `json:"page_fit,omitempty"`
+	RFPTailor *RFPTailor           `json:"rfp_tailor,omitempty"`
+	Issues    []ReportIssueSummary `json:"issues"`
+	Changes   []reports.Change     `json:"changes_since_issue"`
+	Report    Report               `json:"report"`
+	Draft     *ReportDraft         `json:"draft"`
+	Edits     []reports.Edit       `json:"edits"`
+	Stale     []string             `json:"stale"`
+	PageFit   *render.PageFit      `json:"page_fit,omitempty"`
 }
 
 func readReport(ctx context.Context, tx pgx.Tx, org, id string) (Report, error) {

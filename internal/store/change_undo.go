@@ -41,11 +41,11 @@ var captured = map[string]capturedTable{
 	"tender_acknowledgements": {Key: []string{"org_id", "submission_id", "report_id"}, Area: "procurement"},
 	// Only a submission's move to or from not_proposal is captured (096):
 	// a document the PM put on a tender stops counting as a proposal.
-	"submissions":            {Key: []string{"org_id", "id"}, Ignore: []string{"version", "updated_at"}, Area: "procurement"},
-	"report_edits":           {Key: []string{"org_id", "report_version_id", "target_id"}, Ignore: []string{"version", "updated_at"}, Area: "reports"},
-	"report_rows":            {Key: []string{"org_id", "id"}, Ignore: []string{"version", "updated_at"}, Area: "reports"},
+	"submissions":  {Key: []string{"org_id", "id"}, Ignore: []string{"version", "updated_at"}, Area: "procurement"},
+	"report_edits": {Key: []string{"org_id", "report_version_id", "target_id"}, Ignore: []string{"version", "updated_at"}, Area: "reports"},
+	"report_rows":  {Key: []string{"org_id", "id"}, Ignore: []string{"version", "updated_at"}, Area: "reports"},
 	// An RFP's settings as chat or a work run writes them (107).
-	"report_settings": {Key: []string{"org_id", "report_version_id", "key"}, Ignore: []string{"version", "updated_at"}, Area: "reports"},
+	"report_settings":        {Key: []string{"org_id", "report_version_id", "key"}, Ignore: []string{"version", "updated_at"}, Area: "reports"},
 	"project_delivery_items": {Key: []string{"org_id", "id"}, Ignore: []string{"version"}, Area: "delivery"},
 	"delivery_readings":      {Key: []string{"org_id", "id"}, Area: "delivery"},
 	"delivery_settings":      {Key: []string{"org_id", "project_id"}, Area: "delivery"},

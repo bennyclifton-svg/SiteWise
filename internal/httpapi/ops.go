@@ -36,7 +36,9 @@ type operation struct {
 	// words and its own figures. The call names each in "drafted" with
 	// where it came from, and the item shows it as to check.
 	Drafts []string
-	Routes []string // the write routes this stands for
+	// RunDraft: in a work run this always records what it writes as drafted, so it may apply at once.
+	RunDraft bool
+	Routes   []string // the write routes this stands for
 	// Click: the PM vouches for something by doing this, so chat prepares
 	// it and the PM clicks.
 	Click bool
@@ -138,6 +140,7 @@ func operations() []operation {
 		all = append(all, forwardedOperations(area)...)
 	}
 	all = append(all, reportOperations()...)
+	all = append(all, rfpOperations()...)
 	all = append(all, reportRowOperations()...)
 	all = append(all, claimsOperations()...)
 	return append(all, consentOperations()...)

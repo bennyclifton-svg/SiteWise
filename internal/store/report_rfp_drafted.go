@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/jackc/pgx/v5"
+	"sitewise/internal/knowledge"
 	"sitewise/internal/reports"
 	"sitewise/internal/reports/render"
 	"sitewise/internal/rfp"
@@ -328,6 +329,9 @@ type RFPRead struct {
 	Drafted      int
 	// Members are a combined engagement's member reports, by package title.
 	Members []RFPMember
+	// Fields are the RFP's own fields (field:<key>): those the Profile does
+	// not own and the tender does not hold.
+	Fields []knowledge.RFPField
 }
 
 type RFPMember struct {
@@ -374,8 +378,15 @@ func (s *Store) ReadRFP(ctx context.Context, org, id string) (RFPRead, error) {
 		}
 		return out, nil
 	}
-	if _, _, _, out.Resolved, err = s.storedRFP(d.SourceRevisions, out.Settings); err != nil {
+	_, sk, _, resolved, err := s.storedRFP(d.SourceRevisions, out.Settings)
+	if err != nil {
 		return out, err
+	}
+	out.Resolved = resolved
+	for _, f := range sk.Fields {
+		if f.Profile == "" && !rfp.MovedToTender("field:"+f.Key) {
+			out.Fields = append(out.Fields, f)
+		}
 	}
 	out.Fit, err = s.draftFit(ctx, tx, org, r, d.ID)
 	return out, err

@@ -85,7 +85,7 @@ func chatSystem(prompt string) string {
 		fmt.Fprintf(&b, "\n- %s%s: %s Fields: %s.", op.Name, click, op.About, op.Fields)
 	}
 	b.WriteString("\n\nAn operation marked as waiting for the PM's click, or one that cannot be undone from chat, is still sent with apply: SiteWise prepares it. A press is always a card showing exactly what goes; the PM presses its button or says \"send it\". Awards are made in the award dialog on Procurement; view opens it on the firm and the PM presses Award. A guest link is made in Share; view opens it filled in.\n")
-	b.WriteString("Not available from chat: uploading or re-reading a document, editing a report's wording, combining packages. Say \"" + declineWords + "\" and name the screen.\n")
+	b.WriteString("Not available from chat: uploading or re-reading a document, editing the project report's standard wording, combining packages. Say \"" + declineWords + "\" and name the screen. An RFP's or RFT's own words are tailored with reports.rfp_set.\n")
 	b.WriteString("Never from chat: sign-in, billing, team and invitations, deleting or archiving a project, naming a partner organisation, recording the principal's approval.\n")
 	return b.String()
 }

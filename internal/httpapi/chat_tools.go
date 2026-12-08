@@ -35,7 +35,7 @@ type chatBox struct {
 	overPlan bool
 }
 
-var readAreas = []string{"cost_plan", "profile", "accommodation", "program", "procurement", "implications", "delivery", "gaps", "invoices", "specifications", "attention", "report", "shares", "variations", "tender", "comments"}
+var readAreas = []string{"cost_plan", "profile", "accommodation", "program", "procurement", "implications", "delivery", "gaps", "invoices", "specifications", "attention", "report", "shares", "variations", "tender", "comments", "rfp"}
 
 func object(required []string, props map[string]any) map[string]any {
 	return map[string]any{"type": "object", "additionalProperties": false, "required": required, "properties": props}
@@ -56,7 +56,7 @@ func chatTools() []llm.Tool {
 		{Name: "read", Description: "Read one area of this project as SiteWise holds it, with ids. Figures carry a tag like [f3].",
 			Schema: object([]string{"area"}, map[string]any{
 				"area": str("the area", readAreas...),
-				"part": str("optional: a package id for its tender lines (procurement), or the package whose Tender sheet to read (tender: who was sent it, who opened it, who declined, the closing); for delivery (the register) a kind such as rfi or condition (the consent's conditions), a gate for the conditions met before it (before_cc, before_work, during_works, before_occupation, before_subdivision), a top-level system id such as envelope, or overdue; for comments a document id for that document's comments (number, page, words, sent or not, a sent one open or closed, flagged) and the sent comments of the revision it supersedes, or none for every comment on the project that is unsent or flagged for the report and how many sent comments are still open on each document"),
+				"part": str("optional: a package id for its tender lines (procurement), or the package whose Tender sheet to read (tender: who was sent it, who opened it, who declined, the closing); for delivery (the register) a kind such as rfi or condition (the consent's conditions), a gate for the conditions met before it (before_cc, before_work, during_works, before_occupation, before_subdivision), a top-level system id such as envelope, or overdue; for comments a document id for that document's comments (number, page, words, sent or not, a sent one open or closed, flagged) and the sent comments of the revision it supersedes, or none for every comment on the project that is unsent or flagged for the report and how many sent comments are still open on each document; for rfp a report id or a package id for that RFP or RFT whole, every stage, line, term, allowance, field and service under its settings key with whose it is and the page count, or none to list the project's RFPs and RFTs"),
 				"item": str("optional, for delivery: one register item (its number, as RFI-003 or EOT-2, or its id) to read its words: the question or body, who raised it, each response with its result, and the ids of its documents, which passages reads"),
 			})},
 		{Name: "find", Description: "Find firms, packages, cost lines, Program rows and documents by name.",
@@ -184,6 +184,8 @@ func (b *chatBox) read(ctx context.Context, input json.RawMessage) agent.Output 
 		err = readTenderSheet(ctx, b.d, b.who, b.project, in.Part, r)
 	case "comments":
 		err = readComments(ctx, b.d, b.who, b.project, in.Part, r)
+	case "rfp":
+		err = readRFPArea(ctx, b.d, b.who, b.project, in.Part, r)
 	case "report":
 		err = readProjectReport(ctx, b.d, b.who, b.project, in.Part, r)
 	case "procurement":

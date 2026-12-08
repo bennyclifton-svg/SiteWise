@@ -112,21 +112,22 @@ func (s *Store) IssueReport(ctx context.Context, org, id, actor, appBuild string
 	if len(stale) > 0 && !options.AcceptStale {
 		return out, ErrReportStale
 	}
-	// A consultant RFP is not issued while a decision, client quantity or
-	// required detail is open; the Before-issue list names each one.
-	if open, err := s.rfpIssueChecks(ctx, tx, org, r, d); err != nil {
-		return out, err
-	} else if len(open) > 0 {
-		return out, ErrRFPOpenChecks
-	}
 	// A change the model made is checked by the PM before it goes: nothing
-	// orange is issued (work runs plan 7).
+	// orange is issued (work runs plan 7). It is said first, because the
+	// orange is what the PM sees on the page.
 	tailored, drafted, err := s.rfpTailoring(ctx, tx, org, r, d)
 	if err != nil {
 		return out, err
 	}
 	if drafted > 0 {
 		return out, RFPDraftedError{Count: drafted}
+	}
+	// A consultant RFP is not issued while a decision, client quantity or
+	// required detail is open; the Before-issue list names each one.
+	if open, err := s.rfpIssueChecks(ctx, tx, org, r, d); err != nil {
+		return out, err
+	} else if len(open) > 0 {
+		return out, ErrRFPOpenChecks
 	}
 	for _, section := range d.Sections {
 		for _, b := range section.Blocks {

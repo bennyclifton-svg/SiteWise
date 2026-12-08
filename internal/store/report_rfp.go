@@ -252,6 +252,23 @@ func (s *Store) SetReportSettingsInGroup(ctx context.Context, org, id, actor str
 	return out.Draft, out.Group, err
 }
 
+// SettingError names the setting a refused batch stopped at, so chat can
+// say which. It is still ErrInvalidSetting to errors.Is.
+type SettingError struct {
+	Key string
+	Err error
+}
+
+func (e SettingError) Error() string { return e.Key + ": " + e.Err.Error() }
+func (e SettingError) Unwrap() error { return e.Err }
+
+func settingError(key string, err error) error {
+	if errors.Is(err, ErrInvalidSetting) {
+		return SettingError{Key: key, Err: err}
+	}
+	return err
+}
+
 // settingWrite is one batch of RFP setting writes. pick, when set, chooses
 // the changes from the stored settings under the lock (clear and keep).
 type settingWrite struct {
@@ -369,7 +386,7 @@ func (s *Store) writeReportSettingsTx(ctx context.Context, org, id, actor string
 				err = s.writeGroupSetting(ctx, tx, org, r, d, actor, c, run, settings)
 			}
 			if err != nil {
-				return d, "", nil, err
+				return d, "", nil, settingError(c.Key, err)
 			}
 		}
 		if d, err = s.recomposeGroupTx(ctx, tx, org, r); err != nil {
@@ -388,7 +405,7 @@ func (s *Store) writeReportSettingsTx(ctx context.Context, org, id, actor string
 				err = s.writeRFPSetting(ctx, tx, org, r.ProjectID, actor, d.ID, disc, sk, drivers, current, c, run, settings)
 			}
 			if err != nil {
-				return d, "", nil, err
+				return d, "", nil, settingError(c.Key, err)
 			}
 		}
 		if d, err = s.rebuildRFPDraftTx(ctx, tx, org, d, rfp.Resolve(disc, sk, drivers, settings)); err != nil {

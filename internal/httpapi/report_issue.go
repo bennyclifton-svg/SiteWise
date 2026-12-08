@@ -32,6 +32,10 @@ func issueReport(w http.ResponseWriter, r *http.Request, deps Deps) {
 			writeJSON(w, http.StatusUnprocessableEntity, map[string]string{"error": "rfp_open_checks", "message": "Resolve the items marked \"Blocks issue\" under Before issue first."})
 		case errors.As(err, new(store.ImageMissing)):
 			writeJSON(w, http.StatusUnprocessableEntity, map[string]string{"error": "report_image_missing", "message": err.Error()})
+		case errors.As(err, new(store.RFPDraftedError)):
+			// What the model tailored is checked before it goes, as Send
+			// counts drafted figures.
+			writeJSON(w, http.StatusUnprocessableEntity, map[string]string{"error": "rfp_drafted", "message": capitalise(err.Error()) + ". Keep or edit each orange change first."})
 		case errors.Is(err, store.ErrReportUnreviewed):
 			writeJSON(w, http.StatusUnprocessableEntity, map[string]string{"error": "unreviewed_clauses", "message": err.Error()})
 		default:
