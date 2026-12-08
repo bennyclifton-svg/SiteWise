@@ -8,6 +8,7 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
+	"strings"
 	"sync"
 	"time"
 
@@ -138,10 +139,37 @@ func (c *Client) Models() *Catalogue {
 }
 
 // mustThink reports whether the model refuses a request with reasoning
-// off. It answers from the list already in memory.
+// off. It answers from the list already in memory, and from Anthropic's
+// own rule for the models that cannot have thinking switched off, which
+// holds whether or not the list has been read (or exists at all, when calls
+// go straight to Anthropic).
 func (c *Client) mustThink(model string) bool {
+	if AlwaysThinks(model) {
+		return true
+	}
 	m, ok := c.models.Find(model)
 	return ok && m.MustReason
+}
+
+// alwaysThinking are the model ids, under Anthropic's spelling and
+// OpenRouter's, that answer a request with thinking "disabled" with an
+// error at every effort: Claude Opus 5.5, and the Fable and Mythos 5 line
+// (Anthropic's model notes, 8 December 2026). Sonnet 5.5 is not here: it
+// takes "between_tools" (thinkingOff).
+var alwaysThinking = []string{
+	"claude-opus-5-5", "anthropic/claude-opus-5.5",
+	"claude-fable-5", "anthropic/claude-fable-5",
+	"claude-mythos-5", "anthropic/claude-mythos-5",
+}
+
+// AlwaysThinks reports whether model cannot have thinking switched off.
+func AlwaysThinks(model string) bool {
+	for _, p := range alwaysThinking {
+		if model == p || strings.HasPrefix(model, p+"-") || strings.HasPrefix(model, p+".") || strings.HasPrefix(model, p+":") {
+			return true
+		}
+	}
+	return false
 }
 
 func (c *Client) Ask(ctx context.Context, req Request) (Response, error) {

@@ -40,6 +40,66 @@ type Conversation struct {
 	// Warm sends the prefix with max_tokens 0 so the next real call reads
 	// it from the cache. Nothing is generated.
 	Warm bool
+	// Effort is "low" (the default: chat's quick turn), "medium" or "high"
+	// (a work run). It is output_config.effort.
+	Effort string
+	// CacheFirst adds a second cache breakpoint on the first block of the
+	// first user message, and lets the provider place one on the last block
+	// too. A work run's first message is the project file, hundreds of
+	// thousands of characters read again on every round; chat's turn has no
+	// such block and leaves this off.
+	CacheFirst bool
+}
+
+// Efforts a conversation may ask for.
+const (
+	EffortLow    = "low"
+	EffortMedium = "medium"
+	EffortHigh   = "high"
+)
+
+// effort maps a conversation's effort to the request's; anything else is
+// low, chat's setting.
+func effort(e string) anthropic.OutputConfigEffort {
+	switch e {
+	case EffortMedium:
+		return anthropic.OutputConfigEffortMedium
+	case EffortHigh:
+		return anthropic.OutputConfigEffortHigh
+	}
+	return anthropic.OutputConfigEffortLow
+}
+
+// cacheFirstBlock marks the first content block of a user message as a
+// cache breakpoint, in the provider's own JSON. A message it cannot read is
+// left as it was: the call still works, only without the breakpoint.
+func cacheFirstBlock(msg json.RawMessage) json.RawMessage {
+	var m map[string]json.RawMessage
+	if json.Unmarshal(msg, &m) != nil {
+		return msg
+	}
+	var blocks []map[string]any
+	if json.Unmarshal(m["content"], &blocks) != nil || len(blocks) == 0 {
+		return msg
+	}
+	blocks[0]["cache_control"] = map[string]string{"type": "ephemeral"}
+	raw, err := json.Marshal(blocks)
+	if err != nil {
+		return msg
+	}
+	m["content"] = raw
+	out, err := json.Marshal(m)
+	if err != nil {
+		return msg
+	}
+	return out
+}
+
+// UserTexts is a user message of two text blocks: a long one first (a work
+// run's project file, the block CacheFirst marks) and the turn's own words.
+func UserTexts(first, rest string) json.RawMessage {
+	raw, _ := json.Marshal(map[string]any{"role": "user", "content": []map[string]any{{"type": "text", "text": first}, {"type": "text", "text": rest}}})
+	return raw
 }
 
 // ToolCall is one call the model asked for. Err is set when the input is
@@ -291,11 +351,14 @@ func conversationParams(conv Conversation) anthropic.MessageNewParams {
 		tools = append(tools, anthropic.ToolUnionParam{OfTool: &tool})
 	}
 	messages := make([]anthropic.MessageParam, 0, len(conv.History))
-	for _, m := range conv.History {
+	for i, m := range conv.History {
+		if i == 0 && conv.CacheFirst {
+			m = cacheFirstBlock(m)
+		}
 		// The history goes back exactly as the provider wrote it.
 		messages = append(messages, param.Override[anthropic.MessageParam](m))
 	}
-	return anthropic.MessageNewParams{
+	params := anthropic.MessageNewParams{
 		Model:     anthropic.Model(conv.Model),
 		MaxTokens: conv.MaxTokens,
 		// One breakpoint after the tools and the system text: the stable
@@ -303,10 +366,17 @@ func conversationParams(conv Conversation) anthropic.MessageNewParams {
 		System:   []anthropic.TextBlockParam{{Text: conv.System, CacheControl: anthropic.NewCacheControlEphemeralParam()}},
 		Tools:    tools,
 		Messages: messages,
-		// Thinking off and low effort: the fastest set-up.
+		// Chat: thinking off and low effort, the fastest set-up. A work run
+		// asks for more effort and thinking on.
 		Thinking:     thinking(conv.Model, conv.Think),
-		OutputConfig: anthropic.OutputConfigParam{Effort: anthropic.OutputConfigEffortLow},
+		OutputConfig: anthropic.OutputConfigParam{Effort: effort(conv.Effort)},
 	}
+	if conv.CacheFirst {
+		// The third breakpoint follows the conversation as it grows, so each
+		// round of a long run reads the rounds before it from the cache.
+		params.CacheControl = anthropic.NewCacheControlEphemeralParam()
+	}
+	return params
 }
 
 func sdkTalk(client anthropic.Client) func(context.Context, Conversation, func(string)) (Turn, error) {
